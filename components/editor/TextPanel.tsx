@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { TextSettings, TextOverlay } from "@/lib/types";
+import type { TextSettings, TextOverlay } from "@/lib/types";
 
 interface TextPanelProps {
   settings: TextSettings;
@@ -53,7 +52,7 @@ export function TextPanel({
   const selectedText = texts.find((t) => t.id === selectedTextId);
 
   return (
-    <div className="flex h-full w-full md:w-72 flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white max-h-[50vh] md:max-h-full">
+    <div className="flex h-full w-full md:w-full flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white max-h-[50vh] md:max-h-full">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
         <h2 className="text-sm font-semibold text-gray-900">Text</h2>

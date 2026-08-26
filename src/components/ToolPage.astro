@@ -1,0 +1,89 @@
+---
+import type { ToolDefinition } from "../../lib/tools";
+import { getToolDefinition } from "../../lib/tools";
+import { ImageEditor } from "../../components/editor/ImageEditor";
+import Breadcrumbs from "./Breadcrumbs.astro";
+import SiteNav from "./SiteNav.astro";
+import ToolStructuredData from "./ToolStructuredData.astro";
+import ToolContent from "./ToolContent.astro";
+import ToolsDirectory from "./ToolsDirectory.astro";
+
+interface Props {
+  tool: ToolDefinition;
+}
+
+const { tool } = Astro.props;
+
+const familyLabels: Record<string, string> = {
+  crop: "Crop",
+  adjustments: "Adjust",
+  filters: "Filters",
+};
+
+const familyParentSlugs: Record<string, string> = {
+  crop: "crop-image",
+  adjustments: "adjust-image",
+  filters: "image-filters",
+};
+
+const familyLabel = familyLabels[tool.family] ?? "Tools";
+const familyParentSlug = familyParentSlugs[tool.family];
+const breadcrumbItems =
+  tool.kind === "task" && familyParentSlug
+    ? [
+        { label: "Home", href: "/" },
+        { label: familyLabel, href: `/${familyParentSlug}` },
+        { label: tool.title },
+      ]
+    : [
+        { label: "Home", href: "/" },
+        { label: "Tools", href: "/tools" },
+        { label: tool.title },
+      ];
+
+const relatedTools = tool.relatedSlugs
+  .map((slug) => getToolDefinition(slug))
+  .filter((item): item is ToolDefinition => Boolean(item));
+---
+
+<main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
+  <ToolStructuredData tool={tool} breadcrumbItems={breadcrumbItems} />
+  <SiteNav />
+
+  {tool.kind === "directory" ? (
+    <>
+      <header class="mx-auto max-w-7xl border-b border-[#dedfd9] px-4 py-8 sm:px-6 sm:py-10">
+        <Breadcrumbs items={breadcrumbItems} />
+        <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{tool.h1}</h1>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
+      </header>
+      <ToolsDirectory showIntro />
+      <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+        <ToolContent tool={tool} relatedTools={relatedTools} />
+      </section>
+    </>
+  ) : (
+    <>
+      <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
+        <Breadcrumbs items={breadcrumbItems} />
+        <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{tool.h1}</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
+      </header>
+
+      <section class="mx-auto max-w-7xl px-3 pb-10 sm:px-6">
+        <div class="overflow-hidden border border-[#d9dad4] bg-white">
+          <ImageEditor task={tool} embedded client:load />
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+        <ToolContent tool={tool} relatedTools={relatedTools} />
+      </section>
+    </>
+  )}
+
+  <footer class="mx-auto flex max-w-7xl flex-col gap-1 border-t border-[#dedfd9] px-4 py-7 text-xs text-[#7e827b] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <span>FastEdit, browser-side image editing.</span>
+    <span>No account needed.</span>
+  </footer>
+</main>

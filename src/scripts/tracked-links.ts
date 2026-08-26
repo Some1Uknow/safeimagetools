@@ -1,0 +1,24 @@
+import { captureAnalyticsEvent, type ToolAnalyticsContext } from "../../lib/analytics";
+
+function bindTrackedLinks() {
+  document.querySelectorAll<HTMLAnchorElement>("[data-related-tool='true']").forEach((link) => {
+    if (link.dataset.analyticsBound === "true") return;
+
+    link.dataset.analyticsBound = "true";
+    link.addEventListener("click", () => {
+      const context: ToolAnalyticsContext = {
+        tool_id: link.dataset.toolId ?? "",
+        canonical_slug: link.dataset.canonicalSlug ?? "",
+        family: link.dataset.family ?? "",
+        operation: link.dataset.operation ?? "",
+      };
+      captureAnalyticsEvent("related_tool_clicked", context);
+    });
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bindTrackedLinks, { once: true });
+} else {
+  bindTrackedLinks();
+}

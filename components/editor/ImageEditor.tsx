@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useCallback, useEffect, useRef, useLayoutEffect } from "react";
-import {
+import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
+import type {
   Tool,
   Adjustments,
   Transform,
@@ -15,7 +16,6 @@ import {
   ExportSettings,
   AspectRatio,
   HistoryState,
-  DEFAULT_ADJUSTMENTS,
 } from "@/lib/types";
 import { FILTER_PRESETS } from "@/lib/filters";
 import { Canvas } from "./Canvas";
@@ -27,14 +27,39 @@ import { TextPanel } from "./TextPanel";
 import { ShapesPanel } from "./ShapesPanel";
 import { CropPanel } from "./CropPanel";
 import { ExportPanel } from "./ExportPanel";
-import { exportImage } from "@/lib/export";
+import { downloadExportResult, exportImage, type ExportResult } from "@/lib/export";
 import { UploadZone } from "./UploadZone";
-import GitHubBadge from "./GitHubBadge";
+import { TaskToolbar } from "./TaskToolbar";
+import { ResultStage } from "./ResultStage";
+import { getTaskInitialState } from "@/lib/tools";
+import type { ToolDefinition } from "@/lib/tools";
+import { createInitialCropRect } from "@/lib/crop";
+import { renderCompositeToCanvas } from "@/lib/render";
+import {
+  captureAnalyticsEvent,
+  getToolAnalyticsContext,
+} from "@/lib/analytics";
 
-export function ImageEditor() {
+const IMAGE_FILE_NAME_PATTERN = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
+
+type WorkflowStage = "upload" | "edit" | "result";
+
+function isImageFile(file: File) {
+  return file.type.startsWith("image/") || IMAGE_FILE_NAME_PATTERN.test(file.name);
+}
+
+interface ImageEditorProps {
+  task?: ToolDefinition;
+  embedded?: boolean;
+}
+
+export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   // Image state
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
+  const [stage, setStage] = useState<WorkflowStage>("upload");
+  const [result, setResult] = useState<ExportResult | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -100,6 +125,7 @@ export function ImageEditor() {
     scale: 1,
   });
   const [isExporting, setIsExporting] = useState(false);
+  const autoFitZoomRef = useRef(true);
 
   // History state
   const [history, setHistory] = useState<HistoryState[]>([]);
@@ -210,135 +236,265 @@ export function ImageEditor() {
 
   // Calculate optimal zoom to fit image in viewport
   const calculateFitZoom = useCallback((imgWidth: number, imgHeight: number) => {
-    // Get container dimensions - use window as fallback
-    const containerWidth = canvasContainerRef.current?.clientWidth || window.innerWidth - 300; // 300 for side panel
-    const containerHeight = canvasContainerRef.current?.clientHeight || window.innerHeight - 100; // 100 for toolbar
-    
-    // Add padding (85% of available space)
-    const availableWidth = containerWidth * 0.85;
-    const availableHeight = containerHeight * 0.85;
-    
-    // Calculate zoom to fit
-    const zoomX = availableWidth / imgWidth;
-    const zoomY = availableHeight / imgHeight;
-    
-    // Use the smaller zoom to ensure image fits both dimensions
-    const fitZoom = Math.min(zoomX, zoomY);
-    
-    // Clamp between 0.1 and 1 (don't zoom in beyond 100% on load)
-    return Math.min(Math.max(fitZoom, 0.1), 1);
+    const containerWidth = canvasContainerRef.current?.clientWidth || window.innerWidth;
+    const containerHeight = canvasContainerRef.current?.clientHeight || window.innerHeight;
+    const availableWidth = Math.max(1, containerWidth - 48);
+    const availableHeight = Math.max(1, containerHeight - 96);
+    const fitZoom = Math.min(availableWidth / imgWidth, availableHeight / imgHeight);
+    return Math.max(fitZoom, 0.1);
   }, []);
+
+  useEffect(() => {
+    if (!image || !canvasContainerRef.current) return;
+
+    const container = canvasContainerRef.current;
+    const updateFit = () => {
+      if (!autoFitZoomRef.current) return;
+      const nextZoom = calculateFitZoom(
+        image.naturalWidth || image.width,
+        image.naturalHeight || image.height,
+      );
+      setZoom(nextZoom);
+    };
+
+    updateFit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateFit);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [calculateFitZoom, image, stage]);
+
+  useEffect(() => {
+    if (stage === "upload") return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [stage]);
+
+  const toolContext = useMemo(() => getToolAnalyticsContext(task), [task]);
+
+  useEffect(() => {
+    if (task) {
+      captureAnalyticsEvent("tool_viewed", toolContext);
+    }
+  }, [task, toolContext]);
 
   // Load image helper
   const loadImageToEditor = useCallback((img: HTMLImageElement) => {
     setIsLoading(true);
-    // Simulate a small delay for the loading animation to be visible
-    setTimeout(() => {
-      // Calculate optimal zoom before setting image
-      const optimalZoom = calculateFitZoom(img.width, img.height);
-      
-      setImage(img);
-      setOriginalImage(img);
-      setZoom(optimalZoom);
-      setPan({ x: 0, y: 0 });
-      setAdjustments(DEFAULT_ADJUSTMENTS);
-      setTransform({ rotation: 0, flipX: false, flipY: false });
-      setDrawingPaths([]);
-      setTexts([]);
-      setShapes([]);
-      setCropRect(null);
-      setActiveFilter(null);
-      setHistory([]);
-      historyIndexRef.current = -1;
-      setHistoryIndex(-1);
+    setUploadError(null);
+    setResult(null);
+    setStage("edit");
+    autoFitZoomRef.current = true;
+    const initialState = getTaskInitialState(task);
+    const initialCropRect = createInitialCropRect(img, initialState.aspectRatio);
+    const initialTransform = { rotation: 0, flipX: false, flipY: false };
 
-      // Save initial state
-      setTimeout(() => {
-        setHistory([
-          {
-            adjustments: DEFAULT_ADJUSTMENTS,
-            transform: { rotation: 0, flipX: false, flipY: false },
-            drawingPaths: [],
-            texts: [],
-            shapes: [],
-            cropRect: null,
-          },
-        ]);
-        historyIndexRef.current = 0;
-        setHistoryIndex(0);
+    setImage(img);
+    setOriginalImage(img);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setActiveTool(initialState.activeTool);
+    setAspectRatio(initialState.aspectRatio);
+    setAdjustments(initialState.adjustments);
+    setActiveFilter(initialState.activeFilter);
+    setTransform(initialTransform);
+    setDrawingPaths([]);
+    setTexts([]);
+    setShapes([]);
+    setCropRect(initialCropRect);
+
+    const initialHistory: HistoryState = {
+      adjustments: { ...initialState.adjustments },
+      transform: initialTransform,
+      drawingPaths: [],
+      texts: [],
+      shapes: [],
+      cropRect: initialCropRect,
+    };
+    setHistory([initialHistory]);
+    historyIndexRef.current = 0;
+    setHistoryIndex(0);
+    setIsLoading(false);
+
+    if (toolContext) {
+      captureAnalyticsEvent("image_loaded", toolContext);
+      captureAnalyticsEvent("task_state_applied", toolContext);
+    }
+  }, [calculateFitZoom, task, toolContext]);
+
+  const readFileIntoEditor = useCallback(
+    (file: File) => {
+      if (!isImageFile(file)) {
+        setUploadError("Choose a browser-readable image file such as PNG, JPG, WebP, GIF, SVG, BMP, or AVIF.");
+        return;
+      }
+
+      setIsLoading(true);
+      setUploadError(null);
+      if (toolContext) {
+        captureAnalyticsEvent("upload_started", toolContext);
+      }
+
+      const reader = new FileReader();
+      reader.onerror = () => {
         setIsLoading(false);
-      }, 0);
-    }, 800);
-  }, [calculateFitZoom]);
+        setUploadError("The image could not be read. Choose another file and try again.");
+      };
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onerror = () => {
+          setIsLoading(false);
+          setUploadError("This image could not be decoded by your browser.");
+        };
+        img.onload = () => loadImageToEditor(img);
+        img.src = event.target?.result as string;
+      };
+      reader.readAsDataURL(file);
+    },
+    [loadImageToEditor, toolContext],
+  );
 
   // Handle file upload
-  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    
-    setIsLoading(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => loadImageToEditor(img);
-      img.src = event.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-  }, [loadImageToEditor]);
+  const handleFileUpload = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) readFileIntoEditor(file);
+      e.target.value = "";
+    },
+    [readFileIntoEditor],
+  );
 
   // Handle file select from UploadZone
-  const handleFileSelect = useCallback((file: File) => {
-    setIsLoading(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => loadImageToEditor(img);
-      img.src = event.target?.result as string;
+  const handleFileSelect = useCallback(
+    (file: File) => readFileIntoEditor(file),
+    [readFileIntoEditor],
+  );
+
+  const controlEventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (controlEventTimerRef.current) {
+        clearTimeout(controlEventTimerRef.current);
+      }
     };
-    reader.readAsDataURL(file);
-  }, [loadImageToEditor]);
+  }, []);
 
-  // Load sample image
-  const handleLoadSampleImage = useCallback(() => {
-    setIsLoading(true);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => loadImageToEditor(img);
-    img.src = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=80";
-  }, [loadImageToEditor]);
+  const scheduleControlEvent = useCallback(
+    (controlKey: string, controlValue: number | string) => {
+      if (controlEventTimerRef.current) {
+        clearTimeout(controlEventTimerRef.current);
+      }
 
-  // Handle drag and drop
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (!file || !file.type.startsWith("image/")) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => loadImageToEditor(img);
-      img.src = event.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-  }, [loadImageToEditor]);
+      controlEventTimerRef.current = setTimeout(() => {
+        captureAnalyticsEvent("control_changed", {
+          ...toolContext,
+          control_key: controlKey,
+          control_value: controlValue,
+        });
+      }, 400);
+    },
+    [toolContext],
+  );
 
   // Handle adjustments change
   const handleAdjustmentsChange = useCallback(
     (newAdjustments: Partial<Adjustments>) => {
       setAdjustments((prev) => ({ ...prev, ...newAdjustments }));
       setActiveFilter(null);
+      const [controlKey, controlValue] = Object.entries(newAdjustments)[0] ?? [];
+      if (controlKey && typeof controlValue === "number") {
+        scheduleControlEvent(controlKey, controlValue);
+      }
     },
-    []
+    [scheduleControlEvent],
   );
 
   // Handle filter apply
-  const handleApplyFilter = useCallback((filterId: string) => {
-    const filter = FILTER_PRESETS.find((f) => f.id === filterId);
-    if (filter) {
-      setAdjustments({ ...DEFAULT_ADJUSTMENTS, ...filter.adjustments });
-      setActiveFilter(filterId);
-    }
-  }, []);
+  const handleApplyFilter = useCallback(
+    (filterId: string) => {
+      const filter = FILTER_PRESETS.find((f) => f.id === filterId);
+      if (filter) {
+        setAdjustments({ ...DEFAULT_ADJUSTMENTS, ...filter.adjustments });
+        setActiveFilter(filterId);
+        captureAnalyticsEvent("control_changed", {
+          ...toolContext,
+          control_key: "filter",
+          control_value: filterId,
+        });
+      }
+    },
+    [toolContext],
+  );
+
+  const completeProcessing = useCallback(
+    async (cropOverride: CropRect | null = cropRect) => {
+      if (!image) return;
+
+      setIsExporting(true);
+      captureAnalyticsEvent("export_started", {
+        ...toolContext,
+        output_format: exportSettings.format,
+      });
+
+      try {
+        const nextResult = await exportImage({
+          image,
+          adjustments,
+          transform,
+          drawingPaths,
+          texts,
+          shapes,
+          cropRect: cropOverride,
+          settings: exportSettings,
+        });
+        setResult(nextResult);
+        setStage("result");
+        captureAnalyticsEvent("export_completed", {
+          ...toolContext,
+          output_format: exportSettings.format,
+          result: "success",
+        });
+        captureAnalyticsEvent("result_viewed", {
+          ...toolContext,
+          output_format: exportSettings.format,
+        });
+      } catch (error) {
+        console.error("Export failed:", error);
+        captureAnalyticsEvent("export_failed", {
+          ...toolContext,
+          output_format: exportSettings.format,
+          result: "failure",
+          failure_category: "canvas_error",
+        });
+      } finally {
+        setIsExporting(false);
+      }
+    },
+    [
+      adjustments,
+      cropRect,
+      drawingPaths,
+      exportSettings,
+      image,
+      shapes,
+      texts,
+      toolContext,
+      transform,
+    ],
+  );
+
+  const handleToolChange = useCallback(
+    (nextTool: Tool) => {
+      const allowedTools = task?.focus?.allowedTools;
+      if (allowedTools && !allowedTools.includes(nextTool)) return;
+      setActiveTool(nextTool);
+    },
+    [task],
+  );
 
   // Handle transform
   const handleRotate = useCallback((degrees: number) => {
@@ -360,37 +516,67 @@ export function ImageEditor() {
   }, [saveToHistory]);
 
   // Handle crop
-  const handleApplyCrop = useCallback(() => {
+  const handleApplyCrop = useCallback(async () => {
     if (!image || !cropRect) return;
 
+    if (task && task.kind !== "editor") {
+      await completeProcessing(cropRect);
+      return;
+    }
+
     const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    canvas.width = cropRect.width;
-    canvas.height = cropRect.height;
-
-    ctx.drawImage(
+    renderCompositeToCanvas(canvas, {
       image,
-      cropRect.x,
-      cropRect.y,
-      cropRect.width,
-      cropRect.height,
-      0,
-      0,
-      cropRect.width,
-      cropRect.height
-    );
+      adjustments,
+      transform,
+      drawingPaths,
+      texts,
+      shapes,
+      cropRect,
+    });
 
     const newImg = new Image();
     newImg.onload = () => {
       setImage(newImg);
+      setOriginalImage(newImg);
       setCropRect(null);
+      setAdjustments(DEFAULT_ADJUSTMENTS);
+      setActiveFilter(null);
+      setTransform({ rotation: 0, flipX: false, flipY: false });
+      setDrawingPaths([]);
+      setTexts([]);
+      setShapes([]);
       setActiveTool("select");
-      saveToHistory();
+      autoFitZoomRef.current = true;
+      setStage("edit");
+      setHistory([
+        {
+          adjustments: { ...DEFAULT_ADJUSTMENTS },
+          transform: { rotation: 0, flipX: false, flipY: false },
+          drawingPaths: [],
+          texts: [],
+          shapes: [],
+          cropRect: null,
+        },
+      ]);
+      historyIndexRef.current = 0;
+      setHistoryIndex(0);
     };
-    newImg.src = canvas.toDataURL();
-  }, [image, cropRect, saveToHistory]);
+    newImg.onerror = () => {
+      setUploadError("The crop could not be applied. Try a smaller selection.");
+    };
+    newImg.src = canvas.toDataURL("image/png");
+  }, [
+    adjustments,
+    completeProcessing,
+    cropRect,
+    drawingPaths,
+    image,
+    shapes,
+    task,
+    texts,
+    transform,
+  ]);
 
   const handleCancelCrop = useCallback(() => {
     setCropRect(null);
@@ -484,45 +670,75 @@ export function ImageEditor() {
     []
   );
 
-  // Handle export
-  const handleExport = useCallback(async () => {
-    if (!image) return;
+  const handleExportSettingsChange = useCallback(
+    (nextSettings: Partial<ExportSettings>) => {
+      setExportSettings((prev) => ({ ...prev, ...nextSettings }));
+      if (nextSettings.format) {
+        captureAnalyticsEvent("format_selected", {
+          ...toolContext,
+          output_format: nextSettings.format,
+        });
+      }
+    },
+    [toolContext],
+  );
 
-    setIsExporting(true);
-    try {
-      await exportImage({
-        image,
-        adjustments,
-        transform,
-        drawingPaths,
-        texts,
-        shapes,
-        settings: exportSettings,
-      });
-    } catch (error) {
-      console.error("Export failed:", error);
-    } finally {
-      setIsExporting(false);
-    }
-  }, [image, adjustments, transform, drawingPaths, texts, shapes, exportSettings]);
+  const handleExport = useCallback(() => completeProcessing(cropRect), [completeProcessing, cropRect]);
+
+  const handleStartOver = useCallback(() => {
+    setImage(null);
+    setOriginalImage(null);
+    setResult(null);
+    setStage("upload");
+    setIsLoading(false);
+    setUploadError(null);
+    setActiveTool("select");
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setAdjustments(DEFAULT_ADJUSTMENTS);
+    setActiveFilter(null);
+    setTransform({ rotation: 0, flipX: false, flipY: false });
+    setCropRect(null);
+    setDrawingPaths([]);
+    setTexts([]);
+    setShapes([]);
+    setHistory([]);
+    setHistoryIndex(-1);
+    historyIndexRef.current = -1;
+    autoFitZoomRef.current = true;
+  }, []);
+
+  const handleDownload = useCallback(() => {
+    if (!result) return;
+    downloadExportResult(result);
+    captureAnalyticsEvent("download_clicked", {
+      ...toolContext,
+      output_format: result.format,
+      result: "success",
+    });
+  }, [result, toolContext]);
 
   // Zoom controls
   const handleZoomIn = useCallback(() => {
+    autoFitZoomRef.current = false;
     setZoom((prev) => Math.min(prev * 1.25, 5));
   }, []);
 
   const handleZoomOut = useCallback(() => {
+    autoFitZoomRef.current = false;
     setZoom((prev) => Math.max(prev / 1.25, 0.1));
   }, []);
 
   const handleZoomReset = useCallback(() => {
-    setZoom(1);
+    autoFitZoomRef.current = true;
+    setZoom(image ? calculateFitZoom(image.naturalWidth || image.width, image.naturalHeight || image.height) : 1);
     setPan({ x: 0, y: 0 });
-  }, []);
+  }, [calculateFitZoom, image]);
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (stage !== "edit") return;
       // Prevent shortcuts when typing in input
       if (
         e.target instanceof HTMLInputElement ||
@@ -545,28 +761,28 @@ export function ImageEditor() {
       // Tool shortcuts
       switch (e.key.toLowerCase()) {
         case "v":
-          setActiveTool("select");
+          handleToolChange("select");
           break;
         case "c":
-          setActiveTool("crop");
+          handleToolChange("crop");
           break;
         case "a":
-          setActiveTool("adjustments");
+          handleToolChange("adjustments");
           break;
         case "f":
-          setActiveTool("filters");
+          handleToolChange("filters");
           break;
         case "d":
-          setActiveTool("draw");
+          handleToolChange("draw");
           break;
         case "t":
-          setActiveTool("text");
+          handleToolChange("text");
           break;
         case "s":
-          setActiveTool("shapes");
+          handleToolChange("shapes");
           break;
         case "e":
-          setActiveTool("export");
+          handleToolChange("export");
           break;
         case "=":
         case "+":
@@ -601,6 +817,8 @@ export function ImageEditor() {
     selectedShapeId,
     handleRemoveText,
     handleRemoveShape,
+    handleToolChange,
+    stage,
   ]);
 
   // Render panel based on active tool
@@ -614,6 +832,8 @@ export function ImageEditor() {
             onRotate={handleRotate}
             onFlipX={handleFlipX}
             onFlipY={handleFlipY}
+            visibleAdjustmentKeys={task?.focus?.adjustmentKeys}
+            showTransform={!task?.focus?.hideTransform}
           />
         );
       case "filters":
@@ -622,6 +842,7 @@ export function ImageEditor() {
             activeFilter={activeFilter}
             onApplyFilter={handleApplyFilter}
             previewImage={originalImage}
+            visibleFilterIds={task?.focus?.filterIds}
           />
         );
       case "draw":
@@ -672,15 +893,16 @@ export function ImageEditor() {
             onCancelCrop={handleCancelCrop}
             isCropActive={activeTool === "crop"}
             hasCropRect={!!cropRect}
+            allowedAspectRatios={task?.focus?.allowedAspectRatios}
+            lockedAspectRatio={task?.focus?.lockedAspectRatio}
+            isExporting={isExporting}
           />
         );
       case "export":
         return (
           <ExportPanel
             settings={exportSettings}
-            onSettingsChange={(s) =>
-              setExportSettings((prev) => ({ ...prev, ...s }))
-            }
+            onSettingsChange={handleExportSettingsChange}
             onExport={handleExport}
             isExporting={isExporting}
             imageWidth={image?.width ?? 0}
@@ -692,8 +914,13 @@ export function ImageEditor() {
     }
   };
 
+  const rootClassName =
+    stage === "upload"
+      ? `flex w-full flex-col bg-[#f5f5f2] ${embedded ? "min-h-[340px] sm:min-h-[400px]" : "min-h-[480px]"}`
+      : "fixed inset-0 z-[70] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#f5f5f2]";
+
   return (
-    <div className="flex h-screen h-[100dvh] w-full flex-col bg-[#fafafa]">
+    <div className={rootClassName} data-workflow-stage={stage}>
       {/* Hidden file input */}
       <input
         ref={fileInputRef}
@@ -703,59 +930,15 @@ export function ImageEditor() {
         className="hidden"
       />
 
-      {/* Floating Navbar - only show when no image is loaded */}
-      {!image && (
-        <nav className="fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-4 md:gap-6 rounded-full border border-gray-200 bg-white/80 px-4 md:px-6 py-2 md:py-3 backdrop-blur-xl shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center gap-2 md:gap-3">
-            <div className="flex h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full bg-black">
-              <svg
-                className="h-3 w-3 md:h-4 md:w-4 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z"
-                />
-              </svg>
-            </div>
-            <span className="text-xs md:text-sm font-semibold tracking-tight text-gray-900">
-              FastEdit
-            </span>
-          </div>
-
-          <div className="h-4 w-px bg-gray-200" />
-
-          <GitHubBadge owner="Some1Uknow" repo="FastEdit---Fully-Client-side-image-editor" />
-
-          <div className="h-4 w-px bg-gray-200" />
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="group flex items-center gap-1.5 md:gap-2 rounded-full bg-gray-100 px-3 md:px-4 py-1 md:py-1.5 text-[10px] md:text-xs font-medium text-gray-700 transition-all hover:bg-gray-200"
-            >
-              <svg
-                className="h-3 w-3 md:h-3.5 md:w-3.5 text-gray-500 transition-colors group-hover:text-gray-700"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
-                />
-              </svg>
-              Open Image
-            </button>
-          </div>
-        </nav>
-      )}
+      {stage === "result" && result ? (
+        <ResultStage
+          result={result}
+          onDownload={handleDownload}
+          onEditAgain={() => setStage("edit")}
+          onStartOver={handleStartOver}
+        />
+      ) : (
+        <>
 
       {/* Main content */}
       <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
@@ -763,22 +946,31 @@ export function ImageEditor() {
         <div ref={canvasContainerRef} className="relative flex flex-1 flex-col min-h-0">
           {image ? (
             <>
-              {/* Toolbar - positioned at top with proper spacing */}
-              <div className="absolute left-1/2 top-2 md:top-4 z-10 -translate-x-1/2">
-                <Toolbar
+              {/* Focused task controls replace the generic editor toolbar on task pages. */}
+              {task && task.kind !== "editor" ? (
+                <TaskToolbar
+                  title={task.title}
                   fileInputRef={fileInputRef}
-                  activeTool={activeTool}
-                  onToolChange={setActiveTool}
-                  onUndo={handleUndo}
-                  onRedo={handleRedo}
-                  canUndo={historyIndex > 0}
-                  canRedo={historyIndex < history.length - 1}
-                  zoom={zoom}
-                  onZoomIn={handleZoomIn}
-                  onZoomOut={handleZoomOut}
-                  onZoomReset={handleZoomReset}
+                  onComplete={task.operation === "crop" ? undefined : () => void completeProcessing(null)}
                 />
-              </div>
+              ) : (
+                <div className="absolute left-1/2 top-2 z-10 -translate-x-1/2 md:top-4">
+                  <Toolbar
+                    fileInputRef={fileInputRef}
+                    activeTool={activeTool}
+                    onToolChange={handleToolChange}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
+                    canUndo={historyIndex > 0}
+                    canRedo={historyIndex < history.length - 1}
+                    zoom={zoom}
+                    onZoomIn={handleZoomIn}
+                    onZoomOut={handleZoomOut}
+                    onZoomReset={handleZoomReset}
+                    visibleTools={task?.focus?.allowedTools}
+                  />
+                </div>
+              )}
 
               {/* Canvas */}
               <Canvas
@@ -814,15 +1006,24 @@ export function ImageEditor() {
             /* Upload prompt */
             <UploadZone
               onFileSelect={handleFileSelect}
-              onUseSample={handleLoadSampleImage}
+              onOpenFile={() => fileInputRef.current?.click()}
               isLoading={isLoading}
+              taskTitle={task?.kind === "editor" ? undefined : task?.title}
+              taskDescription={task?.kind === "editor" ? undefined : task?.intro}
+              errorMessage={uploadError}
             />
           )}
         </div>
 
         {/* Side panel - bottom on mobile, side on desktop */}
-        {image && renderPanel()}
+        {image && activeTool !== "select" && (
+          <aside className="w-full shrink-0 md:w-[20vw] md:min-w-[280px] md:max-w-[360px]">
+            {renderPanel()}
+          </aside>
+        )}
       </div>
+        </>
+      )}
     </div>
   );
 }

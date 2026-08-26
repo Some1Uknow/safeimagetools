@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useRef, useState, useCallback, useEffect } from "react";
-import { Adjustments, DEFAULT_ADJUSTMENTS } from "@/lib/types";
+import React, { useRef, useCallback, useEffect } from "react";
+import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
+import type { Adjustments } from "@/lib/types";
 
 interface AdjustmentsPanelProps {
   adjustments: Adjustments;
@@ -9,6 +10,8 @@ interface AdjustmentsPanelProps {
   onRotate: (degrees: number) => void;
   onFlipX: () => void;
   onFlipY: () => void;
+  visibleAdjustmentKeys?: Array<keyof Adjustments>;
+  showTransform?: boolean;
 }
 
 interface SliderProps {
@@ -20,22 +23,16 @@ interface SliderProps {
 }
 
 function Slider({ label, value, min, max, onChange }: SliderProps) {
-  // Local state for immediate visual feedback
-  const [localValue, setLocalValue] = useState(value);
   const rafRef = useRef<number | null>(null);
   const lastCommittedValue = useRef(value);
-  
-  // Sync local value when prop changes (e.g., reset)
+
+  // Keep the RAF guard aligned with external changes such as Reset All or a preset.
   useEffect(() => {
-    setLocalValue(value);
     lastCommittedValue.current = value;
   }, [value]);
   
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = Number(e.target.value);
-    
-    // Update local state immediately for smooth visual feedback
-    setLocalValue(newValue);
     
     // Cancel any pending RAF
     if (rafRef.current) {
@@ -61,14 +58,14 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
     };
   }, []);
   
-  const percentage = ((localValue - min) / (max - min)) * 100;
+  const percentage = ((value - min) / (max - min)) * 100;
   const isCenter = min < 0;
 
   return (
     <div className="group">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs font-medium text-gray-600">{label}</span>
-        <span className="text-xs tabular-nums text-gray-400">{localValue}</span>
+        <span className="text-xs tabular-nums text-gray-400">{value}</span>
       </div>
       <div className="relative h-1.5 w-full rounded-full bg-gray-200">
         {/* Track fill */}
@@ -79,7 +76,7 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
             width: isCenter
               ? `${Math.abs(percentage - 50)}%`
               : `${percentage}%`,
-            transform: isCenter && localValue < 0 ? "translateX(-100%)" : "none",
+              transform: isCenter && value < 0 ? "translateX(-100%)" : "none",
           }}
         />
         {/* Input */}
@@ -88,7 +85,7 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
           type="range"
           min={min}
           max={max}
-          value={localValue}
+          value={value}
           onChange={handleChange}
           className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gray-900 [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
         />
@@ -98,11 +95,7 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-400">
-      {children}
-    </h3>
-  );
+  return <h3 className="mb-3 text-xs font-medium text-[#737770]">{children}</h3>;
 }
 
 function ActionButton({
@@ -131,6 +124,8 @@ export function AdjustmentsPanel({
   onRotate,
   onFlipX,
   onFlipY,
+  visibleAdjustmentKeys,
+  showTransform = true,
 }: AdjustmentsPanelProps) {
   const handleAdjustmentChange = (key: keyof Adjustments, value: number) => {
     onAdjustmentsChange({ [key]: value });
@@ -161,28 +156,68 @@ export function AdjustmentsPanel({
     { key: "vignette", label: "Vignette", min: 0, max: 100 },
     { key: "sepia", label: "Sepia", min: 0, max: 100 },
     { key: "grayscale", label: "Grayscale", min: 0, max: 100 },
+    { key: "invert", label: "Invert", min: 0, max: 100 },
   ];
 
+  const visibleSliders = adjustmentSliders.filter(
+    (slider) => !visibleAdjustmentKeys || visibleAdjustmentKeys.includes(slider.key),
+  );
+  const lightSliders = visibleSliders.filter((slider) =>
+    ["exposure", "brightness", "contrast", "highlights", "shadows"].includes(slider.key),
+  );
+  const colorSliders = visibleSliders.filter((slider) =>
+    ["saturation", "vibrance", "temperature", "tint", "hue"].includes(slider.key),
+  );
+  const effectSliders = visibleSliders.filter((slider) =>
+    ["sharpness", "blur", "vignette", "sepia", "grayscale", "invert"].includes(slider.key),
+  );
+
+  const renderSliderSection = (
+    title: string | null,
+    sliders: typeof adjustmentSliders,
+  ) => {
+    if (sliders.length === 0) return null;
+
+    return (
+      <div className="mb-4 md:mb-6">
+        {title && <SectionTitle>{title}</SectionTitle>}
+        <div className="space-y-3 md:space-y-4">
+          {sliders.map((slider) => (
+            <Slider
+              key={slider.key}
+              label={slider.label}
+              value={adjustments[slider.key]}
+              min={slider.min}
+              max={slider.max}
+              onChange={(value) => handleAdjustmentChange(slider.key, value)}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="flex h-full w-full md:w-72 flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white max-h-[50vh] md:max-h-full">
+    <div className="flex h-auto w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Adjustments</h2>
+      <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
+        <h2 className="text-sm font-semibold text-[#252925]">Adjustments</h2>
         <button
           onClick={handleResetAdjustments}
-          className="text-xs text-gray-500 transition-colors hover:text-gray-900"
+          className="text-xs text-[#737770] transition-colors hover:text-[#252925]"
         >
-          Reset All
+          {visibleSliders.length === 1 ? "Reset" : "Reset all"}
         </button>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-3 md:p-4">
+      <div className="flex-1 overflow-y-auto p-4">
         {/* Transform section */}
-        <div className="mb-4 md:mb-6">
-          <SectionTitle>Transform</SectionTitle>
-          <div className="flex items-center gap-2">
-            <ActionButton onClick={() => onRotate(-90)} title="Rotate Left">
+        {showTransform && (
+          <div className="mb-4 md:mb-6">
+            <SectionTitle>Transform</SectionTitle>
+            <div className="flex items-center gap-2">
+              <ActionButton onClick={() => onRotate(-90)} title="Rotate Left">
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -196,8 +231,8 @@ export function AdjustmentsPanel({
                   d="M15 15l-6 6m0 0l-6-6m6 6V9a6 6 0 0112 0v3"
                 />
               </svg>
-            </ActionButton>
-            <ActionButton onClick={() => onRotate(90)} title="Rotate Right">
+              </ActionButton>
+              <ActionButton onClick={() => onRotate(90)} title="Rotate Right">
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -211,8 +246,8 @@ export function AdjustmentsPanel({
                   d="M9 15l6 6m0 0l6-6m-6 6V9a6 6 0 00-12 0v3"
                 />
               </svg>
-            </ActionButton>
-            <ActionButton onClick={onFlipX} title="Flip Horizontal">
+              </ActionButton>
+              <ActionButton onClick={onFlipX} title="Flip Horizontal">
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -226,8 +261,8 @@ export function AdjustmentsPanel({
                   d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"
                 />
               </svg>
-            </ActionButton>
-            <ActionButton onClick={onFlipY} title="Flip Vertical">
+              </ActionButton>
+              <ActionButton onClick={onFlipY} title="Flip Vertical">
               <svg
                 className="h-4 w-4 rotate-90"
                 fill="none"
@@ -241,60 +276,19 @@ export function AdjustmentsPanel({
                   d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"
                 />
               </svg>
-            </ActionButton>
+              </ActionButton>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Light section */}
-        <div className="mb-4 md:mb-6">
-          <SectionTitle>Light</SectionTitle>
-          <div className="space-y-3 md:space-y-4">
-            {adjustmentSliders.slice(0, 5).map((slider) => (
-              <Slider
-                key={slider.key}
-                label={slider.label}
-                value={adjustments[slider.key]}
-                min={slider.min}
-                max={slider.max}
-                onChange={(value) => handleAdjustmentChange(slider.key, value)}
-              />
-            ))}
-          </div>
-        </div>
+        {renderSliderSection(visibleSliders.length === 1 ? null : "Light", lightSliders)}
 
         {/* Color section */}
-        <div className="mb-4 md:mb-6">
-          <SectionTitle>Color</SectionTitle>
-          <div className="space-y-3 md:space-y-4">
-            {adjustmentSliders.slice(5, 10).map((slider) => (
-              <Slider
-                key={slider.key}
-                label={slider.label}
-                value={adjustments[slider.key]}
-                min={slider.min}
-                max={slider.max}
-                onChange={(value) => handleAdjustmentChange(slider.key, value)}
-              />
-            ))}
-          </div>
-        </div>
+        {renderSliderSection("Color", colorSliders)}
 
         {/* Effects section */}
-        <div className="mb-4 md:mb-6">
-          <SectionTitle>Effects</SectionTitle>
-          <div className="space-y-3 md:space-y-4">
-            {adjustmentSliders.slice(10).map((slider) => (
-              <Slider
-                key={slider.key}
-                label={slider.label}
-                value={adjustments[slider.key]}
-                min={slider.min}
-                max={slider.max}
-                onChange={(value) => handleAdjustmentChange(slider.key, value)}
-              />
-            ))}
-          </div>
-        </div>
+        {renderSliderSection("Effects", effectSliders)}
       </div>
     </div>
   );

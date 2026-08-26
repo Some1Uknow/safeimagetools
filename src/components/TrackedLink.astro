@@ -1,0 +1,23 @@
+---
+import type { ToolDefinition } from "../../lib/tools";
+
+interface Props {
+  href: string;
+  tool?: ToolDefinition;
+  class?: string;
+}
+
+const { href, tool, class: className } = Astro.props;
+---
+
+<a
+  href={href}
+  class={className}
+  data-related-tool={tool ? "true" : undefined}
+  data-tool-id={tool?.slug}
+  data-canonical-slug={tool ? `/${tool.slug}` : undefined}
+  data-family={tool?.family}
+  data-operation={tool?.operation}
+>
+  <slot />
+</a>

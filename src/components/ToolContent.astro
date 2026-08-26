@@ -1,0 +1,80 @@
+---
+import type { ToolDefinition } from "../../lib/tools";
+import TrackedLink from "./TrackedLink.astro";
+
+interface Props {
+  tool: ToolDefinition;
+  relatedTools: ToolDefinition[];
+}
+
+const { tool, relatedTools } = Astro.props;
+---
+
+<article class="border-t border-[#dedfd9] pt-8">
+  <div class="grid gap-8 md:grid-cols-[1.15fr_0.85fr]">
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">How to use this tool</h2>
+      <p class="mt-3 text-sm leading-6 text-[#626760]">{tool.content.whatItDoes}</p>
+      <ol class="mt-5 space-y-3 text-sm leading-6 text-[#626760]">
+        {tool.content.steps.map((step, index) => (
+          <li class="flex gap-3">
+            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e5e6e0] text-xs font-medium text-[#4a5049]">{index + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Best for</h2>
+      <p class="mt-3 text-sm leading-6 text-[#626760]">{tool.content.bestFor}</p>
+      <h2 class="mt-7 text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Privacy</h2>
+      <p class="mt-3 text-sm leading-6 text-[#626760]">{tool.content.privacy}</p>
+    </section>
+  </div>
+
+  {tool.content.limitations.length > 0 && (
+    <section class="mt-8 border-t border-[#e4e5df] pt-5">
+      <h2 class="text-sm font-semibold text-[#343934]">Limitations</h2>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[#777c75]">
+        {tool.content.limitations.map((limitation) => <li>{limitation}</li>)}
+      </ul>
+    </section>
+  )}
+
+  <section class="mt-8 border-t border-[#dedfd9] pt-7">
+    <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Questions</h2>
+    <div class="mt-4 space-y-5">
+      {tool.content.faqs.map((faq) => (
+        <div>
+          <h3 class="text-sm font-medium text-[#343934]">{faq.question}</h3>
+          <p class="mt-1 text-sm leading-6 text-[#626760]">{faq.answer}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  {relatedTools.length > 0 && (
+    <section class="mt-10 border-t border-[#dedfd9] pt-7">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Related tools</h2>
+        <a href="/tools" class="text-sm font-medium text-[#686d66] hover:text-[#1e211e]">All tools</a>
+      </div>
+      <div class="mt-4 divide-y divide-[#e4e5df] border-y border-[#e4e5df]">
+        {relatedTools.map((relatedTool) => (
+          <TrackedLink
+            href={`/${relatedTool.slug}`}
+            tool={relatedTool}
+            class="flex items-center justify-between gap-4 py-3 transition-colors hover:text-[#1e211e]"
+          >
+            <div>
+              <p class="text-sm font-medium text-[#343934]">{relatedTool.title}</p>
+              <p class="mt-0.5 text-xs leading-5 text-[#777c75]">{relatedTool.description}</p>
+            </div>
+            <span aria-hidden="true" class="text-[#a1a49e]">↗</span>
+          </TrackedLink>
+        ))}
+      </div>
+    </section>
+  )}
+</article>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { FILTER_PRESETS, getFilterString } from "@/lib/filters";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
 
@@ -8,13 +8,19 @@ interface FiltersPanelProps {
   activeFilter: string | null;
   onApplyFilter: (filterId: string) => void;
   previewImage: HTMLImageElement | null;
+  visibleFilterIds?: string[];
 }
 
 export function FiltersPanel({
   activeFilter,
   onApplyFilter,
   previewImage,
+  visibleFilterIds,
 }: FiltersPanelProps) {
+  const visibleFilters = FILTER_PRESETS.filter(
+    (filter) => !visibleFilterIds || visibleFilterIds.includes(filter.id),
+  );
+
   // Generate preview thumbnails
   const filterPreviews = useMemo(() => {
     if (!previewImage) return {};
@@ -58,24 +64,24 @@ export function FiltersPanel({
   }, [previewImage]);
 
   return (
-    <div className="flex h-full w-full md:w-72 flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white max-h-[50vh] md:max-h-full">
+    <div className="flex h-auto w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Filters</h2>
+      <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
+        <h2 className="text-sm font-semibold text-[#252925]">Filters</h2>
         {activeFilter && activeFilter !== "none" && (
           <button
             onClick={() => onApplyFilter("none")}
-            className="text-xs text-gray-500 transition-colors hover:text-gray-900"
+            className="text-xs text-[#737770] transition-colors hover:text-[#252925]"
           >
-            Remove
+            Reset
           </button>
         )}
       </div>
 
       {/* Filter grid */}
-      <div className="flex-1 overflow-y-auto p-3 md:p-4">
-        <div className="grid grid-cols-3 md:grid-cols-2 gap-2 md:gap-3">
-          {FILTER_PRESETS.map((filter) => (
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className={`grid gap-3 ${visibleFilters.length === 1 ? "grid-cols-1" : "grid-cols-3 md:grid-cols-2"}`}>
+          {visibleFilters.map((filter) => (
             <button
               key={filter.id}
               onClick={() => onApplyFilter(filter.id)}
@@ -90,11 +96,18 @@ export function FiltersPanel({
               `}
             >
               {/* Preview image */}
-              <div className="aspect-square w-full overflow-hidden bg-gray-100">
+              <div
+                className={`${
+                  visibleFilters.length === 1 ? "aspect-[16/9] md:aspect-square" : "aspect-square"
+                } w-full overflow-hidden bg-gray-100`}
+              >
                 {filterPreviews[filter.id] ? (
                   <img
                     src={filterPreviews[filter.id]}
                     alt={filter.name}
+                    width={80}
+                    height={80}
+                    loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (

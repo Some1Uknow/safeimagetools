@@ -1,0 +1,40 @@
+---
+import type { ToolDefinition } from "../../lib/tools";
+
+interface Props {
+  tool: ToolDefinition;
+  breadcrumbItems: Array<{ label: string; href?: string }>;
+}
+
+const { tool, breadcrumbItems } = Astro.props;
+const site = Astro.site ?? new URL("http://localhost:4321");
+const canonicalUrl = new URL(`/${tool.slug}`, site).toString();
+const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
+  "@type": "ListItem",
+  position: index + 1,
+  name: item.label,
+  item: item.href ? new URL(item.href, site).toString() : canonicalUrl,
+}));
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: breadcrumbSchema,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: tool.content.faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
+  },
+];
+---
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>

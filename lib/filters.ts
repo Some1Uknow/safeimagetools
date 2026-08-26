@@ -1,4 +1,4 @@
-import { FilterPreset, Adjustments } from "./types";
+import type { FilterPreset, Adjustments } from "./types";
 
 export const FILTER_PRESETS: FilterPreset[] = [
   {

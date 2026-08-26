@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FastEdit
 
-## Getting Started
+FastEdit is a static Astro site with registry-driven image-tool pages and a React editor island. Public pages are prerendered for crawlability; image reading, editing, and export stay in the browser.
 
-First, run the development server:
+## Local development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:4321](http://localhost:4321).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks and production build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm check
+pnpm lint
+pnpm build
+pnpm test:static
+pnpm start
+```
 
-## Learn More
+`pnpm build` writes the static site to `dist/`. Set `PUBLIC_SITE_URL` to the real deployed origin for production canonical URLs, sitemap URLs, and robots.txt. When it is not set, local builds use `http://localhost:4321`.
 
-To learn more about Next.js, take a look at the following resources:
+## Architecture
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/pages/` owns the homepage, registry-driven `[slug]` routes, 404, and robots endpoint.
+- `src/layouts/SiteLayout.astro` owns document metadata and the static site shell.
+- `src/components/` contains static Astro navigation, directory, content, breadcrumb, and structured-data components.
+- `components/editor/` remains React because the browser editor owns Canvas state and direct manipulation.
+- `lib/tools.ts` remains the typed product registry and source for generated tool routes and sitemap filtering.
+- `scripts/verify-static-output.mjs` checks generated routes, static SEO sections, sitemap, robots.txt, and the React island bundle.
+- `docs/astro-migration-research.md` records the official Astro decisions used during the migration.

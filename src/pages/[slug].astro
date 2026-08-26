@@ -1,0 +1,29 @@
+---
+import type { ToolDefinition } from "../../lib/tools";
+import { getIndexableToolDefinitions } from "../../lib/tools";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import ToolPage from "../components/ToolPage.astro";
+
+export const prerender = true;
+
+interface Props {
+  tool: ToolDefinition;
+}
+
+export function getStaticPaths() {
+  return getIndexableToolDefinitions().map((tool) => ({
+    params: { slug: tool.slug },
+    props: { tool },
+  }));
+}
+
+const { tool } = Astro.props as Props;
+---
+
+<SiteLayout
+  title={`${tool.title} | FastEdit`}
+  description={tool.description}
+  canonicalPath={`/${tool.slug}`}
+>
+  <ToolPage tool={tool} />
+</SiteLayout>

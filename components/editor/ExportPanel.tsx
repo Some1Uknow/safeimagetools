@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { ExportSettings, ExportFormat } from "@/lib/types";
+import type { ExportSettings, ExportFormat } from "@/lib/types";
 
 interface ExportPanelProps {
   settings: ExportSettings;
@@ -37,17 +36,17 @@ export function ExportPanel({
   const outputHeight = Math.round(imageHeight * settings.scale);
 
   return (
-    <div className="flex h-full w-full md:w-72 flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white max-h-[50vh] md:max-h-full">
+    <div className="flex h-auto w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Export</h2>
+      <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
+        <h2 className="text-sm font-semibold text-[#252925]">Export</h2>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-3 md:p-4">
+      <div className="flex-1 overflow-y-auto p-4">
         {/* Format selection */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <h3 className="mb-3 text-xs font-medium text-[#737770]">
             Format
           </h3>
           <div className="flex md:flex-col gap-2 md:space-y-2">
@@ -94,7 +93,7 @@ export function ExportPanel({
         {/* Quality slider (for JPEG and WebP) */}
         {(settings.format === "jpeg" || settings.format === "webp") && (
           <div className="mb-4 md:mb-6">
-            <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+            <h3 className="mb-3 text-xs font-medium text-[#737770]">
               Quality
             </h3>
             <div className="relative">
@@ -121,7 +120,7 @@ export function ExportPanel({
 
         {/* Scale selection */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <h3 className="mb-3 text-xs font-medium text-[#737770]">
             Scale
           </h3>
           <div className="grid grid-cols-4 gap-2">
@@ -178,7 +177,7 @@ export function ExportPanel({
         <button
           onClick={onExport}
           disabled={isExporting}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-gray-900 py-2.5 md:py-3 text-xs md:text-sm font-semibold text-white transition-all hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-md bg-[#1e211e] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isExporting ? (
             <>
@@ -200,18 +199,12 @@ export function ExportPanel({
                   d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
                 />
               </svg>
-              Download Image
+              Create result
             </>
           )}
         </button>
       </div>
 
-      {/* Info */}
-      <div className="border-t border-gray-200 px-4 py-2 md:py-3 hidden md:block">
-        <p className="text-xs text-gray-400">
-          Image will be downloaded to your device
-        </p>
-      </div>
     </div>
   );
 }

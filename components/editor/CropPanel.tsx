@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AspectRatio } from "@/lib/types";
+import type { AspectRatio } from "@/lib/types";
 
 interface CropPanelProps {
   aspectRatio: AspectRatio;
@@ -10,6 +10,9 @@ interface CropPanelProps {
   onCancelCrop: () => void;
   isCropActive: boolean;
   hasCropRect: boolean;
+  allowedAspectRatios?: AspectRatio[];
+  lockedAspectRatio?: AspectRatio;
+  isExporting?: boolean;
 }
 
 const ASPECT_RATIOS: { value: AspectRatio; label: string; icon: React.ReactNode }[] = [
@@ -85,33 +88,41 @@ export function CropPanel({
   onCancelCrop,
   isCropActive,
   hasCropRect,
+  allowedAspectRatios,
+  lockedAspectRatio,
+  isExporting = false,
 }: CropPanelProps) {
+  const visibleAspectRatios = ASPECT_RATIOS.filter(
+    (ratio) => !allowedAspectRatios || allowedAspectRatios.includes(ratio.value),
+  );
+
   return (
-    <div className="flex h-full w-full md:w-72 flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white max-h-[50vh] md:max-h-full">
+    <div className="flex h-auto w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Crop</h2>
+      <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
+        <h2 className="text-sm font-semibold text-[#252925]">Crop</h2>
+        {lockedAspectRatio && <span className="text-xs font-medium text-[#737770]">{lockedAspectRatio}</span>}
       </div>
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-3 md:p-4">
         {/* Aspect ratio */}
-        <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Aspect Ratio
-          </h3>
-          <div className="grid grid-cols-4 md:grid-cols-2 gap-2">
-            {ASPECT_RATIOS.map((ratio) => (
+        <div className="mb-5">
+          {!lockedAspectRatio && <h3 className="mb-3 text-xs font-medium text-[#737770]">Aspect ratio</h3>}
+          <div className="grid grid-cols-4 gap-2 md:grid-cols-2">
+            {visibleAspectRatios.map((ratio) => (
               <button
                 key={ratio.value}
                 onClick={() => onAspectRatioChange(ratio.value)}
+                disabled={Boolean(lockedAspectRatio)}
                 className={`
                   flex items-center justify-center md:justify-start gap-1 md:gap-2 rounded-lg px-2 md:px-3 py-2 md:py-2.5 transition-all
                   ${
                     aspectRatio === ratio.value
-                      ? "bg-gray-900 text-white"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
+                      ? "bg-[#1e211e] text-white"
+                      : "bg-[#f0f1ed] text-[#626760] hover:bg-[#e5e6e0] hover:text-[#252925]"
                   }
+                  disabled:cursor-default
                 `}
               >
                 <span className="hidden md:block">{ratio.icon}</span>
@@ -121,39 +132,12 @@ export function CropPanel({
           </div>
         </div>
 
-        {/* Instructions - hidden on mobile */}
-        <div className="mb-4 md:mb-6 rounded-lg bg-gray-50 p-3 md:p-4 hidden md:block">
-          <h4 className="mb-2 text-xs font-medium text-gray-700">
-            How to Crop
-          </h4>
-          <ol className="space-y-2 text-xs text-gray-500">
-            <li className="flex gap-2">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[10px] text-gray-600">
-                1
-              </span>
-              <span>Click and drag on the image to select crop area</span>
-            </li>
-            <li className="flex gap-2">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[10px] text-gray-600">
-                2
-              </span>
-              <span>Drag corners or edges to adjust</span>
-            </li>
-            <li className="flex gap-2">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[10px] text-gray-600">
-                3
-              </span>
-              <span>Click Apply to confirm or Cancel to discard</span>
-            </li>
-          </ol>
-        </div>
-
         {/* Action buttons */}
         <div className="flex md:flex-col gap-2 md:space-y-2">
           <button
             onClick={onApplyCrop}
-            disabled={!hasCropRect}
-            className="flex flex-1 md:w-full items-center justify-center gap-2 rounded-lg bg-gray-900 py-2 md:py-2.5 text-xs md:text-sm font-medium text-white transition-all hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!hasCropRect || isExporting}
+            className="flex flex-1 items-center justify-center gap-2 rounded-md bg-[#1e211e] py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#343832] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 md:w-full"
           >
             <svg
               className="h-4 w-4"
@@ -168,11 +152,11 @@ export function CropPanel({
                 d="M4.5 12.75l6 6 9-13.5"
               />
             </svg>
-            Apply
+            {isExporting ? "Preparing result" : "Apply"}
           </button>
           <button
             onClick={onCancelCrop}
-            className="flex flex-1 md:w-full items-center justify-center gap-2 rounded-lg bg-gray-100 py-2 md:py-2.5 text-xs md:text-sm font-medium text-gray-600 transition-all hover:bg-gray-200 hover:text-gray-900"
+            className="flex flex-1 items-center justify-center gap-2 rounded-md border border-[#d4d5cf] bg-white py-2.5 text-xs font-medium text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#252925] md:w-full"
           >
             <svg
               className="h-4 w-4"
@@ -192,18 +176,17 @@ export function CropPanel({
         </div>
       </div>
 
-      {/* Status bar */}
-      <div className="border-t border-gray-200 px-4 py-2 md:py-3">
+      <div className="border-t border-[#e4e5df] px-4 py-3">
         <div className="flex items-center gap-2">
           <div
             className={`h-2 w-2 rounded-full ${
-              isCropActive && hasCropRect ? "bg-green-500" : "bg-gray-300"
+              isCropActive && hasCropRect ? "bg-[#4f7b56]" : "bg-[#c9ccc5]"
             }`}
           />
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-[#737770]">
             {isCropActive && hasCropRect
               ? "Crop area selected"
-              : "Draw crop area on image"}
+              : "Select an area on the image"}
           </span>
         </div>
       </div>

@@ -1,0 +1,20 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import SiteNav from "../components/SiteNav.astro";
+---
+
+<SiteLayout
+  title="Page not found | FastEdit"
+  description="The FastEdit page you requested could not be found."
+  noindex
+>
+  <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
+    <SiteNav />
+    <section class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+      <p class="text-xs font-medium uppercase tracking-[0.16em] text-[#777c75]">404</p>
+      <h1 class="mt-3 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">That tool does not exist.</h1>
+      <p class="mt-3 max-w-xl text-sm leading-6 text-[#6c706a]">Use the tool directory to choose a supported image workflow.</p>
+      <a href="/tools" class="mt-6 inline-flex rounded-md bg-[#1e211e] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#343832]">Browse tools</a>
+    </section>
+  </main>
+</SiteLayout>
