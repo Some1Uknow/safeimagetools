@@ -5,7 +5,7 @@ import path from "node:path";
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
-const expectedProductionOrigin = "https://fastedit.raghav.codes";
+const expectedProductionOrigin = "https://www.iloveimg.fun";
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
 const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
 const globalHeaders = vercelConfig.headers?.find((entry) => entry.source === "/(.*)")?.headers ?? [];
@@ -54,7 +54,7 @@ assert.match(homepage, /Choose the image task you need and start editing for fre
 assert.match(homepage, /Are these image tools free\?/);
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
 assert.match(homepage, /<meta property="og:site_name" content="iLuvImage"/);
-assert.match(homepage, /<meta property="og:image" content="https:\/\/fastedit\.raghav\.codes\/og-image\.png"/);
+assert.match(homepage, /<meta property="og:image" content="https:\/\/www\.iloveimg\.fun\/og-image\.png"/);
 assert.match(homepage, /<meta property="og:image:width" content="1200"/);
 assert.match(homepage, /<meta property="og:image:height" content="630"/);
 assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
@@ -71,7 +71,12 @@ assert.doesNotMatch(cropPage, /Download image/i, "download must be a post-export
 
 for (const [file, parentPath, familyLabel] of [
   ["crop-image-1x1.html", "/crop-image", "Crop"],
+  ["crop-image-16x9.html", "/crop-image", "Crop"],
+  ["crop-image-9x16.html", "/crop-image", "Crop"],
   ["brighten-image.html", "/adjust-image", "Adjustments"],
+  ["darken-image.html", "/adjust-image", "Adjustments"],
+  ["grayscale-image.html", "/image-filters", "Filters"],
+  ["invert-image.html", "/image-filters", "Filters"],
   ["sepia-filter.html", "/image-filters", "Filters"],
 ]) {
   const html = read(file);
@@ -85,6 +90,7 @@ for (const [file, parentPath, familyLabel] of [
 const sitemap = read("sitemap-0.xml");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
+assert.equal(routes.length, 13, "the sitemap must contain the homepage and exactly 12 indexable tools");
 assert.ok(
   sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
   "sitemap must use the final production origin",
@@ -92,13 +98,19 @@ assert.ok(
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
 assert.ok(routes.includes("/crop-image-1x1"), "sitemap must include the focused crop page");
+assert.ok(routes.includes("/crop-image-16x9"), "sitemap must include the 16:9 crop page");
+assert.ok(routes.includes("/crop-image-9x16"), "sitemap must include the 9:16 crop page");
 assert.ok(routes.includes("/brighten-image"), "sitemap must include the focused adjustment page");
+assert.ok(routes.includes("/darken-image"), "sitemap must include the darken page");
+assert.ok(routes.includes("/grayscale-image"), "sitemap must include the grayscale page");
+assert.ok(routes.includes("/invert-image"), "sitemap must include the invert page");
 assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused filter page");
 
 const catalogue = homepage;
 assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
 const indexableToolRoutes = routes.filter((route) => route !== "/");
+assert.equal(indexableToolRoutes.length, 12, "the catalogue must expose exactly 12 indexable tools");
 assert.equal(
   catalogueSlugs.length,
   new Set(catalogueSlugs).size,
@@ -115,12 +127,60 @@ for (const slug of catalogueSlugs) {
 
 const seenTitles = new Map();
 const seenDescriptions = new Map();
+const seenH1s = new Map();
 const expectedTitleChanges = new Map([
   ["/editor", "Online Image Editor - Edit Images for Free | iLuvImage"],
   ["/adjust-image", "Free Online Image Adjuster | iLuvImage"],
   ["/image-filters", "Free Online Photo Filters | iLuvImage"],
   ["/crop-image-1x1", "1:1 Image Cropper Online | iLuvImage"],
+  ["/crop-image-16x9", "Crop Image to 16:9 Online | iLuvImage"],
+  ["/crop-image-9x16", "Free 9:16 Image Cropper | iLuvImage"],
+  ["/darken-image", "Darken an Image Online | iLuvImage"],
+  ["/grayscale-image", "Make an Image Grayscale Online | iLuvImage"],
+  ["/invert-image", "Invert Image Colors Online for Free | iLuvImage"],
   ["/sepia-filter", "Free Online Sepia Filter | iLuvImage"],
+]);
+const focusedStateExpectations = new Map([
+  [
+    "/crop-image-16x9",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;aspectRatio&quot;:[0,&quot;16:9&quot;]",
+      "&quot;lockedAspectRatio&quot;:[0,&quot;16:9&quot;]",
+    ],
+  ],
+  [
+    "/crop-image-9x16",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;aspectRatio&quot;:[0,&quot;9:16&quot;]",
+      "&quot;lockedAspectRatio&quot;:[0,&quot;9:16&quot;]",
+    ],
+  ],
+  [
+    "/grayscale-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;filters&quot;]",
+      "&quot;filterId&quot;:[0,&quot;grayscale&quot;]",
+      "&quot;filterIds&quot;:[1,[[0,&quot;grayscale&quot;]]]",
+    ],
+  ],
+  [
+    "/invert-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;filters&quot;]",
+      "&quot;filterId&quot;:[0,&quot;invert&quot;]",
+      "&quot;filterIds&quot;:[1,[[0,&quot;invert&quot;]]]",
+    ],
+  ],
+  [
+    "/darken-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;adjustments&quot;]",
+      "&quot;brightness&quot;:[0,-28]",
+      "&quot;adjustmentKeys&quot;:[1,[[0,&quot;brightness&quot;]]]",
+    ],
+  ],
 ]);
 const internalCopyPattern =
   /shared preset library|preset library|continuous adjustment|Canvas-based editor engine|client-side editor engine|shared editing engine|task-specific entry points|direct export path|focused control|and other images/i;
@@ -135,17 +195,23 @@ for (const { route, file } of pageEntries) {
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   const h1Count = [...html.matchAll(/<h1\b/g)].length;
 
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
+  assert.ok(h1, route + " is missing an H1");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the removed /tools route");
   assert.doesNotMatch(html, /FastEdit/, route + " still exposes the previous brand name");
+  assert.doesNotMatch(html, /fastedit\.raghav\.codes/, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
   assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit FAQPage JSON-LD");
   if (expectedTitleChanges.has(route)) {
     assert.equal(title, expectedTitleChanges.get(route), route + " title does not match the requested value");
+  }
+  for (const expectedState of focusedStateExpectations.get(route) ?? []) {
+    assert.ok(html.includes(expectedState), route + " is missing focused state: " + expectedState);
   }
   assert.ok(canonical, route + " is missing a canonical link");
   const canonicalUrl = new URL(canonical);
@@ -165,8 +231,10 @@ for (const { route, file } of pageEntries) {
     !seenDescriptions.has(description),
     route + " duplicates the description used by " + seenDescriptions.get(description),
   );
+  assert.ok(!seenH1s.has(h1), route + " duplicates the H1 used by " + seenH1s.get(h1));
   seenTitles.set(title, route);
   seenDescriptions.set(description, route);
+  seenH1s.set(h1, route);
 }
 
 for (const route of routes) {
@@ -204,6 +272,7 @@ assert.deepEqual(
 const llms = read("llms.txt");
 assert.match(llms, /^# iLuvImage/m);
 assert.match(llms, /Image processing happens locally in the browser/);
+assert.doesNotMatch(llms, /fastedit\.raghav\.codes/);
 assert.doesNotMatch(llms, /\b(?:AI|ranking|optimization|GEO|AEO)\b/i);
 
 const astroAssets = fs.readdirSync(path.join(dist, "_astro"));

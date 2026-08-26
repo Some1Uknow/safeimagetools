@@ -53,6 +53,13 @@ export const FILTER_PRESETS: FilterPreset[] = [
     },
   },
   {
+    id: "grayscale",
+    name: "Grayscale",
+    adjustments: {
+      grayscale: 100,
+    },
+  },
+  {
     id: "sepia",
     name: "Sepia",
     adjustments: {

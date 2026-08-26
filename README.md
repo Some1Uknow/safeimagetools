@@ -16,7 +16,7 @@ Open [http://localhost:4321](http://localhost:4321).
 ```bash
 pnpm check
 pnpm lint
-PUBLIC_SITE_URL=https://fastedit.raghav.codes pnpm build
+PUBLIC_SITE_URL=https://www.iloveimg.fun pnpm build
 pnpm test:static
 pnpm start
 ```
