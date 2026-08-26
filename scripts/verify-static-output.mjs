@@ -5,6 +5,14 @@ import path from "node:path";
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
+const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
+const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
+
+assert.deepEqual(
+  toolsRedirect,
+  { source: "/tools", destination: "/", permanent: true },
+  "/tools must permanently redirect to the homepage",
+);
 
 assert.ok(exists("index.html"), "dist/index.html is missing");
 assert.ok(exists("robots.txt"), "dist/robots.txt is missing");
@@ -43,6 +51,7 @@ const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
   ([, url]) => new URL(url).pathname.replace(/\/$/, "") || "/",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
+assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
 assert.ok(routes.includes("/crop-image-1x1"), "sitemap must include the focused crop page");
 assert.ok(routes.includes("/brighten-image"), "sitemap must include the focused adjustment page");
 assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused filter page");
@@ -92,10 +101,12 @@ for (const { route, file } of pageEntries) {
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the removed /tools route");
+  assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   if (expectedTitleChanges.has(route)) {
     assert.equal(title, expectedTitleChanges.get(route), route + " title does not match the requested value");
   }
   assert.ok(canonical, route + " is missing a canonical link");
+  assert.notEqual(new URL(canonical).pathname, "/tools", route + " canonicalizes to the redirected /tools route");
   assert.equal(h1Count, 1, route + " must contain exactly one H1");
   assert.ok(title.length >= 20 && title.length <= 65, route + " title length is outside 20-65 characters");
   assert.ok(
