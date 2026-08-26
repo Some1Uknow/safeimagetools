@@ -20,25 +20,11 @@ const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   item: item.href ? new URL(item.href, site).toString() : canonicalUrl,
 }));
 
-const structuredData = [
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: breadcrumbSchema,
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: tool.content.faqs.map((faq) => ({
-      "@type": "Question",
-      name: faq.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: faq.answer,
-      },
-    })),
-  },
-];
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: breadcrumbSchema,
+};
 ---
 
 <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>

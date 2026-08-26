@@ -5,6 +5,7 @@ import path from "node:path";
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
+const expectedProductionOrigin = "https://fastedit.raghav.codes";
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
 const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
 
@@ -23,6 +24,7 @@ assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is 
 const homepage = read("index.html");
 assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
 assert.match(homepage, /Choose the image task you need and start editing for free\./);
+assert.match(homepage, /Are these image tools free\?/);
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
 for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
@@ -47,8 +49,11 @@ for (const [file, parentPath, familyLabel] of [
 }
 
 const sitemap = read("sitemap-0.xml");
-const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-  ([, url]) => new URL(url).pathname.replace(/\/$/, "") || "/",
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
+assert.ok(
+  sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
+  "sitemap must use the final production origin",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
@@ -102,11 +107,15 @@ for (const { route, file } of pageEntries) {
   assert.ok(description, route + " is missing a meta description");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the removed /tools route");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
+  assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
+  assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit FAQPage JSON-LD");
   if (expectedTitleChanges.has(route)) {
     assert.equal(title, expectedTitleChanges.get(route), route + " title does not match the requested value");
   }
   assert.ok(canonical, route + " is missing a canonical link");
-  assert.notEqual(new URL(canonical).pathname, "/tools", route + " canonicalizes to the redirected /tools route");
+  const canonicalUrl = new URL(canonical);
+  assert.equal(canonicalUrl.origin, expectedProductionOrigin, route + " canonical uses the wrong production origin");
+  assert.notEqual(canonicalUrl.pathname, "/tools", route + " canonicalizes to the redirected /tools route");
   assert.equal(h1Count, 1, route + " must contain exactly one H1");
   assert.ok(title.length >= 20 && title.length <= 65, route + " title length is outside 20-65 characters");
   assert.ok(
@@ -138,7 +147,10 @@ for (const route of routes) {
 
 const robots = read("robots.txt");
 assert.match(robots, /User-agent:\s*\*\s*\nAllow:\s*\//s);
-assert.match(robots, /Sitemap:\s+[^\s]+sitemap-index\.xml/);
+const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
+assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
+assert.equal(new URL(robotsSitemap).origin, expectedProductionOrigin, "robots.txt must use the final production origin");
+assert.match(robotsSitemap, /sitemap-index\.xml$/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
 assert.doesNotMatch(sitemap, /localhost|127\.0\.0\.1|\[::1\]/i, "sitemap uses a local origin");
 
