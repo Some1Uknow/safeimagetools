@@ -893,6 +893,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             onCancelCrop={handleCancelCrop}
             isCropActive={activeTool === "crop"}
             hasCropRect={!!cropRect}
+            cropRect={cropRect}
             allowedAspectRatios={task?.focus?.allowedAspectRatios}
             lockedAspectRatio={task?.focus?.lockedAspectRatio}
             isExporting={isExporting}
@@ -951,6 +952,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                 <TaskToolbar
                   title={task.title}
                   fileInputRef={fileInputRef}
+                  returnHref={`/${task.slug}`}
                   onComplete={task.operation === "crop" ? undefined : () => void completeProcessing(null)}
                 />
               ) : (
@@ -979,6 +981,9 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                 transform={transform}
                 activeTool={activeTool}
                 zoom={zoom}
+                onZoomIn={handleZoomIn}
+                onZoomOut={handleZoomOut}
+                onZoomReset={handleZoomReset}
                 pan={pan}
                 onPanChange={setPan}
                 cropRect={cropRect}

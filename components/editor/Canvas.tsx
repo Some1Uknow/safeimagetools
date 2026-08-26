@@ -28,6 +28,9 @@ interface CanvasProps {
   transform: Transform;
   activeTool: Tool;
   zoom: number;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onZoomReset: () => void;
   pan: { x: number; y: number };
   onPanChange: (pan: { x: number; y: number }) => void;
   cropRect: CropRect | null;
@@ -68,6 +71,9 @@ export function Canvas({
   transform,
   activeTool,
   zoom,
+  onZoomIn,
+  onZoomOut,
+  onZoomReset,
   pan,
   onPanChange,
   cropRect,
@@ -622,8 +628,36 @@ export function Canvas({
         )}
       </div>
 
-      <div className="absolute bottom-4 left-4 border border-[#d4d5cf] bg-white/90 px-2.5 py-1.5 text-xs text-[#666c64] shadow-sm">
-        {Math.round(zoom * 100)}%
+      <div
+        className="absolute bottom-4 left-4 z-10 flex items-center divide-x divide-[#e1e2dc] border border-[#d4d5cf] bg-white/90 text-xs text-[#666c64] shadow-sm backdrop-blur-sm"
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onZoomOut}
+          title="Zoom out (-)"
+          aria-label="Zoom out"
+          className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          onClick={onZoomReset}
+          title="Reset zoom (0)"
+          className="flex h-7 min-w-[52px] items-center justify-center px-2 font-medium tabular-nums transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8]"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <button
+          type="button"
+          onClick={onZoomIn}
+          title="Zoom in (+)"
+          aria-label="Zoom in"
+          className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          +
+        </button>
       </div>
       <div className="absolute bottom-4 right-4 border border-[#d4d5cf] bg-white/90 px-2.5 py-1.5 text-xs capitalize text-[#666c64] shadow-sm">
         {activeTool}

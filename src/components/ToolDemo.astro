@@ -17,7 +17,7 @@ const {
   aspectRatio,
   filterId,
 } = Astro.props;
-const heightClass = compact ? "h-[76px]" : "h-[116px]";
+const heightClass = compact ? "aspect-[4/3]" : "h-[116px]";
 const isSquare = aspectRatio === "1:1";
 const isSepia = filterId === "sepia";
 const photoStyle = `background-image: url("${imageUrl}")`;

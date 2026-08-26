@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { AspectRatio } from "@/lib/types";
+import type { AspectRatio, CropRect } from "@/lib/types";
 
 interface CropPanelProps {
   aspectRatio: AspectRatio;
@@ -10,6 +10,7 @@ interface CropPanelProps {
   onCancelCrop: () => void;
   isCropActive: boolean;
   hasCropRect: boolean;
+  cropRect: CropRect | null;
   allowedAspectRatios?: AspectRatio[];
   lockedAspectRatio?: AspectRatio;
   isExporting?: boolean;
@@ -88,6 +89,7 @@ export function CropPanel({
   onCancelCrop,
   isCropActive,
   hasCropRect,
+  cropRect,
   allowedAspectRatios,
   lockedAspectRatio,
   isExporting = false,
@@ -95,45 +97,58 @@ export function CropPanel({
   const visibleAspectRatios = ASPECT_RATIOS.filter(
     (ratio) => !allowedAspectRatios || allowedAspectRatios.includes(ratio.value),
   );
+  const cropDimensions = cropRect
+    ? `${Math.max(1, Math.round(cropRect.width))} × ${Math.max(1, Math.round(cropRect.height))} px`
+    : "No crop selected";
 
   return (
     <div className="flex h-auto w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
         <h2 className="text-sm font-semibold text-[#252925]">Crop</h2>
-        {lockedAspectRatio && <span className="text-xs font-medium text-[#737770]">{lockedAspectRatio}</span>}
+      {lockedAspectRatio && <span className="text-xs font-medium text-[#737770]">{lockedAspectRatio} locked</span>}
       </div>
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-3 md:p-4">
-        {/* Aspect ratio */}
-        <div className="mb-5">
-          {!lockedAspectRatio && <h3 className="mb-3 text-xs font-medium text-[#737770]">Aspect ratio</h3>}
-          <div className="grid grid-cols-4 gap-2 md:grid-cols-2">
-            {visibleAspectRatios.map((ratio) => (
-              <button
-                key={ratio.value}
-                onClick={() => onAspectRatioChange(ratio.value)}
-                disabled={Boolean(lockedAspectRatio)}
-                className={`
-                  flex items-center justify-center md:justify-start gap-1 md:gap-2 rounded-lg px-2 md:px-3 py-2 md:py-2.5 transition-all
-                  ${
-                    aspectRatio === ratio.value
-                      ? "bg-[#1e211e] text-white"
-                      : "bg-[#f0f1ed] text-[#626760] hover:bg-[#e5e6e0] hover:text-[#252925]"
-                  }
-                  disabled:cursor-default
-                `}
-              >
-                <span className="hidden md:block">{ratio.icon}</span>
-                <span className="text-xs md:text-sm font-medium">{ratio.label}</span>
-              </button>
-            ))}
+        {lockedAspectRatio ? (
+          <div className="mb-4 border border-[#d9dad4] bg-[#f7f7f4] px-3 py-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-[#626760]">Resulting image</p>
+                <p className="mt-1 font-mono text-sm font-medium tabular-nums text-[#252925]">{cropDimensions}</p>
+              </div>
+              <span className="text-[11px] text-[#8a8e87]">Live</span>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-[#737770]">Move or resize the locked frame on the image.</p>
           </div>
-        </div>
+        ) : (
+          <div className="mb-5">
+            <h3 className="mb-3 text-xs font-medium text-[#737770]">Aspect ratio</h3>
+            <div className="grid grid-cols-4 gap-2 md:grid-cols-2">
+              {visibleAspectRatios.map((ratio) => (
+                <button
+                  key={ratio.value}
+                  onClick={() => onAspectRatioChange(ratio.value)}
+                  className={`
+                    flex items-center justify-center gap-1 rounded-lg px-2 py-2 transition-all md:justify-start md:gap-2 md:px-3 md:py-2.5
+                    ${
+                      aspectRatio === ratio.value
+                        ? "bg-[#1e211e] text-white"
+                        : "bg-[#f0f1ed] text-[#626760] hover:bg-[#e5e6e0] hover:text-[#252925]"
+                    }
+                  `}
+                >
+                  <span className="hidden md:block">{ratio.icon}</span>
+                  <span className="text-xs font-medium md:text-sm">{ratio.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Action buttons */}
-        <div className="flex md:flex-col gap-2 md:space-y-2">
+        <div className="flex flex-col gap-2">
           <button
             onClick={onApplyCrop}
             disabled={!hasCropRect || isExporting}
@@ -176,20 +191,22 @@ export function CropPanel({
         </div>
       </div>
 
-      <div className="border-t border-[#e4e5df] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div
-            className={`h-2 w-2 rounded-full ${
-              isCropActive && hasCropRect ? "bg-[#4f7b56]" : "bg-[#c9ccc5]"
-            }`}
-          />
-          <span className="text-xs text-[#737770]">
-            {isCropActive && hasCropRect
-              ? "Crop area selected"
-              : "Select an area on the image"}
-          </span>
+      {!lockedAspectRatio && (
+        <div className="border-t border-[#e4e5df] px-4 py-3">
+          <div className="flex items-center gap-2">
+            <div
+              className={`h-2 w-2 rounded-full ${
+                isCropActive && hasCropRect ? "bg-[#4f7b56]" : "bg-[#c9ccc5]"
+              }`}
+            />
+            <span className="text-xs text-[#737770]">
+              {isCropActive && hasCropRect
+                ? "Crop area selected"
+                : "Select an area on the image"}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
