@@ -124,6 +124,20 @@ assert.deepEqual(
 for (const slug of catalogueSlugs) {
   assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
 }
+for (const [slug, variant, effect] of [
+  ["/crop-image-16x9", "16:9", "aspect-\\[16/9\\]"],
+  ["/crop-image-9x16", "9:16", "aspect-\\[9/16\\]"],
+  ["/darken-image", "brightness--28", "brightness\\(0\\.72\\)"],
+  ["/grayscale-image", "grayscale", "grayscale\\(1\\)"],
+  ["/invert-image", "invert", "invert\\(1\\)"],
+]) {
+  const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
+  assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
+  const cardEnd = catalogue.indexOf("</a>", cardStart);
+  const card = catalogue.slice(cardStart, cardEnd);
+  assert.match(card, new RegExp(`data-demo-variant="${variant.replace(":", "\\:")}"`), slug + " uses the wrong demo variant");
+  assert.match(card, new RegExp(effect), slug + " does not visually demonstrate its real effect or ratio");
+}
 
 const seenTitles = new Map();
 const seenDescriptions = new Map();

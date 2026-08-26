@@ -9,6 +9,7 @@ interface Props {
   compact?: boolean;
   aspectRatio?: string;
   filterId?: string | null;
+  brightness?: number;
 }
 
 const {
@@ -16,39 +17,61 @@ const {
   compact = false,
   aspectRatio,
   filterId,
+  brightness,
 } = Astro.props;
 const heightClass = compact ? "aspect-[4/3]" : "h-[116px]";
-const isSquare = aspectRatio === "1:1";
-const isSepia = filterId === "sepia";
 const photoStyle = `background-image: url("${imageUrl}")`;
+const cropFrameClass = {
+  "1:1": "left-[32%] top-[10%] aspect-square w-[36%]",
+  "16:9": "left-[12%] top-[25%] aspect-[16/9] w-[76%]",
+  "9:16": "left-[37%] top-[8%] aspect-[9/16] h-[84%]",
+}[aspectRatio ?? ""] ?? "left-[17%] top-[19%] h-[62%] w-[66%]";
+const filterStyles: Record<string, string> = {
+  sepia: "sepia(0.82) saturate(0.82) contrast(0.94)",
+  grayscale: "grayscale(1)",
+  invert: "invert(1)",
+};
+const selectedFilterStyle = filterId ? filterStyles[filterId] : undefined;
+const adjustmentStyle = brightness === undefined
+  ? "brightness(1.3) saturate(1.05)"
+  : `brightness(${Math.max(0, 1 + brightness / 100)})`;
+const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? operation : `brightness-${brightness}`);
 ---
 
 {operation === "crop" && (
-  <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} aria-hidden="true">
+  <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
     <div class="absolute inset-0 bg-cover bg-center" style={photoStyle}></div>
     <div
       class:list={[
         "absolute border-2 border-white shadow-[0_0_0_999px_rgba(17,20,17,0.28)]",
-        isSquare ? "left-[32%] top-[10%] aspect-square w-[36%]" : "left-[17%] top-[19%] h-[62%] w-[66%]",
+        cropFrameClass,
       ]}
     ></div>
   </div>
 )}
 
 {operation === "adjustment" && (
-  <div class={`grid grid-cols-2 gap-0.5 overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} aria-hidden="true">
-    <div class="bg-cover bg-center" style={`${photoStyle}; filter: brightness(0.48) saturate(0.85)`}></div>
-    <div class="bg-cover bg-center" style={`${photoStyle}; filter: brightness(1.3) saturate(1.05)`}></div>
+  <div class={`grid grid-cols-2 gap-0.5 overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
+    <div class="relative bg-cover bg-center" style={photoStyle}>
+      <span class="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Before</span>
+    </div>
+    <div class="relative bg-cover bg-center" style={`${photoStyle}; filter: ${adjustmentStyle}`}>
+      <span class="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">After</span>
+    </div>
   </div>
 )}
 
 {operation === "filter" && (
-  <div class={`grid grid-cols-2 gap-0.5 overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} aria-hidden="true">
-    <div class="bg-cover bg-center" style={photoStyle}></div>
+  <div class={`grid grid-cols-2 gap-0.5 overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
+    <div class="relative bg-cover bg-center" style={photoStyle}>
+      <span class="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Before</span>
+    </div>
     <div
-      class="bg-cover bg-center"
-      style={`${photoStyle}; filter: ${isSepia ? "sepia(0.82) saturate(0.82) contrast(0.94)" : "saturate(1.35) contrast(1.05)"}`}
-    ></div>
+      class="relative bg-cover bg-center"
+      style={`${photoStyle}; filter: ${selectedFilterStyle ?? "saturate(1.35) contrast(1.05)"}`}
+    >
+      <span class="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">After</span>
+    </div>
   </div>
 )}
 
