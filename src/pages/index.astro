@@ -1,35 +1,19 @@
 ---
+import { getToolDefinition } from "../../lib/tools";
 import SiteLayout from "../layouts/SiteLayout.astro";
-import SiteNav from "../components/SiteNav.astro";
-import ToolsDirectory from "../components/ToolsDirectory.astro";
+import ToolPage from "../components/ToolPage.astro";
+
+const catalogueTool = getToolDefinition("tools");
+
+if (!catalogueTool) {
+  throw new Error('The "tools" catalogue definition is required for the homepage.');
+}
 ---
 
 <SiteLayout
-  title="Free Online Image Editor | FastEdit"
-  description="Crop, brighten, and filter images online for free. Edit and download JPG, PNG, and WebP files without creating an account."
+  title={`${catalogueTool.title} | FastEdit`}
+  description={catalogueTool.description}
   canonicalPath="/"
 >
-  <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
-    <SiteNav />
-
-    <header class="mx-auto max-w-7xl border-b border-[#dedfd9] px-4 py-8 sm:px-6 sm:py-10">
-      <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 class="max-w-2xl text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">Free online image editor</h1>
-          <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]">Crop, adjust, and filter images online for free.</p>
-        </div>
-        <a href="/editor" class="inline-flex w-fit items-center rounded-md bg-[#1e211e] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#343832]">
-          Open full editor
-        </a>
-      </div>
-      <p class="mt-5 text-xs text-[#7e827b]">Your images stay on your device.</p>
-    </header>
-
-    <ToolsDirectory />
-
-    <footer class="mx-auto flex max-w-7xl flex-col gap-1 border-t border-[#dedfd9] px-4 py-7 text-xs text-[#7e827b] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <span>FastEdit, free online image tools.</span>
-      <span>No account needed.</span>
-    </footer>
-  </main>
+  <ToolPage tool={catalogueTool} homepage />
 </SiteLayout>

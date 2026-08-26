@@ -4,14 +4,15 @@ import type { ToolDefinition } from "../../lib/tools";
 interface Props {
   tool: ToolDefinition;
   breadcrumbItems: Array<{ label: string; href?: string }>;
+  canonicalPath?: string;
 }
 
-const { tool, breadcrumbItems } = Astro.props;
+const { tool, breadcrumbItems, canonicalPath } = Astro.props;
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate structured data URLs.");
 }
 const site = Astro.site;
-const canonicalUrl = new URL(`/${tool.slug}`, site).toString();
+const canonicalUrl = new URL(canonicalPath ?? `/${tool.slug}`, site).toString();
 const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   "@type": "ListItem",
   position: index + 1,

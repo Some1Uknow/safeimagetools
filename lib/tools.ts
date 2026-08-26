@@ -78,7 +78,7 @@ const toolDefinitions: ToolDefinition[] = [
     intro:
       "Crop, adjust, filter, and annotate an image in one simple editor.",
     activeTool: "select",
-    relatedSlugs: ["tools", "crop-image", "adjust-image", "image-filters"],
+    relatedSlugs: ["crop-image", "adjust-image", "image-filters"],
     content: {
       whatItDoes:
         "Open an image, make your edits, and download the finished file when it looks right.",
@@ -146,7 +146,7 @@ const toolDefinitions: ToolDefinition[] = [
         },
       ],
     },
-    indexable: true,
+    indexable: false,
   },
   {
     slug: "crop-image",

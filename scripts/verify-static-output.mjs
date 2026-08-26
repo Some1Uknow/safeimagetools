@@ -10,14 +10,15 @@ assert.ok(exists("index.html"), "dist/index.html is missing");
 assert.ok(exists("robots.txt"), "dist/robots.txt is missing");
 assert.ok(exists("sitemap-index.xml"), "dist/sitemap-index.xml is missing");
 assert.ok(exists("sitemap-0.xml"), "dist/sitemap-0.xml is missing");
+assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is the tools catalogue");
 
 const homepage = read("index.html");
-assert.match(homepage, /<h1\b[^>]*>Free online image editor<\/h1>/);
-assert.match(
-  homepage,
-  /Crop, adjust, and filter images online for free\./,
-);
+assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
+assert.match(homepage, /Choose the image task you need and start editing for free\./);
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
+for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
+  assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
+}
 
 const cropPage = read("crop-image.html");
 assert.match(cropPage, /Select image/, "tool page must expose the upload action in static HTML");
@@ -46,10 +47,10 @@ assert.ok(routes.includes("/crop-image-1x1"), "sitemap must include the focused 
 assert.ok(routes.includes("/brighten-image"), "sitemap must include the focused adjustment page");
 assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused filter page");
 
-const catalogue = read("tools.html");
+const catalogue = homepage;
 assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
-const indexableToolRoutes = routes.filter((route) => route !== "/" && route !== "/tools");
+const indexableToolRoutes = routes.filter((route) => route !== "/");
 assert.equal(
   catalogueSlugs.length,
   new Set(catalogueSlugs).size,
@@ -90,6 +91,7 @@ for (const { route, file } of pageEntries) {
 
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
+  assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the removed /tools route");
   if (expectedTitleChanges.has(route)) {
     assert.equal(title, expectedTitleChanges.get(route), route + " title does not match the requested value");
   }
