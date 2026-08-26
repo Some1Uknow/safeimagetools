@@ -4,6 +4,7 @@ import { getToolDefinition, getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteNav from "./SiteNav.astro";
+import SiteFooter from "./SiteFooter.astro";
 import ToolStructuredData from "./ToolStructuredData.astro";
 import ToolContent from "./ToolContent.astro";
 import ToolsDirectory from "./ToolsDirectory.astro";
@@ -75,8 +76,5 @@ const relatedTools = tool.relatedSlugs
     </>
   )}
 
-  <footer class="mx-auto flex max-w-7xl flex-col gap-1 border-t border-[#dedfd9] px-4 py-7 text-xs text-[#7e827b] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-    <span>iLuvImage, free online image tools.</span>
-    <span>Local processing. No account needed.</span>
-  </footer>
+  <SiteFooter />
 </main>

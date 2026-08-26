@@ -2,6 +2,7 @@
 import { getToolDefinition } from "../../lib/tools";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import ToolPage from "../components/ToolPage.astro";
+import HomepageStructuredData from "../components/HomepageStructuredData.astro";
 
 const catalogueTool = getToolDefinition("tools");
 
@@ -15,5 +16,6 @@ if (!catalogueTool) {
   description={catalogueTool.description}
   canonicalPath="/"
 >
+  <HomepageStructuredData description={catalogueTool.description} />
   <ToolPage tool={catalogueTool} homepage />
 </SiteLayout>

@@ -1,6 +1,7 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import SiteNav from "../components/SiteNav.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 ---
 
 <SiteLayout
@@ -13,8 +14,13 @@ import SiteNav from "../components/SiteNav.astro";
     <section class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
       <p class="text-xs font-medium uppercase tracking-[0.16em] text-[#777c75]">404</p>
       <h1 class="mt-3 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">That tool does not exist.</h1>
-      <p class="mt-3 max-w-xl text-sm leading-6 text-[#6c706a]">Use the tool directory to choose a supported image workflow.</p>
-      <a href="/" class="mt-6 inline-flex rounded-md bg-[#1e211e] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#343832]">Browse tools</a>
+      <p class="mt-3 max-w-xl text-sm leading-6 text-[#6c706a]">The requested page is not available. Return to the image tools or use one of the public site indexes below.</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="/" class="inline-flex rounded-md bg-[#1e211e] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#343832]">Browse tools</a>
+        <a href="/sitemap-index.xml" class="inline-flex rounded-md border border-[#cfd1ca] px-4 py-2.5 text-sm font-medium text-[#4f544e] hover:border-[#aeb1aa] hover:text-[#1e211e]">Sitemap</a>
+        <a href="/llms.txt" class="inline-flex rounded-md border border-[#cfd1ca] px-4 py-2.5 text-sm font-medium text-[#4f544e] hover:border-[#aeb1aa] hover:text-[#1e211e]">llms.txt</a>
+      </div>
     </section>
+    <SiteFooter />
   </main>
 </SiteLayout>

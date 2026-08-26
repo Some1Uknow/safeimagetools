@@ -1,0 +1,44 @@
+---
+interface Props {
+  description: string;
+}
+
+const { description } = Astro.props;
+
+if (!Astro.site) {
+  throw new Error("Astro.site is required to generate homepage structured data URLs.");
+}
+
+const homepageUrl = new URL("/", Astro.site).toString();
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${homepageUrl}#website`,
+      name: "iLuvImage",
+      url: homepageUrl,
+      description,
+      inLanguage: "en",
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${homepageUrl}#application`,
+      name: "iLuvImage",
+      url: homepageUrl,
+      description,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
+      isAccessibleForFree: true,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    },
+  ],
+};
+---
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>

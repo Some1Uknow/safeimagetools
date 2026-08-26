@@ -60,6 +60,11 @@ assert.match(homepage, /<meta property="og:image:height" content="630"/);
 assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
 assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest"/);
 assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png"/);
+assert.match(homepage, /"@type":"WebSite"/, "homepage is missing WebSite JSON-LD");
+assert.match(homepage, /"@type":"WebApplication"/, "homepage is missing WebApplication JSON-LD");
+assert.match(homepage, /"applicationCategory":"MultimediaApplication"/);
+assert.match(homepage, /"isAccessibleForFree":true/);
+assert.doesNotMatch(homepage, /"@type":"Organization"/, "homepage must not invent Organization data");
 for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
 }
@@ -90,12 +95,16 @@ for (const [file, parentPath, familyLabel] of [
 const sitemap = read("sitemap-0.xml");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
-assert.equal(routes.length, 13, "the sitemap must contain the homepage and exactly 12 indexable tools");
+const trustRoutes = ["/about", "/privacy", "/contact"];
+assert.equal(routes.length, 16, "the sitemap must contain the homepage, 12 tools, and 3 trust pages");
 assert.ok(
   sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
   "sitemap must use the final production origin",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
+for (const route of trustRoutes) {
+  assert.ok(routes.includes(route), "sitemap must include trust route: " + route);
+}
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
 assert.ok(routes.includes("/crop-image-1x1"), "sitemap must include the focused crop page");
 assert.ok(routes.includes("/crop-image-16x9"), "sitemap must include the 16:9 crop page");
@@ -109,7 +118,7 @@ assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused fi
 const catalogue = homepage;
 assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
-const indexableToolRoutes = routes.filter((route) => route !== "/");
+const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
 assert.equal(indexableToolRoutes.length, 12, "the catalogue must expose exactly 12 indexable tools");
 assert.equal(
   catalogueSlugs.length,
@@ -211,12 +220,16 @@ for (const { route, file } of pageEntries) {
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   const h1Count = [...html.matchAll(/<h1\b/g)].length;
+  const htmlWithoutRepositoryUrl = html.replaceAll(
+    "https://github.com/Some1Uknow/FastEdit-Fully_Client_side_image_editor",
+    "",
+  );
 
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
   assert.ok(h1, route + " is missing an H1");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the removed /tools route");
-  assert.doesNotMatch(html, /FastEdit/, route + " still exposes the previous brand name");
+  assert.doesNotMatch(htmlWithoutRepositoryUrl, /FastEdit/, route + " still exposes the previous brand name");
   assert.doesNotMatch(html, /fastedit\.raghav\.codes/, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
@@ -239,6 +252,9 @@ for (const { route, file } of pageEntries) {
   );
   assert.doesNotMatch(canonical, /localhost|127\.0\.0\.1|\[::1\]/i, route + " canonical uses a local origin");
   assert.doesNotMatch(html, internalCopyPattern, route + " contains internal implementation language");
+  for (const trustRoute of trustRoutes) {
+    assert.match(html, new RegExp(`href="${trustRoute}"`), route + " footer is missing " + trustRoute);
+  }
 
   assert.ok(!seenTitles.has(title), route + " duplicates the title used by " + seenTitles.get(title));
   assert.ok(
@@ -251,8 +267,7 @@ for (const { route, file } of pageEntries) {
   seenH1s.set(h1, route);
 }
 
-for (const route of routes) {
-  if (route === "/") continue;
+for (const route of indexableToolRoutes) {
 
   const file = route.slice(1) + ".html";
   const html = read(file);
@@ -260,6 +275,23 @@ for (const route of routes) {
   for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
   }
+}
+
+for (const [route, h1, requiredCopy] of [
+  ["/about", "About iLuvImage", "processed locally by the editor"],
+  ["/privacy", "Privacy policy", "The site loads Google AdSense"],
+  ["/contact", "Contact iLuvImage", "GitHub issues are public"],
+]) {
+  const html = read(route.slice(1) + ".html");
+  assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), route + " has the wrong H1");
+  assert.ok(html.includes(requiredCopy), route + " is missing factual trust copy");
+  assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing breadcrumb schema");
+}
+
+const notFound = read("404.html");
+assert.match(notFound, /<meta name="robots" content="noindex,nofollow"/);
+for (const href of ["/", "/sitemap-index.xml", "/llms.txt"]) {
+  assert.match(notFound, new RegExp(`href="${href.replace(".", "\\.")}"`), "404 is missing recovery link: " + href);
 }
 
 const robots = read("robots.txt");
@@ -286,6 +318,10 @@ assert.deepEqual(
 const llms = read("llms.txt");
 assert.match(llms, /^# iLuvImage/m);
 assert.match(llms, /Image processing happens locally in the browser/);
+assert.match(llms, /^When to use iLuvImage:$/m);
+assert.match(llms, /^Limitations:$/m);
+assert.match(llms, /user selects from their own device/);
+assert.match(llms, /does not provide a remote file-processing API/);
 assert.doesNotMatch(llms, /fastedit\.raghav\.codes/);
 assert.doesNotMatch(llms, /\b(?:AI|ranking|optimization|GEO|AEO)\b/i);
 

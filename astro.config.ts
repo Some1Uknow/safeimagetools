@@ -47,6 +47,9 @@ const site = resolveSiteUrl(isProductionBuild);
 validateToolDefinitions();
 const canonicalPaths = new Set([
   "/",
+  "/about",
+  "/privacy",
+  "/contact",
   ...getIndexableToolDefinitions().map((tool) => `/${tool.slug}`),
 ]);
 
