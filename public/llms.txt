@@ -1,0 +1,20 @@
+# iLuvImage
+
+iLuvImage provides free online tools for common image editing tasks. Public tool pages explain each task and open a browser-based editor. Image processing happens locally in the browser; selected images are not uploaded to an iLuvImage server.
+
+Important public routes:
+- https://www.iloveimg.fun/ — all available image tools
+- https://www.iloveimg.fun/editor — full image editor
+- https://www.iloveimg.fun/crop-image — free-form and preset-ratio cropping
+- https://www.iloveimg.fun/crop-image-1x1 — locked square cropping
+- https://www.iloveimg.fun/crop-image-16x9 — locked wide cropping
+- https://www.iloveimg.fun/crop-image-9x16 — locked vertical cropping
+- https://www.iloveimg.fun/adjust-image — image adjustments
+- https://www.iloveimg.fun/brighten-image — brightness adjustment
+- https://www.iloveimg.fun/darken-image — focused darkening
+- https://www.iloveimg.fun/image-filters — available photo filters
+- https://www.iloveimg.fun/grayscale-image — grayscale filter
+- https://www.iloveimg.fun/invert-image — inverted-color filter
+- https://www.iloveimg.fun/sepia-filter — sepia filter
+
+Supported exports: PNG, JPG, and WebP.

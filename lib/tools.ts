@@ -85,7 +85,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Quick everyday edits when you need crop, adjustment, filter, text, and drawing tools in one place.",
       privacy:
-        "Your image is processed in your browser and is not uploaded to a FastEdit server.",
+        "Your image is processed in your browser and is not uploaded to our servers.",
       steps: [
         "Choose an image from your device.",
         "Use the editing controls to crop, adjust, filter, draw, or add text.",
@@ -136,7 +136,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Make the edit and download the result.",
       ],
       limitations: [
-        "Only the image tools currently available in FastEdit are listed here.",
+        "Only the image tools currently available in iLuvImage are listed here.",
       ],
       faqs: [
         {
@@ -234,7 +234,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Brightening dark photos, fixing flat color, sharpening details, or making quick tonal changes.",
       privacy:
-        "Your adjustments are processed in your browser, and the image is not uploaded to a FastEdit server.",
+        "Your adjustments are processed in your browser, and the image is not uploaded to our servers.",
       steps: [
         "Select an image from your device.",
         "Move the controls until the preview looks right.",
@@ -339,6 +339,96 @@ const toolDefinitions: ToolDefinition[] = [
     indexable: true,
   },
   {
+    slug: "crop-image-16x9",
+    kind: "task",
+    family: "crop",
+    operation: "crop",
+    title: "Crop Image to 16:9 Online",
+    cardTitle: "Crop Image to 16:9",
+    cardDescription: "Create a wide 16:9 crop for video and landscape layouts.",
+    description:
+      "Crop an image to a wide 16:9 ratio online. Position the locked frame, preview the exact crop, and download the result for free.",
+    h1: "Crop an image to 16:9",
+    intro:
+      "Make a wide image with a locked 16:9 crop.",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "16:9" },
+    focus: {
+      allowedTools: ["crop", "export"],
+      allowedAspectRatios: ["16:9"],
+      lockedAspectRatio: "16:9",
+    },
+    relatedSlugs: ["crop-image", "crop-image-9x16", "crop-image-1x1"],
+    content: {
+      whatItDoes:
+        "Your image opens with a locked 16:9 frame. Move or resize it to choose the wide area you want to keep.",
+      bestFor:
+        "Wide video frames, presentation visuals, thumbnails, and landscape image placements.",
+      privacy:
+        "The 16:9 crop is calculated locally in your browser, and the selected image is not uploaded.",
+      steps: [
+        "Select an image from your device.",
+        "Position the locked 16:9 frame over the area you want to keep.",
+        "Apply the crop and download the wide image.",
+      ],
+      limitations: [
+        "A 16:9 crop removes anything outside the frame and does not add padding.",
+      ],
+      faqs: [
+        {
+          question: "What is a 16:9 crop useful for?",
+          answer: "It is a common wide format for video frames, presentations, thumbnails, and landscape layouts.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "crop-image-9x16",
+    kind: "task",
+    family: "crop",
+    operation: "crop",
+    title: "Free 9:16 Image Cropper",
+    cardTitle: "Crop Image to 9:16",
+    cardDescription: "Crop an image into a tall 9:16 vertical frame.",
+    description:
+      "Make a vertical 9:16 crop online for free. Move the locked frame over the image and download the finished portrait result.",
+    h1: "Crop an image vertically to 9:16",
+    intro:
+      "Create a tall image with a locked 9:16 crop.",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "9:16" },
+    focus: {
+      allowedTools: ["crop", "export"],
+      allowedAspectRatios: ["9:16"],
+      lockedAspectRatio: "9:16",
+    },
+    relatedSlugs: ["crop-image", "crop-image-16x9", "editor"],
+    content: {
+      whatItDoes:
+        "A locked 9:16 frame opens with your image so you can choose the exact vertical area to keep.",
+      bestFor:
+        "Vertical posts, phone-screen layouts, story graphics, and other tall image placements.",
+      privacy:
+        "Your vertical crop and export are processed in the browser without uploading the source image.",
+      steps: [
+        "Select an image from your device.",
+        "Move or resize the locked 9:16 frame.",
+        "Apply the crop and download the vertical image.",
+      ],
+      limitations: [
+        "Wide source images may lose substantial content when cropped to a tall 9:16 frame.",
+      ],
+      faqs: [
+        {
+          question: "Is 9:16 always vertical?",
+          answer: "Yes. This page locks the crop width and height to a tall 9:16 ratio.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
     slug: "brighten-image",
     kind: "task",
     family: "adjustments",
@@ -365,7 +455,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Making a dark or underexposed photo easier to see without changing every image setting.",
       privacy:
-        "Brightness changes are processed in your browser, and the image is not uploaded to a FastEdit server.",
+        "Brightness changes are processed in your browser, and the image is not uploaded to our servers.",
       steps: [
         "Select a dark or underexposed image from your device.",
         "Move Brightness until important details are visible without washing out the image.",
@@ -378,6 +468,139 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Can I make the image darker instead?",
           answer: "Yes. Move the Brightness control below zero, or open Adjust Image for more tonal controls.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "darken-image",
+    kind: "task",
+    family: "adjustments",
+    operation: "adjustment",
+    title: "Darken an Image Online",
+    cardTitle: "Darken Image",
+    cardDescription: "Reduce image brightness with one simple control.",
+    description:
+      "Darken an image online with one brightness slider. Preview the lower brightness and download the edited image for free.",
+    h1: "Make an image darker online",
+    intro:
+      "Lower brightness without opening every adjustment.",
+    activeTool: "adjustments",
+    defaultState: { adjustments: { brightness: -28 } },
+    focus: {
+      allowedTools: ["adjustments", "export"],
+      adjustmentKeys: ["brightness"],
+      hideTransform: true,
+    },
+    relatedSlugs: ["brighten-image", "adjust-image", "editor"],
+    content: {
+      whatItDoes:
+        "Your image starts with reduced brightness. Move the single slider to make the result lighter or darker.",
+      bestFor:
+        "Toning down an image that looks too bright or preparing a darker background for text.",
+      privacy:
+        "Brightness changes happen locally in your browser, and the image is not uploaded to our servers.",
+      steps: [
+        "Select an image from your device.",
+        "Adjust Brightness until the image is as dark as you need.",
+        "Download the darker image as PNG, JPG, or WebP.",
+      ],
+      limitations: [
+        "Darkening the whole image can hide shadow detail; use Adjust Image when you need separate tonal controls.",
+      ],
+      faqs: [
+        {
+          question: "Can I undo the starting darkening?",
+          answer: "Yes. Move Brightness back to zero or use Reset before downloading.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "grayscale-image",
+    kind: "task",
+    family: "filters",
+    operation: "filter",
+    title: "Make an Image Grayscale Online",
+    cardTitle: "Grayscale Image",
+    cardDescription: "Remove color and create a clean grayscale image.",
+    description:
+      "Turn an image grayscale online for free. Preview the color-free result in your browser and download it as PNG, JPG, or WebP.",
+    h1: "Turn an image grayscale for free",
+    intro:
+      "Remove color with a simple grayscale filter.",
+    activeTool: "filters",
+    defaultState: { filterId: "grayscale" },
+    focus: {
+      allowedTools: ["filters", "export"],
+      filterIds: ["grayscale"],
+    },
+    relatedSlugs: ["image-filters", "invert-image", "sepia-filter"],
+    content: {
+      whatItDoes:
+        "The grayscale filter is selected when your image opens, removing color while keeping its light and dark detail.",
+      bestFor:
+        "Black-and-white graphics, neutral reference images, and simple color-free photo treatments.",
+      privacy:
+        "The grayscale preview and export are created locally in your browser without uploading the image.",
+      steps: [
+        "Select an image from your device.",
+        "Review the grayscale preview.",
+        "Download the color-free image as PNG, JPG, or WebP.",
+      ],
+      limitations: [
+        "Grayscale removes color but does not automatically repair contrast or image detail.",
+      ],
+      faqs: [
+        {
+          question: "Does grayscale keep image detail?",
+          answer: "Yes. It removes color while keeping the existing light and dark detail; contrast is not automatically changed.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "invert-image",
+    kind: "task",
+    family: "filters",
+    operation: "filter",
+    title: "Invert Image Colors Online for Free",
+    cardTitle: "Invert Image",
+    cardDescription: "Reverse every image color with an invert filter.",
+    description:
+      "Invert image colors online for free. Preview the reversed colors instantly and download the finished PNG, JPG, or WebP.",
+    h1: "Invert the colors of an image",
+    intro:
+      "Reverse light, dark, and color values in one click.",
+    activeTool: "filters",
+    defaultState: { filterId: "invert" },
+    focus: {
+      allowedTools: ["filters", "export"],
+      filterIds: ["invert"],
+    },
+    relatedSlugs: ["image-filters", "grayscale-image", "editor"],
+    content: {
+      whatItDoes:
+        "The invert filter is selected when the image opens, reversing its color and brightness values.",
+      bestFor:
+        "Negative-style effects, reversed graphics, and checking how artwork looks with opposite colors.",
+      privacy:
+        "Color inversion is processed locally in the browser, and iLuvImage does not store the image.",
+      steps: [
+        "Select an image from your device.",
+        "Check the inverted-color preview.",
+        "Download the result as PNG, JPG, or WebP.",
+      ],
+      limitations: [
+        "Invert reverses all colors uniformly and does not selectively preserve skin tones or individual colors.",
+      ],
+      faqs: [
+        {
+          question: "What happens when colors are inverted?",
+          answer: "Each color and brightness value is reversed, creating a photographic-negative style result.",
         },
       ],
     },
@@ -409,7 +632,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Giving portraits, landscapes, and old-photo-style images a warm, classic look.",
       privacy:
-        "The sepia preview and export are created locally in the browser; FastEdit does not store the image.",
+        "The sepia preview and export are created locally in the browser; iLuvImage does not store the image.",
       steps: [
         "Select an image from your device.",
         "Check the sepia preview.",
