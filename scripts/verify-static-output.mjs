@@ -8,17 +8,44 @@ const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://fastedit.raghav.codes";
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
 const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
+const globalHeaders = vercelConfig.headers?.find((entry) => entry.source === "/(.*)")?.headers ?? [];
 
 assert.deepEqual(
   toolsRedirect,
   { source: "/tools", destination: "/", permanent: true },
   "/tools must permanently redirect to the homepage",
 );
+for (const [key, value] of [
+  ["X-Content-Type-Options", "nosniff"],
+  ["X-Frame-Options", "DENY"],
+  ["Referrer-Policy", "strict-origin-when-cross-origin"],
+  ["Permissions-Policy", "camera=(), microphone=(), geolocation=()"],
+]) {
+  assert.ok(
+    globalHeaders.some((header) => header.key === key && header.value === value),
+    "missing production security header: " + key,
+  );
+}
 
 assert.ok(exists("index.html"), "dist/index.html is missing");
 assert.ok(exists("robots.txt"), "dist/robots.txt is missing");
 assert.ok(exists("sitemap-index.xml"), "dist/sitemap-index.xml is missing");
 assert.ok(exists("sitemap-0.xml"), "dist/sitemap-0.xml is missing");
+assert.ok(exists("llms.txt"), "dist/llms.txt is missing");
+assert.ok(exists("site.webmanifest"), "dist/site.webmanifest is missing");
+for (const asset of [
+  "brand/iluvimage-wordmark.png",
+  "favicon.ico",
+  "favicon-16x16.png",
+  "favicon-32x32.png",
+  "apple-touch-icon.png",
+  "icons/pwa-192x192.png",
+  "icons/pwa-512x512.png",
+  "icons/pwa-maskable-512x512.png",
+  "og-image.png",
+]) {
+  assert.ok(exists(asset), "required production asset is missing: " + asset);
+}
 assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is the tools catalogue");
 
 const homepage = read("index.html");
@@ -26,6 +53,13 @@ assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
 assert.match(homepage, /Choose the image task you need and start editing for free\./);
 assert.match(homepage, /Are these image tools free\?/);
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
+assert.match(homepage, /<meta property="og:site_name" content="iLuvImage"/);
+assert.match(homepage, /<meta property="og:image" content="https:\/\/fastedit\.raghav\.codes\/og-image\.png"/);
+assert.match(homepage, /<meta property="og:image:width" content="1200"/);
+assert.match(homepage, /<meta property="og:image:height" content="630"/);
+assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
+assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest"/);
+assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png"/);
 for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
 }
@@ -82,11 +116,11 @@ for (const slug of catalogueSlugs) {
 const seenTitles = new Map();
 const seenDescriptions = new Map();
 const expectedTitleChanges = new Map([
-  ["/editor", "Online Image Editor - Edit Images for Free | FastEdit"],
-  ["/adjust-image", "Free Online Image Adjuster | FastEdit"],
-  ["/image-filters", "Free Online Photo Filters | FastEdit"],
-  ["/crop-image-1x1", "1:1 Image Cropper Online | FastEdit"],
-  ["/sepia-filter", "Free Online Sepia Filter | FastEdit"],
+  ["/editor", "Online Image Editor - Edit Images for Free | iLuvImage"],
+  ["/adjust-image", "Free Online Image Adjuster | iLuvImage"],
+  ["/image-filters", "Free Online Photo Filters | iLuvImage"],
+  ["/crop-image-1x1", "1:1 Image Cropper Online | iLuvImage"],
+  ["/sepia-filter", "Free Online Sepia Filter | iLuvImage"],
 ]);
 const internalCopyPattern =
   /shared preset library|preset library|continuous adjustment|Canvas-based editor engine|client-side editor engine|shared editing engine|task-specific entry points|direct export path|focused control|and other images/i;
@@ -106,6 +140,7 @@ for (const { route, file } of pageEntries) {
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the removed /tools route");
+  assert.doesNotMatch(html, /FastEdit/, route + " still exposes the previous brand name");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
   assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit FAQPage JSON-LD");
@@ -153,6 +188,23 @@ assert.equal(new URL(robotsSitemap).origin, expectedProductionOrigin, "robots.tx
 assert.match(robotsSitemap, /sitemap-index\.xml$/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
 assert.doesNotMatch(sitemap, /localhost|127\.0\.0\.1|\[::1\]/i, "sitemap uses a local origin");
+
+const manifest = JSON.parse(read("site.webmanifest"));
+assert.equal(manifest.name, "iLuvImage");
+assert.equal(manifest.start_url, "/");
+assert.deepEqual(
+  manifest.icons.map(({ src, sizes, purpose }) => ({ src, sizes, purpose })),
+  [
+    { src: "/icons/pwa-192x192.png", sizes: "192x192", purpose: "any" },
+    { src: "/icons/pwa-512x512.png", sizes: "512x512", purpose: "any" },
+    { src: "/icons/pwa-maskable-512x512.png", sizes: "512x512", purpose: "maskable" },
+  ],
+);
+
+const llms = read("llms.txt");
+assert.match(llms, /^# iLuvImage/m);
+assert.match(llms, /Image processing happens locally in the browser/);
+assert.doesNotMatch(llms, /\b(?:AI|ranking|optimization|GEO|AEO)\b/i);
 
 const astroAssets = fs.readdirSync(path.join(dist, "_astro"));
 assert.ok(

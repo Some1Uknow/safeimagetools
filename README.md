@@ -1,6 +1,6 @@
-# FastEdit
+# iLuvImage
 
-FastEdit is a static Astro site with registry-driven image-tool pages and a React editor island. Public pages are prerendered for crawlability; image reading, editing, and export stay in the browser.
+iLuvImage is a static Astro site with registry-driven image-tool pages and a React editor island. Public pages are prerendered for crawlability; image reading, editing, and export stay in the browser.
 
 ## Local development
 
@@ -16,12 +16,12 @@ Open [http://localhost:4321](http://localhost:4321).
 ```bash
 pnpm check
 pnpm lint
-pnpm build
+PUBLIC_SITE_URL=https://fastedit.raghav.codes pnpm build
 pnpm test:static
 pnpm start
 ```
 
-`pnpm build` writes the static site to `dist/`. Set `PUBLIC_SITE_URL` to the real deployed origin for production canonical URLs, sitemap URLs, and robots.txt. When it is not set, local builds use `http://localhost:4321`.
+`pnpm build` writes the static site to `dist/`. `PUBLIC_SITE_URL` is required for production builds so canonical URLs, sitemap URLs, and robots.txt cannot silently use a local origin. Local development still falls back to `http://localhost:4321` when the variable is absent.
 
 ## Architecture
 

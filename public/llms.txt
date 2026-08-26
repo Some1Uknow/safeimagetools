@@ -1,0 +1,15 @@
+# iLuvImage
+
+iLuvImage provides free online tools for common image editing tasks. Public tool pages explain each task and open a browser-based editor. Image processing happens locally in the browser; selected images are not uploaded to an iLuvImage server.
+
+Important public routes:
+- https://fastedit.raghav.codes/ — all available image tools
+- https://fastedit.raghav.codes/editor — full image editor
+- https://fastedit.raghav.codes/crop-image — free-form and preset-ratio cropping
+- https://fastedit.raghav.codes/crop-image-1x1 — locked square cropping
+- https://fastedit.raghav.codes/adjust-image — image adjustments
+- https://fastedit.raghav.codes/brighten-image — brightness adjustment
+- https://fastedit.raghav.codes/image-filters — available photo filters
+- https://fastedit.raghav.codes/sepia-filter — sepia filter
+
+Supported exports: PNG, JPG, and WebP.

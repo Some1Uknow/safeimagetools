@@ -85,7 +85,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Quick everyday edits when you need crop, adjustment, filter, text, and drawing tools in one place.",
       privacy:
-        "Your image is processed in your browser and is not uploaded to a FastEdit server.",
+        "Your image is processed in your browser and is not uploaded to our servers.",
       steps: [
         "Choose an image from your device.",
         "Use the editing controls to crop, adjust, filter, draw, or add text.",
@@ -136,7 +136,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Make the edit and download the result.",
       ],
       limitations: [
-        "Only the image tools currently available in FastEdit are listed here.",
+        "Only the image tools currently available in iLuvImage are listed here.",
       ],
       faqs: [
         {
@@ -234,7 +234,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Brightening dark photos, fixing flat color, sharpening details, or making quick tonal changes.",
       privacy:
-        "Your adjustments are processed in your browser, and the image is not uploaded to a FastEdit server.",
+        "Your adjustments are processed in your browser, and the image is not uploaded to our servers.",
       steps: [
         "Select an image from your device.",
         "Move the controls until the preview looks right.",
@@ -365,7 +365,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Making a dark or underexposed photo easier to see without changing every image setting.",
       privacy:
-        "Brightness changes are processed in your browser, and the image is not uploaded to a FastEdit server.",
+        "Brightness changes are processed in your browser, and the image is not uploaded to our servers.",
       steps: [
         "Select a dark or underexposed image from your device.",
         "Move Brightness until important details are visible without washing out the image.",
@@ -409,7 +409,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Giving portraits, landscapes, and old-photo-style images a warm, classic look.",
       privacy:
-        "The sepia preview and export are created locally in the browser; FastEdit does not store the image.",
+        "The sepia preview and export are created locally in the browser; iLuvImage does not store the image.",
       steps: [
         "Select an image from your device.",
         "Check the sepia preview.",

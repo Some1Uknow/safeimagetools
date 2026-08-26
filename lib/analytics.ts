@@ -1,6 +1,7 @@
-import posthog from "posthog-js";
 import type { ExportFormat } from "./types";
 import type { ToolDefinition } from "./tools";
+
+type PostHogClient = typeof import("posthog-js").default;
 
 export type AnalyticsEvent =
   | "tool_viewed"
@@ -32,7 +33,8 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
   control_value?: number | string;
 }
 
-let analyticsInitialized = false;
+let analyticsClient: PostHogClient | null = null;
+let analyticsInitialization: Promise<PostHogClient | null> | null = null;
 
 export function getToolAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsContext | undefined {
   if (!tool) return undefined;
@@ -45,30 +47,36 @@ export function getToolAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsCon
   };
 }
 
-export function initializeAnalytics() {
-  if (typeof window === "undefined" || analyticsInitialized) return;
+export function initializeAnalytics(): Promise<PostHogClient | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (analyticsClient) return Promise.resolve(analyticsClient);
+  if (analyticsInitialization) return analyticsInitialization;
 
   const key = import.meta.env.PUBLIC_POSTHOG_KEY;
-  if (!key) return;
+  if (!key) return Promise.resolve(null);
 
-  posthog.init(key, {
-    api_host: import.meta.env.PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com",
-    autocapture: false,
-    capture_pageview: false,
-    disable_session_recording: true,
-    persistence: "memory",
-  });
+  analyticsInitialization = import("posthog-js")
+    .then(({ default: posthog }) => {
+      posthog.init(key, {
+        api_host: import.meta.env.PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com",
+        autocapture: false,
+        capture_pageview: false,
+        disable_session_recording: true,
+        persistence: "memory",
+      });
 
-  analyticsInitialized = true;
+      analyticsClient = posthog;
+      return posthog;
+    })
+    .catch(() => null);
+
+  return analyticsInitialization;
 }
 
 export function captureAnalyticsEvent(
   event: AnalyticsEvent,
   properties: AnalyticsProperties = {},
 ) {
-  if (!analyticsInitialized) initializeAnalytics();
-  if (!analyticsInitialized) return;
-
   const safeProperties: AnalyticsProperties = {
     ...properties,
     device_class:
@@ -77,5 +85,7 @@ export function captureAnalyticsEvent(
         : "desktop",
   };
 
-  posthog.capture(event, safeProperties);
+  void initializeAnalytics().then((posthog) => {
+    posthog?.capture(event, safeProperties);
+  });
 }
