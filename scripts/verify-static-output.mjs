@@ -15,7 +15,7 @@ const homepage = read("index.html");
 assert.match(homepage, /<h1\b[^>]*>Free online image editor<\/h1>/);
 assert.match(
   homepage,
-  /Crop, adjust, filter and convert images directly in your browser\./,
+  /Crop, adjust, and filter images online for free\./,
 );
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
 
@@ -23,6 +23,19 @@ const cropPage = read("crop-image.html");
 assert.match(cropPage, /Select image/, "tool page must expose the upload action in static HTML");
 assert.doesNotMatch(cropPage, /Try sample/i, "tool page must not expose a sample-image CTA");
 assert.doesNotMatch(cropPage, /Download image/i, "download must be a post-export client state");
+
+for (const [file, parentPath, familyLabel] of [
+  ["crop-image-1x1.html", "/crop-image", "Crop"],
+  ["brighten-image.html", "/adjust-image", "Adjustments"],
+  ["sepia-filter.html", "/image-filters", "Filters"],
+]) {
+  const html = read(file);
+  assert.match(
+    html,
+    new RegExp(`aria-label="Breadcrumb"[\\s\\S]*href="${parentPath}"[\\s\\S]*>${familyLabel}<\\/a>`),
+    file + " is missing its registry-derived family breadcrumb",
+  );
+}
 
 const sitemap = read("sitemap-0.xml");
 const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
@@ -33,14 +46,77 @@ assert.ok(routes.includes("/crop-image-1x1"), "sitemap must include the focused 
 assert.ok(routes.includes("/brighten-image"), "sitemap must include the focused adjustment page");
 assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused filter page");
 
+const catalogue = read("tools.html");
+assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
+const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
+const indexableToolRoutes = routes.filter((route) => route !== "/" && route !== "/tools");
+assert.equal(
+  catalogueSlugs.length,
+  new Set(catalogueSlugs).size,
+  "catalogue must contain one card per tool route",
+);
+assert.deepEqual(
+  [...new Set(catalogueSlugs)].sort(),
+  [...indexableToolRoutes].sort(),
+  "catalogue cards must match the current indexable tool routes",
+);
+for (const slug of catalogueSlugs) {
+  assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
+}
+
+const seenTitles = new Map();
+const seenDescriptions = new Map();
+const expectedTitleChanges = new Map([
+  ["/editor", "Online Image Editor - Edit Images for Free | FastEdit"],
+  ["/adjust-image", "Free Online Image Adjuster | FastEdit"],
+  ["/image-filters", "Free Online Photo Filters | FastEdit"],
+  ["/crop-image-1x1", "1:1 Image Cropper Online | FastEdit"],
+  ["/sepia-filter", "Free Online Sepia Filter | FastEdit"],
+]);
+const internalCopyPattern =
+  /shared preset library|preset library|continuous adjustment|Canvas-based editor engine|client-side editor engine|shared editing engine|task-specific entry points|direct export path|focused control|and other images/i;
+const pageEntries = routes.map((route) => ({
+  route,
+  file: route === "/" ? "index.html" : route.slice(1) + ".html",
+}));
+
+for (const { route, file } of pageEntries) {
+  assert.ok(exists(file), "sitemap route is missing generated HTML: " + route);
+  const html = read(file);
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+  const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  const h1Count = [...html.matchAll(/<h1\b/g)].length;
+
+  assert.ok(title, route + " is missing a title");
+  assert.ok(description, route + " is missing a meta description");
+  if (expectedTitleChanges.has(route)) {
+    assert.equal(title, expectedTitleChanges.get(route), route + " title does not match the requested value");
+  }
+  assert.ok(canonical, route + " is missing a canonical link");
+  assert.equal(h1Count, 1, route + " must contain exactly one H1");
+  assert.ok(title.length >= 20 && title.length <= 65, route + " title length is outside 20-65 characters");
+  assert.ok(
+    description.length >= 70 && description.length <= 170,
+    route + " meta description length is outside 70-170 characters",
+  );
+  assert.doesNotMatch(canonical, /localhost|127\.0\.0\.1|\[::1\]/i, route + " canonical uses a local origin");
+  assert.doesNotMatch(html, internalCopyPattern, route + " contains internal implementation language");
+
+  assert.ok(!seenTitles.has(title), route + " duplicates the title used by " + seenTitles.get(title));
+  assert.ok(
+    !seenDescriptions.has(description),
+    route + " duplicates the description used by " + seenDescriptions.get(description),
+  );
+  seenTitles.set(title, route);
+  seenDescriptions.set(description, route);
+}
+
 for (const route of routes) {
   if (route === "/") continue;
 
   const file = route.slice(1) + ".html";
-  assert.ok(exists(file), "sitemap route is missing generated HTML: " + route);
   const html = read(file);
-  assert.match(html, /<h1\b[^>]*>[^<]+<\/h1>/, route + " is missing an H1");
-  assert.match(html, /rel="canonical"/, route + " is missing a canonical link");
   assert.match(html, /type="application\/ld\+json"/, route + " is missing structured data");
   for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
@@ -50,6 +126,8 @@ for (const route of routes) {
 const robots = read("robots.txt");
 assert.match(robots, /User-agent:\s*\*\s*\nAllow:\s*\//s);
 assert.match(robots, /Sitemap:\s+[^\s]+sitemap-index\.xml/);
+assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
+assert.doesNotMatch(sitemap, /localhost|127\.0\.0\.1|\[::1\]/i, "sitemap uses a local origin");
 
 const astroAssets = fs.readdirSync(path.join(dist, "_astro"));
 assert.ok(

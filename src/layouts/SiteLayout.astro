@@ -15,7 +15,10 @@ const {
   noindex = false,
 } = Astro.props;
 
-const site = Astro.site ?? new URL("http://localhost:4321");
+if (!Astro.site) {
+  throw new Error("Astro.site is required to generate canonical and social URLs.");
+}
+const site = Astro.site;
 const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og.svg", site);
 const sitemapUrl = new URL("sitemap-index.xml", site);

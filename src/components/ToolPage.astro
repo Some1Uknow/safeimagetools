@@ -1,6 +1,6 @@
 ---
 import type { ToolDefinition } from "../../lib/tools";
-import { getToolDefinition } from "../../lib/tools";
+import { getToolDefinition, getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteNav from "./SiteNav.astro";
@@ -14,25 +14,12 @@ interface Props {
 
 const { tool } = Astro.props;
 
-const familyLabels: Record<string, string> = {
-  crop: "Crop",
-  adjustments: "Adjust",
-  filters: "Filters",
-};
-
-const familyParentSlugs: Record<string, string> = {
-  crop: "crop-image",
-  adjustments: "adjust-image",
-  filters: "image-filters",
-};
-
-const familyLabel = familyLabels[tool.family] ?? "Tools";
-const familyParentSlug = familyParentSlugs[tool.family];
+const family = getToolFamilyDefinition(tool.family);
 const breadcrumbItems =
-  tool.kind === "task" && familyParentSlug
+  tool.kind === "task" && family?.parentSlug
     ? [
         { label: "Home", href: "/" },
-        { label: familyLabel, href: `/${familyParentSlug}` },
+        { label: family.label, href: `/${family.parentSlug}` },
         { label: tool.title },
       ]
     : [
@@ -83,7 +70,7 @@ const relatedTools = tool.relatedSlugs
   )}
 
   <footer class="mx-auto flex max-w-7xl flex-col gap-1 border-t border-[#dedfd9] px-4 py-7 text-xs text-[#7e827b] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-    <span>FastEdit, browser-side image editing.</span>
+    <span>FastEdit, free online image tools.</span>
     <span>No account needed.</span>
   </footer>
 </main>
