@@ -10,6 +10,12 @@ export interface ToolFaq {
   answer: string;
 }
 
+export interface ToolFamilyDefinition {
+  id: string;
+  label: string;
+  parentSlug?: string;
+}
+
 export interface ToolDefinition {
   slug: string;
   aliases?: string[];
@@ -17,6 +23,8 @@ export interface ToolDefinition {
   family: string;
   operation: ToolOperation;
   title: string;
+  cardTitle: string;
+  cardDescription: string;
   description: string;
   h1: string;
   intro: string;
@@ -48,31 +56,40 @@ export interface ToolDefinition {
 
 const allFilterIds = FILTER_PRESETS.map((filter) => filter.id);
 
+const toolFamilyDefinitions = [
+  { id: "editor", label: "Editor" },
+  { id: "crop", label: "Crop", parentSlug: "crop-image" },
+  { id: "adjustments", label: "Adjustments", parentSlug: "adjust-image" },
+  { id: "filters", label: "Filters", parentSlug: "image-filters" },
+] satisfies readonly ToolFamilyDefinition[];
+
 const toolDefinitions: ToolDefinition[] = [
   {
     slug: "editor",
     kind: "editor",
     family: "editor",
     operation: "editor",
-    title: "Online Image Editor",
+    title: "Online Image Editor - Edit Images for Free",
+    cardTitle: "Image Editor",
+    cardDescription: "Edit, crop, filter, draw on, and add text to images.",
     description:
-      "Edit an image in your browser with adjustments, filters, crop, drawing, text, and export tools.",
-    h1: "Edit an image in your browser",
+      "Edit images online for free. Crop, adjust, add filters, draw, add text, and download as PNG, JPG, or WebP.",
+    h1: "Edit images online for free",
     intro:
-      "Crop, adjust, filter, annotate, and export in one workspace.",
+      "Crop, adjust, filter, and annotate an image in one simple editor.",
     activeTool: "select",
     relatedSlugs: ["tools", "crop-image", "adjust-image", "image-filters"],
     content: {
       whatItDoes:
-        "FastEdit brings common image-editing tasks into one browser workspace. Open a local file, make the change, then export the result when it looks right.",
+        "Open an image, make your edits, and download the finished file when it looks right.",
       bestFor:
-        "People who want a general browser editor for everyday image changes, annotations, and exports.",
+        "Quick everyday edits when you need crop, adjustment, filter, text, and drawing tools in one place.",
       privacy:
-        "Your image is read and processed in your browser. FastEdit does not need an image-upload endpoint for these edits.",
+        "Your image is processed in your browser and is not uploaded to a FastEdit server.",
       steps: [
         "Choose an image from your device.",
-        "Use the focused panels to crop, adjust, filter, annotate, or transform it.",
-        "Open Export when you are ready and download the format you need.",
+        "Use the editing controls to crop, adjust, filter, draw, or add text.",
+        "Download the finished image as PNG, JPG, or WebP.",
       ],
       limitations: [
         "The editor is designed for browser-sized, everyday image work rather than layered PSD-style projects.",
@@ -82,11 +99,11 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Do I need to upload my image?",
           answer:
-            "No. FastEdit reads the image in your browser. The editor does not need an image-upload endpoint to apply these operations.",
+            "No. Your image stays on your device while you edit it.",
         },
         {
           question: "Which formats can I export?",
-          answer: "You can export PNG, JPEG, or WebP from the shared export panel.",
+          answer: "You can download the edited image as PNG, JPG, or WebP.",
         },
       ],
     },
@@ -98,32 +115,34 @@ const toolDefinitions: ToolDefinition[] = [
     family: "directory",
     operation: "editor",
     title: "Free Online Image Tools",
+    cardTitle: "Image Tools",
+    cardDescription: "Browse the available image editing tools.",
     description:
-      "Browse FastEdit's browser-based crop, brightness, filter, and image-editing tools.",
+      "Use free online image tools to crop, brighten, and filter pictures. Pick the edit you need or open the full image editor.",
     h1: "Free online image tools",
     intro:
-      "Choose one clear image job or open the full editor.",
+      "Choose the image task you need and start editing for free.",
     relatedSlugs: ["editor", "crop-image", "adjust-image", "image-filters"],
     content: {
       whatItDoes:
-        "The directory groups task-specific entry points around the same client-side editor engine. Pick a direct task when you already know what you want to do.",
+        "Choose a tool for the exact image edit you want. Each tool opens with the right controls ready to use.",
       bestFor:
-        "Visitors who know the image job they need and want a direct starting point instead of a full editing workspace.",
+        "Anyone who wants to crop, brighten, or filter an image without opening every editing control.",
       privacy:
-        "The directory is static. When you open a tool, the image-processing session remains in your browser.",
+        "When you open a tool, your image stays on your device and is processed in your browser.",
       steps: [
-        "Select the task that matches your image job.",
-        "Load an image locally to understand the workflow.",
-        "Make the edit and export the result from the focused workspace.",
+        "Choose the image tool you need.",
+        "Select an image from your device.",
+        "Make the edit and download the result.",
       ],
       limitations: [
-        "The directory currently covers the first validated tool cohort; additional pages should be added only when they represent a distinct workflow.",
+        "Only the image tools currently available in FastEdit are listed here.",
       ],
       faqs: [
         {
-          question: "Are these separate editors?",
+          question: "Are these image tools free?",
           answer:
-            "No. The pages are different task entry points over a shared editing engine and shared export path.",
+            "Yes. You can use the listed tools online for free without creating an account.",
         },
       ],
     },
@@ -134,12 +153,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "parent",
     family: "crop",
     operation: "crop",
-    title: "Crop Image Online",
+    title: "Crop Image Online for Free",
+    cardTitle: "Crop Image",
+    cardDescription: "Crop an image freely or choose a fixed aspect ratio.",
     description:
-      "Crop an image online with freeform or preset aspect-ratio controls in your browser.",
-    h1: "Crop an image online",
+      "Crop images online for free. Use free crop or choose a fixed aspect ratio, then download the result.",
+    h1: "Crop an image online for free",
     intro:
-      "Crop to a chosen aspect ratio.",
+      "Select the area you want to keep or choose a preset aspect ratio.",
     activeTool: "crop",
     defaultState: { aspectRatio: "free" },
     focus: {
@@ -149,15 +170,15 @@ const toolDefinitions: ToolDefinition[] = [
     relatedSlugs: ["crop-image-1x1", "editor", "adjust-image"],
     content: {
       whatItDoes:
-        "Crop Image gives you a visible crop frame with optional aspect-ratio constraints. The crop is applied in the browser before export.",
+        "Drag the crop frame over the part of the image you want to keep, then download the cropped result.",
       bestFor:
-        "Preparing images for a chosen frame, profile image, social post, or any output where the dimensions need to change.",
+        "Removing unwanted edges or preparing an image for a profile picture, post, thumbnail, or fixed frame.",
       privacy:
         "The selected image stays in the browser while the crop frame and export are processed locally.",
       steps: [
-        "Load an image from your device.",
+        "Select an image from your device.",
         "Choose Free or an aspect ratio, then position the crop frame.",
-        "Apply the crop and export the result as PNG, JPEG, or WebP.",
+        "Apply the crop and download the result as PNG, JPG, or WebP.",
       ],
       limitations: [
         "Cropping changes the image dimensions; it does not automatically add padding around the image.",
@@ -176,12 +197,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "parent",
     family: "adjustments",
     operation: "adjustment",
-    title: "Adjust Image Online",
+    title: "Free Online Image Adjuster",
+    cardTitle: "Adjust Image",
+    cardDescription: "Change brightness, contrast, color, and other image settings.",
     description:
-      "Adjust brightness, contrast, saturation, exposure, and other image settings online.",
-    h1: "Adjust an image online",
+      "Adjust image brightness, contrast, saturation, exposure, and color online for free, then download the edited image.",
+    h1: "Adjust an image online for free",
     intro:
-      "Tune light and color with direct controls.",
+      "Fix light, color, and sharpness with simple controls.",
     activeTool: "adjustments",
     focus: {
       allowedTools: ["adjustments", "export"],
@@ -207,15 +230,15 @@ const toolDefinitions: ToolDefinition[] = [
     relatedSlugs: ["brighten-image", "image-filters", "editor"],
     content: {
       whatItDoes:
-        "Adjust Image exposes the editor's continuous controls for light, color, and finishing changes. Values update the preview as you work.",
+        "Move the sliders to change how your image looks. The preview updates as you adjust each setting.",
       bestFor:
-        "Making controlled changes to brightness, contrast, color, exposure, and other visual settings without opening a larger desktop editor.",
+        "Brightening dark photos, fixing flat color, sharpening details, or making quick tonal changes.",
       privacy:
-        "Adjustment previews and exports use browser Canvas APIs; the image is not sent to a FastEdit processing server.",
+        "Your adjustments are processed in your browser, and the image is not uploaded to a FastEdit server.",
       steps: [
-        "Load an image locally.",
-        "Move a control until the preview matches the result you want.",
-        "Export the edited image in your preferred format.",
+        "Select an image from your device.",
+        "Move the controls until the preview looks right.",
+        "Download the edited image as PNG, JPG, or WebP.",
       ],
       limitations: [
         "Some controls are visual approximations implemented with browser canvas filters rather than a full raw-photo development pipeline.",
@@ -235,26 +258,28 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "parent",
     family: "filters",
     operation: "filter",
-    title: "Image Filters Online",
+    title: "Free Online Photo Filters",
+    cardTitle: "Image Filters",
+    cardDescription: "Apply photo filters such as sepia, grayscale, vintage, and vivid.",
     description:
-      "Apply photo filters such as sepia, vintage, grayscale, vivid, and cinematic in your browser.",
-    h1: "Apply an image filter online",
+      "Add free photo filters online, including sepia, grayscale, vintage, vivid, and cinematic looks. Preview a filter and download the image.",
+    h1: "Add filters to an image online",
     intro:
-      "Try a filter and compare the result.",
+      "Choose a free photo filter and preview it instantly.",
     activeTool: "filters",
     focus: { allowedTools: ["filters", "export"], filterIds: allFilterIds },
     relatedSlugs: ["sepia-filter", "adjust-image", "editor"],
     content: {
       whatItDoes:
-        "Image Filters presents the shared preset library as a visual grid. Each preset maps to a defined set of browser-side image adjustments.",
+        "Choose a filter to change the look of your image, compare the preview, and download the result you like.",
       bestFor:
-        "Comparing quick visual treatments such as sepia, grayscale, vivid, vintage, or cinematic looks before exporting.",
+        "Trying sepia, grayscale, vivid, vintage, cinematic, and other quick photo looks.",
       privacy:
         "Filter previews are generated locally in the browser from the image you choose.",
       steps: [
-        "Load an image from your device.",
-        "Select a filter and inspect the updated preview.",
-        "Export the result when the look is right.",
+        "Select an image from your device.",
+        "Choose a filter and check the preview.",
+        "Download the filtered image as PNG, JPG, or WebP.",
       ],
       limitations: [
         "Filter names describe the intended look; they are not color-managed film emulations.",
@@ -273,12 +298,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "crop",
     operation: "crop",
-    title: "Crop Image to 1:1",
+    title: "1:1 Image Cropper Online",
+    cardTitle: "Crop Image to 1:1",
+    cardDescription: "Crop any image into a square 1:1 image.",
     description:
-      "Crop an image to a square 1:1 aspect ratio online, directly in your browser.",
-    h1: "Crop an image to 1:1",
+      "Crop an image to a square 1:1 ratio online for free. Move or resize the locked crop area and download a square JPG, PNG, or WebP.",
+    h1: "Crop an image to 1:1 online",
     intro:
-      "Crop any image into a perfect square.",
+      "Make a square image with a locked 1:1 crop.",
     activeTool: "crop",
     defaultState: { aspectRatio: "1:1" },
     focus: {
@@ -289,15 +316,15 @@ const toolDefinitions: ToolDefinition[] = [
     relatedSlugs: ["crop-image", "brighten-image", "editor"],
     content: {
       whatItDoes:
-        "This focused crop workflow opens with a centered square selection. The 1:1 constraint stays locked while you reposition or resize the crop.",
+        "Move or resize the square crop area over the part of the image you want to keep, then download the result.",
       bestFor:
         "Profile pictures, avatars, thumbnails, and other square image placements that need a true 1:1 output.",
       privacy:
         "The square crop is calculated in the browser and the original file is not uploaded for processing.",
       steps: [
-        "Load an image from your device.",
+        "Select an image from your device.",
         "Move the square frame to choose the part of the image to keep.",
-        "Apply the crop, then export the square image.",
+        "Apply the crop, then download the square image.",
       ],
       limitations: [
         "A square crop removes pixels outside the selected frame; it does not letterbox or pad the image.",
@@ -316,12 +343,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "adjustments",
     operation: "adjustment",
-    title: "Brighten Image Online",
+    title: "Brighten Image Online for Free",
+    cardTitle: "Brighten Image",
+    cardDescription: "Make a dark image lighter with one brightness control.",
     description:
-      "Brighten a dark image online with a focused brightness control that runs in your browser.",
+      "Brighten a dark image online for free. Adjust the brightness, preview the result, and download the edited JPG, PNG, or WebP.",
     h1: "Brighten an image online",
     intro:
-      "Brighten a photo with one simple control.",
+      "Make a dark photo lighter with one simple control.",
     activeTool: "adjustments",
     defaultState: { adjustments: { brightness: 28 } },
     focus: {
@@ -332,15 +361,15 @@ const toolDefinitions: ToolDefinition[] = [
     relatedSlugs: ["adjust-image", "sepia-filter", "editor"],
     content: {
       whatItDoes:
-        "Brighten Image opens the continuous brightness adjustment with a modest lift already applied, so the effect is visible as soon as an image loads.",
+        "Your image opens with a gentle brightness increase. Move the slider until the image looks right.",
       bestFor:
-        "Lifting a dark or underexposed image quickly with one focused control instead of navigating a complete adjustment panel.",
+        "Making a dark or underexposed photo easier to see without changing every image setting.",
       privacy:
-        "Brightness changes run in the browser using the existing Canvas-based editor engine.",
+        "Brightness changes are processed in your browser, and the image is not uploaded to a FastEdit server.",
       steps: [
-        "Load a dark or underexposed image from your device.",
+        "Select a dark or underexposed image from your device.",
         "Move Brightness until important details are visible without washing out the image.",
-        "Export the brighter result in PNG, JPEG, or WebP.",
+        "Download the brighter result as PNG, JPG, or WebP.",
       ],
       limitations: [
         "Brightness is an overall adjustment. If only highlights or shadows need work, use the broader Adjust Image tool.",
@@ -359,12 +388,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "filters",
     operation: "filter",
-    title: "Sepia Filter Online",
+    title: "Free Online Sepia Filter",
+    cardTitle: "Sepia Filter",
+    cardDescription: "Give an image a warm sepia tone.",
     description:
-      "Apply a sepia filter to an image online and export the result directly from your browser.",
-    h1: "Apply a sepia filter online",
+      "Add a sepia filter to an image online for free. Preview the warm brown tone and download the finished JPG, PNG, or WebP.",
+    h1: "Add a sepia filter online",
     intro:
-      "Apply a warm sepia tone to any image.",
+      "Give an image a warm, classic sepia look.",
     activeTool: "filters",
     defaultState: { filterId: "sepia" },
     focus: {
@@ -374,15 +405,15 @@ const toolDefinitions: ToolDefinition[] = [
     relatedSlugs: ["image-filters", "brighten-image", "editor"],
     content: {
       whatItDoes:
-        "Sepia Filter applies the shared Sepia preset to give the image a warm, brown-toned treatment. The preset is selected when the image loads.",
+        "The sepia filter is applied when your image opens. Preview the warm brown tone and download it when it looks right.",
       bestFor:
-        "Giving a photo a warm sepia treatment with a single focused preset and a direct export path.",
+        "Giving portraits, landscapes, and old-photo-style images a warm, classic look.",
       privacy:
         "The sepia preview and export are created locally in the browser; FastEdit does not store the image.",
       steps: [
-        "Load an image locally.",
-        "Inspect the applied sepia preview and adjust only if you need a different workflow.",
-        "Export the filtered image in your preferred format.",
+        "Select an image from your device.",
+        "Check the sepia preview.",
+        "Download the filtered image as PNG, JPG, or WebP.",
       ],
       limitations: [
         "Sepia is a preset look, not a restoration tool. It changes color and contrast but does not repair damaged detail.",
@@ -390,7 +421,7 @@ const toolDefinitions: ToolDefinition[] = [
       faqs: [
         {
           question: "Can I use other filters too?",
-          answer: "Yes. Open Image Filters for the full preset library, or use the full editor for broader control.",
+          answer: "Yes. Open Image Filters Online to choose from the other available photo filters.",
         },
       ],
     },
@@ -448,6 +479,22 @@ function isSupported<T extends string>(value: string, values: readonly T[]): val
 export function validateToolDefinitions(definitions: readonly ToolDefinition[] = toolDefinitions): void {
   const errors: string[] = [];
   const routes = new Map<string, string>();
+  const familyIds = new Set<string>();
+  const familyParentSlugs = new Set<string>();
+
+  for (const family of toolFamilyDefinitions) {
+    if (familyIds.has(family.id)) {
+      errors.push(`duplicate tool family "${family.id}"`);
+    }
+    familyIds.add(family.id);
+
+    if (family.parentSlug && familyParentSlugs.has(family.parentSlug)) {
+      errors.push(`duplicate family parent "${family.parentSlug}"`);
+    }
+    if (family.parentSlug) {
+      familyParentSlugs.add(family.parentSlug);
+    }
+  }
 
   for (const tool of definitions) {
     const routeNames = [tool.slug, ...(tool.aliases ?? [])];
@@ -463,8 +510,15 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
       }
     }
 
-    if (!tool.title.trim() || !tool.h1.trim() || !tool.description.trim() || !tool.intro.trim()) {
-      errors.push(`${tool.slug}: title, h1, description, and intro are required`);
+    if (
+      !tool.title.trim() ||
+      !tool.cardTitle.trim() ||
+      !tool.cardDescription.trim() ||
+      !tool.h1.trim() ||
+      !tool.description.trim() ||
+      !tool.intro.trim()
+    ) {
+      errors.push(`${tool.slug}: title, cardTitle, cardDescription, h1, description, and intro are required`);
     }
     if (!tool.content.whatItDoes.trim() || !tool.content.bestFor.trim() || !tool.content.privacy.trim()) {
       errors.push(`${tool.slug}: whatItDoes, bestFor, and privacy content are required`);
@@ -477,6 +531,9 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
     if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
+    }
+    if (tool.indexable && tool.kind !== "directory" && !familyIds.has(tool.family)) {
+      errors.push(`${tool.slug}: family "${tool.family}" is not registered`);
     }
     if (tool.activeTool && !isSupported(tool.activeTool, supportedTools)) {
       errors.push(`${tool.slug}: unsupported active tool "${tool.activeTool}"`);
@@ -533,6 +590,35 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
   }
 
+  for (const family of toolFamilyDefinitions) {
+    const familyTools = definitions.filter(
+      (tool) => tool.indexable && tool.kind !== "directory" && tool.family === family.id,
+    );
+    if (familyTools.length === 0) {
+      errors.push(`${family.id}: category has no indexable catalogue tools`);
+    }
+
+    if (!family.parentSlug) continue;
+
+    const familyParents = definitions.filter(
+      (tool) => tool.kind === "parent" && tool.family === family.id,
+    );
+    const configuredParent = definitions.find((tool) => tool.slug === family.parentSlug);
+
+    if (!configuredParent) {
+      errors.push(`${family.id}: family parent "${family.parentSlug}" does not exist`);
+      continue;
+    }
+    if (configuredParent.kind !== "parent" || configuredParent.family !== family.id) {
+      errors.push(
+        `${family.id}: family parent "${family.parentSlug}" must be a parent tool in the same family`,
+      );
+    }
+    if (familyParents.length !== 1) {
+      errors.push(`${family.id}: expected exactly one parent tool, found ${familyParents.length}`);
+    }
+  }
+
   if (errors.length > 0) {
     throw new Error(`Invalid tool registry:\n- ${errors.join("\n- ")}`);
   }
@@ -541,6 +627,15 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
 validateToolDefinitions();
 
 const toolsBySlug = new Map(toolDefinitions.map((tool) => [tool.slug, tool]));
+const familiesById = new Map(toolFamilyDefinitions.map((family) => [family.id, family]));
+
+export function getToolFamilyDefinitions(): readonly ToolFamilyDefinition[] {
+  return toolFamilyDefinitions;
+}
+
+export function getToolFamilyDefinition(familyId: string): ToolFamilyDefinition | undefined {
+  return familiesById.get(familyId);
+}
 
 export function getToolDefinition(slug: string): ToolDefinition | undefined {
   return toolsBySlug.get(slug);
@@ -548,6 +643,10 @@ export function getToolDefinition(slug: string): ToolDefinition | undefined {
 
 export function getIndexableToolDefinitions(): ToolDefinition[] {
   return toolDefinitions.filter((tool) => tool.indexable);
+}
+
+export function getCatalogueToolDefinitions(): ToolDefinition[] {
+  return toolDefinitions.filter((tool) => tool.indexable && tool.kind !== "directory");
 }
 
 export function getTaskInitialState(tool?: ToolDefinition) {

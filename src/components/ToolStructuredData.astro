@@ -7,7 +7,10 @@ interface Props {
 }
 
 const { tool, breadcrumbItems } = Astro.props;
-const site = Astro.site ?? new URL("http://localhost:4321");
+if (!Astro.site) {
+  throw new Error("Astro.site is required to generate structured data URLs.");
+}
+const site = Astro.site;
 const canonicalUrl = new URL(`/${tool.slug}`, site).toString();
 const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   "@type": "ListItem",

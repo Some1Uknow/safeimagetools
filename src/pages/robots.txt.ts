@@ -3,8 +3,10 @@ import type { APIRoute } from "astro";
 export const prerender = true;
 
 export const GET: APIRoute = ({ site }) => {
-  const baseUrl = site ?? new URL("http://localhost:4321");
-  const sitemapUrl = new URL("sitemap-index.xml", baseUrl).toString();
+  if (!site) {
+    throw new Error("Astro site URL is required to generate robots.txt.");
+  }
+  const sitemapUrl = new URL("sitemap-index.xml", site).toString();
 
   return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl}\n`, {
     headers: {
