@@ -64,7 +64,7 @@ export function UploadZone({
             <h2 className="text-lg font-semibold tracking-[-0.025em] text-[#252925] sm:text-xl">
               {taskTitle ?? "Select an image"}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-[#737770]">
+            <p className="mt-2 text-sm leading-6 text-[#555a54]">
               {taskDescription ?? "Drop an image here, or choose one from your device."}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
@@ -88,7 +88,7 @@ export function UploadZone({
                 Select image
               </button>
             </div>
-            <p className="mt-5 text-xs leading-5 text-[#858a82]">
+            <p className="mt-5 text-xs leading-5 text-[#555a54]">
               Supports PNG, JPG, JPEG, WebP, GIF, SVG, BMP, and AVIF when your browser can read them.
               <br />
               Runs in your browser. Your image is not uploaded to a server.

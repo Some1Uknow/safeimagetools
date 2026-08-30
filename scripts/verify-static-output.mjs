@@ -52,6 +52,19 @@ const homepage = read("index.html");
 assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
 assert.match(homepage, /Choose the image task you need and start editing for free\./);
 assert.match(homepage, /Are these image tools free\?/);
+const homepageImageTags = [...homepage.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
+const highPriorityHomepageImages = homepageImageTags.filter((tag) => tag.includes('fetchpriority="high"'));
+assert.equal(highPriorityHomepageImages.length, 1, "homepage must contain exactly one high-priority image");
+assert.match(highPriorityHomepageImages[0], /editor-preview[^\"]*\.webp/);
+assert.match(highPriorityHomepageImages[0], /loading="eager"/);
+assert.match(highPriorityHomepageImages[0], /decoding="sync"/);
+assert.doesNotMatch(homepage, /images\.unsplash\.com/, "homepage must not request Unsplash images");
+const editorCardStart = homepage.indexOf('data-catalogue-tool="/editor"');
+assert.notEqual(editorCardStart, -1, "editor must remain the first homepage card");
+const editorCardEnd = homepage.indexOf("</a>", editorCardStart);
+const editorCard = homepage.slice(editorCardStart, editorCardEnd);
+assert.equal((editorCard.match(/<img\b/g) ?? []).length, 1, "editor card must contain one image");
+assert.equal((editorCard.match(/fetchpriority="high"/g) ?? []).length, 1, "editor card must own the high-priority image");
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
 assert.match(homepage, /<meta property="og:site_name" content="iLuvImage"/);
 assert.match(homepage, /<meta property="og:image" content="https:\/\/www\.iloveimg\.fun\/og-image\.png"/);
@@ -118,6 +131,7 @@ assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused fi
 const catalogue = homepage;
 assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
+assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
 const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
 assert.equal(indexableToolRoutes.length, 12, "the catalogue must expose exactly 12 indexable tools");
 assert.equal(
@@ -316,12 +330,36 @@ assert.deepEqual(
 );
 
 const llms = read("llms.txt");
-assert.match(llms, /^# iLuvImage/m);
-assert.match(llms, /Image processing happens locally in the browser/);
-assert.match(llms, /^When to use iLuvImage:$/m);
-assert.match(llms, /^Limitations:$/m);
-assert.match(llms, /user selects from their own device/);
+assert.equal([...llms.matchAll(/^# /gm)].length, 1, "llms.txt must contain exactly one H1 heading");
+assert.match(llms, /^# iLuvImage$/m);
+assert.match(llms, /^iLuvImage provides free, local-first online image editing tools\./m);
+assert.match(llms, /^## Tools$/m);
+assert.match(llms, /^## When to use iLuvImage$/m);
+assert.match(llms, /local browser-side processing/);
+assert.match(llms, /^## Limitations$/m);
+assert.match(llms, /image that the user selects from their own device/);
 assert.match(llms, /does not provide a remote file-processing API/);
+assert.match(llms, /^## Policies$/m);
+for (const route of [
+  "/",
+  "/editor",
+  "/crop-image",
+  "/crop-image-1x1",
+  "/crop-image-16x9",
+  "/crop-image-9x16",
+  "/adjust-image",
+  "/brighten-image",
+  "/darken-image",
+  "/image-filters",
+  "/grayscale-image",
+  "/invert-image",
+  "/sepia-filter",
+  "/about",
+  "/privacy",
+  "/contact",
+]) {
+  assert.match(llms, new RegExp(`\\]\\(https://www\\.iloveimg\\.fun${route.replaceAll(".", "\\.")}\\)`), `llms.txt is missing Markdown link for ${route}`);
+}
 assert.doesNotMatch(llms, /fastedit\.raghav\.codes/);
 assert.doesNotMatch(llms, /\b(?:AI|ranking|optimization|GEO|AEO)\b/i);
 

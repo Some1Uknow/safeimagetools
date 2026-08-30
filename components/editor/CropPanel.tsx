@@ -106,7 +106,7 @@ export function CropPanel({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
         <h2 className="text-sm font-semibold text-[#252925]">Crop</h2>
-      {lockedAspectRatio && <span className="text-xs font-medium text-[#737770]">{lockedAspectRatio} locked</span>}
+      {lockedAspectRatio && <span className="text-xs font-medium text-[#555a54]">{lockedAspectRatio} locked</span>}
       </div>
 
       {/* Content */}
@@ -118,13 +118,13 @@ export function CropPanel({
                 <p className="text-xs font-medium text-[#626760]">Resulting image</p>
                 <p className="mt-1 font-mono text-sm font-medium tabular-nums text-[#252925]">{cropDimensions}</p>
               </div>
-              <span className="text-[11px] text-[#8a8e87]">Live</span>
+              <span className="text-[11px] text-[#555a54]">Live</span>
             </div>
-            <p className="mt-2 text-xs leading-5 text-[#737770]">Move or resize the locked frame on the image.</p>
+            <p className="mt-2 text-xs leading-5 text-[#555a54]">Move or resize the locked frame on the image.</p>
           </div>
         ) : (
           <div className="mb-5">
-            <h3 className="mb-3 text-xs font-medium text-[#737770]">Aspect ratio</h3>
+            <h3 className="mb-3 text-xs font-medium text-[#555a54]">Aspect ratio</h3>
             <div className="grid grid-cols-4 gap-2 md:grid-cols-2">
               {visibleAspectRatios.map((ratio) => (
                 <button
@@ -199,7 +199,7 @@ export function CropPanel({
                 isCropActive && hasCropRect ? "bg-[#4f7b56]" : "bg-[#c9ccc5]"
               }`}
             />
-            <span className="text-xs text-[#737770]">
+            <span className="text-xs text-[#555a54]">
               {isCropActive && hasCropRect
                 ? "Crop area selected"
                 : "Select an area on the image"}

@@ -30,7 +30,7 @@ const families = getToolFamilyDefinitions()
           <details class="group relative">
             <summary class="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1.5 text-sm text-[#5f625e] transition-colors hover:bg-[#ecece8] hover:text-[#1e211e] [&::-webkit-details-marker]:hidden">
               {family.label}
-              <span aria-hidden="true" class="text-[11px] text-[#90938d] transition-transform group-open:rotate-180">↓</span>
+              <span aria-hidden="true" class="text-[11px] text-[#555a54] transition-transform group-open:rotate-180">↓</span>
             </summary>
             <div class="absolute left-0 top-full z-20 mt-2 w-64 rounded-xl border border-[#d8d9d3] bg-white p-2 shadow-[0_16px_32px_rgba(25,28,24,0.1)]">
               {family.tools.map((tool) => (
@@ -40,7 +40,7 @@ const families = getToolFamilyDefinitions()
                   class="block rounded-lg px-3 py-2.5 transition-colors hover:bg-[#f1f2ee]"
                 >
                   <span class="block text-sm font-medium text-[#232622]">{tool.cardTitle}</span>
-                  <span class="mt-0.5 block text-xs leading-5 text-[#777b75]">{tool.cardDescription}</span>
+                  <span class="mt-0.5 block text-xs leading-5 text-[#555a54]">{tool.cardDescription}</span>
                 </TrackedLink>
               ))}
             </div>

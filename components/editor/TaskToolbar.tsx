@@ -34,7 +34,7 @@ export function TaskToolbar({
           Open another
         </button>
       </div>
-      <span className="min-w-0 truncate text-xs font-medium text-[#70746e]">{title}</span>
+      <span className="min-w-0 truncate text-xs font-medium text-[#555a54]">{title}</span>
       {onComplete ? (
         <button
           type="button"

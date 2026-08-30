@@ -46,7 +46,7 @@ export function ExportPanel({
       <div className="flex-1 overflow-y-auto p-4">
         {/* Format selection */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-3 text-xs font-medium text-[#737770]">
+          <h3 className="mb-3 text-xs font-medium text-[#555a54]">
             Format
           </h3>
           <div className="flex md:flex-col gap-2 md:space-y-2">
@@ -93,7 +93,7 @@ export function ExportPanel({
         {/* Quality slider (for JPEG and WebP) */}
         {(settings.format === "jpeg" || settings.format === "webp") && (
           <div className="mb-4 md:mb-6">
-            <h3 className="mb-3 text-xs font-medium text-[#737770]">
+            <h3 className="mb-3 text-xs font-medium text-[#555a54]">
               Quality
             </h3>
             <div className="relative">
@@ -120,7 +120,7 @@ export function ExportPanel({
 
         {/* Scale selection */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-3 text-xs font-medium text-[#737770]">
+          <h3 className="mb-3 text-xs font-medium text-[#555a54]">
             Scale
           </h3>
           <div className="grid grid-cols-4 gap-2">
