@@ -35,7 +35,7 @@ export function ResultStage({
     <section className="flex min-h-0 flex-1 flex-col bg-[#f5f5f2]" aria-labelledby="result-title">
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-[#d9dad4] bg-white px-4 sm:px-6">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#7a7e77]">Ready to download</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#555a54]">Ready to download</p>
           <h1 id="result-title" className="mt-0.5 text-sm font-semibold text-[#252925]">Your image is ready</h1>
         </div>
         <button
@@ -61,7 +61,7 @@ export function ResultStage({
         </div>
 
         <div className="flex w-full max-w-[420px] flex-col gap-3">
-          <div className="flex items-center justify-center gap-3 text-xs tabular-nums text-[#737770]">
+          <div className="flex items-center justify-center gap-3 text-xs tabular-nums text-[#555a54]">
             <span>{result.width} × {result.height}px</span>
             <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#a5a8a1]" />
             <span>{result.format.toUpperCase()}</span>

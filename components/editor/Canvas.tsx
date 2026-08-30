@@ -571,7 +571,7 @@ export function Canvas({
   if (!image) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center bg-[#f5f5f2]">
-        <p className="text-sm text-[#858a82]">No image loaded</p>
+        <p className="text-sm text-[#555a54]">No image loaded</p>
       </div>
     );
   }

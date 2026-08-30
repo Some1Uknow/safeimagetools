@@ -22,7 +22,7 @@ const catalogueEntries = families.flatMap((family) => family.tools);
   {showIntro && (
     <div class="mb-6">
       <h2 class="text-2xl font-semibold tracking-[-0.035em] text-[#1e211e]">Choose a tool</h2>
-      <p class="mt-1 text-sm text-[#737770]">Choose the exact edit you need, or open the full editor.</p>
+      <p class="mt-1 text-sm text-[#555a54]">Choose the exact edit you need, or open the full editor.</p>
     </div>
   )}
 
@@ -52,7 +52,7 @@ const catalogueEntries = families.flatMap((family) => family.tools);
     </div>
 
     <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {catalogueEntries.map((tool) => (
+      {catalogueEntries.map((tool, index) => (
         <TrackedLink
           href={`/${tool.slug}`}
           tool={tool}
@@ -65,13 +65,14 @@ const catalogueEntries = families.flatMap((family) => family.tools);
             aspectRatio={tool.focus?.lockedAspectRatio}
             filterId={tool.defaultState?.filterId}
             brightness={tool.defaultState?.adjustments?.brightness}
+            priority={index === 0}
           />
           <div class="mt-6 flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h3 class="truncate text-xl font-bold leading-6 tracking-[-0.015em] text-[#252925]">{tool.cardTitle}</h3>
-              <p class="mt-2 line-clamp-2 text-sm leading-5 text-[#737770]">{tool.cardDescription}</p>
+              <p class="mt-2 line-clamp-2 text-sm leading-5 text-[#555a54]">{tool.cardDescription}</p>
             </div>
-            <span aria-hidden="true" class="mt-0.5 text-base text-[#9a9e97] transition-transform group-hover:translate-x-0.5 group-hover:text-[#252925]">↗</span>
+            <span aria-hidden="true" class="mt-0.5 text-base text-[#555a54] transition-transform group-hover:translate-x-0.5 group-hover:text-[#252925]">↗</span>
           </div>
         </TrackedLink>
       ))}

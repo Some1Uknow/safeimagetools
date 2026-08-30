@@ -95,7 +95,7 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 text-xs font-medium text-[#737770]">{children}</h3>;
+  return <h3 className="mb-3 text-xs font-medium text-[#555a54]">{children}</h3>;
 }
 
 function ActionButton({
@@ -204,7 +204,7 @@ export function AdjustmentsPanel({
         <h2 className="text-sm font-semibold text-[#252925]">Adjustments</h2>
         <button
           onClick={handleResetAdjustments}
-          className="text-xs text-[#737770] transition-colors hover:text-[#252925]"
+          className="text-xs text-[#555a54] transition-colors hover:text-[#252925]"
         >
           {visibleSliders.length === 1 ? "Reset" : "Reset all"}
         </button>

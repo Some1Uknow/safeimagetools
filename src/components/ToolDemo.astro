@@ -1,8 +1,7 @@
 ---
+import { Image } from "astro:assets";
 import type { ToolOperation } from "../../lib/tools";
-
-const imageUrl =
-  "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=720&q=70";
+import editorPreview from "../assets/editor-preview.webp";
 
 interface Props {
   operation: ToolOperation;
@@ -10,6 +9,7 @@ interface Props {
   aspectRatio?: string;
   filterId?: string | null;
   brightness?: number;
+  priority?: boolean;
 }
 
 const {
@@ -18,9 +18,9 @@ const {
   aspectRatio,
   filterId,
   brightness,
+  priority = false,
 } = Astro.props;
 const heightClass = compact ? "aspect-[4/3]" : "h-[116px]";
-const photoStyle = `background-image: url("${imageUrl}")`;
 const cropFrameClass = {
   "1:1": "left-[32%] top-[10%] aspect-square w-[36%]",
   "16:9": "left-[12%] top-[25%] aspect-[16/9] w-[76%]",
@@ -40,7 +40,14 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? opera
 
 {operation === "crop" && (
   <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
-    <div class="absolute inset-0 bg-cover bg-center" style={photoStyle}></div>
+    <Image
+      src={editorPreview}
+      alt=""
+      widths={[480, 720, 960]}
+      sizes="(max-width: 768px) 100vw, 720px"
+      priority={priority}
+      class="absolute inset-0 h-full w-full object-cover"
+    />
     <div
       class:list={[
         "absolute border-2 border-white shadow-[0_0_0_999px_rgba(17,20,17,0.28)]",
@@ -52,10 +59,27 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? opera
 
 {operation === "adjustment" && (
   <div class={`grid grid-cols-2 gap-0.5 overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
-    <div class="relative bg-cover bg-center" style={photoStyle}>
+    <div class="relative overflow-hidden">
+      <Image
+        src={editorPreview}
+        alt=""
+        widths={[480, 720, 960]}
+        sizes="(max-width: 768px) 100vw, 720px"
+        priority={priority}
+        class="absolute inset-0 h-full w-full object-cover"
+      />
       <span class="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Before</span>
     </div>
-    <div class="relative bg-cover bg-center" style={`${photoStyle}; filter: ${adjustmentStyle}`}>
+    <div class="relative overflow-hidden">
+      <Image
+        src={editorPreview}
+        alt=""
+        widths={[480, 720, 960]}
+        sizes="(max-width: 768px) 100vw, 720px"
+        priority={priority}
+        style={`filter: ${adjustmentStyle}`}
+        class="absolute inset-0 h-full w-full object-cover"
+      />
       <span class="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">After</span>
     </div>
   </div>
@@ -63,20 +87,41 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? opera
 
 {operation === "filter" && (
   <div class={`grid grid-cols-2 gap-0.5 overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
-    <div class="relative bg-cover bg-center" style={photoStyle}>
+    <div class="relative overflow-hidden">
+      <Image
+        src={editorPreview}
+        alt=""
+        widths={[480, 720, 960]}
+        sizes="(max-width: 768px) 100vw, 720px"
+        priority={priority}
+        class="absolute inset-0 h-full w-full object-cover"
+      />
       <span class="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Before</span>
     </div>
-    <div
-      class="relative bg-cover bg-center"
-      style={`${photoStyle}; filter: ${selectedFilterStyle ?? "saturate(1.35) contrast(1.05)"}`}
-    >
+    <div class="relative overflow-hidden">
+      <Image
+        src={editorPreview}
+        alt=""
+        widths={[480, 720, 960]}
+        sizes="(max-width: 768px) 100vw, 720px"
+        priority={priority}
+        style={`filter: ${selectedFilterStyle ?? "saturate(1.35) contrast(1.05)"}`}
+        class="absolute inset-0 h-full w-full object-cover"
+      />
       <span class="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">After</span>
     </div>
   </div>
 )}
 
 {operation === "editor" && (
-  <div class={`overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} aria-hidden="true">
-    <div class="h-full w-full bg-cover bg-center" style={photoStyle}></div>
+  <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} aria-hidden="true">
+    <Image
+      src={editorPreview}
+      alt=""
+      widths={[480, 720, 960]}
+      sizes="(max-width: 768px) 100vw, 720px"
+      priority={priority}
+      class="absolute inset-0 h-full w-full object-cover"
+    />
   </div>
 )}

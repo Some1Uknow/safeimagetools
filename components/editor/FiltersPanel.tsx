@@ -71,7 +71,7 @@ export function FiltersPanel({
         {activeFilter && activeFilter !== "none" && (
           <button
             onClick={() => onApplyFilter("none")}
-            className="text-xs text-[#737770] transition-colors hover:text-[#252925]"
+            className="text-xs text-[#555a54] transition-colors hover:text-[#252925]"
           >
             Reset
           </button>

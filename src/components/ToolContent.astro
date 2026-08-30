@@ -36,7 +36,7 @@ const { tool, relatedTools } = Astro.props;
   {tool.content.limitations.length > 0 && (
     <section class="mt-8 border-t border-[#e4e5df] pt-5">
       <h2 class="text-sm font-semibold text-[#343934]">Limitations</h2>
-      <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[#777c75]">
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[#555a54]">
         {tool.content.limitations.map((limitation) => <li>{limitation}</li>)}
       </ul>
     </section>
@@ -69,9 +69,9 @@ const { tool, relatedTools } = Astro.props;
           >
             <div>
               <p class="text-sm font-medium text-[#343934]">{relatedTool.cardTitle}</p>
-              <p class="mt-0.5 text-xs leading-5 text-[#777c75]">{relatedTool.cardDescription}</p>
+              <p class="mt-0.5 text-xs leading-5 text-[#555a54]">{relatedTool.cardDescription}</p>
             </div>
-            <span aria-hidden="true" class="text-[#a1a49e]">↗</span>
+            <span aria-hidden="true" class="text-[#555a54]">↗</span>
           </TrackedLink>
         ))}
       </div>
