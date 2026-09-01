@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/verify-static-output.mjs",
+    "build": "astro build && node scripts/verify-static-output.mjs && node scripts/verify-content-foundation.mjs",
     "start": "astro preview",
     "check": "astro check",
     "lint": "eslint",
     "test:static": "node scripts/verify-static-output.mjs",
+    "test:content": "node scripts/verify-content-foundation.mjs",
     "test:logic": "node --experimental-strip-types --test tests/crop.test.ts"
   },
   "dependencies": {
