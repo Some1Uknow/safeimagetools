@@ -1,9 +1,15 @@
 ---
-interface Props {
-  description: string;
+interface ToolFaq {
+  question: string;
+  answer: string;
 }
 
-const { description } = Astro.props;
+interface Props {
+  description: string;
+  faqs: ToolFaq[];
+}
+
+const { description, faqs } = Astro.props;
 
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate homepage structured data URLs.");
@@ -16,7 +22,8 @@ const structuredData = {
     {
       "@type": "WebSite",
       "@id": `${homepageUrl}#website`,
-      name: "iLuvImage",
+      name: "iLoveIMG",
+      alternateName: "iloveimg.fun",
       url: homepageUrl,
       description,
       inLanguage: "en",
@@ -24,7 +31,7 @@ const structuredData = {
     {
       "@type": "WebApplication",
       "@id": `${homepageUrl}#application`,
-      name: "iLuvImage",
+      name: "iLoveIMG",
       url: homepageUrl,
       description,
       applicationCategory: "MultimediaApplication",
@@ -36,6 +43,18 @@ const structuredData = {
         price: "0",
         priceCurrency: "USD",
       },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${homepageUrl}#faq`,
+      mainEntity: faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
+        },
+      })),
     },
   ],
 };
