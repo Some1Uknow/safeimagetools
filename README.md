@@ -31,4 +31,5 @@ pnpm start
 - `components/editor/` remains React because the browser editor owns Canvas state and direct manipulation.
 - `lib/tools.ts` remains the typed product registry and source for generated tool routes and sitemap URLs.
 - `scripts/verify-static-output.mjs` checks generated routes, structured data, sitemap, robots.txt, metadata, catalogue invariants, and the React island bundle.
+- `docs/ADDING_A_NEW_TOOL.md` is the mandatory end-to-end production checklist for launching any new public tool, including runtime configuration, SEO/GEO content, schema, sitemap, `llms.txt`, internal linking, privacy, regression tests, QA, and indexing.
 - `docs/astro-migration-research.md` records the official Astro decisions used during the migration.
