@@ -1,6 +1,7 @@
 ---
 import type { ToolDefinition } from "../../lib/tools";
 import { homepageFaqs, homepageSections } from "../../lib/content";
+import { getToolSeoSections } from "../../lib/tool-seo-content";
 import { getToolDefinition, getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import Breadcrumbs from "./Breadcrumbs.astro";
@@ -36,6 +37,7 @@ const breadcrumbItems = homepage
 const relatedTools = tool.relatedSlugs
   .map((slug) => getToolDefinition(slug))
   .filter((item): item is ToolDefinition => Boolean(item));
+const toolSeoSections = homepage ? [] : getToolSeoSections(tool.slug);
 ---
 
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
@@ -80,7 +82,7 @@ const relatedTools = tool.relatedSlugs
       </section>
 
       <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
-        <ToolContent tool={tool} relatedTools={relatedTools} />
+        <ToolContent tool={tool} relatedTools={relatedTools} sections={toolSeoSections} />
       </section>
     </>
   )}
