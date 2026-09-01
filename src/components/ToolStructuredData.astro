@@ -22,8 +22,41 @@ const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
 
 const structuredData = {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: breadcrumbSchema,
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${canonicalUrl}#breadcrumbs`,
+      itemListElement: breadcrumbSchema,
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${canonicalUrl}#application`,
+      name: tool.h1,
+      url: canonicalUrl,
+      description: tool.description,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
+      isAccessibleForFree: true,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${canonicalUrl}#faq`,
+      mainEntity: tool.content.faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
+        },
+      })),
+    },
+  ],
 };
 ---
 
