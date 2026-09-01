@@ -12,10 +12,13 @@ if (!catalogueTool) {
 ---
 
 <SiteLayout
-  title={`${catalogueTool.title} | iLuvImage`}
+  title="iLoveIMG | Free Online Image Tools"
   description={catalogueTool.description}
   canonicalPath="/"
 >
-  <HomepageStructuredData description={catalogueTool.description} />
+  <HomepageStructuredData
+    description={catalogueTool.description}
+    faqs={catalogueTool.content.faqs}
+  />
   <ToolPage tool={catalogueTool} homepage />
 </SiteLayout>
