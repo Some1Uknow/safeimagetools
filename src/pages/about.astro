@@ -12,14 +12,38 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     <section>
       <p>iLoveIMG is a collection of free browser-based tools for common image editing tasks. It includes a general image editor and focused tools for cropping, brightness adjustments, grayscale, color inversion, sepia, and fixed aspect ratios.</p>
     </section>
+
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">How it works</h2>
-      <p class="mt-2">You choose an image from your device, make the edit in the browser, and download a new PNG, JPG, or WebP file. The selected image is processed locally by the editor and is not uploaded to an iLoveIMG server for image processing.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What you can do</h2>
+      <ul class="mt-3 list-disc space-y-1.5 pl-5">
+        <li>Crop an image freely or to a fixed aspect ratio such as 1:1, 16:9, or 9:16.</li>
+        <li>Adjust brightness, contrast, exposure, color, sharpness, and other supported image settings.</li>
+        <li>Apply photo filters including grayscale, color inversion, sepia, and other preset looks.</li>
+        <li>Use the full editor for several supported edits in one session, then export as PNG, JPG, or WebP.</li>
+      </ul>
     </section>
+
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What it is for</h2>
-      <p class="mt-2">The tools are intended for quick, everyday edits rather than layered design files or professional raw-photo development. Each focused page opens the same editor with the relevant crop ratio, filter, or adjustment ready to use.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">How image editing works</h2>
+      <ol class="mt-3 space-y-2 pl-5 [list-style-type:decimal]">
+        <li>Choose an image from your device.</li>
+        <li>Your browser reads the selected image locally.</li>
+        <li>The crop, adjustment, filter, preview, or other supported edit runs in the browser.</li>
+        <li>Export creates a new PNG, JPG, or WebP file for you to download.</li>
+      </ol>
+      <p class="mt-3">The selected image is not uploaded to an iLoveIMG server for image processing, and you do not need an account to use the current tools.</p>
     </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What iLoveIMG is built for</h2>
+      <p class="mt-2">The tools are intended for quick, everyday image work in a web browser rather than layered design files, cloud asset management, or a professional raw-photo development workflow. Focused pages open the same editor with the relevant crop ratio, filter, or adjustment ready to use.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Privacy by design</h2>
+      <p class="mt-2">Keeping image processing in the browser means the image file itself does not need to be sent to iLoveIMG just to perform an edit. Website analytics and hosting requests are separate from that image-processing flow. Read the <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/privacy">privacy policy</a> for the exact details.</p>
+    </section>
+
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Project source</h2>
       <p class="mt-2">Development and issue tracking take place in the public <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://github.com/Some1Uknow/FastEdit-Fully_Client_side_image_editor">iLoveIMG GitHub repository</a>.</p>
