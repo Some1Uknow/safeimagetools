@@ -1,6 +1,7 @@
 ---
 import type { ToolDefinition } from "../../lib/tools";
 import { homepageFaqs, homepageSections } from "../../lib/content";
+import { getToolSeoContent } from "../../lib/tool-seo-content";
 import { getToolDefinition, getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import Breadcrumbs from "./Breadcrumbs.astro";
@@ -33,7 +34,9 @@ const breadcrumbItems = homepage
         { label: tool.title },
       ];
 
-const relatedTools = tool.relatedSlugs
+const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
+const relatedSlugs = toolSeoContent?.relatedSlugs ?? tool.relatedSlugs;
+const relatedTools = relatedSlugs
   .map((slug) => getToolDefinition(slug))
   .filter((item): item is ToolDefinition => Boolean(item));
 ---
@@ -43,6 +46,7 @@ const relatedTools = tool.relatedSlugs
     <ToolStructuredData
       tool={tool}
       breadcrumbItems={breadcrumbItems}
+      faqs={toolSeoContent?.faqs}
     />
   )}
   <SiteNav />
@@ -80,7 +84,12 @@ const relatedTools = tool.relatedSlugs
       </section>
 
       <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
-        <ToolContent tool={tool} relatedTools={relatedTools} />
+        <ToolContent
+          tool={tool}
+          relatedTools={relatedTools}
+          faqs={toolSeoContent?.faqs}
+          sections={toolSeoContent?.sections ?? []}
+        />
       </section>
     </>
   )}
