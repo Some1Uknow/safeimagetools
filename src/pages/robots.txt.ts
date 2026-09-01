@@ -6,7 +6,7 @@ export const GET: APIRoute = ({ site }) => {
   if (!site) {
     throw new Error("Astro site URL is required to generate robots.txt.");
   }
-  const sitemapUrl = new URL("sitemap-index.xml", site).toString();
+  const sitemapUrl = new URL("sitemap.xml", site).toString();
 
   return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl}\n`, {
     headers: {
