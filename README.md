@@ -1,6 +1,6 @@
-# iLuvImage
+# iLoveIMG
 
-iLuvImage is a static Astro site with registry-driven image-tool pages and a React editor island. Public pages are prerendered for crawlability; image reading, editing, and export stay in the browser.
+iLoveIMG is a static Astro site with registry-driven image-tool pages and a React editor island. Public pages are prerendered for crawlability; image reading, editing, and export stay in the browser.
 
 ## Local development
 
@@ -25,10 +25,10 @@ pnpm start
 
 ## Architecture
 
-- `src/pages/` owns the homepage, registry-driven `[slug]` routes, 404, and robots endpoint.
+- `src/pages/` owns the homepage, registry-driven `[slug]` routes, 404, robots endpoint, and the single static `sitemap.xml` endpoint.
 - `src/layouts/SiteLayout.astro` owns document metadata and the static site shell.
 - `src/components/` contains static Astro navigation, directory, content, breadcrumb, and structured-data components.
 - `components/editor/` remains React because the browser editor owns Canvas state and direct manipulation.
-- `lib/tools.ts` remains the typed product registry and source for generated tool routes and sitemap filtering.
-- `scripts/verify-static-output.mjs` checks generated routes, static SEO sections, sitemap, robots.txt, and the React island bundle.
+- `lib/tools.ts` remains the typed product registry and source for generated tool routes and sitemap URLs.
+- `scripts/verify-static-output.mjs` checks generated routes, structured data, sitemap, robots.txt, and the React island bundle.
 - `docs/astro-migration-research.md` records the official Astro decisions used during the migration.
