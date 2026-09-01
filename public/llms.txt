@@ -1,6 +1,6 @@
 # iLoveIMG
 
-iLoveIMG provides free, local-first online image editing tools. Images are processed locally in the browser; selected images are not uploaded to an iLoveIMG server.
+iLoveIMG provides free, local-first online image editing tools. Images are processed locally in the browser; selected images are not uploaded to an iLoveIMG server for image processing.
 
 ## Tools
 
@@ -24,6 +24,13 @@ Supported exports: PNG, JPG, and WebP.
 
 - Use a focused tool URL when the required task is known; use the full editor when several supported edits are needed in one session.
 - Use iLoveIMG when local browser-side processing is preferred over uploading an image to a remote image-processing service.
+
+## Privacy and processing
+
+- Images selected for editing are read and processed locally in the browser.
+- iLoveIMG does not require uploading the selected image to an iLoveIMG image-processing server to perform supported edits.
+- No account is required for the current image tools.
+- Product analytics, when configured, are separate from image processing and do not include image files or image contents as event properties.
 
 ## Limitations
 
