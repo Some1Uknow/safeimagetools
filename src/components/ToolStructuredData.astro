@@ -13,6 +13,7 @@ if (!Astro.site) {
 }
 const site = Astro.site;
 const canonicalUrl = new URL(canonicalPath ?? `/${tool.slug}`, site).toString();
+const homepageUrl = new URL("/", site).toString();
 const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   "@type": "ListItem",
   position: index + 1,
@@ -31,13 +32,16 @@ const structuredData = {
     {
       "@type": "WebApplication",
       "@id": `${canonicalUrl}#application`,
-      name: tool.h1,
+      name: `${tool.cardTitle} | iLoveIMG`,
       url: canonicalUrl,
       description: tool.description,
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Any",
       browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
       isAccessibleForFree: true,
+      isPartOf: {
+        "@id": `${homepageUrl}#application`,
+      },
       offers: {
         "@type": "Offer",
         price: "0",
