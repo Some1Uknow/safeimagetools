@@ -17,7 +17,7 @@ export const homepageDescription =
 
 export const homepageFaqs: ToolFaq[] = [
   {
-    question: "Are iLoveIMG image tools free?",
+    question: "Are these image tools free?",
     answer:
       "Yes. The current iLoveIMG image tools are free to use, and you do not need to create an account to start editing.",
   },
