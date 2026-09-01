@@ -1,6 +1,6 @@
 {
-  "name": "iLuvImage",
-  "short_name": "iLuvImage",
+  "name": "iLoveIMG",
+  "short_name": "iLoveIMG",
   "description": "Free online tools to crop, adjust, filter, and edit images in your browser.",
   "start_url": "/",
   "scope": "/",

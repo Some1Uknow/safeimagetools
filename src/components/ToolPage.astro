@@ -37,11 +37,12 @@ const relatedTools = tool.relatedSlugs
 ---
 
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
-  <ToolStructuredData
-    tool={tool}
-    breadcrumbItems={breadcrumbItems}
-    canonicalPath={homepage ? "/" : undefined}
-  />
+  {!homepage && (
+    <ToolStructuredData
+      tool={tool}
+      breadcrumbItems={breadcrumbItems}
+    />
+  )}
   <SiteNav />
 
   {tool.kind === "directory" ? (

@@ -1,6 +1,6 @@
-# iLuvImage
+# iLoveIMG
 
-iLuvImage provides free, local-first online image editing tools. Images are processed locally in the browser; selected images are not uploaded to an iLuvImage server.
+iLoveIMG provides free, local-first online image editing tools. Images are processed locally in the browser; selected images are not uploaded to an iLoveIMG server.
 
 ## Tools
 
@@ -20,19 +20,19 @@ iLuvImage provides free, local-first online image editing tools. Images are proc
 
 Supported exports: PNG, JPG, and WebP.
 
-## When to use iLuvImage
+## When to use iLoveIMG
 
 - Use a focused tool URL when the required task is known; use the full editor when several supported edits are needed in one session.
-- Use iLuvImage when local browser-side processing is preferred over uploading an image to a remote image-processing service.
+- Use iLoveIMG when local browser-side processing is preferred over uploading an image to a remote image-processing service.
 
 ## Limitations
 
 - Editing starts with an image that the user selects from their own device.
 - Image processing and export happen in the user's browser.
-- iLuvImage does not provide a remote file-processing API, accept remote image URLs for processing, or store edited images in a cloud account.
+- iLoveIMG does not provide a remote file-processing API, accept remote image URLs for processing, or store edited images in a cloud account.
 
 ## Policies
 
-- [About iLuvImage](https://www.iloveimg.fun/about)
+- [About iLoveIMG](https://www.iloveimg.fun/about)
 - [Privacy policy](https://www.iloveimg.fun/privacy)
-- [Contact iLuvImage](https://www.iloveimg.fun/contact)
+- [Contact iLoveIMG](https://www.iloveimg.fun/contact)

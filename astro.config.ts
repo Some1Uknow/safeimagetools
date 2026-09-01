@@ -1,8 +1,7 @@
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
-import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
-import { getIndexableToolDefinitions, validateToolDefinitions } from "./lib/tools";
+import { validateToolDefinitions } from "./lib/tools";
 
 const localSiteUrl = "http://localhost:4321";
 
@@ -45,13 +44,6 @@ function resolveSiteUrl(isProductionBuild: boolean): string {
 const isProductionBuild = process.argv.includes("build") || process.env.VERCEL === "1";
 const site = resolveSiteUrl(isProductionBuild);
 validateToolDefinitions();
-const canonicalPaths = new Set([
-  "/",
-  "/about",
-  "/privacy",
-  "/contact",
-  ...getIndexableToolDefinitions().map((tool) => `/${tool.slug}`),
-]);
 
 export default defineConfig({
   site,
@@ -63,19 +55,5 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
-  integrations: [
-    react(),
-    sitemap({
-      filter: (page) => {
-        const pathname = new URL(page).pathname.replace(/\/$/, "") || "/";
-        return canonicalPaths.has(pathname);
-      },
-      namespaces: {
-        news: false,
-        xhtml: false,
-        image: false,
-        video: false,
-      },
-    }),
-  ],
+  integrations: [react()],
 });
