@@ -30,7 +30,7 @@ for (const copy of [
 }
 
 const homepageFaqQuestions = [
-  "Are iLoveIMG image tools free?",
+  "Are these image tools free?",
   "Do I need to create an account?",
   "Are my images uploaded to a server for editing?",
   "Which image formats can I download?",
