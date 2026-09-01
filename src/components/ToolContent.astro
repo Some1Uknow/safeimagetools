@@ -1,13 +1,18 @@
 ---
-import type { ToolDefinition } from "../../lib/tools";
+import type { ContentSection } from "../../lib/content";
+import type { ToolDefinition, ToolFaq } from "../../lib/tools";
+import ContentSections from "./ContentSections.astro";
 import TrackedLink from "./TrackedLink.astro";
 
 interface Props {
   tool: ToolDefinition;
   relatedTools: ToolDefinition[];
+  faqs?: ToolFaq[];
+  sections?: ContentSection[];
 }
 
-const { tool, relatedTools } = Astro.props;
+const { tool, relatedTools, faqs, sections = [] } = Astro.props;
+const visibleFaqs = faqs ?? tool.content.faqs;
 ---
 
 <article class="border-t border-[#dedfd9] pt-8">
@@ -33,6 +38,8 @@ const { tool, relatedTools } = Astro.props;
     </section>
   </div>
 
+  <ContentSections sections={sections} />
+
   {tool.content.limitations.length > 0 && (
     <section class="mt-8 border-t border-[#e4e5df] pt-5">
       <h2 class="text-sm font-semibold text-[#343934]">Limitations</h2>
@@ -45,7 +52,7 @@ const { tool, relatedTools } = Astro.props;
   <section class="mt-8 border-t border-[#dedfd9] pt-7">
     <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Questions</h2>
     <div class="mt-4 space-y-5">
-      {tool.content.faqs.map((faq) => (
+      {visibleFaqs.map((faq) => (
         <div>
           <h3 class="text-sm font-medium text-[#343934]">{faq.question}</h3>
           <p class="mt-1 text-sm leading-6 text-[#626760]">{faq.answer}</p>

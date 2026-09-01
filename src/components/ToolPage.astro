@@ -1,5 +1,6 @@
 ---
 import type { ToolDefinition } from "../../lib/tools";
+import { homepageFaqs, homepageSections } from "../../lib/content";
 import { getToolDefinition, getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import Breadcrumbs from "./Breadcrumbs.astro";
@@ -8,6 +9,7 @@ import SiteFooter from "./SiteFooter.astro";
 import ToolStructuredData from "./ToolStructuredData.astro";
 import ToolContent from "./ToolContent.astro";
 import ToolsDirectory from "./ToolsDirectory.astro";
+import TrustSignals from "./TrustSignals.astro";
 
 interface Props {
   tool: ToolDefinition;
@@ -53,8 +55,14 @@ const relatedTools = tool.relatedSlugs
         <p class="mt-2 max-w-xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
       </header>
       <ToolsDirectory showIntro />
+      {homepage && <TrustSignals />}
       <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
-        <ToolContent tool={tool} relatedTools={relatedTools} />
+        <ToolContent
+          tool={tool}
+          relatedTools={relatedTools}
+          faqs={homepage ? homepageFaqs : undefined}
+          sections={homepage ? homepageSections : undefined}
+        />
       </section>
     </>
   ) : (
