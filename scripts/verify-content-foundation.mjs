@@ -17,6 +17,28 @@ assert.match(
   new RegExp(`<meta name="description" content="${homepageDescription.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`),
   "homepage meta description is missing the local-processing value proposition",
 );
+assert.match(
+  homepage,
+  /<meta name="viewport" content="width=device-width, initial-scale=1"/,
+  "homepage must keep the explicit mobile viewport scale",
+);
+assert.match(
+  homepage,
+  /<meta name="twitter:site" content="@iloveimgdotfun"/,
+  "homepage must identify the iLoveIMG X account in Twitter card metadata",
+);
+assert.doesNotMatch(
+  homepage,
+  /<meta name="twitter:creator"/,
+  "product pages should not invent an individual twitter:creator identity",
+);
+const xProfileLinks = [...homepage.matchAll(/href="https:\/\/x\.com\/iloveimgdotfun"/g)];
+assert.equal(xProfileLinks.length, 1, "homepage footer must contain exactly one iLoveIMG X profile link");
+assert.match(
+  homepage,
+  /<a href="https:\/\/x\.com\/iloveimgdotfun" rel="me noopener noreferrer"[^>]*>X<\/a>/,
+  "homepage footer must expose the verified X profile link with safe relationship metadata",
+);
 
 for (const copy of [
   "Processed in your browser",
@@ -90,4 +112,4 @@ for (const copy of [
   assert.ok(llms.includes(copy), `llms.txt is missing privacy guidance: ${copy}`);
 }
 
-console.log("Verified homepage depth, FAQ parity, and factual trust/privacy content.");
+console.log("Verified homepage depth, FAQ parity, social metadata, viewport hygiene, and factual trust/privacy content.");
