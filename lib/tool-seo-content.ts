@@ -1,228 +1,590 @@
 import type { ContentSection } from "./content";
+import type { ToolFaq } from "./tools";
 
-const toolSections = {
-  editor: [
-    {
-      heading: "What can you do in the image editor?",
-      paragraphs: [
-        "The full editor is for jobs that need more than one change. You can crop an image, adjust light and color, apply a filter, draw, add text or shapes, and then export the finished result from the same editing session.",
-        "If you only need one specific change, a focused iLoveIMG tool can be faster because it opens with the relevant control or preset already selected.",
-      ],
-    },
-    {
-      heading: "When to use the full editor",
-      bullets: [
-        "Use it when an image needs several edits before download.",
-        "Use a focused crop, adjustment, or filter page when you already know the single task you need.",
-        "Export the final result as PNG, JPG, or WebP after the edits look right.",
-      ],
-    },
-  ],
-  "crop-image": [
-    {
-      heading: "Cropping an image vs resizing it",
-      paragraphs: [
-        "Cropping removes the parts of an image that sit outside the selected frame. Resizing changes the output dimensions without choosing a new visible area. If you need to remove unwanted edges or reframe the subject, crop the image first.",
-      ],
-    },
-    {
-      heading: "Choosing an aspect ratio",
-      table: {
-        headers: ["Crop mode", "Useful for"],
-        rows: [
-          ["Free", "Removing edges without locking the frame to a fixed ratio"],
-          ["1:1", "Square profile images, avatars, and square layouts"],
-          ["16:9", "Widescreen video, thumbnails, presentations, and landscape layouts"],
-          ["9:16", "Vertical phone layouts, stories, reels, and short-form visuals"],
-        ],
-      },
-    },
-  ],
-  "adjust-image": [
-    {
-      heading: "What the image adjustment controls change",
-      bullets: [
-        "Brightness and exposure change how light or dark the image appears.",
-        "Contrast changes the separation between lighter and darker areas.",
-        "Saturation and vibrance change color intensity in different ways.",
-        "Temperature, tint, and hue shift the color balance.",
-        "Highlights and shadows give you more targeted control over bright and dark regions.",
-        "Sharpness, blur, and vignette change detail and edge emphasis.",
-      ],
-    },
-    {
-      heading: "Brightness vs exposure",
-      paragraphs: [
-        "Brightness is useful for a direct overall lightness change. Exposure produces a stronger multiplier-style light adjustment in this browser editor. If a simple brighten or darken tool is too limited, the full adjustment page gives you both controls plus highlights and shadows.",
-      ],
-    },
-  ],
-  "image-filters": [
-    {
-      heading: "Photo filters vs manual adjustments",
-      paragraphs: [
-        "A filter applies a prepared visual look in one step. Manual adjustments are better when you want to control brightness, contrast, color, or other settings individually. You can preview a filter before exporting, so the original file is not replaced just by trying a look.",
-      ],
-    },
-    {
-      heading: "Filter styles available in the editor",
-      bullets: [
-        "Grayscale removes color for a neutral monochrome result.",
-        "Sepia adds a warm brown-toned look.",
-        "Invert reverses the image colors for a negative-style effect.",
-        "Other presets provide vivid, vintage, cinematic, and similar quick looks.",
-      ],
-    },
-  ],
-  "crop-image-1x1": [
-    {
-      heading: "What does a 1:1 image mean?",
-      paragraphs: [
-        "A 1:1 image has the same width and height, so the output is a true square. The crop frame stays square while you move or resize it, which prevents the image from being stretched into a square shape.",
-      ],
-    },
-    {
-      heading: "Common square image sizes",
-      table: {
-        headers: ["Dimensions", "Aspect ratio"],
-        rows: [
-          ["512 × 512", "1:1"],
-          ["1080 × 1080", "1:1"],
-          ["1200 × 1200", "1:1"],
-          ["2048 × 2048", "1:1"],
-        ],
-      },
-    },
-    {
-      heading: "Square cropping does not stretch the image",
-      paragraphs: [
-        "A square crop removes pixels outside the selected 1:1 frame. It does not squeeze a rectangular image into equal width and height, and it does not add padding around the original image.",
-      ],
-    },
-  ],
-  "crop-image-16x9": [
-    {
-      heading: "What is a 16:9 image?",
-      paragraphs: [
-        "16:9 is a widescreen aspect ratio: for every 16 units of width, the image is 9 units high. The locked crop frame keeps that proportion while you choose which part of the source image stays visible.",
-      ],
-    },
-    {
-      heading: "Common 16:9 image sizes",
-      table: {
-        headers: ["Dimensions", "Typical use"],
-        rows: [
-          ["1280 × 720", "HD video and lightweight widescreen graphics"],
-          ["1920 × 1080", "Full HD video, slides, thumbnails, and displays"],
-          ["2560 × 1440", "Higher-resolution widescreen images"],
-          ["3840 × 2160", "4K widescreen images and displays"],
-        ],
-      },
-    },
-    {
-      heading: "When to use a 16:9 crop",
-      paragraphs: [
-        "A 16:9 crop is useful when the destination expects a wide frame, such as a video frame, presentation visual, desktop wallpaper, or widescreen thumbnail. Cropping chooses the visible area; resizing is a separate operation that changes pixel dimensions.",
-      ],
-    },
-  ],
-  "crop-image-9x16": [
-    {
-      heading: "What is a 9:16 image?",
-      paragraphs: [
-        "9:16 is a tall vertical aspect ratio designed around portrait-oriented screens. The crop frame stays 9 units wide for every 16 units of height while you position it over the part of the image you want to keep.",
-      ],
-    },
-    {
-      heading: "Common 9:16 image sizes",
-      table: {
-        headers: ["Dimensions", "Aspect ratio"],
-        rows: [
-          ["720 × 1280", "9:16"],
-          ["1080 × 1920", "9:16"],
-          ["1440 × 2560", "9:16"],
-        ],
-      },
-    },
-    {
-      heading: "Cropping a landscape image to 9:16",
-      paragraphs: [
-        "A wide source image may lose a large amount from its left and right sides when it is reframed vertically. Move the locked crop box so the most important subject stays inside the 9:16 area before applying the crop.",
-      ],
-    },
-  ],
-  "brighten-image": [
-    {
-      heading: "How to brighten a dark image",
-      paragraphs: [
-        "Increase brightness until the important parts of the photo are easier to see, then compare the preview before exporting. If very bright areas start to look washed out, reduce the brightness amount or use the full Adjust Image tool for more control over exposure, highlights, and shadows.",
-      ],
-    },
-    {
-      heading: "Brightness vs exposure",
-      paragraphs: [
-        "Brightness is the simpler choice when the whole image only needs to look lighter. Exposure is a stronger light adjustment and is available in the broader adjustment tool when a single brightness slider is not enough.",
-      ],
-    },
-  ],
-  "darken-image": [
-    {
-      heading: "How to darken an image without losing too much detail",
-      paragraphs: [
-        "Reduce brightness gradually and watch the darker regions in the preview. Pushing the image too far can make shadow detail difficult to see, so stop once the overall tone is dark enough for the intended result.",
-      ],
-    },
-    {
-      heading: "When the Adjust Image tool is better",
-      paragraphs: [
-        "The dedicated Darken Image page is useful for one overall brightness reduction. If you need to darken the image while separately controlling highlights, shadows, contrast, or color, use the full Adjust Image tool instead.",
-      ],
-    },
-  ],
-  "grayscale-image": [
-    {
-      heading: "What does grayscale do to an image?",
-      paragraphs: [
-        "Grayscale removes the visible color information and represents the image using shades from black through gray to white. Shapes, contrast, and light-dark relationships remain important because color is no longer separating objects visually.",
-      ],
-    },
-    {
-      heading: "Grayscale vs lowering saturation",
-      paragraphs: [
-        "Both approaches can remove color from an image, but the dedicated grayscale page gives you a direct monochrome filter with no extra adjustment controls to manage. Use the broader Adjust Image page if you want to combine desaturation with contrast, brightness, temperature, or other changes.",
-      ],
-    },
-  ],
-  "invert-image": [
-    {
-      heading: "What happens when you invert image colors?",
-      paragraphs: [
-        "Color inversion reverses the image values so light areas become dark, dark areas become light, and colors shift toward their inverse values. The result often resembles a photographic negative, especially on ordinary photos.",
-      ],
-    },
-    {
-      heading: "Inverting is different from recoloring",
-      paragraphs: [
-        "The invert filter affects the entire image. It is not a selective color-replacement tool, so you cannot choose one object or one color and change only that part from this focused page.",
-      ],
-    },
-  ],
-  "sepia-filter": [
-    {
-      heading: "What is a sepia filter?",
-      paragraphs: [
-        "A sepia filter gives an image a warm brown-toned appearance associated with older photographic prints. It changes the visual style of the image without trying to reconstruct missing detail or restore a damaged photograph.",
-      ],
-    },
-    {
-      heading: "Sepia vs grayscale",
-      paragraphs: [
-        "Grayscale removes color and produces neutral shades of gray. Sepia keeps a monochrome-style feel but adds warm brown tones, which creates a softer vintage look instead of a neutral black-and-white result.",
-      ],
-    },
-  ],
-} satisfies Record<string, ContentSection[]>;
+export interface ToolSeoContent {
+  sections: ContentSection[];
+  faqs: ToolFaq[];
+  relatedSlugs: string[];
+}
 
-export function getToolSeoSections(slug: string): ContentSection[] {
-  return toolSections[slug] ?? [];
+const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
+  editor: {
+    sections: [
+      {
+        heading: "What can you do in the image editor?",
+        paragraphs: [
+          "The full editor is for jobs that need more than one change. You can crop an image, adjust light and color, apply a filter, draw, add text or shapes, and then export the finished result from the same editing session.",
+          "If you only need one specific change, a focused iLoveIMG tool can be faster because it opens with the relevant control or preset already selected.",
+        ],
+      },
+      {
+        heading: "When to use the full editor",
+        bullets: [
+          "Use it when an image needs several edits before download.",
+          "Use a focused crop, adjustment, or filter page when you already know the single task you need.",
+          "Export the final result as PNG, JPG, or WebP after the edits look right.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is the online image editor free?",
+        answer: "Yes. The current iLoveIMG editor is free to use and does not require payment to edit or export an image.",
+      },
+      {
+        question: "Do I need an account to edit an image?",
+        answer: "No. You can choose an image, edit it, and download the result without creating an account.",
+      },
+      {
+        question: "Which image formats can I export?",
+        answer: "The editor can export the finished image as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is my image uploaded for editing?",
+        answer: "No. The selected image is read and processed locally in your browser for the supported editing operations.",
+      },
+      {
+        question: "When should I use the full editor instead of a focused tool?",
+        answer: "Use the full editor when you want to make several supported changes in one session. Use a focused tool when you already know the one crop, adjustment, or filter you need.",
+      },
+    ],
+    relatedSlugs: ["crop-image", "adjust-image", "image-filters"],
+  },
+
+  "crop-image": {
+    sections: [
+      {
+        heading: "Cropping an image vs resizing it",
+        paragraphs: [
+          "Cropping removes the parts of an image that sit outside the selected frame. Resizing changes the output dimensions without choosing a new visible area. If you need to remove unwanted edges or reframe the subject, crop the image first.",
+        ],
+      },
+      {
+        heading: "Choosing an aspect ratio",
+        table: {
+          headers: ["Crop mode", "Useful for"],
+          rows: [
+            ["Free", "Removing edges without locking the frame to a fixed ratio"],
+            ["1:1", "Square profile images, avatars, and square layouts"],
+            ["16:9", "Widescreen video, thumbnails, presentations, and landscape layouts"],
+            ["9:16", "Vertical phone layouts, stories, reels, and short-form visuals"],
+          ],
+        },
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I crop an image online?",
+        answer: "Choose an image, position the crop frame over the area you want to keep, apply the crop, and download the result.",
+      },
+      {
+        question: "What is the difference between cropping and resizing?",
+        answer: "Cropping removes content outside a selected frame. Resizing changes pixel dimensions without choosing a different visible area.",
+      },
+      {
+        question: "Can I crop an image to a square?",
+        answer: "Yes. Choose the 1:1 crop ratio or use the dedicated square crop tool to keep the frame locked to equal width and height.",
+      },
+      {
+        question: "Which crop ratio should I choose?",
+        answer: "Use free crop when no fixed ratio is needed, 1:1 for a square, 16:9 for a wide frame, and 9:16 for a tall vertical frame.",
+      },
+      {
+        question: "Does cropping reduce the number of pixels in an image?",
+        answer: "Usually yes. Cropping discards the pixels outside the selected area, so the cropped result can contain fewer total pixels than the source image.",
+      },
+      {
+        question: "Is the image uploaded when I crop it?",
+        answer: "No. The selected image, crop preview, and export are processed locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["crop-image-1x1", "crop-image-16x9", "crop-image-9x16"],
+  },
+
+  "crop-image-1x1": {
+    sections: [
+      {
+        heading: "What does a 1:1 image mean?",
+        paragraphs: [
+          "A 1:1 image has the same width and height, so the output is a true square. The crop frame stays square while you move or resize it, which prevents the image from being stretched into a square shape.",
+        ],
+      },
+      {
+        heading: "Common square image sizes",
+        table: {
+          headers: ["Dimensions", "Aspect ratio"],
+          rows: [
+            ["512 × 512", "1:1"],
+            ["1080 × 1080", "1:1"],
+            ["1200 × 1200", "1:1"],
+            ["2048 × 2048", "1:1"],
+          ],
+        },
+      },
+      {
+        heading: "Square cropping does not stretch the image",
+        paragraphs: [
+          "A square crop removes pixels outside the selected 1:1 frame. It does not squeeze a rectangular image into equal width and height, and it does not add padding around the original image.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What is a 1:1 aspect ratio?",
+        answer: "A 1:1 aspect ratio means the width and height are equal, so the image is square.",
+      },
+      {
+        question: "What size is a square image?",
+        answer: "Any equal-width and equal-height dimensions are square. Common examples include 512 × 512, 1080 × 1080, 1200 × 1200, and 2048 × 2048 pixels.",
+      },
+      {
+        question: "Is 1080 × 1080 a 1:1 image?",
+        answer: "Yes. Because both dimensions are equal, 1080 × 1080 has a 1:1 aspect ratio.",
+      },
+      {
+        question: "Will a 1:1 crop stretch my image?",
+        answer: "No. The locked square frame selects a square area and removes content outside it instead of stretching the source image.",
+      },
+      {
+        question: "Can I make a rectangular photo square?",
+        answer: "Yes. Position the 1:1 frame over the part of the rectangular photo you want to keep, then apply the crop.",
+      },
+      {
+        question: "Which formats can I download after a square crop?",
+        answer: "You can export the cropped image as PNG, JPG, or WebP.",
+      },
+    ],
+    relatedSlugs: ["crop-image", "crop-image-16x9", "crop-image-9x16"],
+  },
+
+  "crop-image-16x9": {
+    sections: [
+      {
+        heading: "What is a 16:9 image?",
+        paragraphs: [
+          "16:9 is a widescreen aspect ratio: for every 16 units of width, the image is 9 units high. The locked crop frame keeps that proportion while you choose which part of the source image stays visible.",
+        ],
+      },
+      {
+        heading: "Common 16:9 image sizes",
+        table: {
+          headers: ["Dimensions", "Typical use"],
+          rows: [
+            ["1280 × 720", "HD video and lightweight widescreen graphics"],
+            ["1920 × 1080", "Full HD video, slides, thumbnails, and displays"],
+            ["2560 × 1440", "Higher-resolution widescreen images"],
+            ["3840 × 2160", "4K widescreen images and displays"],
+          ],
+        },
+      },
+      {
+        heading: "When to use a 16:9 crop",
+        paragraphs: [
+          "A 16:9 crop is useful when the destination expects a wide frame, such as a video frame, presentation visual, desktop wallpaper, or widescreen thumbnail. Cropping chooses the visible area; resizing is a separate operation that changes pixel dimensions.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What size is a 16:9 image?",
+        answer: "16:9 describes a ratio rather than one fixed pixel size. Common examples include 1280 × 720, 1920 × 1080, 2560 × 1440, and 3840 × 2160.",
+      },
+      {
+        question: "Is 1920 × 1080 a 16:9 image?",
+        answer: "Yes. 1920 × 1080 is a 16:9 aspect ratio and is commonly known as Full HD.",
+      },
+      {
+        question: "Can I crop any image to 16:9?",
+        answer: "Yes. A source image can be reframed with the locked 16:9 box as long as there is enough visible area for the crop you want.",
+      },
+      {
+        question: "Does cropping to 16:9 resize the image?",
+        answer: "Cropping chooses a new visible area and removes content outside the frame. Resizing pixel dimensions is a separate operation.",
+      },
+      {
+        question: "Will part of my image be removed in a 16:9 crop?",
+        answer: "If the source image is not already 16:9, some content outside the locked frame will usually be removed when you apply the crop.",
+      },
+      {
+        question: "Is my image uploaded to make the 16:9 crop?",
+        answer: "No. The selected image and crop are processed locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["crop-image", "crop-image-9x16", "crop-image-1x1"],
+  },
+
+  "crop-image-9x16": {
+    sections: [
+      {
+        heading: "What is a 9:16 image?",
+        paragraphs: [
+          "9:16 is a tall vertical aspect ratio designed around portrait-oriented screens. The crop frame stays 9 units wide for every 16 units of height while you position it over the part of the image you want to keep.",
+        ],
+      },
+      {
+        heading: "Common 9:16 image sizes",
+        table: {
+          headers: ["Dimensions", "Aspect ratio"],
+          rows: [
+            ["720 × 1280", "9:16"],
+            ["1080 × 1920", "9:16"],
+            ["1440 × 2560", "9:16"],
+          ],
+        },
+      },
+      {
+        heading: "Cropping a landscape image to 9:16",
+        paragraphs: [
+          "A wide source image may lose a large amount from its left and right sides when it is reframed vertically. Move the locked crop box so the most important subject stays inside the 9:16 area before applying the crop.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What size is a 9:16 image?",
+        answer: "9:16 is an aspect ratio, not one fixed size. Common examples include 720 × 1280, 1080 × 1920, and 1440 × 2560 pixels.",
+      },
+      {
+        question: "Is 1080 × 1920 a 9:16 image?",
+        answer: "Yes. 1080 pixels wide by 1920 pixels high has a 9:16 vertical aspect ratio.",
+      },
+      {
+        question: "Can I crop a landscape photo to 9:16?",
+        answer: "Yes, but a wide source usually loses content from the left and right sides. Position the crop around the most important subject before applying it.",
+      },
+      {
+        question: "Is 9:16 a portrait aspect ratio?",
+        answer: "Yes. 9:16 is taller than it is wide, so it is used for vertical or portrait-oriented layouts.",
+      },
+      {
+        question: "Why does a 9:16 crop remove so much of a wide photo?",
+        answer: "The tall frame has a very different shape from a landscape source, so content outside the narrow vertical area must be excluded.",
+      },
+      {
+        question: "Which formats can I download after a 9:16 crop?",
+        answer: "You can export the vertical crop as PNG, JPG, or WebP.",
+      },
+    ],
+    relatedSlugs: ["crop-image", "crop-image-16x9", "crop-image-1x1"],
+  },
+
+  "adjust-image": {
+    sections: [
+      {
+        heading: "What the image adjustment controls change",
+        bullets: [
+          "Brightness and exposure change how light or dark the image appears.",
+          "Contrast changes the separation between lighter and darker areas.",
+          "Saturation and vibrance change color intensity in different ways.",
+          "Temperature, tint, and hue shift the color balance.",
+          "Highlights and shadows give you more targeted control over bright and dark regions.",
+          "Sharpness, blur, and vignette change detail and edge emphasis.",
+        ],
+      },
+      {
+        heading: "Brightness vs exposure",
+        paragraphs: [
+          "Brightness is useful for a direct overall lightness change. Exposure produces a stronger multiplier-style light adjustment in this browser editor. If a simple brighten or darken tool is too limited, the full adjustment page gives you both controls plus highlights and shadows.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Which image settings can I adjust?",
+        answer: "The adjustment tool includes brightness, contrast, exposure, highlights, shadows, saturation, temperature, tint, vibrance, hue, sharpness, blur, vignette, and supported color-effect controls.",
+      },
+      {
+        question: "What is the difference between brightness and exposure?",
+        answer: "Brightness makes a direct overall lightness change. Exposure uses a stronger multiplier-style light adjustment in this editor.",
+      },
+      {
+        question: "What is the difference between saturation and vibrance?",
+        answer: "Both affect color intensity, but they are separate controls in the editor so you can compare their effect on the preview and choose the result you prefer.",
+      },
+      {
+        question: "Can I reset image adjustments before downloading?",
+        answer: "Yes. Use Reset to return the editable settings to their starting values before exporting.",
+      },
+      {
+        question: "Are image adjustments processed locally?",
+        answer: "Yes. The selected image and supported adjustments are processed in your browser rather than being uploaded to an iLoveIMG image-processing server.",
+      },
+      {
+        question: "Which formats can I export after adjusting an image?",
+        answer: "You can download the adjusted image as PNG, JPG, or WebP.",
+      },
+    ],
+    relatedSlugs: ["brighten-image", "darken-image", "editor"],
+  },
+
+  "brighten-image": {
+    sections: [
+      {
+        heading: "How to brighten a dark image",
+        paragraphs: [
+          "Increase brightness until the important parts of the photo are easier to see, then compare the preview before exporting. If very bright areas start to look washed out, reduce the brightness amount or use the full Adjust Image tool for more control over exposure, highlights, and shadows.",
+        ],
+      },
+      {
+        heading: "Brightness vs exposure",
+        paragraphs: [
+          "Brightness is the simpler choice when the whole image only needs to look lighter. Exposure is a stronger light adjustment and is available in the broader adjustment tool when a single brightness slider is not enough.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How can I brighten a dark image?",
+        answer: "Choose the image and increase the Brightness control until the important details are easier to see, then export the result.",
+      },
+      {
+        question: "What is the difference between brightness and exposure?",
+        answer: "Brightness is a direct overall lightness adjustment. Exposure is a stronger light adjustment available in the broader Adjust Image tool.",
+      },
+      {
+        question: "Why can a brightened image look washed out?",
+        answer: "Increasing brightness too far can make already-bright areas lose visible separation. Reduce the amount or use highlights and exposure controls in Adjust Image for more control.",
+      },
+      {
+        question: "Can I reset the brightness change?",
+        answer: "Yes. Move Brightness back to zero or use Reset before downloading the image.",
+      },
+      {
+        question: "Which formats can I download after brightening?",
+        answer: "You can export the brighter image as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is the image uploaded when I brighten it?",
+        answer: "No. The selected image and brightness preview are processed locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["adjust-image", "darken-image", "editor"],
+  },
+
+  "darken-image": {
+    sections: [
+      {
+        heading: "How to darken an image without losing too much detail",
+        paragraphs: [
+          "Reduce brightness gradually and watch the darker regions in the preview. Pushing the image too far can make shadow detail difficult to see, so stop once the overall tone is dark enough for the intended result.",
+        ],
+      },
+      {
+        heading: "When the Adjust Image tool is better",
+        paragraphs: [
+          "The dedicated Darken Image page is useful for one overall brightness reduction. If you need to darken the image while separately controlling highlights, shadows, contrast, or color, use the full Adjust Image tool instead.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I make an image darker online?",
+        answer: "Choose an image and reduce the Brightness control until the preview has the darker tone you want, then download the result.",
+      },
+      {
+        question: "Why can darkening hide shadow detail?",
+        answer: "Reducing overall brightness pushes already-dark areas lower as well, so fine detail in shadows can become harder to see if the adjustment is too strong.",
+      },
+      {
+        question: "Is lowering brightness the same as increasing contrast?",
+        answer: "No. Brightness changes the overall lightness, while contrast changes the separation between lighter and darker areas.",
+      },
+      {
+        question: "Can I undo the starting darkening?",
+        answer: "Yes. Move Brightness back to zero or use Reset before downloading.",
+      },
+      {
+        question: "Which formats can I download after darkening?",
+        answer: "You can export the darker image as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is the image uploaded when I darken it?",
+        answer: "No. The selected image and brightness adjustment are processed locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["adjust-image", "brighten-image", "editor"],
+  },
+
+  "image-filters": {
+    sections: [
+      {
+        heading: "Photo filters vs manual adjustments",
+        paragraphs: [
+          "A filter applies a prepared visual look in one step. Manual adjustments are better when you want to control brightness, contrast, color, or other settings individually. You can preview a filter before exporting, so the original file is not replaced just by trying a look.",
+        ],
+      },
+      {
+        heading: "Filter styles available in the editor",
+        bullets: [
+          "Grayscale removes color for a neutral monochrome result.",
+          "Sepia adds a warm brown-toned look.",
+          "Invert reverses the image colors for a negative-style effect.",
+          "Other presets provide vivid, vintage, cinematic, and similar quick looks.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What is the difference between a photo filter and an adjustment?",
+        answer: "A filter applies a prepared look in one step. Manual adjustments let you change individual controls such as brightness, contrast, and color.",
+      },
+      {
+        question: "Can I preview a filter before downloading?",
+        answer: "Yes. Choose a filter and review the browser preview before you export the finished image.",
+      },
+      {
+        question: "Does trying a filter replace my original file?",
+        answer: "No. Previewing a filter changes the editing session, not the original file on your device. A new file is created when you export.",
+      },
+      {
+        question: "Which filter styles are available?",
+        answer: "The editor includes grayscale, sepia, invert, vivid, vintage, cinematic, and other available preset looks.",
+      },
+      {
+        question: "Which formats can I export after adding a filter?",
+        answer: "You can download the filtered result as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Are filter previews processed locally?",
+        answer: "Yes. Filter previews and exports are created from the selected image in your browser.",
+      },
+    ],
+    relatedSlugs: ["grayscale-image", "invert-image", "sepia-filter"],
+  },
+
+  "grayscale-image": {
+    sections: [
+      {
+        heading: "What does grayscale do to an image?",
+        paragraphs: [
+          "Grayscale removes the visible color information and represents the image using shades from black through gray to white. Shapes, contrast, and light-dark relationships remain important because color is no longer separating objects visually.",
+        ],
+      },
+      {
+        heading: "Grayscale vs lowering saturation",
+        paragraphs: [
+          "Both approaches can remove color from an image, but the dedicated grayscale page gives you a direct monochrome filter with no extra adjustment controls to manage. Use the broader Adjust Image page if you want to combine desaturation with contrast, brightness, temperature, or other changes.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What does grayscale mean in an image?",
+        answer: "A grayscale image uses shades from black through gray to white instead of visible color.",
+      },
+      {
+        question: "Does grayscale keep the light and dark detail?",
+        answer: "Yes. The grayscale filter removes visible color while keeping the image's existing light-dark structure; it does not automatically repair contrast or detail.",
+      },
+      {
+        question: "Is grayscale the same as lowering saturation?",
+        answer: "Both can produce a color-free appearance. The dedicated grayscale page applies the grayscale filter directly, while Adjust Image lets you combine color reduction with other controls.",
+      },
+      {
+        question: "Can I adjust contrast after making an image grayscale?",
+        answer: "For combined grayscale and contrast work, use the broader Adjust Image tool, which provides individual adjustment controls.",
+      },
+      {
+        question: "Which formats can I download in grayscale?",
+        answer: "You can export the grayscale result as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is my image uploaded for the grayscale filter?",
+        answer: "No. The grayscale preview and export are processed locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["image-filters", "sepia-filter", "invert-image"],
+  },
+
+  "invert-image": {
+    sections: [
+      {
+        heading: "What happens when you invert image colors?",
+        paragraphs: [
+          "Color inversion reverses the image values so light areas become dark, dark areas become light, and colors shift toward their inverse values. The result often resembles a photographic negative, especially on ordinary photos.",
+        ],
+      },
+      {
+        heading: "Inverting is different from recoloring",
+        paragraphs: [
+          "The invert filter affects the entire image. It is not a selective color-replacement tool, so you cannot choose one object or one color and change only that part from this focused page.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What does it mean to invert image colors?",
+        answer: "Inverting reverses the image values so light becomes dark, dark becomes light, and colors shift toward their inverse values.",
+      },
+      {
+        question: "Is an inverted image the same as a negative?",
+        answer: "The visual effect often resembles a photographic negative because the light-dark and color values are reversed.",
+      },
+      {
+        question: "Is inverting the same as recoloring an object?",
+        answer: "No. Invert affects the whole image. It does not selectively replace one chosen color or recolor one object.",
+      },
+      {
+        question: "Does the invert preview change my original file?",
+        answer: "No. The original file on your device is not replaced by the preview. A new file is created when you export.",
+      },
+      {
+        question: "Which formats can I download after inverting?",
+        answer: "You can export the inverted result as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is image inversion processed locally?",
+        answer: "Yes. The selected image and invert effect are processed in your browser.",
+      },
+    ],
+    relatedSlugs: ["image-filters", "grayscale-image", "sepia-filter"],
+  },
+
+  "sepia-filter": {
+    sections: [
+      {
+        heading: "What is a sepia filter?",
+        paragraphs: [
+          "A sepia filter gives an image a warm brown-toned appearance associated with older photographic prints. It changes the visual style of the image without trying to reconstruct missing detail or restore a damaged photograph.",
+        ],
+      },
+      {
+        heading: "Sepia vs grayscale",
+        paragraphs: [
+          "Grayscale removes color and produces neutral shades of gray. Sepia keeps a monochrome-style feel but adds warm brown tones, which creates a softer vintage look instead of a neutral black-and-white result.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What does a sepia filter do?",
+        answer: "A sepia filter gives the image a warm brown-toned appearance associated with older photographic prints.",
+      },
+      {
+        question: "What is the difference between sepia and grayscale?",
+        answer: "Grayscale uses neutral shades from black through white, while sepia adds warm brown tones for a vintage-style look.",
+      },
+      {
+        question: "Does a sepia filter restore an old photo?",
+        answer: "No. Sepia changes the visual style but does not repair scratches, reconstruct missing detail, or restore damaged areas.",
+      },
+      {
+        question: "Can I try other filters instead of sepia?",
+        answer: "Yes. Open Image Filters to compare the other available preset looks, including grayscale and invert.",
+      },
+      {
+        question: "Which formats can I download after adding sepia?",
+        answer: "You can export the sepia result as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is the sepia filter processed locally?",
+        answer: "Yes. The sepia preview and export are processed in your browser.",
+      },
+    ],
+    relatedSlugs: ["image-filters", "grayscale-image", "invert-image"],
+  },
+};
+
+export function getToolSeoContent(slug: string): ToolSeoContent | undefined {
+  return toolSeoContentBySlug[slug];
 }
