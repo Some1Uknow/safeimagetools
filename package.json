@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/verify-static-output.mjs",
     "start": "astro preview",
     "check": "astro check",
     "lint": "eslint",
