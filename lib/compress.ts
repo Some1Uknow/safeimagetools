@@ -9,9 +9,8 @@ export const MAX_QUALITY_SEARCH_ITERATIONS = 7;
 export const MAX_RESIZE_ROUNDS = 6;
 export const MIN_OUTPUT_DIMENSION = 64;
 
-const RESIZE_SAFETY_FACTOR = 0.9;
-const MIN_RESIZE_FACTOR = 0.1;
-const MAX_RESIZE_FACTOR = 0.85;
+const RESIZE_SAFETY_FACTOR = 0.98;
+const MAX_RESIZE_FACTOR = 0.99;
 
 export type CompressionErrorCode =
   | "invalid-target"
@@ -80,6 +79,19 @@ function getMimeType(format: CompressionFormat) {
 
 function getExtension(format: CompressionFormat) {
   return format === "jpeg" ? "jpg" : "webp";
+}
+
+export function getDefaultCompressionFormat(
+  sourceFile: Pick<File, "type" | "name">,
+): CompressionFormat {
+  const type = sourceFile.type.toLowerCase();
+  if (type === "image/jpeg" || type === "image/jpg") return "jpeg";
+  if (type === "image/webp") return "webp";
+  if (type.startsWith("image/")) return "webp";
+
+  const extension = sourceFile.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+  if (extension === "jpg" || extension === "jpeg") return "jpeg";
+  return "webp";
 }
 
 function getSourceFormat(sourceFile: File): CompressionFormat | null {
@@ -280,26 +292,20 @@ async function findBestAtDimensions(
 }
 
 function getMinimumDimensions(width: number, height: number) {
-  const scale = Math.min(1, MIN_OUTPUT_DIMENSION / Math.max(width, height));
+  const scale = Math.min(1, MIN_OUTPUT_DIMENSION / Math.min(width, height));
   return {
     width: Math.max(1, Math.floor(width * scale)),
     height: Math.max(1, Math.floor(height * scale)),
   };
 }
 
-function getNextDimensions(
+function getDimensionsAtScale(
   width: number,
   height: number,
+  scale: number,
   minimumWidth: number,
   minimumHeight: number,
-  currentBytes: number,
-  targetBytes: number,
 ) {
-  const estimatedScale = Math.sqrt(targetBytes / currentBytes) * RESIZE_SAFETY_FACTOR;
-  const scale = Math.min(
-    MAX_RESIZE_FACTOR,
-    Math.max(MIN_RESIZE_FACTOR, estimatedScale),
-  );
   const nextWidth = Math.max(minimumWidth, Math.floor(width * scale));
   const nextHeight = Math.max(minimumHeight, Math.floor(height * scale));
 
@@ -372,50 +378,93 @@ export async function compressImageToTarget(
   }
 
   const encoder = options.encoder ?? createCanvasEncoder();
-  const minimumDimensions = getMinimumDimensions(originalWidth, originalHeight);
-  let width = originalWidth;
-  let height = originalHeight;
+  const initialSearch = await findBestAtDimensions({
+    image: options.image,
+    width: originalWidth,
+    height: originalHeight,
+    format: options.format,
+    targetBytes: options.targetBytes,
+    encoder,
+  });
+  if (initialSearch.best) {
+    return createResult(
+      options.sourceFile,
+      options.format,
+      options.targetBytes,
+      originalWidth,
+      originalHeight,
+      initialSearch.best,
+      false,
+    );
+  }
 
-  for (let resizeRound = 0; resizeRound <= MAX_RESIZE_ROUNDS; resizeRound += 1) {
-    const search = await findBestAtDimensions({
+  const minimumDimensions = getMinimumDimensions(originalWidth, originalHeight);
+  const minimumScale = Math.min(
+    1,
+    MIN_OUTPUT_DIMENSION / Math.min(originalWidth, originalHeight),
+  );
+  let currentWidth = originalWidth;
+  let currentHeight = originalHeight;
+  let currentMinimumQualityBytes = initialSearch.minimumQualityCandidate.blob.size;
+  let highScale = 1;
+  let lowScale: number | null = null;
+  let bestCandidate: Candidate | null = null;
+
+  for (let resizeRound = 1; resizeRound <= MAX_RESIZE_ROUNDS; resizeRound += 1) {
+    let nextScale: number;
+    if (lowScale !== null) {
+      nextScale = (lowScale + highScale) / 2;
+    } else if (resizeRound === MAX_RESIZE_ROUNDS) {
+      nextScale = minimumScale;
+    } else {
+      const estimatedScale = Math.sqrt(
+        options.targetBytes / currentMinimumQualityBytes,
+      ) * RESIZE_SAFETY_FACTOR;
+      nextScale = Math.max(
+        minimumScale,
+        Math.min(highScale * MAX_RESIZE_FACTOR, estimatedScale),
+      );
+    }
+
+    const next = getDimensionsAtScale(
+      originalWidth,
+      originalHeight,
+      nextScale,
+      minimumDimensions.width,
+      minimumDimensions.height,
+    );
+    if (next.width === currentWidth && next.height === currentHeight) break;
+
+    const nextSearch = await findBestAtDimensions({
       image: options.image,
-      width,
-      height,
+      width: next.width,
+      height: next.height,
       format: options.format,
       targetBytes: options.targetBytes,
       encoder,
     });
+    currentWidth = next.width;
+    currentHeight = next.height;
 
-    if (search.best) {
-      return createResult(
-        options.sourceFile,
-        options.format,
-        options.targetBytes,
-        originalWidth,
-        originalHeight,
-        search.best,
-        false,
-      );
+    if (nextSearch.best) {
+      lowScale = nextScale;
+      bestCandidate = nextSearch.best;
+    } else {
+      highScale = nextScale;
+      currentMinimumQualityBytes = nextSearch.minimumQualityCandidate.blob.size;
     }
+  }
 
-    if (
-      resizeRound === MAX_RESIZE_ROUNDS ||
-      (width <= minimumDimensions.width && height <= minimumDimensions.height)
-    ) {
-      break;
-    }
-
-    const next = getNextDimensions(
-      width,
-      height,
-      minimumDimensions.width,
-      minimumDimensions.height,
-      search.minimumQualityCandidate.blob.size,
+  if (bestCandidate) {
+    return createResult(
+      options.sourceFile,
+      options.format,
       options.targetBytes,
+      originalWidth,
+      originalHeight,
+      bestCandidate,
+      false,
     );
-    if (next.width === width && next.height === height) break;
-    width = next.width;
-    height = next.height;
   }
 
   throw new CompressionError(
