@@ -345,7 +345,7 @@ for (const route of indexableToolRoutes) {
 for (const [route, h1, requiredCopy] of [
   ["/about", "About iLoveIMG", "processed locally by the editor"],
   ["/privacy", "Privacy policy", "The current analytics configuration disables automatic capture"],
-  ["/contact", "Contact iLoveIMG", "GitHub issues are public"],
+  ["/contact", "Contact iLoveIMG", "Public posts and replies on X can be visible to others"],
 ]) {
   const html = read(route.slice(1) + ".html");
   assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), route + " has the wrong H1");
