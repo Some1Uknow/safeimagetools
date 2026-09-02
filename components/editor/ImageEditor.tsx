@@ -32,6 +32,7 @@ import { downloadExportResult, exportImage, type ExportResult } from "@/lib/expo
 import {
   compressImageToTarget,
   CompressionError,
+  getDefaultCompressionFormat,
   MIN_COMPRESSION_TARGET_KB,
   type CompressionResult,
 } from "@/lib/compress";
@@ -59,12 +60,6 @@ function isImageFile(file: File) {
 function getInitialCompressionTargetKb(file: File) {
   const sourceKb = Math.floor(file.size / 1024);
   return Math.max(MIN_COMPRESSION_TARGET_KB, Math.min(100, sourceKb || MIN_COMPRESSION_TARGET_KB));
-}
-
-function getInitialCompressionFormat(file: File): CompressionSettings["format"] {
-  return file.type.toLowerCase() === "image/webp" || /\.webp$/i.test(file.name)
-    ? "webp"
-    : "jpeg";
 }
 
 function getCompressionErrorMessage(error: unknown) {
@@ -343,7 +338,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setSourceFile(file);
     setCompressionSettings({
       targetKb: getInitialCompressionTargetKb(file),
-      format: getInitialCompressionFormat(file),
+      format: getDefaultCompressionFormat(file),
     });
     setCompressionError(null);
     setIsCompressing(false);

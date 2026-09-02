@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   compressImageToTarget,
   CompressionError,
+  getDefaultCompressionFormat,
   MAX_RESIZE_ROUNDS,
   MAX_QUALITY_SEARCH_ITERATIONS,
 } from "../lib/compress.ts";
@@ -253,4 +254,91 @@ test("uses the selected WebP format and source basename", async () => {
   assert.equal(result.mimeType, "image/webp");
   assert.equal(result.filename, "portrait-compressed.webp");
   assert.ok(result.blob.size <= result.compression.targetBytes);
+});
+
+test("keeps dimensions close to the original for a minimum-quality near miss", async () => {
+  const sourceFile = makeFile(500_000, "image/jpeg", "portrait.jpg");
+  const targetBytes = 100 * 1024;
+
+  const result = await compressImageToTarget({
+    image,
+    sourceFile,
+    targetBytes,
+    format: "jpeg",
+    encoder: async ({ width, height, quality }) => {
+      const areaRatio = (width * height) / (1200 * 800);
+      const estimatedBytes = Math.ceil(
+        101 * 1024 * areaRatio + (quality - 0.1) * 50 * 1024,
+      );
+      return makeEncodedBlob(estimatedBytes, "image/jpeg");
+    },
+  });
+
+  assert.ok(result.blob.size <= targetBytes);
+  assert.equal(result.compression.resized, true);
+  assert.ok(result.width >= 1180, `width fell too far: ${result.width}`);
+  assert.ok(result.height >= 786, `height fell too far: ${result.height}`);
+  assert.equal(Math.round((result.width / result.height) * 1000), 1500);
+});
+
+test("never reduces below a 64px short-edge floor", async () => {
+  for (const { label, width, height } of [
+    { label: "landscape", width: 4000, height: 2250 },
+    { label: "portrait", width: 2250, height: 4000 },
+    { label: "extreme landscape", width: 10000, height: 100 },
+  ]) {
+    const dimensions: Array<{ width: number; height: number }> = [];
+
+    await assert.rejects(
+      () =>
+        compressImageToTarget({
+          image: { naturalWidth: width, naturalHeight: height } as HTMLImageElement,
+          sourceFile: makeFile(4_000_000, "image/jpeg", `${label}.jpg`),
+          targetBytes: 5 * 1024,
+          format: "jpeg",
+          encoder: async ({ width: encodedWidth, height: encodedHeight }) => {
+            dimensions.push({ width: encodedWidth, height: encodedHeight });
+            return makeEncodedBlob(7000, "image/jpeg");
+          },
+        }),
+      (error: unknown) =>
+        error instanceof CompressionError && error.code === "impossible-target",
+    );
+
+    assert.ok(dimensions.length > 0, `${label} did not attempt an encode`);
+    assert.ok(
+      dimensions.every(({ width: encodedWidth, height: encodedHeight }) =>
+        Math.min(encodedWidth, encodedHeight) >= 64,
+      ),
+      `${label} dropped below the short-edge floor`,
+    );
+    const finalDimensions = dimensions.at(-1);
+    assert.ok(finalDimensions, `${label} did not record a final encode`);
+    assert.equal(Math.min(finalDimensions.width, finalDimensions.height), 64, label);
+    assert.ok(
+      Math.abs(
+        finalDimensions.width / finalDimensions.height - width / height,
+      ) < 0.03,
+      `${label} changed the aspect ratio too much`,
+    );
+  }
+});
+
+test("defaults JPEG to JPEG and every other input format to WebP", () => {
+  assert.equal(
+    getDefaultCompressionFormat(makeFile(10, "image/jpeg", "photo.jpg")),
+    "jpeg",
+  );
+  assert.equal(
+    getDefaultCompressionFormat(makeFile(10, "image/webp", "photo.webp")),
+    "webp",
+  );
+  assert.equal(
+    getDefaultCompressionFormat(makeFile(10, "image/png", "transparent.png")),
+    "webp",
+  );
+  assert.equal(
+    getDefaultCompressionFormat(makeFile(10, "image/avif", "photo.avif")),
+    "webp",
+  );
 });
