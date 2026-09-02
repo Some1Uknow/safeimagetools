@@ -1,6 +1,6 @@
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
-import sitemap from "@astrojs/sitemap";
+import sitemap, { ChangeFreqEnum } from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { getIndexableToolDefinitions, validateToolDefinitions } from "./lib/tools";
 
@@ -70,6 +70,10 @@ export default defineConfig({
         const pathname = new URL(page).pathname.replace(/\/$/, "") || "/";
         return canonicalPaths.has(pathname);
       },
+      serialize: (item) =>
+        item.url === `${site}/compress-image`
+          ? { ...item, changefreq: ChangeFreqEnum.DAILY }
+          : item,
       namespaces: {
         news: false,
         xhtml: false,

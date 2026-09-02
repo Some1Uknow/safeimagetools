@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  compressImageToTarget,
+  CompressionError,
+  MAX_RESIZE_ROUNDS,
+  MAX_QUALITY_SEARCH_ITERATIONS,
+} from "../lib/compress.ts";
+
+const image = {
+  naturalWidth: 1200,
+  naturalHeight: 800,
+} as HTMLImageElement;
+
+function makeFile(size: number, type: string, name: string) {
+  return Object.assign(
+    new Blob([new Uint8Array(size)], { type }),
+    { name },
+  ) as File;
+}
+
+function makeEncodedBlob(size: number, type: string) {
+  return new Blob([new Uint8Array(size)], { type });
+}
+
+test("keeps full dimensions and maximum quality when the first encode fits", async () => {
+  const sourceFile = makeFile(500_000, "image/jpeg", "portrait.jpg");
+  const calls: Array<{ width: number; height: number; quality: number }> = [];
+
+  const result = await compressImageToTarget({
+    image,
+    sourceFile,
+    targetBytes: 100 * 1024,
+    format: "jpeg",
+    encoder: async ({ width, height, quality }) => {
+      calls.push({ width, height, quality });
+      return makeEncodedBlob(80 * 1024, "image/jpeg");
+    },
+  });
+
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0], { width: 1200, height: 800, quality: 0.95 });
+  assert.equal(result.blob.size, 80 * 1024);
+  assert.equal(result.width, 1200);
+  assert.equal(result.height, 800);
+  assert.equal(result.filename, "portrait-compressed.jpg");
+  assert.equal(result.compression.resized, false);
+  assert.equal(result.compression.quality, 0.95);
+  assert.equal(result.compression.alreadyUnderTarget, false);
+  assert.ok(result.blob.size <= result.compression.targetBytes);
+});
+
+test("returns the original same-format file when it is already below the target", async () => {
+  const sourceFile = makeFile(70 * 1024, "image/jpeg", "portrait.jpg");
+  let encodeCalls = 0;
+
+  const result = await compressImageToTarget({
+    image,
+    sourceFile,
+    targetBytes: 100 * 1024,
+    format: "jpeg",
+    encoder: async () => {
+      encodeCalls += 1;
+      return makeEncodedBlob(1, "image/jpeg");
+    },
+  });
+
+  assert.equal(encodeCalls, 0);
+  assert.equal(result.blob, sourceFile);
+  assert.equal(result.compression.outputBytes, 70 * 1024);
+  assert.equal(result.compression.quality, null);
+  assert.equal(result.compression.alreadyUnderTarget, true);
+  assert.equal(result.filename, "portrait-compressed.jpg");
+});
+
+test("does not trust a misleading extension over an image MIME type", async () => {
+  let encodeCalls = 0;
+
+  const result = await compressImageToTarget({
+    image,
+    sourceFile: makeFile(70 * 1024, "image/png", "portrait.jpg"),
+    targetBytes: 100 * 1024,
+    format: "jpeg",
+    encoder: async () => {
+      encodeCalls += 1;
+      return makeEncodedBlob(80 * 1024, "image/jpeg");
+    },
+  });
+
+  assert.equal(encodeCalls, 1);
+  assert.equal(result.compression.alreadyUnderTarget, false);
+  assert.equal(result.filename, "portrait-compressed.jpg");
+});
+
+test("binary-searches for the highest quality that stays within the target", async () => {
+  const sourceFile = makeFile(500_000, "image/jpeg", "portrait.jpg");
+  const calls: number[] = [];
+
+  const result = await compressImageToTarget({
+    image,
+    sourceFile,
+    targetBytes: 100 * 1024,
+    format: "jpeg",
+    encoder: async ({ quality }) => {
+      calls.push(quality);
+      return makeEncodedBlob(
+        Math.ceil(40 * 1024 + quality * 100 * 1024),
+        "image/jpeg",
+      );
+    },
+  });
+
+  assert.equal(calls.length, 2 + MAX_QUALITY_SEARCH_ITERATIONS);
+  assert.ok(result.compression.quality !== null);
+  assert.ok(result.compression.quality > 0.59);
+  assert.ok(result.compression.quality < 0.62);
+  assert.ok(result.blob.size <= 100 * 1024);
+  assert.equal(result.compression.resized, false);
+});
+
+test("reduces dimensions only after minimum quality cannot meet the target", async () => {
+  const sourceFile = makeFile(4_000_000, "image/jpeg", "phone-photo.jpg");
+
+  const result = await compressImageToTarget({
+    image: {
+      naturalWidth: 4000,
+      naturalHeight: 3000,
+    } as HTMLImageElement,
+    sourceFile,
+    targetBytes: 20 * 1024,
+    format: "jpeg",
+    encoder: async ({ width, height, quality }) => {
+      const estimatedBytes = Math.ceil(width * height * (0.0016 + quality * 0.002));
+      return makeEncodedBlob(estimatedBytes, "image/jpeg");
+    },
+  });
+
+  assert.ok(result.blob.size <= 20 * 1024);
+  assert.equal(result.compression.resized, true);
+  assert.ok(result.width < 4000);
+  assert.ok(result.height < 3000);
+  assert.equal(Math.round((result.width / result.height) * 1000), 1333);
+  assert.equal(result.compression.originalWidth, 4000);
+  assert.equal(result.compression.originalHeight, 3000);
+});
+
+test("rejects invalid target sizes before encoding", async () => {
+  const sourceFile = makeFile(100_000, "image/jpeg", "portrait.jpg");
+  let encodeCalls = 0;
+
+  for (const targetBytes of [0, -1, Number.NaN, 4 * 1024]) {
+    await assert.rejects(
+      () =>
+        compressImageToTarget({
+          image,
+          sourceFile,
+          targetBytes,
+          format: "jpeg",
+          encoder: async () => {
+            encodeCalls += 1;
+            return makeEncodedBlob(1, "image/jpeg");
+          },
+        }),
+      (error: unknown) =>
+        error instanceof CompressionError && error.code === "invalid-target",
+    );
+  }
+
+  assert.equal(encodeCalls, 0);
+});
+
+test("surfaces encoder failures as controlled compression errors", async () => {
+  await assert.rejects(
+    () =>
+      compressImageToTarget({
+        image,
+        sourceFile: makeFile(200_000, "image/jpeg", "portrait.jpg"),
+        targetBytes: 100 * 1024,
+        format: "jpeg",
+        encoder: async () => {
+          throw new Error("canvas failed");
+        },
+      }),
+    (error: unknown) =>
+      error instanceof CompressionError && error.code === "encoding-failure",
+  );
+});
+
+test("rejects an encoder that silently falls back to another format", async () => {
+  await assert.rejects(
+    () =>
+      compressImageToTarget({
+        image,
+        sourceFile: makeFile(200_000, "image/png", "portrait.png"),
+        targetBytes: 100 * 1024,
+        format: "webp",
+        encoder: async () => makeEncodedBlob(80 * 1024, "image/png"),
+      }),
+    (error: unknown) =>
+      error instanceof CompressionError && error.code === "unsupported-format",
+  );
+});
+
+test("rejects images without usable dimensions", async () => {
+  await assert.rejects(
+    () =>
+      compressImageToTarget({
+        image: { naturalWidth: 0, naturalHeight: 0 } as HTMLImageElement,
+        sourceFile: makeFile(200_000, "image/jpeg", "portrait.jpg"),
+        targetBytes: 100 * 1024,
+        format: "jpeg",
+        encoder: async () => makeEncodedBlob(80 * 1024, "image/jpeg"),
+      }),
+    (error: unknown) =>
+      error instanceof CompressionError && error.code === "invalid-image",
+  );
+});
+
+test("never reports success above the target and exits impossible searches", async () => {
+  let encodeCalls = 0;
+
+  await assert.rejects(
+    () =>
+      compressImageToTarget({
+        image,
+        sourceFile: makeFile(4_000_000, "image/jpeg", "phone-photo.jpg"),
+        targetBytes: 5 * 1024,
+        format: "jpeg",
+        encoder: async () => {
+          encodeCalls += 1;
+          return makeEncodedBlob(7000, "image/jpeg");
+        },
+      }),
+    (error: unknown) =>
+      error instanceof CompressionError && error.code === "impossible-target",
+  );
+
+  assert.ok(
+    encodeCalls <= (2 + MAX_QUALITY_SEARCH_ITERATIONS) * (MAX_RESIZE_ROUNDS + 1),
+  );
+});
+
+test("uses the selected WebP format and source basename", async () => {
+  const result = await compressImageToTarget({
+    image,
+    sourceFile: makeFile(500_000, "image/png", "portrait.png"),
+    targetBytes: 100 * 1024,
+    format: "webp",
+    encoder: async () => makeEncodedBlob(80 * 1024, "image/webp"),
+  });
+
+  assert.equal(result.format, "webp");
+  assert.equal(result.mimeType, "image/webp");
+  assert.equal(result.filename, "portrait-compressed.webp");
+  assert.ok(result.blob.size <= result.compression.targetBytes);
+});

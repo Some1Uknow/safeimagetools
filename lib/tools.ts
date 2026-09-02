@@ -3,7 +3,7 @@ import { DEFAULT_ADJUSTMENTS } from "./types";
 import type { Adjustments, AspectRatio, Tool } from "./types";
 
 export type ToolKind = "editor" | "directory" | "parent" | "task";
-export type ToolOperation = "editor" | "crop" | "adjustment" | "filter";
+export type ToolOperation = "editor" | "crop" | "adjustment" | "filter" | "compression";
 
 export interface ToolFaq {
   question: string;
@@ -61,6 +61,7 @@ const toolFamilyDefinitions = [
   { id: "crop", label: "Crop", parentSlug: "crop-image" },
   { id: "adjustments", label: "Adjustments", parentSlug: "adjust-image" },
   { id: "filters", label: "Filters", parentSlug: "image-filters" },
+  { id: "compression", label: "Compress", parentSlug: "compress-image" },
 ] satisfies readonly ToolFamilyDefinition[];
 
 const toolDefinitions: ToolDefinition[] = [
@@ -104,6 +105,73 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Which formats can I export?",
           answer: "You can download the edited image as PNG, JPG, or WebP.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "compress-image",
+    kind: "parent",
+    family: "compression",
+    operation: "compression",
+    title: "Compress Image Online for Free",
+    cardTitle: "Compress Image",
+    cardDescription: "Reduce image file size or choose a target size in KB.",
+    description:
+      "Compress an image online or reduce it to a specific file size in KB. Keep the highest practical quality while processing the image in your browser.",
+    h1: "Compress an image online",
+    intro:
+      "Reduce an image to a smaller file size or choose a specific KB limit.",
+    activeTool: "compress",
+    focus: { allowedTools: ["compress"] },
+    relatedSlugs: ["editor", "crop-image", "adjust-image"],
+    content: {
+      whatItDoes:
+        "Find the highest practical JPEG or WebP quality that stays at or below your selected file-size limit, then show the result before you download it.",
+      bestFor:
+        "Upload limits, forms, email attachments, websites, and smaller image storage or downloads.",
+      privacy:
+        "Image pixels stay in your browser while compression runs. The selected image is not uploaded to an iLuvImage server.",
+      steps: [
+        "Select an image from your device.",
+        "Choose a target in KB and an output format: JPEG or WebP.",
+        "Compress the image, review the before-and-after size, and download it.",
+      ],
+      limitations: [
+        "Exact target-size output is currently available for JPEG and WebP. PNG exact-target output is not claimed in this version.",
+        "Very small limits can require reducing pixel dimensions, and lossy compression can reduce visual quality.",
+      ],
+      faqs: [
+        {
+          question: "How do I compress an image to 100 KB?",
+          answer:
+            "Select your image, choose the 100 KB preset, select JPEG or WebP, and compress it. The result will be at or below 100 KB when the target is achievable without making the image too small.",
+        },
+        {
+          question: "Can I choose the exact file-size limit?",
+          answer:
+            "Yes. Choose 20 KB, 50 KB, 100 KB, or 200 KB, or enter a custom target of at least 5 KB. The downloaded result never exceeds the selected limit.",
+        },
+        {
+          question: "Does compressing an image reduce quality?",
+          answer:
+            "JPEG and WebP compression can reduce visual quality. The compressor searches for the highest practical quality that stays within your chosen file-size limit.",
+        },
+        {
+          question: "Does compression change image dimensions?",
+          answer:
+            "Dimensions stay the same whenever quality reduction alone can reach the target. If the limit is very small, the compressor may reduce dimensions and preserves the aspect ratio.",
+        },
+        {
+          question: "Which output formats can I use?",
+          answer:
+            "V1 supports JPEG and WebP output. PNG files can be selected as input, but PNG exact-target output is not claimed. Transparent pixels become white in JPEG output.",
+        },
+        {
+          question: "Is my image uploaded to a server?",
+          answer:
+            "No. The image is read, encoded, and previewed in your browser. Image pixels and file blobs are not sent to an iLuvImage server.",
         },
       ],
     },
@@ -227,7 +295,7 @@ const toolDefinitions: ToolDefinition[] = [
         "invert",
       ],
     },
-    relatedSlugs: ["brighten-image", "image-filters", "editor"],
+    relatedSlugs: ["brighten-image", "image-filters", "compress-image", "editor"],
     content: {
       whatItDoes:
         "Move the sliders to change how your image looks. The preview updates as you adjust each setting.",
@@ -661,6 +729,7 @@ const supportedTools: Tool[] = [
   "text",
   "shapes",
   "export",
+  "compress",
 ];
 const supportedAspectRatios: AspectRatio[] = [
   "free",
@@ -752,7 +821,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.limitations.length === 0 || tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: limitations and FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.indexable && tool.kind !== "directory" && !familyIds.has(tool.family)) {

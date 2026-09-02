@@ -6,6 +6,21 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
+const expectedToolRoutes = [
+  "/editor",
+  "/compress-image",
+  "/crop-image",
+  "/crop-image-1x1",
+  "/crop-image-16x9",
+  "/crop-image-9x16",
+  "/adjust-image",
+  "/brighten-image",
+  "/darken-image",
+  "/image-filters",
+  "/grayscale-image",
+  "/invert-image",
+  "/sepia-filter",
+];
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
 const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
 const globalHeaders = vercelConfig.headers?.find((entry) => entry.source === "/(.*)")?.headers ?? [];
@@ -109,7 +124,7 @@ const sitemap = read("sitemap-0.xml");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
 const trustRoutes = ["/about", "/privacy", "/contact"];
-assert.equal(routes.length, 16, "the sitemap must contain the homepage, 12 tools, and 3 trust pages");
+assert.equal(routes.length, 17, "the sitemap must contain the homepage, 13 tools, and 3 trust pages");
 assert.ok(
   sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
   "sitemap must use the final production origin",
@@ -127,13 +142,26 @@ assert.ok(routes.includes("/darken-image"), "sitemap must include the darken pag
 assert.ok(routes.includes("/grayscale-image"), "sitemap must include the grayscale page");
 assert.ok(routes.includes("/invert-image"), "sitemap must include the invert page");
 assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused filter page");
+assert.ok(routes.includes("/compress-image"), "sitemap must include the compression page");
+assert.equal(
+  (sitemap.match(/https:\/\/www\.iloveimg\.fun\/compress-image/g) ?? []).length,
+  1,
+  "sitemap must contain /compress-image exactly once",
+);
+const compressionSitemapEntry = sitemap.match(/<url><loc>https:\/\/www\.iloveimg\.fun\/compress-image<\/loc>[\s\S]*?<\/url>/)?.[0];
+assert.match(compressionSitemapEntry ?? "", /<changefreq>daily<\/changefreq>/, "compress-image must have daily sitemap frequency");
+const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
+assert.deepEqual(
+  [...indexableToolRoutes].sort(),
+  [...expectedToolRoutes].sort(),
+  "sitemap must match the expected indexable tool routes",
+);
 
 const catalogue = homepage;
 assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
 assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
-const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
-assert.equal(indexableToolRoutes.length, 12, "the catalogue must expose exactly 12 indexable tools");
+assert.equal(indexableToolRoutes.length, 13, "the catalogue must expose exactly 13 indexable tools");
 assert.equal(
   catalogueSlugs.length,
   new Set(catalogueSlugs).size,
@@ -148,6 +176,7 @@ for (const slug of catalogueSlugs) {
   assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
 }
 for (const [slug, variant, effect] of [
+  ["/compress-image", "compression", "Smaller file"],
   ["/crop-image-16x9", "16:9", "aspect-\\[16/9\\]"],
   ["/crop-image-9x16", "9:16", "aspect-\\[9/16\\]"],
   ["/darken-image", "brightness--28", "brightness\\(0\\.72\\)"],
@@ -176,6 +205,10 @@ const expectedTitleChanges = new Map([
   ["/grayscale-image", "Make an Image Grayscale Online | iLuvImage"],
   ["/invert-image", "Invert Image Colors Online for Free | iLuvImage"],
   ["/sepia-filter", "Free Online Sepia Filter | iLuvImage"],
+  ["/compress-image", "Compress Image Online for Free | iLuvImage"],
+]);
+const expectedApplicationNames = new Map([
+  ["/compress-image", "Compress Image | iLuvImage"],
 ]);
 const focusedStateExpectations = new Map([
   [
@@ -218,6 +251,14 @@ const focusedStateExpectations = new Map([
       "&quot;adjustmentKeys&quot;:[1,[[0,&quot;brightness&quot;]]]",
     ],
   ],
+  [
+    "/compress-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
+      "&quot;operation&quot;:[0,&quot;compression&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
+    ],
+  ],
 ]);
 const internalCopyPattern =
   /shared preset library|preset library|continuous adjustment|Canvas-based editor engine|client-side editor engine|shared editing engine|task-specific entry points|direct export path|focused control|and other images/i;
@@ -247,12 +288,22 @@ for (const { route, file } of pageEntries) {
   assert.doesNotMatch(html, /fastedit\.raghav\.codes/, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
-  assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit FAQPage JSON-LD");
+  if (indexableToolRoutes.includes(route)) {
+    assert.match(html, /"@type":"WebApplication"/, route + " is missing WebApplication JSON-LD");
+    assert.match(html, /"@type":"FAQPage"/, route + " is missing FAQPage JSON-LD");
+  }
   if (expectedTitleChanges.has(route)) {
     assert.equal(title, expectedTitleChanges.get(route), route + " title does not match the requested value");
   }
   for (const expectedState of focusedStateExpectations.get(route) ?? []) {
     assert.ok(html.includes(expectedState), route + " is missing focused state: " + expectedState);
+  }
+  if (expectedApplicationNames.has(route)) {
+    assert.match(
+      html,
+      new RegExp(`"name":"${expectedApplicationNames.get(route)}"`),
+      route + " has the wrong WebApplication name",
+    );
   }
   assert.ok(canonical, route + " is missing a canonical link");
   const canonicalUrl = new URL(canonical);

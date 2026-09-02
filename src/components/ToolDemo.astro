@@ -113,6 +113,29 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? opera
   </div>
 )}
 
+{operation === "compression" && (
+  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant="compression" aria-hidden="true">
+    <Image
+      src={editorPreview}
+      alt=""
+      widths={[480, 720, 960]}
+      sizes="(max-width: 768px) 100vw, 720px"
+      priority={priority}
+      class="absolute inset-0 h-full w-full object-cover opacity-30"
+    />
+    <div class="absolute inset-x-5 top-1/2 -translate-y-1/2 rounded-md border border-white/80 bg-white/90 p-3 shadow-[0_8px_18px_rgba(25,28,24,0.12)]">
+      <div class="flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#555a54]">
+        <span>File size</span>
+        <span class="text-[#4264d8]">Smaller file</span>
+      </div>
+      <div class="mt-2 space-y-1.5">
+        <div class="h-2 w-full rounded-full bg-[#b8bcb3]"></div>
+        <div class="h-2 w-[42%] rounded-full bg-[#4264d8]"></div>
+      </div>
+    </div>
+  </div>
+)}
+
 {operation === "editor" && (
   <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} aria-hidden="true">
     <Image
