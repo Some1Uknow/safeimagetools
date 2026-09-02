@@ -7,6 +7,7 @@ const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 
 const homepage = read("index.html");
 const about = read("about.html");
+const contact = read("contact.html");
 const privacy = read("privacy.html");
 const llms = read("llms.txt");
 
@@ -73,16 +74,28 @@ assert.equal(
 );
 
 for (const copy of [
-  "What you can do",
-  "How image editing works",
-  "What iLoveIMG is built for",
-  "Privacy by design",
-  "Your browser reads the selected image locally.",
-  "Export creates a new PNG, JPG, or WebP file for you to download.",
+  "Simple tools for everyday image edits",
+  "Built to get the job done quickly",
+  "Private by design",
+  "processed locally by the editor in your browser",
 ]) {
-  assert.ok(about.includes(copy), `about page is missing trust content: ${copy}`);
+  assert.ok(about.includes(copy), `about page is missing product-facing trust content: ${copy}`);
 }
 assert.match(about, /href="\/privacy"/, "about page must link to the privacy policy");
+assert.match(
+  about,
+  /href="https:\/\/x\.com\/iloveimgdotfun"/,
+  "about page must link to the official iLoveIMG X account",
+);
+assert.doesNotMatch(about, /github\.com|GitHub/i, "about page must not expose a private source repository");
+
+assert.match(
+  contact,
+  /href="https:\/\/x\.com\/iloveimgdotfun"/,
+  "contact page must link to the official iLoveIMG X account",
+);
+assert.ok(contact.includes("Public posts and replies on X can be visible to others."), "contact page is missing its public-channel privacy warning");
+assert.doesNotMatch(contact, /github\.com|GitHub/i, "contact page must not reference private repository support");
 
 for (const heading of [
   "Image processing",
@@ -112,4 +125,4 @@ for (const copy of [
   assert.ok(llms.includes(copy), `llms.txt is missing privacy guidance: ${copy}`);
 }
 
-console.log("Verified homepage depth, FAQ parity, social metadata, viewport hygiene, and factual trust/privacy content.");
+console.log("Verified homepage depth, FAQ parity, product-facing trust pages, social metadata, viewport hygiene, and factual privacy content.");
