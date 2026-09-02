@@ -1,4 +1,5 @@
 ---
+import { homepageDescription, homepageFaqs } from "../../lib/content";
 import { getToolDefinition } from "../../lib/tools";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import ToolPage from "../components/ToolPage.astro";
@@ -12,10 +13,13 @@ if (!catalogueTool) {
 ---
 
 <SiteLayout
-  title={`${catalogueTool.title} | iLuvImage`}
-  description={catalogueTool.description}
+  title="iLoveIMG | Free Online Image Tools"
+  description={homepageDescription}
   canonicalPath="/"
 >
-  <HomepageStructuredData description={catalogueTool.description} />
+  <HomepageStructuredData
+    description={homepageDescription}
+    faqs={homepageFaqs}
+  />
   <ToolPage tool={catalogueTool} homepage />
 </SiteLayout>

@@ -6,21 +6,23 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
+const trustRoutes = ["/about", "/privacy", "/contact"];
 const expectedToolRoutes = [
   "/editor",
   "/compress-image",
   "/crop-image",
+  "/adjust-image",
+  "/image-filters",
   "/crop-image-1x1",
   "/crop-image-16x9",
   "/crop-image-9x16",
-  "/adjust-image",
   "/brighten-image",
   "/darken-image",
-  "/image-filters",
   "/grayscale-image",
   "/invert-image",
   "/sepia-filter",
 ];
+
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
 const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
 const globalHeaders = vercelConfig.headers?.find((entry) => entry.source === "/(.*)")?.headers ?? [];
@@ -42,12 +44,12 @@ for (const [key, value] of [
   );
 }
 
-assert.ok(exists("index.html"), "dist/index.html is missing");
-assert.ok(exists("robots.txt"), "dist/robots.txt is missing");
-assert.ok(exists("sitemap-index.xml"), "dist/sitemap-index.xml is missing");
-assert.ok(exists("sitemap-0.xml"), "dist/sitemap-0.xml is missing");
-assert.ok(exists("llms.txt"), "dist/llms.txt is missing");
-assert.ok(exists("site.webmanifest"), "dist/site.webmanifest is missing");
+for (const file of ["index.html", "robots.txt", "sitemap.xml", "llms.txt", "site.webmanifest"]) {
+  assert.ok(exists(file), `dist/${file} is missing`);
+}
+assert.ok(!exists("sitemap-index.xml"), "legacy sitemap-index.xml must not be generated");
+assert.ok(!exists("sitemap-0.xml"), "legacy sitemap-0.xml must not be generated");
+assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is the tools catalogue");
 for (const asset of [
   "brand/iluvimage-wordmark.png",
   "favicon.ico",
@@ -61,9 +63,32 @@ for (const asset of [
 ]) {
   assert.ok(exists(asset), "required production asset is missing: " + asset);
 }
-assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is the tools catalogue");
+
+const sitemap = read("sitemap.xml");
+assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
+assert.equal(routes.length, 17, "the sitemap must contain the homepage, 13 tools, and 3 trust pages");
+assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
+assert.equal(
+  [...sitemap.matchAll(/<changefreq>daily<\/changefreq>/g)].length,
+  sitemapUrls.length,
+  "every sitemap URL must declare daily changefreq",
+);
+assert.ok(
+  sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
+  "sitemap must use the final production origin",
+);
+assert.ok(routes.includes("/"), "sitemap must include the homepage");
+for (const route of [...expectedToolRoutes, ...trustRoutes]) {
+  assert.ok(routes.includes(route), "sitemap must include route: " + route);
+}
+assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
+assert.doesNotMatch(sitemap, /localhost|127\.0\.0\.1|\[::1\]/i, "sitemap uses a local origin");
 
 const homepage = read("index.html");
+assert.match(homepage, /<title>iLoveIMG \| Free Online Image Tools<\/title>/);
 assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
 assert.match(homepage, /Choose the image task you need and start editing for free\./);
 assert.match(homepage, /Are these image tools free\?/);
@@ -81,18 +106,24 @@ const editorCard = homepage.slice(editorCardStart, editorCardEnd);
 assert.equal((editorCard.match(/<img\b/g) ?? []).length, 1, "editor card must contain one image");
 assert.equal((editorCard.match(/fetchpriority="high"/g) ?? []).length, 1, "editor card must own the high-priority image");
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
-assert.match(homepage, /<meta property="og:site_name" content="iLuvImage"/);
+assert.match(homepage, /<meta name="application-name" content="iLoveIMG"/);
+assert.match(homepage, /<meta property="og:site_name" content="iLoveIMG"/);
 assert.match(homepage, /<meta property="og:image" content="https:\/\/www\.iloveimg\.fun\/og-image\.png"/);
 assert.match(homepage, /<meta property="og:image:width" content="1200"/);
 assert.match(homepage, /<meta property="og:image:height" content="630"/);
 assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
 assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest"/);
 assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png"/);
+assert.match(homepage, /<link rel="sitemap" href="https:\/\/www\.iloveimg\.fun\/sitemap\.xml"/);
 assert.match(homepage, /"@type":"WebSite"/, "homepage is missing WebSite JSON-LD");
 assert.match(homepage, /"@type":"WebApplication"/, "homepage is missing WebApplication JSON-LD");
+assert.match(homepage, /"@type":"FAQPage"/, "homepage is missing FAQPage JSON-LD");
+assert.doesNotMatch(homepage, /"@type":"BreadcrumbList"/, "homepage should not emit a one-item breadcrumb schema");
+assert.match(homepage, /"alternateName":"iloveimg\.fun"/);
 assert.match(homepage, /"applicationCategory":"MultimediaApplication"/);
 assert.match(homepage, /"isAccessibleForFree":true/);
 assert.doesNotMatch(homepage, /"@type":"Organization"/, "homepage must not invent Organization data");
+assert.doesNotMatch(homepage, /pagead2\.googlesyndication\.com|ca-pub-3296648661856532|adsbygoogle/i);
 for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
 }
@@ -120,47 +151,11 @@ for (const [file, parentPath, familyLabel] of [
   );
 }
 
-const sitemap = read("sitemap-0.xml");
-const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
-const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
-const trustRoutes = ["/about", "/privacy", "/contact"];
-assert.equal(routes.length, 17, "the sitemap must contain the homepage, 13 tools, and 3 trust pages");
-assert.ok(
-  sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
-  "sitemap must use the final production origin",
-);
-assert.ok(routes.includes("/"), "sitemap must include the homepage");
-for (const route of trustRoutes) {
-  assert.ok(routes.includes(route), "sitemap must include trust route: " + route);
-}
-assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
-assert.ok(routes.includes("/crop-image-1x1"), "sitemap must include the focused crop page");
-assert.ok(routes.includes("/crop-image-16x9"), "sitemap must include the 16:9 crop page");
-assert.ok(routes.includes("/crop-image-9x16"), "sitemap must include the 9:16 crop page");
-assert.ok(routes.includes("/brighten-image"), "sitemap must include the focused adjustment page");
-assert.ok(routes.includes("/darken-image"), "sitemap must include the darken page");
-assert.ok(routes.includes("/grayscale-image"), "sitemap must include the grayscale page");
-assert.ok(routes.includes("/invert-image"), "sitemap must include the invert page");
-assert.ok(routes.includes("/sepia-filter"), "sitemap must include the focused filter page");
-assert.ok(routes.includes("/compress-image"), "sitemap must include the compression page");
-assert.equal(
-  (sitemap.match(/https:\/\/www\.iloveimg\.fun\/compress-image/g) ?? []).length,
-  1,
-  "sitemap must contain /compress-image exactly once",
-);
-const compressionSitemapEntry = sitemap.match(/<url><loc>https:\/\/www\.iloveimg\.fun\/compress-image<\/loc>[\s\S]*?<\/url>/)?.[0];
-assert.match(compressionSitemapEntry ?? "", /<changefreq>daily<\/changefreq>/, "compress-image must have daily sitemap frequency");
-const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
-assert.deepEqual(
-  [...indexableToolRoutes].sort(),
-  [...expectedToolRoutes].sort(),
-  "sitemap must match the expected indexable tool routes",
-);
-
 const catalogue = homepage;
 assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
 assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
+const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
 assert.equal(indexableToolRoutes.length, 13, "the catalogue must expose exactly 13 indexable tools");
 assert.equal(
   catalogueSlugs.length,
@@ -176,12 +171,12 @@ for (const slug of catalogueSlugs) {
   assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
 }
 for (const [slug, variant, effect] of [
-  ["/compress-image", "compression", "Smaller file"],
   ["/crop-image-16x9", "16:9", "aspect-\\[16/9\\]"],
   ["/crop-image-9x16", "9:16", "aspect-\\[9/16\\]"],
   ["/darken-image", "brightness--28", "brightness\\(0\\.72\\)"],
   ["/grayscale-image", "grayscale", "grayscale\\(1\\)"],
   ["/invert-image", "invert", "invert\\(1\\)"],
+  ["/compress-image", "compression", "Smaller file"],
 ]) {
   const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
   assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
@@ -191,26 +186,45 @@ for (const [slug, variant, effect] of [
   assert.match(card, new RegExp(effect), slug + " does not visually demonstrate its real effect or ratio");
 }
 
-const seenTitles = new Map();
-const seenDescriptions = new Map();
-const seenH1s = new Map();
-const expectedTitleChanges = new Map([
-  ["/editor", "Online Image Editor - Edit Images for Free | iLuvImage"],
-  ["/adjust-image", "Free Online Image Adjuster | iLuvImage"],
-  ["/image-filters", "Free Online Photo Filters | iLuvImage"],
-  ["/crop-image-1x1", "1:1 Image Cropper Online | iLuvImage"],
-  ["/crop-image-16x9", "Crop Image to 16:9 Online | iLuvImage"],
-  ["/crop-image-9x16", "Free 9:16 Image Cropper | iLuvImage"],
-  ["/darken-image", "Darken an Image Online | iLuvImage"],
-  ["/grayscale-image", "Make an Image Grayscale Online | iLuvImage"],
-  ["/invert-image", "Invert Image Colors Online for Free | iLuvImage"],
-  ["/sepia-filter", "Free Online Sepia Filter | iLuvImage"],
-  ["/compress-image", "Compress Image Online for Free | iLuvImage"],
+const expectedTitles = new Map([
+  ["/editor", "Online Image Editor - Edit Images for Free | iLoveIMG"],
+  ["/compress-image", "Compress Image Online for Free | iLoveIMG"],
+  ["/crop-image", "Crop Image Online for Free | iLoveIMG"],
+  ["/adjust-image", "Adjust Image Online for Free | iLoveIMG"],
+  ["/image-filters", "Free Online Photo Filters | iLoveIMG"],
+  ["/crop-image-1x1", "Crop Image to 1:1 Online | iLoveIMG"],
+  ["/crop-image-16x9", "Crop Image to 16:9 Online | iLoveIMG"],
+  ["/crop-image-9x16", "Crop Image to 9:16 Online | iLoveIMG"],
+  ["/brighten-image", "Brighten Image Online for Free | iLoveIMG"],
+  ["/darken-image", "Darken Image Online for Free | iLoveIMG"],
+  ["/grayscale-image", "Make an Image Grayscale Online | iLoveIMG"],
+  ["/invert-image", "Invert Image Colors Online for Free | iLoveIMG"],
+  ["/sepia-filter", "Free Online Sepia Filter | iLoveIMG"],
 ]);
 const expectedApplicationNames = new Map([
-  ["/compress-image", "Compress Image | iLuvImage"],
+  ["/editor", "Image Editor | iLoveIMG"],
+  ["/compress-image", "Compress Image | iLoveIMG"],
+  ["/crop-image", "Crop Image | iLoveIMG"],
+  ["/adjust-image", "Adjust Image | iLoveIMG"],
+  ["/image-filters", "Image Filters | iLoveIMG"],
+  ["/crop-image-1x1", "Crop Image to 1:1 | iLoveIMG"],
+  ["/crop-image-16x9", "Crop Image to 16:9 | iLoveIMG"],
+  ["/crop-image-9x16", "Crop Image to 9:16 | iLoveIMG"],
+  ["/brighten-image", "Brighten Image | iLoveIMG"],
+  ["/darken-image", "Darken Image | iLoveIMG"],
+  ["/grayscale-image", "Grayscale Image | iLoveIMG"],
+  ["/invert-image", "Invert Image | iLoveIMG"],
+  ["/sepia-filter", "Sepia Filter | iLoveIMG"],
 ]);
 const focusedStateExpectations = new Map([
+  [
+    "/compress-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
+      "&quot;operation&quot;:[0,&quot;compression&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
+    ],
+  ],
   [
     "/crop-image-16x9",
     [
@@ -251,17 +265,12 @@ const focusedStateExpectations = new Map([
       "&quot;adjustmentKeys&quot;:[1,[[0,&quot;brightness&quot;]]]",
     ],
   ],
-  [
-    "/compress-image",
-    [
-      "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
-      "&quot;operation&quot;:[0,&quot;compression&quot;]",
-      "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
-    ],
-  ],
 ]);
 const internalCopyPattern =
   /shared preset library|preset library|continuous adjustment|Canvas-based editor engine|client-side editor engine|shared editing engine|task-specific entry points|direct export path|focused control|and other images/i;
+const seenTitles = new Map();
+const seenDescriptions = new Map();
+const seenH1s = new Map();
 const pageEntries = routes.map((route) => ({
   route,
   file: route === "/" ? "index.html" : route.slice(1) + ".html",
@@ -283,32 +292,36 @@ for (const { route, file } of pageEntries) {
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
   assert.ok(h1, route + " is missing an H1");
-  assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the removed /tools route");
+  assert.ok(canonical, route + " is missing a canonical link");
+  assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the redirected /tools route");
   assert.doesNotMatch(htmlWithoutRepositoryUrl, /FastEdit/, route + " still exposes the previous brand name");
   assert.doesNotMatch(html, /fastedit\.raghav\.codes/, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
-  assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
-  if (indexableToolRoutes.includes(route)) {
+  assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
+  assert.doesNotMatch(html, /pagead2\.googlesyndication\.com|ca-pub-3296648661856532|adsbygoogle/i, route + " still loads AdSense");
+  assert.doesNotMatch(html, /iLuvImage/, route + " still exposes the previous brand spelling");
+  if (route !== "/") {
+    assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
+  }
+  if (expectedToolRoutes.includes(route)) {
+    assert.equal(title, expectedTitles.get(route), route + " title does not match the requested value");
     assert.match(html, /"@type":"WebApplication"/, route + " is missing WebApplication JSON-LD");
     assert.match(html, /"@type":"FAQPage"/, route + " is missing FAQPage JSON-LD");
-  }
-  if (expectedTitleChanges.has(route)) {
-    assert.equal(title, expectedTitleChanges.get(route), route + " title does not match the requested value");
+    assert.match(html, /"isAccessibleForFree":true/);
+    assert.ok(html.includes(`"name":"${expectedApplicationNames.get(route)}"`), route + " has the wrong WebApplication name");
+    assert.match(
+      html,
+      /"isPartOf":\{"@id":"https:\/\/www\.iloveimg\.fun\/#application"\}/,
+      route + " must link its application schema to the homepage application",
+    );
   }
   for (const expectedState of focusedStateExpectations.get(route) ?? []) {
     assert.ok(html.includes(expectedState), route + " is missing focused state: " + expectedState);
   }
-  if (expectedApplicationNames.has(route)) {
-    assert.match(
-      html,
-      new RegExp(`"name":"${expectedApplicationNames.get(route)}"`),
-      route + " has the wrong WebApplication name",
-    );
-  }
-  assert.ok(canonical, route + " is missing a canonical link");
+
   const canonicalUrl = new URL(canonical);
   assert.equal(canonicalUrl.origin, expectedProductionOrigin, route + " canonical uses the wrong production origin");
-  assert.notEqual(canonicalUrl.pathname, "/tools", route + " canonicalizes to the redirected /tools route");
+  assert.equal(canonicalUrl.pathname.replace(/\/$/, "") || "/", route, route + " canonical path is wrong");
   assert.equal(h1Count, 1, route + " must contain exactly one H1");
   assert.ok(title.length >= 20 && title.length <= 65, route + " title length is outside 20-65 characters");
   assert.ok(
@@ -333,29 +346,30 @@ for (const { route, file } of pageEntries) {
 }
 
 for (const route of indexableToolRoutes) {
-
-  const file = route.slice(1) + ".html";
-  const html = read(file);
+  const html = read(route.slice(1) + ".html");
   assert.match(html, /type="application\/ld\+json"/, route + " is missing structured data");
+  assert.match(html, /"@type":"FAQPage"/, route + " is missing FAQ schema");
   for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
   }
 }
 
 for (const [route, h1, requiredCopy] of [
-  ["/about", "About iLuvImage", "processed locally by the editor"],
-  ["/privacy", "Privacy policy", "The site loads Google AdSense"],
-  ["/contact", "Contact iLuvImage", "GitHub issues are public"],
+  ["/about", "About iLoveIMG", "processed locally by the editor"],
+  ["/privacy", "Privacy policy", "The current analytics configuration disables automatic capture"],
+  ["/contact", "Contact iLoveIMG", "Public posts and replies on X can be visible to others"],
 ]) {
   const html = read(route.slice(1) + ".html");
   assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), route + " has the wrong H1");
   assert.ok(html.includes(requiredCopy), route + " is missing factual trust copy");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing breadcrumb schema");
 }
+const privacy = read("privacy.html");
+assert.doesNotMatch(privacy, /Google AdSense|advertising technology/i, "privacy page still claims AdSense is loaded");
 
 const notFound = read("404.html");
 assert.match(notFound, /<meta name="robots" content="noindex,nofollow"/);
-for (const href of ["/", "/sitemap-index.xml", "/llms.txt"]) {
+for (const href of ["/", "/sitemap.xml", "/llms.txt"]) {
   assert.match(notFound, new RegExp(`href="${href.replace(".", "\\.")}"`), "404 is missing recovery link: " + href);
 }
 
@@ -364,12 +378,13 @@ assert.match(robots, /User-agent:\s*\*\s*\nAllow:\s*\//s);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
 assert.equal(new URL(robotsSitemap).origin, expectedProductionOrigin, "robots.txt must use the final production origin");
-assert.match(robotsSitemap, /sitemap-index\.xml$/);
+assert.match(robotsSitemap, /sitemap\.xml$/);
+assert.doesNotMatch(robots, /sitemap-index\.xml|sitemap-0\.xml/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
-assert.doesNotMatch(sitemap, /localhost|127\.0\.0\.1|\[::1\]/i, "sitemap uses a local origin");
 
 const manifest = JSON.parse(read("site.webmanifest"));
-assert.equal(manifest.name, "iLuvImage");
+assert.equal(manifest.name, "iLoveIMG");
+assert.equal(manifest.short_name, "iLoveIMG");
 assert.equal(manifest.start_url, "/");
 assert.deepEqual(
   manifest.icons.map(({ src, sizes, purpose }) => ({ src, sizes, purpose })),
@@ -382,35 +397,23 @@ assert.deepEqual(
 
 const llms = read("llms.txt");
 assert.equal([...llms.matchAll(/^# /gm)].length, 1, "llms.txt must contain exactly one H1 heading");
-assert.match(llms, /^# iLuvImage$/m);
-assert.match(llms, /^iLuvImage provides free, local-first online image editing tools\./m);
+assert.match(llms, /^# iLoveIMG$/m);
+assert.match(llms, /^iLoveIMG provides free, local-first online image editing tools\./m);
 assert.match(llms, /^## Tools$/m);
-assert.match(llms, /^## When to use iLuvImage$/m);
+assert.match(llms, /^## When to use iLoveIMG$/m);
 assert.match(llms, /local browser-side processing/);
 assert.match(llms, /^## Limitations$/m);
 assert.match(llms, /image that the user selects from their own device/);
 assert.match(llms, /does not provide a remote file-processing API/);
 assert.match(llms, /^## Policies$/m);
-for (const route of [
-  "/",
-  "/editor",
-  "/crop-image",
-  "/crop-image-1x1",
-  "/crop-image-16x9",
-  "/crop-image-9x16",
-  "/adjust-image",
-  "/brighten-image",
-  "/darken-image",
-  "/image-filters",
-  "/grayscale-image",
-  "/invert-image",
-  "/sepia-filter",
-  "/about",
-  "/privacy",
-  "/contact",
-]) {
-  assert.match(llms, new RegExp(`\\]\\(https://www\\.iloveimg\\.fun${route.replaceAll(".", "\\.")}\\)`), `llms.txt is missing Markdown link for ${route}`);
+for (const route of ["/", ...expectedToolRoutes, ...trustRoutes]) {
+  assert.match(
+    llms,
+    new RegExp(`\\]\\(https://www\\.iloveimg\\.fun${route.replaceAll(".", "\\.")}\\)`),
+    `llms.txt is missing Markdown link for ${route}`,
+  );
 }
+assert.doesNotMatch(llms, /iLuvImage/);
 assert.doesNotMatch(llms, /fastedit\.raghav\.codes/);
 assert.doesNotMatch(llms, /\b(?:AI|ranking|optimization|GEO|AEO)\b/i);
 
@@ -424,5 +427,5 @@ for (const staleAsset of ["next.svg", "vercel.svg", "file.svg", "globe.svg", "wi
 }
 
 console.log(
-  "Verified " + routes.length + " canonical routes, static SEO sections, sitemap, robots.txt, and the editor island bundle.",
+  "Verified " + routes.length + " canonical routes, single sitemap.xml, structured data, restored SEO regressions, and the editor island bundle.",
 );

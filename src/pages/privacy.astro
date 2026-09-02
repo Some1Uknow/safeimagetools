@@ -4,33 +4,39 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
-  title="Privacy Policy | iLuvImage"
-  description="Read how iLuvImage handles selected images, browser-side processing, limited usage analytics, advertising, hosting logs, and external links."
+  title="Privacy Policy | iLoveIMG"
+  description="Read how iLoveIMG handles selected images, browser-side processing, limited product analytics, hosting logs, and external links."
   canonicalPath="/privacy"
 >
   <InfoPage title="Privacy policy" path="/privacy">
     <section>
-      <p>iLuvImage is designed to process selected images locally in your browser. The image you choose is not uploaded to an iLuvImage server for editing, and the site does not require an account.</p>
+      <p>iLoveIMG is designed so the image you choose can be edited locally in your browser. The selected image is not uploaded to an iLoveIMG server for image processing, and the current tools do not require an account.</p>
     </section>
+
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Image processing</h2>
-      <p class="mt-2">Cropping, adjustments, filters, previews, and exports run in the browser on your device. Downloading creates a new local file. Closing or reloading the editing session clears the in-browser working state; iLuvImage does not provide cloud storage for your images.</p>
+      <p class="mt-2">Cropping, adjustments, filters, previews, and exports run in the browser on your device. Downloading creates a new local file. Closing or reloading the editing session clears the in-browser working state; iLoveIMG does not provide cloud storage for your images.</p>
     </section>
+
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Usage analytics</h2>
-      <p class="mt-2">When analytics is configured, iLuvImage may record limited product events such as which tool was opened, whether an export succeeded, the selected output format, and a broad mobile or desktop device category. Image files and image contents are not included in those events. The current analytics configuration disables automatic capture, page-view capture, session recording, and persistent browser storage.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Product analytics</h2>
+      <p class="mt-2">When a PostHog key is configured, iLoveIMG may record limited product events such as which tool was opened, whether an export succeeded, the selected output format, the control that changed, and a broad mobile or desktop device category. The analytics event properties do not include image files or image contents.</p>
+      <p class="mt-2">The current analytics configuration disables automatic capture, automatic page-view capture, session recording, and persistent browser storage. Analytics is not initialized when no PostHog key is configured.</p>
     </section>
+
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Advertising and third parties</h2>
-      <p class="mt-2">The site loads Google AdSense. Google and its partners may use cookies or similar technologies and receive information such as your IP address, browser details, and the page you visit to provide, measure, or personalize advertising, subject to your location and Google’s policies. You can review <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://policies.google.com/technologies/ads">Google’s advertising technology information</a>.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Hosting and request logs</h2>
+      <p class="mt-2">The hosting provider may process standard request information such as IP address, requested URL, browser details, timestamps, and security diagnostics. These normal website requests are separate from the browser-side image-processing flow.</p>
     </section>
+
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Hosting logs and external links</h2>
-      <p class="mt-2">The hosting provider may process standard request information such as IP address, requested URL, browser details, timestamps, and security diagnostics. Links to GitHub, Google, or other external services are governed by those services’ own privacy policies.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">External links</h2>
+      <p class="mt-2">Links to GitHub or other external services are governed by those services’ own privacy policies.</p>
     </section>
+
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Questions and updates</h2>
-      <p class="mt-2">Privacy questions can be raised through the <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/contact">contact page</a>. This policy may be updated when the site’s processing, analytics, advertising, or hosting setup changes.</p>
+      <p class="mt-2">Privacy questions can be raised through the <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/contact">contact page</a>. You can also read <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/about">how iLoveIMG works</a>. This policy may be updated when the site’s processing, analytics, or hosting setup changes.</p>
     </section>
   </InfoPage>
 </SiteLayout>

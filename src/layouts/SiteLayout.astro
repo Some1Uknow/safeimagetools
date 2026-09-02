@@ -21,20 +21,20 @@ if (!Astro.site) {
 const site = Astro.site;
 const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og-image.png", site);
-const sitemapUrl = new URL("sitemap-index.xml", site);
-const socialImageAlt = "iLuvImage free online image tools";
+const sitemapUrl = new URL("sitemap.xml", site);
+const socialImageAlt = "iLoveIMG free online image tools";
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <meta name="robots" content={noindex ? "noindex,nofollow" : "index,follow"} />
     <meta name="theme-color" content="#f6f6f3" />
-    <meta name="application-name" content="iLuvImage" />
+    <meta name="application-name" content="iLoveIMG" />
     <title>{title}</title>
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="sitemap" href={sitemapUrl} />
@@ -48,7 +48,7 @@ const socialImageAlt = "iLuvImage free online image tools";
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-    <meta property="og:site_name" content="iLuvImage" />
+    <meta property="og:site_name" content="iLoveIMG" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:type" content="image/png" />
@@ -57,16 +57,11 @@ const socialImageAlt = "iLuvImage free online image tools";
     <meta property="og:image:alt" content={socialImageAlt} />
 
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@iloveimgdotfun" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={socialImageAlt} />
-    <script
-      is:inline
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532"
-      crossorigin="anonymous"
-    ></script>
   </head>
   <body class="bg-[#f6f6f3] text-[#1e211e] antialiased">
     <slot />

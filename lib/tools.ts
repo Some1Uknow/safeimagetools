@@ -132,7 +132,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Upload limits, forms, email attachments, websites, and smaller image storage or downloads.",
       privacy:
-        "Image pixels stay in your browser while compression runs. The selected image is not uploaded to an iLuvImage server.",
+        "Image pixels stay in your browser while compression runs. The selected image is not uploaded to an iLoveIMG server.",
       steps: [
         "Select an image from your device.",
         "Choose a target in KB and an output format: JPEG or WebP.",
@@ -171,7 +171,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Is my image uploaded to a server?",
           answer:
-            "No. The image is read, encoded, and previewed in your browser. Image pixels and file blobs are not sent to an iLuvImage server.",
+            "No. The image is read, encoded, and previewed in your browser. Image pixels and file blobs are not sent to an iLoveIMG server.",
         },
       ],
     },
@@ -204,7 +204,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Make the edit and download the result.",
       ],
       limitations: [
-        "Only the image tools currently available in iLuvImage are listed here.",
+        "Only the image tools currently available in iLoveIMG are listed here.",
       ],
       faqs: [
         {
@@ -265,7 +265,7 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "parent",
     family: "adjustments",
     operation: "adjustment",
-    title: "Free Online Image Adjuster",
+    title: "Adjust Image Online for Free",
     cardTitle: "Adjust Image",
     cardDescription: "Change brightness, contrast, color, and other image settings.",
     description:
@@ -366,7 +366,7 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "crop",
     operation: "crop",
-    title: "1:1 Image Cropper Online",
+    title: "Crop Image to 1:1 Online",
     cardTitle: "Crop Image to 1:1",
     cardDescription: "Crop any image into a square 1:1 image.",
     description:
@@ -456,7 +456,7 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "crop",
     operation: "crop",
-    title: "Free 9:16 Image Cropper",
+    title: "Crop Image to 9:16 Online",
     cardTitle: "Crop Image to 9:16",
     cardDescription: "Crop an image into a tall 9:16 vertical frame.",
     description:
@@ -546,7 +546,7 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "adjustments",
     operation: "adjustment",
-    title: "Darken an Image Online",
+    title: "Darken Image Online for Free",
     cardTitle: "Darken Image",
     cardDescription: "Reduce image brightness with one simple control.",
     description:
@@ -656,7 +656,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Negative-style effects, reversed graphics, and checking how artwork looks with opposite colors.",
       privacy:
-        "Color inversion is processed locally in the browser, and iLuvImage does not store the image.",
+        "Color inversion is processed locally in the browser, and iLoveIMG does not store the image.",
       steps: [
         "Select an image from your device.",
         "Check the inverted-color preview.",
@@ -700,7 +700,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Giving portraits, landscapes, and old-photo-style images a warm, classic look.",
       privacy:
-        "The sepia preview and export are created locally in the browser; iLuvImage does not store the image.",
+        "The sepia preview and export are created locally in the browser; iLoveIMG does not store the image.",
       steps: [
         "Select an image from your device.",
         "Check the sepia preview.",

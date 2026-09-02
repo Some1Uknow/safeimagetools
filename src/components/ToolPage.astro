@@ -1,5 +1,7 @@
 ---
 import type { ToolDefinition } from "../../lib/tools";
+import { homepageFaqs, homepageSections } from "../../lib/content";
+import { getToolSeoContent } from "../../lib/tool-seo-content";
 import { getToolDefinition, getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import Breadcrumbs from "./Breadcrumbs.astro";
@@ -8,6 +10,7 @@ import SiteFooter from "./SiteFooter.astro";
 import ToolStructuredData from "./ToolStructuredData.astro";
 import ToolContent from "./ToolContent.astro";
 import ToolsDirectory from "./ToolsDirectory.astro";
+import TrustSignals from "./TrustSignals.astro";
 
 interface Props {
   tool: ToolDefinition;
@@ -31,17 +34,21 @@ const breadcrumbItems = homepage
         { label: tool.title },
       ];
 
-const relatedTools = tool.relatedSlugs
+const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
+const relatedSlugs = toolSeoContent?.relatedSlugs ?? tool.relatedSlugs;
+const relatedTools = relatedSlugs
   .map((slug) => getToolDefinition(slug))
   .filter((item): item is ToolDefinition => Boolean(item));
 ---
 
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
-  <ToolStructuredData
-    tool={tool}
-    breadcrumbItems={breadcrumbItems}
-    canonicalPath={homepage ? "/" : undefined}
-  />
+  {!homepage && (
+    <ToolStructuredData
+      tool={tool}
+      breadcrumbItems={breadcrumbItems}
+      faqs={toolSeoContent?.faqs}
+    />
+  )}
   <SiteNav />
 
   {tool.kind === "directory" ? (
@@ -52,8 +59,14 @@ const relatedTools = tool.relatedSlugs
         <p class="mt-2 max-w-xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
       </header>
       <ToolsDirectory showIntro />
+      {homepage && <TrustSignals />}
       <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
-        <ToolContent tool={tool} relatedTools={relatedTools} />
+        <ToolContent
+          tool={tool}
+          relatedTools={relatedTools}
+          faqs={homepage ? homepageFaqs : undefined}
+          sections={homepage ? homepageSections : undefined}
+        />
       </section>
     </>
   ) : (
@@ -71,7 +84,12 @@ const relatedTools = tool.relatedSlugs
       </section>
 
       <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
-        <ToolContent tool={tool} relatedTools={relatedTools} />
+        <ToolContent
+          tool={tool}
+          relatedTools={relatedTools}
+          faqs={toolSeoContent?.faqs}
+          sections={toolSeoContent?.sections ?? []}
+        />
       </section>
     </>
   )}

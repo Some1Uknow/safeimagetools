@@ -1,18 +1,21 @@
 ---
-import type { ToolDefinition } from "../../lib/tools";
+import type { ToolDefinition, ToolFaq } from "../../lib/tools";
 
 interface Props {
   tool: ToolDefinition;
   breadcrumbItems: Array<{ label: string; href?: string }>;
   canonicalPath?: string;
+  faqs?: ToolFaq[];
 }
 
-const { tool, breadcrumbItems, canonicalPath } = Astro.props;
+const { tool, breadcrumbItems, canonicalPath, faqs } = Astro.props;
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate structured data URLs.");
 }
 const site = Astro.site;
 const canonicalUrl = new URL(canonicalPath ?? `/${tool.slug}`, site).toString();
+const homepageUrl = new URL("/", site).toString();
+const visibleFaqs = faqs ?? tool.content.faqs;
 const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   "@type": "ListItem",
   position: index + 1,
@@ -20,47 +23,47 @@ const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   item: item.href ? new URL(item.href, site).toString() : canonicalUrl,
 }));
 
-const structuredData = [
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: breadcrumbSchema,
-  },
-  ...(tool.kind === "directory"
-    ? []
-    : [
-        {
-          "@context": "https://schema.org",
-          "@type": "WebApplication",
-          "@id": `${canonicalUrl}#application`,
-          name: `${tool.cardTitle} | iLuvImage`,
-          url: canonicalUrl,
-          description: tool.description,
-          applicationCategory: "MultimediaApplication",
-          operatingSystem: "Any",
-          browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
-          isAccessibleForFree: true,
-          offers: {
-            "@type": "Offer",
-            price: "0",
-            priceCurrency: "USD",
-          },
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${canonicalUrl}#breadcrumbs`,
+      itemListElement: breadcrumbSchema,
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${canonicalUrl}#application`,
+      name: `${tool.cardTitle} | iLoveIMG`,
+      url: canonicalUrl,
+      description: tool.description,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
+      isAccessibleForFree: true,
+      isPartOf: {
+        "@id": `${homepageUrl}#application`,
+      },
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${canonicalUrl}#faq`,
+      mainEntity: visibleFaqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
         },
-        {
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          "@id": `${canonicalUrl}#faq`,
-          mainEntity: tool.content.faqs.map((faq) => ({
-            "@type": "Question",
-            name: faq.question,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: faq.answer,
-            },
-          })),
-        },
-      ]),
-];
+      })),
+    },
+  ],
+};
 ---
 
 <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
