@@ -9,6 +9,7 @@ const expectedProductionOrigin = "https://www.iloveimg.fun";
 const trustRoutes = ["/about", "/privacy", "/contact"];
 const expectedToolRoutes = [
   "/editor",
+  "/compress-image",
   "/crop-image",
   "/adjust-image",
   "/image-filters",
@@ -68,7 +69,7 @@ assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
-assert.equal(routes.length, 16, "the sitemap must contain the homepage, 12 tools, and 3 trust pages");
+assert.equal(routes.length, 17, "the sitemap must contain the homepage, 13 tools, and 3 trust pages");
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
 assert.equal(
   [...sitemap.matchAll(/<changefreq>daily<\/changefreq>/g)].length,
@@ -155,7 +156,7 @@ assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a p
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
 assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
 const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
-assert.equal(indexableToolRoutes.length, 12, "the catalogue must expose exactly 12 indexable tools");
+assert.equal(indexableToolRoutes.length, 13, "the catalogue must expose exactly 13 indexable tools");
 assert.equal(
   catalogueSlugs.length,
   new Set(catalogueSlugs).size,
@@ -175,6 +176,7 @@ for (const [slug, variant, effect] of [
   ["/darken-image", "brightness--28", "brightness\\(0\\.72\\)"],
   ["/grayscale-image", "grayscale", "grayscale\\(1\\)"],
   ["/invert-image", "invert", "invert\\(1\\)"],
+  ["/compress-image", "compression", "Smaller file"],
 ]) {
   const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
   assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
@@ -186,6 +188,7 @@ for (const [slug, variant, effect] of [
 
 const expectedTitles = new Map([
   ["/editor", "Online Image Editor - Edit Images for Free | iLoveIMG"],
+  ["/compress-image", "Compress Image Online for Free | iLoveIMG"],
   ["/crop-image", "Crop Image Online for Free | iLoveIMG"],
   ["/adjust-image", "Adjust Image Online for Free | iLoveIMG"],
   ["/image-filters", "Free Online Photo Filters | iLoveIMG"],
@@ -200,6 +203,7 @@ const expectedTitles = new Map([
 ]);
 const expectedApplicationNames = new Map([
   ["/editor", "Image Editor | iLoveIMG"],
+  ["/compress-image", "Compress Image | iLoveIMG"],
   ["/crop-image", "Crop Image | iLoveIMG"],
   ["/adjust-image", "Adjust Image | iLoveIMG"],
   ["/image-filters", "Image Filters | iLoveIMG"],
@@ -213,6 +217,14 @@ const expectedApplicationNames = new Map([
   ["/sepia-filter", "Sepia Filter | iLoveIMG"],
 ]);
 const focusedStateExpectations = new Map([
+  [
+    "/compress-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
+      "&quot;operation&quot;:[0,&quot;compression&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
+    ],
+  ],
   [
     "/crop-image-16x9",
     [

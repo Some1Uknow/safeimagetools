@@ -1,4 +1,4 @@
-import type { ExportFormat } from "./types";
+import type { CompressionFormat, ExportFormat } from "./types";
 import type { ToolDefinition } from "./tools";
 
 type PostHogClient = typeof import("posthog-js").default;
@@ -28,9 +28,17 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
   device_class?: "mobile" | "desktop";
   output_format?: ExportFormat;
   result?: "success" | "failure";
-  failure_category?: "unsupported_format" | "canvas_error" | "download_error" | "unknown";
+  failure_category?:
+    | "unsupported_format"
+    | "canvas_error"
+    | "download_error"
+    | "invalid_target"
+    | "impossible_target"
+    | "unknown";
   control_key?: string;
   control_value?: number | string;
+  target_kb?: number;
+  compression_format?: CompressionFormat;
 }
 
 let analyticsClient: PostHogClient | null = null;

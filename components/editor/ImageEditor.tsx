@@ -14,6 +14,7 @@ import type {
   TextSettings,
   ShapeSettings,
   ExportSettings,
+  CompressionSettings,
   AspectRatio,
   HistoryState,
 } from "@/lib/types";
@@ -28,9 +29,16 @@ import { ShapesPanel } from "./ShapesPanel";
 import { CropPanel } from "./CropPanel";
 import { ExportPanel } from "./ExportPanel";
 import { downloadExportResult, exportImage, type ExportResult } from "@/lib/export";
+import {
+  compressImageToTarget,
+  CompressionError,
+  MIN_COMPRESSION_TARGET_KB,
+  type CompressionResult,
+} from "@/lib/compress";
 import { UploadZone } from "./UploadZone";
 import { TaskToolbar } from "./TaskToolbar";
 import { ResultStage } from "./ResultStage";
+import { CompressionPanel } from "./CompressionPanel";
 import { getTaskInitialState } from "@/lib/tools";
 import type { ToolDefinition } from "@/lib/tools";
 import { createInitialCropRect } from "@/lib/crop";
@@ -48,6 +56,45 @@ function isImageFile(file: File) {
   return file.type.startsWith("image/") || IMAGE_FILE_NAME_PATTERN.test(file.name);
 }
 
+function getInitialCompressionTargetKb(file: File) {
+  const sourceKb = Math.floor(file.size / 1024);
+  return Math.max(MIN_COMPRESSION_TARGET_KB, Math.min(100, sourceKb || MIN_COMPRESSION_TARGET_KB));
+}
+
+function getInitialCompressionFormat(file: File): CompressionSettings["format"] {
+  return file.type.toLowerCase() === "image/webp" || /\.webp$/i.test(file.name)
+    ? "webp"
+    : "jpeg";
+}
+
+function getCompressionErrorMessage(error: unknown) {
+  if (!(error instanceof CompressionError)) {
+    return "Your browser couldn't create the compressed image. Try WebP/JPEG or another image.";
+  }
+
+  switch (error.code) {
+    case "invalid-target":
+      return `Choose a target of at least ${MIN_COMPRESSION_TARGET_KB} KB.`;
+    case "impossible-target":
+      return "We couldn't reach this file size without making the image too small. Try a higher target.";
+    case "unsupported-format":
+      return "Your browser couldn't create that output format. Try WebP or JPEG instead.";
+    case "invalid-image":
+      return "This image doesn't have usable dimensions for compression. Try another image.";
+    default:
+      return "Your browser couldn't create the compressed image. Try WebP/JPEG or another image.";
+  }
+}
+
+function getCompressionFailureCategory(error: unknown) {
+  if (error instanceof CompressionError) {
+    if (error.code === "invalid-target") return "invalid_target" as const;
+    if (error.code === "impossible-target") return "impossible_target" as const;
+    if (error.code === "unsupported-format") return "unsupported_format" as const;
+  }
+  return "canvas_error" as const;
+}
+
 interface ImageEditorProps {
   task?: ToolDefinition;
   embedded?: boolean;
@@ -57,8 +104,9 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   // Image state
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [stage, setStage] = useState<WorkflowStage>("upload");
-  const [result, setResult] = useState<ExportResult | null>(null);
+  const [result, setResult] = useState<ExportResult | CompressionResult | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -125,6 +173,12 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     scale: 1,
   });
   const [isExporting, setIsExporting] = useState(false);
+  const [compressionSettings, setCompressionSettings] = useState<CompressionSettings>({
+    targetKb: 100,
+    format: "jpeg",
+  });
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressionError, setCompressionError] = useState<string | null>(null);
   const autoFitZoomRef = useRef(true);
 
   // History state
@@ -282,10 +336,17 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   }, [task, toolContext]);
 
   // Load image helper
-  const loadImageToEditor = useCallback((img: HTMLImageElement) => {
+  const loadImageToEditor = useCallback((img: HTMLImageElement, file: File) => {
     setIsLoading(true);
     setUploadError(null);
     setResult(null);
+    setSourceFile(file);
+    setCompressionSettings({
+      targetKb: getInitialCompressionTargetKb(file),
+      format: getInitialCompressionFormat(file),
+    });
+    setCompressionError(null);
+    setIsCompressing(false);
     setStage("edit");
     autoFitZoomRef.current = true;
     const initialState = getTaskInitialState(task);
@@ -349,7 +410,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
           setIsLoading(false);
           setUploadError("This image could not be decoded by your browser.");
         };
-        img.onload = () => loadImageToEditor(img);
+        img.onload = () => loadImageToEditor(img, file);
         img.src = event.target?.result as string;
       };
       reader.readAsDataURL(file);
@@ -683,15 +744,83 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     [toolContext],
   );
 
+  const handleCompressionSettingsChange = useCallback(
+    (nextSettings: Partial<CompressionSettings>) => {
+      setCompressionSettings((prev) => ({ ...prev, ...nextSettings }));
+      setCompressionError(null);
+
+      if (typeof nextSettings.targetKb === "number" && Number.isFinite(nextSettings.targetKb)) {
+        scheduleControlEvent("target_kb", nextSettings.targetKb);
+      }
+      if (nextSettings.format) {
+        captureAnalyticsEvent("format_selected", {
+          ...toolContext,
+          output_format: nextSettings.format,
+          compression_format: nextSettings.format,
+        });
+      }
+    },
+    [scheduleControlEvent, toolContext],
+  );
+
+  const handleCompress = useCallback(async () => {
+    if (!image || !sourceFile) return;
+
+    const { targetKb, format } = compressionSettings;
+    if (!Number.isFinite(targetKb) || targetKb < MIN_COMPRESSION_TARGET_KB) {
+      setCompressionError(`Choose a target of at least ${MIN_COMPRESSION_TARGET_KB} KB.`);
+      return;
+    }
+
+    const analyticsContext = {
+      ...toolContext,
+      output_format: format,
+      compression_format: format,
+      target_kb: targetKb,
+    };
+    setCompressionError(null);
+    setIsCompressing(true);
+    captureAnalyticsEvent("export_started", analyticsContext);
+
+    try {
+      const nextResult = await compressImageToTarget({
+        image,
+        sourceFile,
+        targetBytes: Math.round(targetKb * 1024),
+        format,
+      });
+      setResult(nextResult);
+      setStage("result");
+      captureAnalyticsEvent("export_completed", {
+        ...analyticsContext,
+        result: "success",
+      });
+      captureAnalyticsEvent("result_viewed", analyticsContext);
+    } catch (error) {
+      setCompressionError(getCompressionErrorMessage(error));
+      captureAnalyticsEvent("export_failed", {
+        ...analyticsContext,
+        result: "failure",
+        failure_category: getCompressionFailureCategory(error),
+      });
+    } finally {
+      setIsCompressing(false);
+    }
+  }, [compressionSettings, image, sourceFile, toolContext]);
+
   const handleExport = useCallback(() => completeProcessing(cropRect), [completeProcessing, cropRect]);
 
   const handleStartOver = useCallback(() => {
     setImage(null);
     setOriginalImage(null);
+    setSourceFile(null);
     setResult(null);
     setStage("upload");
     setIsLoading(false);
     setUploadError(null);
+    setCompressionSettings({ targetKb: 100, format: "jpeg" });
+    setCompressionError(null);
+    setIsCompressing(false);
     setActiveTool("select");
     setZoom(1);
     setPan({ x: 0, y: 0 });
@@ -910,6 +1039,20 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             imageHeight={image?.height ?? 0}
           />
         );
+      case "compress":
+        if (!image || !sourceFile) return null;
+        return (
+          <CompressionPanel
+            sourceFile={sourceFile}
+            settings={compressionSettings}
+            onSettingsChange={handleCompressionSettingsChange}
+            onCompress={handleCompress}
+            isCompressing={isCompressing}
+            errorMessage={compressionError}
+            imageWidth={image.naturalWidth || image.width}
+            imageHeight={image.naturalHeight || image.height}
+          />
+        );
       default:
         return null;
     }
@@ -953,7 +1096,11 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                   title={task.title}
                   fileInputRef={fileInputRef}
                   returnHref={`/${task.slug}`}
-                  onComplete={task.operation === "crop" ? undefined : () => void completeProcessing(null)}
+                  onComplete={
+                    task.operation === "crop" || task.operation === "compression"
+                      ? undefined
+                      : () => void completeProcessing(null)
+                  }
                 />
               ) : (
                 <div className="absolute left-1/2 top-2 z-10 -translate-x-1/2 md:top-4">

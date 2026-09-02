@@ -6,6 +6,7 @@ iLoveIMG provides free, local-first online image editing tools. Images are proce
 
 - [All image tools](https://www.iloveimg.fun/)
 - [Full image editor](https://www.iloveimg.fun/editor)
+- [Compress Image](https://www.iloveimg.fun/compress-image)
 - [Crop image](https://www.iloveimg.fun/crop-image)
 - [Crop image to 1:1](https://www.iloveimg.fun/crop-image-1x1)
 - [Crop image to 16:9](https://www.iloveimg.fun/crop-image-16x9)

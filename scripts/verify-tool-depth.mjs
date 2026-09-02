@@ -7,6 +7,23 @@ const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const expectations = {
+  "/compress-image": {
+    headings: [
+      "How target-size image compression works",
+      "Why a very small KB limit can reduce image dimensions",
+      "JPEG and WebP compression",
+    ],
+    markers: ["20 KB", "50 KB", "100 KB", "200 KB", "JPEG", "WebP"],
+    faqs: [
+      "How do I compress an image to 100 KB?",
+      "Can I choose the exact file-size limit?",
+      "Does compressing an image reduce quality?",
+      "Does compression change image dimensions?",
+      "Which output formats can I use?",
+      "Is my image uploaded to a server?",
+    ],
+    related: ["/editor", "/crop-image", "/adjust-image"],
+  },
   "/editor": {
     headings: ["What can you do in the image editor?", "When to use the full editor"],
     faqs: [
@@ -207,4 +224,4 @@ assert.ok(nineBySixteen.includes("1080 × 1920"));
 const contentRenderer = fs.readFileSync(path.resolve("src/components/ContentSections.astro"), "utf8");
 assert.doesNotMatch(contentRenderer, /client:(?:load|idle|visible|only|media)/, "static SEO content must not add client hydration");
 
-console.log("Verified 12 tool intents, factual depth, related links, and visible/schema FAQ parity.");
+console.log("Verified 13 tool intents, factual depth, related links, and visible/schema FAQ parity.");

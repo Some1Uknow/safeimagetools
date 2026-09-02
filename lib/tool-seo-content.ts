@@ -583,6 +583,62 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     ],
     relatedSlugs: ["image-filters", "grayscale-image", "invert-image"],
   },
+
+  "compress-image": {
+    sections: [
+      {
+        heading: "How target-size image compression works",
+        paragraphs: [
+          "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, or 200 KB preset, or enter a custom limit of at least 5 KB.",
+        ],
+      },
+      {
+        heading: "Why a very small KB limit can reduce image dimensions",
+        paragraphs: [
+          "Quality reduction cannot remove enough data from every image. A detailed 12MP phone photo may need fewer pixels to fit a 20 KB limit, so dimensions are preserved first and reduced only when the lowest practical quality at the original size is still too large. The aspect ratio stays the same, and the result tells you when dimensions changed.",
+        ],
+      },
+      {
+        heading: "JPEG and WebP compression",
+        paragraphs: [
+          "JPEG is widely supported and works well for photographs, but it does not preserve transparency; transparent areas receive a white background. WebP can produce a smaller modern image and can preserve transparency when your browser supports WebP encoding. PNG files can be used as input, while exact-target PNG output is not part of this version.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I compress an image to 100 KB?",
+        answer:
+          "Choose an image, select the 100 KB target, choose JPEG or WebP, and start compression. The tool searches for the highest practical quality that stays at or below 100 KB.",
+      },
+      {
+        question: "Can I choose the exact file-size limit?",
+        answer:
+          "Yes. Use the 20 KB, 50 KB, 100 KB, or 200 KB preset, or enter a custom target of at least 5 KB.",
+      },
+      {
+        question: "Does compressing an image reduce quality?",
+        answer:
+          "JPEG and WebP compression can reduce visual quality. The compressor searches for the highest practical quality that stays within your chosen file-size limit.",
+      },
+      {
+        question: "Does compression change image dimensions?",
+        answer:
+          "Dimensions stay the same whenever quality reduction alone can reach the target. If the limit is very small, the compressor may reduce dimensions while preserving the aspect ratio.",
+      },
+      {
+        question: "Which output formats can I use?",
+        answer:
+          "The target-size compressor can create JPEG or WebP output. PNG files can be used as input, but exact-target PNG output is not claimed in this version.",
+      },
+      {
+        question: "Is my image uploaded to a server?",
+        answer:
+          "No. Image pixels stay in your browser while the image is compressed, and the selected image is not uploaded to an iLoveIMG server.",
+      },
+    ],
+    relatedSlugs: ["editor", "crop-image", "adjust-image"],
+  },
 };
 
 export function getToolSeoContent(slug: string): ToolSeoContent | undefined {

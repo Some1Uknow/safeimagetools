@@ -225,7 +225,7 @@ These are real jobs: add text, draw, mark up, add arrows, and add shapes.
 - 0.5x, 1x, 2x, and 3x scale.
 - Output dimension preview.
 
-There is not yet a true pixel-width/height resize tool, a target-file-size compressor, batch processing, background removal, or AI upscaler. Those should not be presented as implemented tools.
+There is now a target-file-size compressor for JPEG and WebP output. There is not yet a true pixel-width/height resize tool, batch processing, background removal, or AI upscaler. Those should not be presented as implemented tools.
 
 ## 3. Current FastEdit gaps to resolve before scaling pages
 
@@ -238,7 +238,7 @@ There is not yet a true pixel-width/height resize tool, a target-file-size compr
 7. Crop overlay events are handled by the parent because the overlay canvas is pointer-events-none; reliable pointer capture and target-specific hit areas are harder.
 8. Fit zoom uses container dimensions with window fallbacks but no ResizeObserver-driven layout contract for the requested full-screen workspace.
 9. The task upload component accepts task title/description props, but the current editor call does not pass the task-specific copy.
-10. The registry operation union covers editor/crop/adjustment/filter only, even though the engine also has transform, annotation, and export jobs.
+10. The registry operation union covers editor/crop/adjustment/filter/compression, even though the engine also has transform, annotation, and export jobs.
 
 ## 4. Recommended product architecture
 
