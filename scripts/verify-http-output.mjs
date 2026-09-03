@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import net from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
+
+const host = "127.0.0.1";
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, host, () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        server.close();
+        reject(new Error("Could not determine the preview port."));
+        return;
+      }
+      server.close((error) => (error ? reject(error) : resolve(address.port)));
+    });
+  });
+}
+
+const port = await getFreePort();
+const previewCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+const previewStart = spawnSync(
+  previewCommand,
+  ["exec", "astro", "preview", "--background", "--host", host, "--port", String(port)],
+  { env: process.env, encoding: "utf8" },
+);
+const previewOutput = `${previewStart.stdout ?? ""}${previewStart.stderr ?? ""}`;
+const previewUrl = previewOutput.match(/Preview server (?:already )?running at (https?:\/\/[^\s)]+)/)?.[1];
+const ownsPreview = /Preview server running at /.test(previewOutput);
+
+try {
+  assert.equal(previewStart.status, 0, `could not start Astro preview:\n${previewOutput}`);
+  assert.ok(previewUrl, `Astro preview did not report a URL:\n${previewOutput}`);
+
+  const baseUrl = previewUrl;
+  const deadline = Date.now() + 10000;
+  let previewReady = false;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${baseUrl}/`);
+      if (response.status === 200) {
+        previewReady = true;
+        break;
+      }
+    } catch {
+      // The preview server may not be listening yet.
+    }
+    await delay(100);
+  }
+
+  assert.ok(previewReady, `preview server did not become reachable:\n${previewOutput}`);
+  const homepage = await fetch(`${baseUrl}/`);
+  assert.equal(homepage.status, 200, `preview did not become ready:\n${previewOutput}`);
+
+  const unknownPath = "/some-path-that-does-not-exist";
+  const notFound = await fetch(`${baseUrl}${unknownPath}`);
+  const notFoundBody = await notFound.text();
+
+  assert.equal(notFound.status, 404, "an unknown route must return HTTP 404");
+  assert.doesNotMatch(
+    notFoundBody,
+    /<title>iLoveIMG \| Free Online Image Tools<\/title>/,
+    "an unknown route must not return the homepage shell",
+  );
+  assert.doesNotMatch(notFoundBody, /<nav\b/i, "the 404 page should not render the primary navigation shell");
+  assert.doesNotMatch(notFoundBody, /<footer\b/i, "the 404 page should not render the site footer shell");
+  for (const href of ["/", "/sitemap.xml", "/llms.txt"]) {
+    assert.match(
+      notFoundBody,
+      new RegExp(`href="${href.replace(".", "\\.")}"`),
+      `the 404 page is missing recovery link: ${href}`,
+    );
+  }
+
+  console.log("Verified unknown routes return 404 without the homepage shell.");
+} finally {
+  if (ownsPreview) {
+    spawnSync(previewCommand, ["exec", "astro", "preview", "stop"], {
+      env: process.env,
+      encoding: "utf8",
+    });
+  }
+}
