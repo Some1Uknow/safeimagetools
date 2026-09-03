@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import type { ExportResult } from "@/lib/export";
 import type { CompressionResult } from "@/lib/compress";
+import type { ResizeResult } from "@/lib/resize";
 
 interface ResultStageProps {
-  result: ExportResult | CompressionResult;
+  result: ExportResult | CompressionResult | ResizeResult;
   onDownload: () => void;
   onEditAgain: () => void;
   onStartOver: () => void;
@@ -25,6 +26,7 @@ export function ResultStage({
 }: ResultStageProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const compression = "compression" in result ? result.compression : null;
+  const resize = "resize" in result ? result.resize : null;
 
   useEffect(() => {
     const url = URL.createObjectURL(result.blob);
@@ -86,6 +88,15 @@ export function ResultStage({
                     ? "Dimensions reduced to meet the target."
                     : "Original dimensions preserved."}
               </p>
+            </div>
+          ) : resize ? (
+            <div className="space-y-2 text-center text-xs text-[#555a54]">
+              <p className="text-base font-semibold tabular-nums text-[#252925]">
+                {resize.originalWidth} × {resize.originalHeight}px
+                <span className="px-1 text-[#a5a8a1]">→</span>
+                {resize.outputWidth} × {resize.outputHeight}px
+              </p>
+              <p className="tabular-nums">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> Exact output dimensions</p>
             </div>
           ) : (
             <div className="flex items-center justify-center gap-3 text-xs tabular-nums text-[#555a54]">
