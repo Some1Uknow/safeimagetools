@@ -8,6 +8,7 @@ import {
   resizeImage,
   ResizeError,
 } from "../lib/resize.ts";
+import { getToolDefinition } from "../lib/tools.ts";
 
 const image = {
   naturalWidth: 1600,
@@ -110,6 +111,28 @@ test("supports exact portrait and widescreen targets without preserving source r
     assert.equal(result.height, height);
     assert.equal(result.filename, `photo-${width}x${height}.jpg`);
   }
+});
+
+test("focused resize routes persist the exact dimensions they promise", () => {
+  for (const [slug, width, height] of [
+    ["resize-image-1080x1080", 1080, 1080],
+    ["resize-image-1080x1920", 1080, 1920],
+    ["resize-image-1920x1080", 1920, 1080],
+    ["resize-image-512x512", 512, 512],
+  ] as const) {
+    const tool = getToolDefinition(slug);
+    assert.ok(tool, `${slug} is missing from the tool registry`);
+    assert.equal(tool.operation, "resize");
+    assert.equal(tool.activeTool, "resize");
+    assert.deepEqual(tool.focus?.allowedTools, ["resize"]);
+    assert.deepEqual(tool.focus?.resizeDimensions, { width, height });
+  }
+
+  const parent = getToolDefinition("resize-image");
+  assert.ok(parent);
+  assert.equal(parent.kind, "parent");
+  assert.equal(parent.operation, "resize");
+  assert.equal(parent.focus?.resizeDimensions, undefined);
 });
 
 test("chooses a sensible default output format from MIME type first", () => {
