@@ -25,7 +25,7 @@ const port = await getFreePort();
 const previewCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const previewStart = spawnSync(
   previewCommand,
-  ["exec", "astro", "preview", "--host", host, "--port", String(port)],
+  ["exec", "astro", "preview", "--background", "--host", host, "--port", String(port)],
   { env: process.env, encoding: "utf8" },
 );
 const previewOutput = `${previewStart.stdout ?? ""}${previewStart.stderr ?? ""}`;
