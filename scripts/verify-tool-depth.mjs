@@ -22,7 +22,76 @@ const expectations = {
       "Which output formats can I use?",
       "Is my image uploaded to a server?",
     ],
-    related: ["/editor", "/crop-image", "/adjust-image"],
+    related: ["/resize-image", "/editor", "/crop-image"],
+  },
+  "/resize-image": {
+    headings: [
+      "Resize an image by width and height",
+      "Resize vs crop vs compress",
+      "Common exact pixel sizes",
+    ],
+    markers: ["512 × 512", "1080 × 1080", "1080 × 1350", "1080 × 1920", "1920 × 1080"],
+    faqs: [
+      "How do I resize an image online?",
+      "Can I resize an image to exact pixels?",
+      "How do I resize an image without stretching it?",
+      "What happens if I turn off aspect ratio?",
+      "What is the difference between resizing and cropping?",
+      "Is my image uploaded when I resize it?",
+    ],
+    related: ["/resize-image-1080x1080", "/compress-image", "/crop-image"],
+  },
+  "/resize-image-1080x1080": {
+    headings: ["What does 1080 × 1080 mean?", "Resize to 1080 × 1080 vs crop to 1:1"],
+    markers: ["1080 × 1080", "1:1"],
+    faqs: [
+      "How do I resize an image to 1080 × 1080?",
+      "Will the result always be exactly 1080 × 1080 pixels?",
+      "Is 1080 × 1080 a square image?",
+      "Will a rectangular image be stretched to 1080 × 1080?",
+      "Which formats can I download at 1080 × 1080?",
+      "Is the 1080 × 1080 resize processed locally?",
+    ],
+    related: ["/resize-image", "/resize-image-512x512", "/crop-image-1x1"],
+  },
+  "/resize-image-1080x1920": {
+    headings: ["What does 1080 × 1920 mean?", "Exact vertical resize vs a 9:16 crop"],
+    markers: ["1080 × 1920", "9:16"],
+    faqs: [
+      "How do I resize an image to 1080 × 1920?",
+      "Will the output be exactly 1080 × 1920 pixels?",
+      "Is 1080 × 1920 a 9:16 image?",
+      "Will a landscape image be stretched?",
+      "Which formats can I download at 1080 × 1920?",
+      "Is my image uploaded for this resize?",
+    ],
+    related: ["/resize-image", "/resize-image-1920x1080", "/crop-image-9x16"],
+  },
+  "/resize-image-1920x1080": {
+    headings: ["What does 1920 × 1080 mean?", "Exact widescreen resize vs a 16:9 crop"],
+    markers: ["1920 × 1080", "16:9"],
+    faqs: [
+      "How do I resize an image to 1920 × 1080?",
+      "Will the result always be exactly 1920 × 1080 pixels?",
+      "Is 1920 × 1080 a 16:9 image?",
+      "Will a portrait image be stretched?",
+      "Which formats can I download at 1920 × 1080?",
+      "Is the 1920 × 1080 resize processed in my browser?",
+    ],
+    related: ["/resize-image", "/resize-image-1080x1920", "/crop-image-16x9"],
+  },
+  "/resize-image-512x512": {
+    headings: ["What does 512 × 512 mean?", "Resize to 512 × 512 vs crop to a square"],
+    markers: ["512 × 512", "1:1"],
+    faqs: [
+      "How do I resize an image to 512 × 512?",
+      "Will the output always be 512 × 512 pixels?",
+      "Is 512 × 512 a square image?",
+      "Will a rectangular image be stretched to 512 × 512?",
+      "Which formats can I download at 512 × 512?",
+      "Is my image uploaded to make the 512 × 512 version?",
+    ],
+    related: ["/resize-image", "/resize-image-1080x1080", "/crop-image-1x1"],
   },
   "/editor": {
     headings: ["What can you do in the image editor?", "When to use the full editor"],
@@ -217,11 +286,17 @@ for (const [route, expected] of Object.entries(expectations)) {
 const oneByOne = read("crop-image-1x1.html");
 const sixteenByNine = read("crop-image-16x9.html");
 const nineBySixteen = read("crop-image-9x16.html");
+const resizeSquare = read("resize-image-1080x1080.html");
+const resizePortrait = read("resize-image-1080x1920.html");
+const resizeWidescreen = read("resize-image-1920x1080.html");
 assert.ok(oneByOne.includes("1080 × 1080"));
 assert.ok(sixteenByNine.includes("1920 × 1080"));
 assert.ok(nineBySixteen.includes("1080 × 1920"));
+assert.ok(resizeSquare.includes("1080 × 1080"));
+assert.ok(resizePortrait.includes("1080 × 1920"));
+assert.ok(resizeWidescreen.includes("1920 × 1080"));
 
 const contentRenderer = fs.readFileSync(path.resolve("src/components/ContentSections.astro"), "utf8");
 assert.doesNotMatch(contentRenderer, /client:(?:load|idle|visible|only|media)/, "static SEO content must not add client hydration");
 
-console.log("Verified 13 tool intents, factual depth, related links, and visible/schema FAQ parity.");
+console.log("Verified 18 tool intents, factual depth, related links, and visible/schema FAQ parity.");
