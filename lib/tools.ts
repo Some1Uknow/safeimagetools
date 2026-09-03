@@ -3,7 +3,7 @@ import { DEFAULT_ADJUSTMENTS } from "./types";
 import type { Adjustments, AspectRatio, Tool } from "./types";
 
 export type ToolKind = "editor" | "directory" | "parent" | "task";
-export type ToolOperation = "editor" | "crop" | "adjustment" | "filter" | "compression";
+export type ToolOperation = "editor" | "crop" | "adjustment" | "filter" | "compression" | "resize";
 
 export interface ToolFaq {
   question: string;
@@ -41,6 +41,7 @@ export interface ToolDefinition {
     filterIds?: string[];
     allowedAspectRatios?: AspectRatio[];
     lockedAspectRatio?: AspectRatio;
+    resizeDimensions?: { width: number; height: number };
   };
   relatedSlugs: string[];
   content: {
@@ -62,6 +63,7 @@ const toolFamilyDefinitions = [
   { id: "adjustments", label: "Adjustments", parentSlug: "adjust-image" },
   { id: "filters", label: "Filters", parentSlug: "image-filters" },
   { id: "compression", label: "Compress", parentSlug: "compress-image" },
+  { id: "resize", label: "Resize", parentSlug: "resize-image" },
 ] satisfies readonly ToolFamilyDefinition[];
 
 const toolDefinitions: ToolDefinition[] = [
@@ -125,7 +127,7 @@ const toolDefinitions: ToolDefinition[] = [
       "Reduce an image to a smaller file size or choose a specific KB limit.",
     activeTool: "compress",
     focus: { allowedTools: ["compress"] },
-    relatedSlugs: ["editor", "crop-image", "adjust-image"],
+    relatedSlugs: ["resize-image", "editor", "crop-image"],
     content: {
       whatItDoes:
         "Find the highest practical JPEG or WebP quality that stays at or below your selected file-size limit, then show the result before you download it.",
@@ -172,6 +174,225 @@ const toolDefinitions: ToolDefinition[] = [
           question: "Is my image uploaded to a server?",
           answer:
             "No. The image is read, encoded, and previewed in your browser. Image pixels and file blobs are not sent to an iLoveIMG server.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "resize-image",
+    kind: "parent",
+    family: "resize",
+    operation: "resize",
+    title: "Resize Image Online for Free",
+    cardTitle: "Resize Image",
+    cardDescription: "Change an image to exact pixel dimensions online.",
+    description:
+      "Resize an image online by width and height in pixels. Keep the original aspect ratio or enter exact dimensions, then download PNG, JPG, or WebP.",
+    h1: "Resize an image online for free",
+    intro:
+      "Set the exact width and height you need, or keep the original proportions.",
+    activeTool: "resize",
+    focus: { allowedTools: ["resize"] },
+    relatedSlugs: ["resize-image-1080x1080", "compress-image", "crop-image"],
+    content: {
+      whatItDoes:
+        "Changes the pixel width and height of an image in your browser without requiring a server upload.",
+      bestFor:
+        "Exact pixel requirements, smaller or larger display dimensions, square images, portrait graphics, and widescreen images.",
+      privacy:
+        "The selected image is decoded and resized locally in your browser and is not uploaded to an iLoveIMG server.",
+      steps: [
+        "Select an image from your device.",
+        "Enter a width and height, keep the aspect ratio linked if needed, and choose PNG, JPEG, or WebP.",
+        "Resize the image, check the exact output dimensions, and download it.",
+      ],
+      limitations: [
+        "Making a small image much larger cannot recreate detail that was not present in the source image.",
+        "Turning off aspect-ratio lock can stretch or squeeze the visible content when the target proportions differ from the source.",
+      ],
+      faqs: [
+        {
+          question: "Can I resize an image to exact pixels?",
+          answer:
+            "Yes. Enter the exact width and height you need, or choose one of the common-size presets.",
+        },
+        {
+          question: "How do I resize without stretching the image?",
+          answer:
+            "Keep aspect ratio turned on. Changing the width then updates the height automatically, and changing the height updates the width.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "resize-image-1080x1080",
+    kind: "task",
+    family: "resize",
+    operation: "resize",
+    title: "Resize Image to 1080x1080 Online",
+    cardTitle: "Resize to 1080 × 1080",
+    cardDescription: "Create an exact 1080 × 1080 pixel square image.",
+    description:
+      "Resize an image to exactly 1080 × 1080 pixels online for free. Process it in your browser and download the square image as PNG, JPG, or WebP.",
+    h1: "Resize an image to 1080 × 1080",
+    intro:
+      "Create an image with an exact 1080 × 1080 pixel output.",
+    activeTool: "resize",
+    focus: {
+      allowedTools: ["resize"],
+      resizeDimensions: { width: 1080, height: 1080 },
+    },
+    relatedSlugs: ["resize-image", "resize-image-512x512", "crop-image-1x1"],
+    content: {
+      whatItDoes:
+        "Creates a new image whose output canvas is exactly 1080 pixels wide and 1080 pixels high.",
+      bestFor:
+        "Any form, upload field, design slot, or workflow that specifically asks for a 1080 × 1080 pixel square image.",
+      privacy:
+        "The 1080 × 1080 resize runs locally in your browser without uploading the source image to an iLoveIMG server.",
+      steps: [
+        "Select an image from your device.",
+        "Choose PNG, JPEG, or WebP for the resized file.",
+        "Resize to 1080 × 1080, verify the dimensions, and download the result.",
+      ],
+      limitations: [
+        "If the source image is not square, forcing it to 1080 × 1080 changes its proportions; use the 1:1 crop tool first if you want to choose which area stays visible instead.",
+      ],
+      faqs: [
+        {
+          question: "Will the output be exactly 1080 × 1080 pixels?",
+          answer: "Yes. This focused page fixes the output canvas at exactly 1080 × 1080 pixels.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "resize-image-1080x1920",
+    kind: "task",
+    family: "resize",
+    operation: "resize",
+    title: "Resize Image to 1080x1920 Online",
+    cardTitle: "Resize to 1080 × 1920",
+    cardDescription: "Create an exact 1080 × 1920 pixel vertical image.",
+    description:
+      "Resize an image to exactly 1080 × 1920 pixels online. Create the tall output in your browser and download it as PNG, JPG, or WebP.",
+    h1: "Resize an image to 1080 × 1920",
+    intro:
+      "Create an exact 1080 × 1920 pixel vertical image.",
+    activeTool: "resize",
+    focus: {
+      allowedTools: ["resize"],
+      resizeDimensions: { width: 1080, height: 1920 },
+    },
+    relatedSlugs: ["resize-image", "resize-image-1920x1080", "crop-image-9x16"],
+    content: {
+      whatItDoes:
+        "Creates a new vertical image that is exactly 1080 pixels wide and 1920 pixels high.",
+      bestFor:
+        "Any vertical image slot, upload requirement, or design workflow that explicitly requests 1080 × 1920 pixels.",
+      privacy:
+        "The exact-size resize runs in your browser and the selected image is not uploaded to an iLoveIMG server.",
+      steps: [
+        "Select an image from your device.",
+        "Choose PNG, JPEG, or WebP output.",
+        "Resize to 1080 × 1920, check the exact result, and download it.",
+      ],
+      limitations: [
+        "A source image with different proportions will be stretched to fill 1080 × 1920; use the 9:16 crop tool first when reframing is preferable to stretching.",
+      ],
+      faqs: [
+        {
+          question: "Will the image be exactly 1080 × 1920 pixels?",
+          answer: "Yes. The output dimensions on this page are fixed to exactly 1080 × 1920 pixels.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "resize-image-1920x1080",
+    kind: "task",
+    family: "resize",
+    operation: "resize",
+    title: "Resize Image to 1920x1080 Online",
+    cardTitle: "Resize to 1920 × 1080",
+    cardDescription: "Create an exact 1920 × 1080 pixel widescreen image.",
+    description:
+      "Resize an image to exactly 1920 × 1080 pixels online for free. Create the widescreen output locally and download PNG, JPG, or WebP.",
+    h1: "Resize an image to 1920 × 1080",
+    intro:
+      "Create an exact 1920 × 1080 pixel widescreen image.",
+    activeTool: "resize",
+    focus: {
+      allowedTools: ["resize"],
+      resizeDimensions: { width: 1920, height: 1080 },
+    },
+    relatedSlugs: ["resize-image", "resize-image-1080x1920", "crop-image-16x9"],
+    content: {
+      whatItDoes:
+        "Creates a new widescreen image that is exactly 1920 pixels wide and 1080 pixels high.",
+      bestFor:
+        "Any display, upload field, presentation, thumbnail workflow, or other requirement that explicitly asks for 1920 × 1080 pixels.",
+      privacy:
+        "The selected image is resized locally in your browser and is not uploaded to an iLoveIMG server.",
+      steps: [
+        "Select an image from your device.",
+        "Choose PNG, JPEG, or WebP for the output.",
+        "Resize to 1920 × 1080, verify the dimensions, and download the result.",
+      ],
+      limitations: [
+        "A source image with different proportions will be stretched to 1920 × 1080; use the 16:9 crop tool first when you want to choose the visible widescreen area.",
+      ],
+      faqs: [
+        {
+          question: "Will the result be exactly 1920 × 1080 pixels?",
+          answer: "Yes. This page fixes the output canvas at exactly 1920 × 1080 pixels.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "resize-image-512x512",
+    kind: "task",
+    family: "resize",
+    operation: "resize",
+    title: "Resize Image to 512x512 Online",
+    cardTitle: "Resize to 512 × 512",
+    cardDescription: "Create an exact 512 × 512 pixel square image.",
+    description:
+      "Resize an image to exactly 512 × 512 pixels online for free. Process the square output locally and download it as PNG, JPG, or WebP.",
+    h1: "Resize an image to 512 × 512",
+    intro:
+      "Create an image with an exact 512 × 512 pixel output.",
+    activeTool: "resize",
+    focus: {
+      allowedTools: ["resize"],
+      resizeDimensions: { width: 512, height: 512 },
+    },
+    relatedSlugs: ["resize-image", "resize-image-1080x1080", "crop-image-1x1"],
+    content: {
+      whatItDoes:
+        "Creates a new square image whose output dimensions are exactly 512 pixels by 512 pixels.",
+      bestFor:
+        "Icons, avatars, upload fields, and other workflows that specifically require a 512 × 512 pixel image.",
+      privacy:
+        "The 512 × 512 resize is processed locally in your browser without uploading the image to an iLoveIMG server.",
+      steps: [
+        "Select an image from your device.",
+        "Choose PNG, JPEG, or WebP output.",
+        "Resize to 512 × 512, verify the output size, and download the image.",
+      ],
+      limitations: [
+        "If the source image is not square, the exact resize changes its proportions; use the 1:1 crop tool first to select a square area instead.",
+      ],
+      faqs: [
+        {
+          question: "Will the output be exactly 512 × 512 pixels?",
+          answer: "Yes. This focused page always creates a 512 × 512 pixel output canvas.",
         },
       ],
     },
@@ -235,7 +456,7 @@ const toolDefinitions: ToolDefinition[] = [
       allowedTools: ["crop", "export"],
       allowedAspectRatios: ["free", "1:1", "4:3", "16:9", "3:2", "2:3", "9:16"],
     },
-    relatedSlugs: ["crop-image-1x1", "editor", "adjust-image"],
+    relatedSlugs: ["crop-image-1x1", "resize-image", "editor"],
     content: {
       whatItDoes:
         "Drag the crop frame over the part of the image you want to keep, then download the cropped result.",
@@ -381,7 +602,7 @@ const toolDefinitions: ToolDefinition[] = [
       allowedAspectRatios: ["1:1"],
       lockedAspectRatio: "1:1",
     },
-    relatedSlugs: ["crop-image", "brighten-image", "editor"],
+    relatedSlugs: ["crop-image", "resize-image-1080x1080", "editor"],
     content: {
       whatItDoes:
         "Move or resize the square crop area over the part of the image you want to keep, then download the result.",
@@ -730,6 +951,7 @@ const supportedTools: Tool[] = [
   "shapes",
   "export",
   "compress",
+  "resize",
 ];
 const supportedAspectRatios: AspectRatio[] = [
   "free",
@@ -821,7 +1043,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.limitations.length === 0 || tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: limitations and FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.indexable && tool.kind !== "directory" && !familyIds.has(tool.family)) {
@@ -876,6 +1098,15 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
     if (tool.defaultState?.filterId && focus?.filterIds && !focus.filterIds.includes(tool.defaultState.filterId)) {
       errors.push(`${tool.slug}: default filter must be allowed by the focused page`);
+    }
+    if (focus?.resizeDimensions) {
+      const { width, height } = focus.resizeDimensions;
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+        errors.push(`${tool.slug}: resizeDimensions must contain positive integer width and height`);
+      }
+      if (tool.operation !== "resize" || tool.activeTool !== "resize") {
+        errors.push(`${tool.slug}: resizeDimensions require the resize operation and active tool`);
+      }
     }
     if (tool.kind === "task" && !tool.activeTool) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
