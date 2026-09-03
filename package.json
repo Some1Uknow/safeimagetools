@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/verify-static-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs",
+    "build": "pnpm check && pnpm lint && pnpm test:logic && astro build && node scripts/verify-static-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
     "start": "astro preview",
     "check": "astro check",
     "lint": "eslint",
