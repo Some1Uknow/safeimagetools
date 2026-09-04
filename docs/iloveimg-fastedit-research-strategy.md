@@ -311,6 +311,36 @@ Use aliases or redirects for synonyms rather than separate indexable pages.
 
 ## 6. Candidate micro-tool inventory
 
+### Ranked future backlog — 2026-09-05
+
+Use this as the pick-list for new pages. Scores are directional product judgments, not keyword-volume claims. `Crowd` means likely audience/search demand. All scores are out of 5; rank is the current shipping priority with a slight bias toward useful local AI.
+
+| Rank | Tool / page | Engine | Ease | Crowd | Relevance | Local-first | Reuse |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 1 | Remove Background | Segmentation | 4 | 5 | 5 | 5 | 5 |
+| 2 | Image to Text | OCR | 5 | 5 | 5 | 5 | 5 |
+| 3 | Rotate Image | Existing editor | 5 | 4 | 5 | 5 | 4 |
+| 4 | Convert Image to JPG / PNG / WebP | Existing export | 5 | 5 | 5 | 5 | 4 |
+| 5 | Blur Background | Segmentation | 5 | 4 | 5 | 5 | 5 |
+| 6 | Add Text / Watermark Image | Existing editor | 5 | 4 | 5 | 5 | 4 |
+| 7 | Remove EXIF / GPS Metadata | Utility | 5 | 4 | 5 | 5 | 4 |
+| 8 | AI Alt Text Generator | Vision / caption | 4 | 4 | 5 | 5 | 5 |
+| 9 | Face Blur | Detection / segmentation | 4 | 4 | 5 | 5 | 4 |
+| 10 | Smart Crop | Segmentation | 4 | 4 | 5 | 5 | 5 |
+| 11 | Screenshot to Text | OCR | 5 | 4 | 5 | 5 | 5 |
+| 12 | Color Palette Generator | Utility | 5 | 4 | 5 | 5 | 3 |
+| 13 | Image / Logo to SVG | Vectorizer | 4 | 4 | 5 | 5 | 3 |
+| 14 | Flip Image | Existing editor | 5 | 4 | 5 | 5 | 4 |
+| 15 | Draw / Annotate Image | Existing editor | 5 | 3 | 5 | 5 | 4 |
+| 16 | Subject Cutout | Segmentation | 5 | 3 | 5 | 5 | 5 |
+| 17 | Replace Background Color | Segmentation | 5 | 3 | 5 | 5 | 5 |
+| 18 | AI Image Caption / Tags / Prompt | Vision / caption | 4 | 3 | 4 | 5 | 5 |
+| 19 | Resize Image to Exact Dimensions | Utility | 3 | 5 | 5 | 5 | 3 |
+| 20 | AI Upscaler | Heavy local or remote | 2 | 5 | 5 | 2 | 2 |
+| 21 | Object Remover / Magic Eraser | Inpainting | 2 | 5 | 5 | 2 | 3 |
+
+Shared engines should be reused across pages: segmentation powers background removal/blur/cutout/smart crop; one vision-caption engine can power alt text/captions/tags/prompts; one OCR engine powers image-to-text and screenshot-to-text. Prefer client-side execution and lazy-load heavy models only on the relevant tool page. Avoid fake metadata and provenance/watermark-evasion tools.
+
 ### Crop and frame — highest-confidence expansion
 
 Parent: Crop image online.
