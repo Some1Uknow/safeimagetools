@@ -172,17 +172,6 @@ const expectations = {
   },
 };
 
-function findFaqSchema(html, route) {
-  const scripts = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)];
-  for (const match of scripts) {
-    const data = JSON.parse(match[1]);
-    const graph = Array.isArray(data?.["@graph"]) ? data["@graph"] : [data];
-    const faq = graph.find((entry) => entry?.["@type"] === "FAQPage");
-    if (faq) return faq;
-  }
-  assert.fail(`${route} is missing FAQPage structured data`);
-}
-
 for (const [route, expected] of Object.entries(expectations)) {
   const html = read(`${route.slice(1)}.html`);
 
@@ -194,9 +183,7 @@ for (const [route, expected] of Object.entries(expectations)) {
   }
 
   assert.ok(expected.faqs.length >= 4 && expected.faqs.length <= 6, `${route} must have 4–6 useful FAQs`);
-  const faqSchema = findFaqSchema(html, route);
-  const schemaQuestions = (faqSchema.mainEntity ?? []).map((item) => item.name);
-  assert.deepEqual(schemaQuestions, expected.faqs, `${route} FAQ schema must match the intended visible FAQ set`);
+  assert.doesNotMatch(html, /"@type":"FAQPage"/, `${route} must not emit unsupported FAQPage structured data`);
 
   for (const question of expected.faqs) {
     assert.match(
@@ -224,4 +211,4 @@ assert.ok(nineBySixteen.includes("1080 × 1920"));
 const contentRenderer = fs.readFileSync(path.resolve("src/components/ContentSections.astro"), "utf8");
 assert.doesNotMatch(contentRenderer, /client:(?:load|idle|visible|only|media)/, "static SEO content must not add client hydration");
 
-console.log("Verified 13 tool intents, factual depth, related links, and visible/schema FAQ parity.");
+console.log("Verified 13 tool intents, factual depth, related links, and visible FAQ content without unsupported FAQ schema.");

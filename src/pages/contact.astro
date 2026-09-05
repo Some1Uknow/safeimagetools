@@ -5,13 +5,17 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout
   title="Contact iLoveIMG | Support and Feedback"
-  description="Contact iLoveIMG for support, bug reports, product questions, or feedback through the official iLoveIMG account on X."
+  description="Contact iLoveIMG and Sekora Studios for support, bug reports, product questions, or private privacy concerns."
   canonicalPath="/contact"
 >
-  <InfoPage title="Contact iLoveIMG" path="/contact">
+  <InfoPage title="Contact iLoveIMG" path="/contact" schemaType="ContactPage">
     <section>
       <p>Found a bug, have a suggestion, or want to ask something about iLoveIMG? We'd love to hear from you.</p>
-      <a href="https://x.com/iloveimgdotfun" rel="noopener noreferrer" class="mt-5 inline-flex rounded-md bg-[#1e211e] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#343832]">Contact iLoveIMG on X</a>
+      <p class="mt-3">For private support or privacy questions, email <a class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href="mailto:iloveimg@proton.me" class="inline-flex min-h-11 items-center rounded-md bg-[#1e211e] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#343832]">Email support</a>
+        <a href="https://x.com/iloveimgdotfun" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-md border border-[#c9cbc4] px-4 py-2.5 text-sm font-medium text-[#343934] hover:border-[#9da198]">Contact iLoveIMG on X</a>
+      </div>
     </section>
 
     <section>
@@ -22,6 +26,11 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Before you post</h2>
       <p class="mt-2">Public posts and replies on X can be visible to others. Please do not share private images, passwords, authentication details, or other sensitive information. A description of the problem is usually enough.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What to include in an email</h2>
+      <p class="mt-2">Tell us the tool you used, your browser and device type, what you expected, what happened instead, and any steps that reproduce the problem. Please do not attach a private source image unless it is necessary for us to understand the issue.</p>
     </section>
   </InfoPage>
 </SiteLayout>

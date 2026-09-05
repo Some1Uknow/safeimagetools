@@ -1,21 +1,19 @@
 ---
-import type { ToolDefinition, ToolFaq } from "../../lib/tools";
+import type { ToolDefinition } from "../../lib/tools";
 
 interface Props {
   tool: ToolDefinition;
   breadcrumbItems: Array<{ label: string; href?: string }>;
   canonicalPath?: string;
-  faqs?: ToolFaq[];
 }
 
-const { tool, breadcrumbItems, canonicalPath, faqs } = Astro.props;
+const { tool, breadcrumbItems, canonicalPath } = Astro.props;
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate structured data URLs.");
 }
 const site = Astro.site;
 const canonicalUrl = new URL(canonicalPath ?? `/${tool.slug}`, site).toString();
 const homepageUrl = new URL("/", site).toString();
-const visibleFaqs = faqs ?? tool.content.faqs;
 const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   "@type": "ListItem",
   position: index + 1,
@@ -44,23 +42,14 @@ const structuredData = {
       isPartOf: {
         "@id": `${homepageUrl}#application`,
       },
+      provider: {
+        "@id": `${homepageUrl}#organization`,
+      },
       offers: {
         "@type": "Offer",
         price: "0",
         priceCurrency: "USD",
       },
-    },
-    {
-      "@type": "FAQPage",
-      "@id": `${canonicalUrl}#faq`,
-      mainEntity: visibleFaqs.map((faq) => ({
-        "@type": "Question",
-        name: faq.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: faq.answer,
-        },
-      })),
     },
   ],
 };

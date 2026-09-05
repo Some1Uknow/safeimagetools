@@ -2,6 +2,11 @@
 
 iLoveIMG provides free, local-first online image editing tools. Images are processed locally in the browser; selected images are not uploaded to an iLoveIMG server for image processing.
 
+## Operator and support
+
+- iLoveIMG is built and maintained by Sekora Studios, an independent software studio building useful software for the internet.
+- Private support and privacy questions: iloveimg@proton.me
+
 ## Tools
 
 - [All image tools](https://www.iloveimg.fun/)

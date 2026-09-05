@@ -1,5 +1,5 @@
 ---
-import { homepageDescription, homepageFaqs } from "../../lib/content";
+import { homepageDescription } from "../../lib/content";
 import { getToolDefinition } from "../../lib/tools";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import ToolPage from "../components/ToolPage.astro";
@@ -19,7 +19,6 @@ if (!catalogueTool) {
 >
   <HomepageStructuredData
     description={homepageDescription}
-    faqs={homepageFaqs}
   />
   <ToolPage tool={catalogueTool} homepage />
 </SiteLayout>

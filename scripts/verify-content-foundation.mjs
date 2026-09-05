@@ -62,22 +62,15 @@ const homepageFaqQuestions = [
 ];
 for (const question of homepageFaqQuestions) {
   assert.ok(homepage.includes(question), `homepage is missing visible FAQ: ${question}`);
-  assert.ok(
-    homepage.includes(`"name":${JSON.stringify(question)}`),
-    `homepage FAQ schema is missing question: ${question}`,
-  );
 }
-assert.equal(
-  [...homepage.matchAll(/"@type":"Question"/g)].length,
-  homepageFaqQuestions.length,
-  "homepage FAQ schema must contain exactly the visible homepage FAQ set",
-);
+assert.doesNotMatch(homepage, /"@type":"FAQPage"|"@type":"Question"/, "homepage must keep FAQ content visible without FAQ JSON-LD");
 
 for (const copy of [
   "Simple tools for everyday image edits",
   "Built to get the job done quickly",
   "Private by design",
   "processed locally by the editor in your browser",
+  "Sekora Studios",
 ]) {
   assert.ok(about.includes(copy), `about page is missing product-facing trust content: ${copy}`);
 }
@@ -94,6 +87,8 @@ assert.match(
   /href="https:\/\/x\.com\/iloveimgdotfun"/,
   "contact page must link to the official iLoveIMG X account",
 );
+assert.match(contact, /href="mailto:iloveimg@proton\.me"/, "contact page must expose private email support");
+assert.ok(contact.includes("iloveimg@proton.me"), "contact page must display private email support");
 assert.ok(contact.includes("Public posts and replies on X can be visible to others."), "contact page is missing its public-channel privacy warning");
 assert.doesNotMatch(contact, /github\.com|GitHub/i, "contact page must not reference private repository support");
 
@@ -114,6 +109,8 @@ assert.ok(
   privacy.includes("The analytics event properties do not include image files or image contents."),
   "privacy page must keep image content separate from product analytics",
 );
+assert.ok(privacy.includes("Effective date:"), "privacy page must include an effective date");
+assert.ok(privacy.includes("iloveimg@proton.me"), "privacy page must include the privacy support email");
 assert.doesNotMatch(privacy, /Google AdSense|adsbygoogle|advertising technology/i);
 
 for (const copy of [
@@ -125,4 +122,4 @@ for (const copy of [
   assert.ok(llms.includes(copy), `llms.txt is missing privacy guidance: ${copy}`);
 }
 
-console.log("Verified homepage depth, FAQ parity, product-facing trust pages, social metadata, viewport hygiene, and factual privacy content.");
+console.log("Verified homepage depth, visible FAQ content, product-facing trust pages, social metadata, viewport hygiene, and factual privacy content.");

@@ -31,7 +31,6 @@ export const GET: APIRoute = ({ site }) => {
       return [
         "  <url>",
         `    <loc>${url}</loc>`,
-        "    <changefreq>daily</changefreq>",
         "  </url>",
       ].join("\n");
     })

@@ -1,21 +1,16 @@
 ---
-interface ToolFaq {
-  question: string;
-  answer: string;
-}
-
 interface Props {
   description: string;
-  faqs: ToolFaq[];
 }
 
-const { description, faqs } = Astro.props;
+const { description } = Astro.props;
 
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate homepage structured data URLs.");
 }
 
 const homepageUrl = new URL("/", Astro.site).toString();
+const organizationId = `${homepageUrl}#organization`;
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
@@ -27,6 +22,29 @@ const structuredData = {
       url: homepageUrl,
       description,
       inLanguage: "en",
+      publisher: {
+        "@id": organizationId,
+      },
+    },
+    {
+      "@type": "Organization",
+      "@id": organizationId,
+      name: "Sekora Studios",
+      description: "An independent software studio building useful software for the internet.",
+      url: homepageUrl,
+      email: "iloveimg@proton.me",
+      logo: {
+        "@type": "ImageObject",
+        "@id": `${homepageUrl}#logo`,
+        url: new URL("/brand/iluvimage-wordmark.png", Astro.site).toString(),
+      },
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "iloveimg@proton.me",
+        url: new URL("/contact", Astro.site).toString(),
+      },
+      sameAs: ["https://x.com/iloveimgdotfun"],
     },
     {
       "@type": "WebApplication",
@@ -34,6 +52,9 @@ const structuredData = {
       name: "iLoveIMG",
       url: homepageUrl,
       description,
+      provider: {
+        "@id": organizationId,
+      },
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Any",
       browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
@@ -43,18 +64,6 @@ const structuredData = {
         price: "0",
         priceCurrency: "USD",
       },
-    },
-    {
-      "@type": "FAQPage",
-      "@id": `${homepageUrl}#faq`,
-      mainEntity: faqs.map((faq) => ({
-        "@type": "Question",
-        name: faq.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: faq.answer,
-        },
-      })),
     },
   ],
 };

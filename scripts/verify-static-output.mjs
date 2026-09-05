@@ -26,6 +26,7 @@ const expectedToolRoutes = [
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
 const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
 const globalHeaders = vercelConfig.headers?.find((entry) => entry.source === "/(.*)")?.headers ?? [];
+assert.equal(vercelConfig.trailingSlash, false, "Vercel must redirect trailing-slash URLs to slashless URLs");
 
 assert.deepEqual(
   toolsRedirect,
@@ -71,11 +72,7 @@ const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) 
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
 assert.equal(routes.length, 17, "the sitemap must contain the homepage, 13 tools, and 3 trust pages");
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
-assert.equal(
-  [...sitemap.matchAll(/<changefreq>daily<\/changefreq>/g)].length,
-  sitemapUrls.length,
-  "every sitemap URL must declare daily changefreq",
-);
+assert.doesNotMatch(sitemap, /<changefreq>|<priority>/, "sitemap must not use ignored changefreq or priority tags");
 assert.ok(
   sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
   "sitemap must use the final production origin",
@@ -117,12 +114,15 @@ assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/app
 assert.match(homepage, /<link rel="sitemap" href="https:\/\/www\.iloveimg\.fun\/sitemap\.xml"/);
 assert.match(homepage, /"@type":"WebSite"/, "homepage is missing WebSite JSON-LD");
 assert.match(homepage, /"@type":"WebApplication"/, "homepage is missing WebApplication JSON-LD");
-assert.match(homepage, /"@type":"FAQPage"/, "homepage is missing FAQPage JSON-LD");
+assert.match(homepage, /"@type":"Organization"/, "homepage is missing Organization JSON-LD");
+assert.match(homepage, /"name":"Sekora Studios"/, "homepage is missing the operator identity");
+assert.match(homepage, /"email":"iloveimg@proton\.me"/, "homepage is missing the support email in Organization JSON-LD");
+assert.match(homepage, /"publisher":\{"@id":"https:\/\/www\.iloveimg\.fun\/#organization"\}/, "WebSite must reference the Organization entity");
+assert.doesNotMatch(homepage, /"@type":"FAQPage"/, "homepage must not emit unsupported FAQPage JSON-LD");
 assert.doesNotMatch(homepage, /"@type":"BreadcrumbList"/, "homepage should not emit a one-item breadcrumb schema");
 assert.match(homepage, /"alternateName":"iloveimg\.fun"/);
 assert.match(homepage, /"applicationCategory":"MultimediaApplication"/);
 assert.match(homepage, /"isAccessibleForFree":true/);
-assert.doesNotMatch(homepage, /"@type":"Organization"/, "homepage must not invent Organization data");
 assert.doesNotMatch(homepage, /pagead2\.googlesyndication\.com|ca-pub-3296648661856532|adsbygoogle/i);
 for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
@@ -306,13 +306,18 @@ for (const { route, file } of pageEntries) {
   if (expectedToolRoutes.includes(route)) {
     assert.equal(title, expectedTitles.get(route), route + " title does not match the requested value");
     assert.match(html, /"@type":"WebApplication"/, route + " is missing WebApplication JSON-LD");
-    assert.match(html, /"@type":"FAQPage"/, route + " is missing FAQPage JSON-LD");
+    assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit unsupported FAQPage JSON-LD");
     assert.match(html, /"isAccessibleForFree":true/);
     assert.ok(html.includes(`"name":"${expectedApplicationNames.get(route)}"`), route + " has the wrong WebApplication name");
     assert.match(
       html,
       /"isPartOf":\{"@id":"https:\/\/www\.iloveimg\.fun\/#application"\}/,
       route + " must link its application schema to the homepage application",
+    );
+    assert.match(
+      html,
+      /"provider":\{"@id":"https:\/\/www\.iloveimg\.fun\/#organization"\}/,
+      route + " must link its application schema to the Organization entity",
     );
   }
   for (const expectedState of focusedStateExpectations.get(route) ?? []) {
@@ -348,22 +353,25 @@ for (const { route, file } of pageEntries) {
 for (const route of indexableToolRoutes) {
   const html = read(route.slice(1) + ".html");
   assert.match(html, /type="application\/ld\+json"/, route + " is missing structured data");
-  assert.match(html, /"@type":"FAQPage"/, route + " is missing FAQ schema");
+  assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit unsupported FAQ schema");
   for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
   }
 }
 
 for (const [route, h1, requiredCopy] of [
-  ["/about", "About iLoveIMG", "processed locally by the editor"],
-  ["/privacy", "Privacy policy", "The current analytics configuration disables automatic capture"],
-  ["/contact", "Contact iLoveIMG", "Public posts and replies on X can be visible to others"],
+  ["/about", "About iLoveIMG", "Sekora Studios"],
+  ["/privacy", "Privacy policy", "Effective date:"],
+  ["/contact", "Contact iLoveIMG", "iloveimg@proton.me"],
 ]) {
   const html = read(route.slice(1) + ".html");
   assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), route + " has the wrong H1");
   assert.ok(html.includes(requiredCopy), route + " is missing factual trust copy");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing breadcrumb schema");
 }
+assert.match(read("about.html"), /"@type":"AboutPage"/, "about page is missing AboutPage schema");
+assert.match(read("contact.html"), /"@type":"ContactPage"/, "contact page is missing ContactPage schema");
+assert.match(read("privacy.html"), /"@type":"WebPage"/, "privacy page is missing WebPage schema");
 const privacy = read("privacy.html");
 assert.doesNotMatch(privacy, /Google AdSense|advertising technology/i, "privacy page still claims AdSense is loaded");
 

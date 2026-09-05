@@ -1,5 +1,7 @@
 # Adding a New Tool to iLoveIMG — End-to-End Production Guide
 
+> **Before this file:** run `docs/RAGHAV_GUIDE.md` (₹0 Raghav Guide) to decide *whether* a tool deserves to exist. This file is the execution spec *after* that decision.
+
 This is the execution spec for adding any new public image tool to iLoveIMG.
 
 Follow it in order. Do not skip a section because the change looks small. A new tool can affect product behavior, crawlable routes, sitemap counts, metadata, structured data, internal linking, `llms.txt`, catalogue visuals, analytics context, privacy claims, and hard regression checks. A page that merely renders is **not** done.
