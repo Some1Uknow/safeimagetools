@@ -637,7 +637,245 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           "No. Image pixels stay in your browser while the image is compressed, and the selected image is not uploaded to an iLoveIMG server.",
       },
     ],
-    relatedSlugs: ["editor", "crop-image", "adjust-image"],
+    relatedSlugs: ["resize-image", "editor", "crop-image"],
+  },
+
+  "resize-image": {
+    sections: [
+      {
+        heading: "Resize an image by width and height",
+        paragraphs: [
+          "Resizing changes the number of pixels in the output image. Enter the width and height you need, or choose a common preset. With Keep aspect ratio turned on, changing one dimension automatically recalculates the other from the original image proportions.",
+        ],
+      },
+      {
+        heading: "Resize vs crop vs compress",
+        table: {
+          headers: ["Tool", "What changes"],
+          rows: [
+            ["Resize", "Changes the output pixel width and height"],
+            ["Crop", "Removes content outside the area you choose"],
+            ["Compress", "Reduces file size in KB, preserving dimensions when practical"],
+          ],
+        },
+      },
+      {
+        heading: "Common exact pixel sizes",
+        table: {
+          headers: ["Dimensions", "Shape"],
+          rows: [
+            ["512 × 512", "Square"],
+            ["1080 × 1080", "Square"],
+            ["1080 × 1350", "Portrait"],
+            ["1080 × 1920", "Tall portrait"],
+            ["1920 × 1080", "Widescreen"],
+          ],
+        },
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I resize an image online?",
+        answer: "Choose an image, enter the width and height you need, choose an output format, resize it, and download the result.",
+      },
+      {
+        question: "Can I resize an image to exact pixels?",
+        answer: "Yes. Enter an exact width and height, or use one of the dedicated exact-size pages for a fixed output such as 1080 × 1080 or 1920 × 1080 pixels.",
+      },
+      {
+        question: "How do I resize an image without stretching it?",
+        answer: "Keep aspect ratio turned on. The second dimension will update automatically from the original image proportions.",
+      },
+      {
+        question: "What happens if I turn off aspect ratio?",
+        answer: "Width and height can then be changed independently. If the new proportions differ from the source, the visible image will be stretched or squeezed to fit the exact output canvas.",
+      },
+      {
+        question: "What is the difference between resizing and cropping?",
+        answer: "Resizing changes pixel dimensions. Cropping removes content outside a selected area so you can choose which part of the image remains visible.",
+      },
+      {
+        question: "Is my image uploaded when I resize it?",
+        answer: "No. The selected image is decoded, resized, and encoded locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["resize-image-1080x1080", "compress-image", "crop-image"],
+  },
+
+  "resize-image-1080x1080": {
+    sections: [
+      {
+        heading: "What does 1080 × 1080 mean?",
+        paragraphs: [
+          "A 1080 × 1080 image is exactly 1080 pixels wide and 1080 pixels high, so its aspect ratio is 1:1. This page fixes both output dimensions instead of asking you to enter them manually.",
+        ],
+      },
+      {
+        heading: "Resize to 1080 × 1080 vs crop to 1:1",
+        paragraphs: [
+          "Exact resizing always creates a 1080 × 1080 canvas. If the source is rectangular, that changes its proportions. A 1:1 crop instead lets you choose a square part of the source and removes the area outside the square frame before export.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I resize an image to 1080 × 1080?",
+        answer: "Choose the image on this page, select PNG, JPEG, or WebP, resize it, and download the exact 1080 × 1080 pixel result.",
+      },
+      {
+        question: "Will the result always be exactly 1080 × 1080 pixels?",
+        answer: "Yes. The width and height are fixed to exactly 1080 pixels on this focused page.",
+      },
+      {
+        question: "Is 1080 × 1080 a square image?",
+        answer: "Yes. Equal width and height make 1080 × 1080 a 1:1 square image.",
+      },
+      {
+        question: "Will a rectangular image be stretched to 1080 × 1080?",
+        answer: "Yes. Exact resizing changes a rectangular source to the square output proportions. Use Crop Image to 1:1 first if you want to choose the square area instead.",
+      },
+      {
+        question: "Which formats can I download at 1080 × 1080?",
+        answer: "You can download the resized image as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is the 1080 × 1080 resize processed locally?",
+        answer: "Yes. The resize and output encoding happen in your browser without uploading the image to an iLoveIMG server.",
+      },
+    ],
+    relatedSlugs: ["resize-image", "resize-image-512x512", "crop-image-1x1"],
+  },
+
+  "resize-image-1080x1920": {
+    sections: [
+      {
+        heading: "What does 1080 × 1920 mean?",
+        paragraphs: [
+          "A 1080 × 1920 image is 1080 pixels wide and 1920 pixels high. The dimensions form a 9:16 vertical shape, and this page locks the output to those exact pixel values.",
+        ],
+      },
+      {
+        heading: "Exact vertical resize vs a 9:16 crop",
+        paragraphs: [
+          "Resizing to 1080 × 1920 forces the whole source image into the exact vertical canvas. Cropping to 9:16 lets you choose which vertical area remains visible and removes the content outside that frame instead of stretching it.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I resize an image to 1080 × 1920?",
+        answer: "Choose the image, select an output format, resize it on this page, and download the exact 1080 × 1920 pixel result.",
+      },
+      {
+        question: "Will the output be exactly 1080 × 1920 pixels?",
+        answer: "Yes. The output width and height are fixed to exactly 1080 × 1920 pixels.",
+      },
+      {
+        question: "Is 1080 × 1920 a 9:16 image?",
+        answer: "Yes. 1080 × 1920 has a 9:16 vertical aspect ratio.",
+      },
+      {
+        question: "Will a landscape image be stretched?",
+        answer: "Yes if its proportions differ. Use the 9:16 crop tool first if you want to choose a vertical area instead of stretching the full source.",
+      },
+      {
+        question: "Which formats can I download at 1080 × 1920?",
+        answer: "You can download PNG, JPG, or WebP output.",
+      },
+      {
+        question: "Is my image uploaded for this resize?",
+        answer: "No. The exact resize is processed locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["resize-image", "resize-image-1920x1080", "crop-image-9x16"],
+  },
+
+  "resize-image-1920x1080": {
+    sections: [
+      {
+        heading: "What does 1920 × 1080 mean?",
+        paragraphs: [
+          "A 1920 × 1080 image is exactly 1920 pixels wide and 1080 pixels high. Those dimensions form a 16:9 widescreen shape, and this page fixes the output canvas to that exact size.",
+        ],
+      },
+      {
+        heading: "Exact widescreen resize vs a 16:9 crop",
+        paragraphs: [
+          "Resizing forces the full source image into 1920 × 1080. Cropping to 16:9 instead lets you choose which widescreen area remains visible, removing anything outside the crop frame before export.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I resize an image to 1920 × 1080?",
+        answer: "Choose an image, select PNG, JPEG, or WebP, resize it on this page, and download the exact 1920 × 1080 pixel result.",
+      },
+      {
+        question: "Will the result always be exactly 1920 × 1080 pixels?",
+        answer: "Yes. This focused page fixes the output width at 1920 pixels and height at 1080 pixels.",
+      },
+      {
+        question: "Is 1920 × 1080 a 16:9 image?",
+        answer: "Yes. 1920 × 1080 has a 16:9 widescreen aspect ratio.",
+      },
+      {
+        question: "Will a portrait image be stretched?",
+        answer: "Yes if its proportions differ. Use the 16:9 crop tool first when you want to choose a widescreen area instead of stretching the full source.",
+      },
+      {
+        question: "Which formats can I download at 1920 × 1080?",
+        answer: "You can download the resized result as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is the 1920 × 1080 resize processed in my browser?",
+        answer: "Yes. The resize and encoding are processed locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["resize-image", "resize-image-1080x1920", "crop-image-16x9"],
+  },
+
+  "resize-image-512x512": {
+    sections: [
+      {
+        heading: "What does 512 × 512 mean?",
+        paragraphs: [
+          "A 512 × 512 image is exactly 512 pixels wide and 512 pixels high, making it a square 1:1 image. This page locks the resize target to those exact dimensions.",
+        ],
+      },
+      {
+        heading: "Resize to 512 × 512 vs crop to a square",
+        paragraphs: [
+          "Exact resizing uses the whole source and changes it to 512 × 512. If the source is not already square, a 1:1 crop is better when you want to select which square area remains visible before resizing or exporting.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I resize an image to 512 × 512?",
+        answer: "Choose the image, select the output format, resize it on this page, and download the exact 512 × 512 pixel result.",
+      },
+      {
+        question: "Will the output always be 512 × 512 pixels?",
+        answer: "Yes. Both dimensions are fixed to 512 pixels on this focused page.",
+      },
+      {
+        question: "Is 512 × 512 a square image?",
+        answer: "Yes. Equal width and height make 512 × 512 a 1:1 square image.",
+      },
+      {
+        question: "Will a rectangular image be stretched to 512 × 512?",
+        answer: "Yes. Use the square crop tool first if you want to choose which part of a rectangular source becomes square instead.",
+      },
+      {
+        question: "Which formats can I download at 512 × 512?",
+        answer: "You can download PNG, JPG, or WebP output.",
+      },
+      {
+        question: "Is my image uploaded to make the 512 × 512 version?",
+        answer: "No. Resizing and output encoding happen locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["resize-image", "resize-image-1080x1080", "crop-image-1x1"],
   },
 };
 

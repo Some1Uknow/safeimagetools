@@ -10,6 +10,11 @@ const trustRoutes = ["/about", "/privacy", "/contact"];
 const expectedToolRoutes = [
   "/editor",
   "/compress-image",
+  "/resize-image",
+  "/resize-image-1080x1080",
+  "/resize-image-1080x1920",
+  "/resize-image-1920x1080",
+  "/resize-image-512x512",
   "/crop-image",
   "/adjust-image",
   "/image-filters",
@@ -70,7 +75,7 @@ assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
-assert.equal(routes.length, 17, "the sitemap must contain the homepage, 13 tools, and 3 trust pages");
+assert.equal(routes.length, 22, "the sitemap must contain the homepage, 18 tools, and 3 trust pages");
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
 assert.doesNotMatch(sitemap, /<changefreq>|<priority>/, "sitemap must not use ignored changefreq or priority tags");
 assert.ok(
@@ -142,6 +147,10 @@ for (const [file, parentPath, familyLabel] of [
   ["grayscale-image.html", "/image-filters", "Filters"],
   ["invert-image.html", "/image-filters", "Filters"],
   ["sepia-filter.html", "/image-filters", "Filters"],
+  ["resize-image-1080x1080.html", "/resize-image", "Resize"],
+  ["resize-image-1080x1920.html", "/resize-image", "Resize"],
+  ["resize-image-1920x1080.html", "/resize-image", "Resize"],
+  ["resize-image-512x512.html", "/resize-image", "Resize"],
 ]) {
   const html = read(file);
   assert.match(
@@ -156,7 +165,7 @@ assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a p
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
 assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
 const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
-assert.equal(indexableToolRoutes.length, 13, "the catalogue must expose exactly 13 indexable tools");
+assert.equal(indexableToolRoutes.length, 18, "the catalogue must expose exactly 18 indexable tools");
 assert.equal(
   catalogueSlugs.length,
   new Set(catalogueSlugs).size,
@@ -177,6 +186,11 @@ for (const [slug, variant, effect] of [
   ["/grayscale-image", "grayscale", "grayscale\\(1\\)"],
   ["/invert-image", "invert", "invert\\(1\\)"],
   ["/compress-image", "compression", "Smaller file"],
+  ["/resize-image", "resize", "Width × Height"],
+  ["/resize-image-1080x1080", "resize-1080x1080", "1080 × 1080"],
+  ["/resize-image-1080x1920", "resize-1080x1920", "1080 × 1920"],
+  ["/resize-image-1920x1080", "resize-1920x1080", "1920 × 1080"],
+  ["/resize-image-512x512", "resize-512x512", "512 × 512"],
 ]) {
   const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
   assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
@@ -189,6 +203,11 @@ for (const [slug, variant, effect] of [
 const expectedTitles = new Map([
   ["/editor", "Online Image Editor - Edit Images for Free | iLoveIMG"],
   ["/compress-image", "Compress Image Online for Free | iLoveIMG"],
+  ["/resize-image", "Resize Image Online for Free | iLoveIMG"],
+  ["/resize-image-1080x1080", "Resize Image to 1080x1080 Online | iLoveIMG"],
+  ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | iLoveIMG"],
+  ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | iLoveIMG"],
+  ["/resize-image-512x512", "Resize Image to 512x512 Online | iLoveIMG"],
   ["/crop-image", "Crop Image Online for Free | iLoveIMG"],
   ["/adjust-image", "Adjust Image Online for Free | iLoveIMG"],
   ["/image-filters", "Free Online Photo Filters | iLoveIMG"],
@@ -204,6 +223,11 @@ const expectedTitles = new Map([
 const expectedApplicationNames = new Map([
   ["/editor", "Image Editor | iLoveIMG"],
   ["/compress-image", "Compress Image | iLoveIMG"],
+  ["/resize-image", "Resize Image | iLoveIMG"],
+  ["/resize-image-1080x1080", "Resize to 1080 × 1080 | iLoveIMG"],
+  ["/resize-image-1080x1920", "Resize to 1080 × 1920 | iLoveIMG"],
+  ["/resize-image-1920x1080", "Resize to 1920 × 1080 | iLoveIMG"],
+  ["/resize-image-512x512", "Resize to 512 × 512 | iLoveIMG"],
   ["/crop-image", "Crop Image | iLoveIMG"],
   ["/adjust-image", "Adjust Image | iLoveIMG"],
   ["/image-filters", "Image Filters | iLoveIMG"],
@@ -223,6 +247,46 @@ const focusedStateExpectations = new Map([
       "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
       "&quot;operation&quot;:[0,&quot;compression&quot;]",
       "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
+    ],
+  ],
+  [
+    "/resize-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
+      "&quot;operation&quot;:[0,&quot;resize&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
+    ],
+  ],
+  [
+    "/resize-image-1080x1080",
+    [
+      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
+      "&quot;operation&quot;:[0,&quot;resize&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
+    ],
+  ],
+  [
+    "/resize-image-1080x1920",
+    [
+      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
+      "&quot;operation&quot;:[0,&quot;resize&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
+    ],
+  ],
+  [
+    "/resize-image-1920x1080",
+    [
+      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
+      "&quot;operation&quot;:[0,&quot;resize&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
+    ],
+  ],
+  [
+    "/resize-image-512x512",
+    [
+      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
+      "&quot;operation&quot;:[0,&quot;resize&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
     ],
   ],
   [

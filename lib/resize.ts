@@ -1,0 +1,284 @@
+import type { ExportResult } from "./export";
+import type { ResizeFormat } from "./types";
+
+export const MIN_RESIZE_DIMENSION = 1;
+export const MAX_RESIZE_DIMENSION = 16384;
+export const RESIZE_PRESETS = [
+  { width: 512, height: 512, label: "512 × 512" },
+  { width: 1080, height: 1080, label: "1080 × 1080" },
+  { width: 1080, height: 1350, label: "1080 × 1350" },
+  { width: 1080, height: 1920, label: "1080 × 1920" },
+  { width: 1920, height: 1080, label: "1920 × 1080" },
+  { width: 1200, height: 628, label: "1200 × 628" },
+] as const;
+
+export type ResizeErrorCode =
+  | "invalid-dimensions"
+  | "invalid-image"
+  | "encoding-failure"
+  | "unsupported-format";
+
+export class ResizeError extends Error {
+  readonly code: ResizeErrorCode;
+
+  constructor(code: ResizeErrorCode, message: string) {
+    super(message);
+    this.name = "ResizeError";
+    this.code = code;
+  }
+}
+
+export interface ResizeEncodeOptions {
+  image: HTMLImageElement;
+  width: number;
+  height: number;
+  format: ResizeFormat;
+}
+
+export type ResizeEncoder = (options: ResizeEncodeOptions) => Promise<Blob>;
+
+export interface ResizeOptions {
+  image: HTMLImageElement;
+  sourceFile: Pick<File, "type" | "name">;
+  width: number;
+  height: number;
+  format: ResizeFormat;
+  encoder?: ResizeEncoder;
+}
+
+export interface ResizeDetails {
+  originalWidth: number;
+  originalHeight: number;
+  outputWidth: number;
+  outputHeight: number;
+}
+
+export interface ResizeResult extends ExportResult {
+  resize: ResizeDetails;
+}
+
+function getMimeType(format: ResizeFormat) {
+  switch (format) {
+    case "jpeg":
+      return "image/jpeg";
+    case "webp":
+      return "image/webp";
+    default:
+      return "image/png";
+  }
+}
+
+function getExtension(format: ResizeFormat) {
+  return format === "jpeg" ? "jpg" : format;
+}
+
+export function getDefaultResizeFormat(
+  sourceFile: Pick<File, "type" | "name">,
+): ResizeFormat {
+  const type = sourceFile.type.toLowerCase();
+  if (type === "image/jpeg" || type === "image/jpg") return "jpeg";
+  if (type === "image/webp") return "webp";
+  if (type === "image/png") return "png";
+
+  const extension = sourceFile.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+  if (extension === "jpg" || extension === "jpeg") return "jpeg";
+  if (extension === "webp") return "webp";
+  return "png";
+}
+
+function getOutputFilename(
+  sourceFile: Pick<File, "name">,
+  width: number,
+  height: number,
+  format: ResizeFormat,
+) {
+  const basename = sourceFile.name.replace(/\.[^.]+$/, "") || "image";
+  return `${basename}-${width}x${height}.${getExtension(format)}`;
+}
+
+export function normalizeResizeDimension(value: number): number {
+  if (!Number.isFinite(value)) {
+    throw new ResizeError("invalid-dimensions", "Width and height must be valid numbers.");
+  }
+
+  const dimension = Math.round(value);
+  if (dimension < MIN_RESIZE_DIMENSION || dimension > MAX_RESIZE_DIMENSION) {
+    throw new ResizeError(
+      "invalid-dimensions",
+      `Choose dimensions from ${MIN_RESIZE_DIMENSION} to ${MAX_RESIZE_DIMENSION} pixels.`,
+    );
+  }
+
+  return dimension;
+}
+
+function normalizeSourceDimensions(width: number, height: number) {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width < 1 ||
+    height < 1
+  ) {
+    throw new ResizeError(
+      "invalid-image",
+      "This image does not have usable dimensions for resizing.",
+    );
+  }
+
+  return { width: Math.round(width), height: Math.round(height) };
+}
+
+export function calculateAspectLockedDimensions(
+  sourceWidth: number,
+  sourceHeight: number,
+  changed: "width" | "height",
+  value: number,
+) {
+  const source = normalizeSourceDimensions(sourceWidth, sourceHeight);
+  const nextValue = normalizeResizeDimension(value);
+
+  if (changed === "width") {
+    return {
+      width: nextValue,
+      height: Math.max(
+        MIN_RESIZE_DIMENSION,
+        Math.min(
+          MAX_RESIZE_DIMENSION,
+          Math.round((nextValue * source.height) / source.width),
+        ),
+      ),
+    };
+  }
+
+  return {
+    width: Math.max(
+      MIN_RESIZE_DIMENSION,
+      Math.min(
+        MAX_RESIZE_DIMENSION,
+        Math.round((nextValue * source.width) / source.height),
+      ),
+    ),
+    height: nextValue,
+  };
+}
+
+function createCanvasEncoder(): ResizeEncoder {
+  return async ({ image, width, height, format }) => {
+    if (typeof document === "undefined") {
+      throw new ResizeError(
+        "encoding-failure",
+        "Image resizing requires a browser canvas.",
+      );
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new ResizeError(
+        "encoding-failure",
+        "Your browser could not prepare the image for resizing.",
+      );
+    }
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.clearRect(0, 0, width, height);
+
+    if (format === "jpeg") {
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, width, height);
+    }
+
+    context.drawImage(image, 0, 0, width, height);
+
+    const mimeType = getMimeType(format);
+    const quality = format === "png" ? undefined : 0.92;
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (nextBlob) => {
+          if (nextBlob) resolve(nextBlob);
+          else reject(new Error("Canvas returned no image data."));
+        },
+        mimeType,
+        quality,
+      );
+    }).catch(() => {
+      throw new ResizeError(
+        "encoding-failure",
+        "Your browser could not create the resized image.",
+      );
+    });
+
+    if (blob.size <= 0) {
+      throw new ResizeError(
+        "encoding-failure",
+        "Your browser could not create the resized image.",
+      );
+    }
+
+    if (blob.type.toLowerCase() !== mimeType) {
+      throw new ResizeError(
+        "unsupported-format",
+        `Your browser could not encode this image as ${format === "jpeg" ? "JPEG" : format.toUpperCase()}.`,
+      );
+    }
+
+    return blob;
+  };
+}
+
+export async function resizeImage(options: ResizeOptions): Promise<ResizeResult> {
+  const originalWidth = options.image.naturalWidth || options.image.width;
+  const originalHeight = options.image.naturalHeight || options.image.height;
+  const source = normalizeSourceDimensions(originalWidth, originalHeight);
+  const width = normalizeResizeDimension(options.width);
+  const height = normalizeResizeDimension(options.height);
+  const encoder = options.encoder ?? createCanvasEncoder();
+
+  let blob: Blob;
+  try {
+    blob = await encoder({
+      image: options.image,
+      width,
+      height,
+      format: options.format,
+    });
+  } catch (error) {
+    if (error instanceof ResizeError) throw error;
+    throw new ResizeError(
+      "encoding-failure",
+      "Your browser could not create the resized image.",
+    );
+  }
+
+  const mimeType = getMimeType(options.format);
+  if (!blob || blob.size <= 0) {
+    throw new ResizeError(
+      "encoding-failure",
+      "Your browser could not create the resized image.",
+    );
+  }
+  if (blob.type.toLowerCase() !== mimeType) {
+    throw new ResizeError(
+      "unsupported-format",
+      `Your browser could not encode this image as ${options.format === "jpeg" ? "JPEG" : options.format.toUpperCase()}.`,
+    );
+  }
+
+  return {
+    blob,
+    width,
+    height,
+    format: options.format,
+    mimeType,
+    filename: getOutputFilename(options.sourceFile, width, height, options.format),
+    resize: {
+      originalWidth: source.width,
+      originalHeight: source.height,
+      outputWidth: width,
+      outputHeight: height,
+    },
+  };
+}

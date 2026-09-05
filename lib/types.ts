@@ -9,7 +9,8 @@ export type Tool =
   | "text"
   | "shapes"
   | "export"
-  | "compress";
+  | "compress"
+  | "resize";
 
 export type ShapeType =
   | "rectangle"
@@ -32,6 +33,8 @@ export type AspectRatio =
 export type ExportFormat = "png" | "jpeg" | "webp";
 
 export type CompressionFormat = "jpeg" | "webp";
+
+export type ResizeFormat = ExportFormat;
 
 export interface Point {
   x: number;
@@ -152,6 +155,13 @@ export interface ExportSettings {
 export interface CompressionSettings {
   targetKb: number;
   format: CompressionFormat;
+}
+
+export interface ResizeSettings {
+  width: number;
+  height: number;
+  lockAspectRatio: boolean;
+  format: ResizeFormat;
 }
 
 export const DEFAULT_ADJUSTMENTS: Adjustments = {

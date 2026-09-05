@@ -15,6 +15,7 @@ import type {
   ShapeSettings,
   ExportSettings,
   CompressionSettings,
+  ResizeSettings,
   AspectRatio,
   HistoryState,
 } from "@/lib/types";
@@ -36,10 +37,17 @@ import {
   MIN_COMPRESSION_TARGET_KB,
   type CompressionResult,
 } from "@/lib/compress";
+import {
+  getDefaultResizeFormat,
+  resizeImage,
+  ResizeError,
+  type ResizeResult,
+} from "@/lib/resize";
 import { UploadZone } from "./UploadZone";
 import { TaskToolbar } from "./TaskToolbar";
 import { ResultStage } from "./ResultStage";
 import { CompressionPanel } from "./CompressionPanel";
+import { ResizePanel } from "./ResizePanel";
 import { getTaskInitialState } from "@/lib/tools";
 import type { ToolDefinition } from "@/lib/tools";
 import { createInitialCropRect } from "@/lib/crop";
@@ -90,6 +98,32 @@ function getCompressionFailureCategory(error: unknown) {
   return "canvas_error" as const;
 }
 
+function getResizeErrorMessage(error: unknown) {
+  if (!(error instanceof ResizeError)) {
+    return "Your browser couldn't create the resized image. Try another image or smaller dimensions.";
+  }
+
+  switch (error.code) {
+    case "invalid-dimensions":
+      return error.message;
+    case "unsupported-format":
+      return "Your browser couldn't create that output format. Try PNG, JPEG, or WebP instead.";
+    case "invalid-image":
+      return "This image doesn't have usable dimensions for resizing. Try another image.";
+    default:
+      return "Your browser couldn't create the resized image. Try another image or smaller dimensions.";
+  }
+}
+
+function getResizeFailureCategory(error: unknown) {
+  if (error instanceof ResizeError) {
+    if (error.code === "invalid-dimensions") return "invalid_dimensions" as const;
+    if (error.code === "unsupported-format") return "unsupported_format" as const;
+    if (error.code === "invalid-image") return "invalid_image" as const;
+  }
+  return "canvas_error" as const;
+}
+
 interface ImageEditorProps {
   task?: ToolDefinition;
   embedded?: boolean;
@@ -101,7 +135,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [stage, setStage] = useState<WorkflowStage>("upload");
-  const [result, setResult] = useState<ExportResult | CompressionResult | null>(null);
+  const [result, setResult] = useState<ExportResult | CompressionResult | ResizeResult | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -174,6 +208,14 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   });
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressionError, setCompressionError] = useState<string | null>(null);
+  const [resizeSettings, setResizeSettings] = useState<ResizeSettings>({
+    width: 1,
+    height: 1,
+    lockAspectRatio: true,
+    format: "png",
+  });
+  const [isResizing, setIsResizing] = useState(false);
+  const [resizeError, setResizeError] = useState<string | null>(null);
   const autoFitZoomRef = useRef(true);
 
   // History state
@@ -181,12 +223,12 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const [historyIndex, setHistoryIndex] = useState(-1);
   const isRestoringRef = useRef(false);
   const historyIndexRef = useRef(-1);
-  
+
   // Keep historyIndex ref in sync
   useEffect(() => {
     historyIndexRef.current = historyIndex;
   }, [historyIndex]);
-  
+
   // Refs to track latest state values for history saving
   const stateRef = useRef({
     adjustments,
@@ -196,7 +238,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     shapes,
     cropRect,
   });
-  
+
   // Keep state ref in sync
   useEffect(() => {
     stateRef.current = {
@@ -213,24 +255,24 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const saveToHistory = useCallback(() => {
     // Skip if we're restoring from history (undo/redo)
     if (isRestoringRef.current) return;
-    
+
     // Use setTimeout(0) to ensure React batch has completed
     setTimeout(() => {
       if (isRestoringRef.current) return;
-      
+
       const current = stateRef.current;
       const currentIdx = historyIndexRef.current;
-      
+
       // Deep clone to avoid reference issues
       const state: HistoryState = {
         adjustments: { ...current.adjustments },
         transform: { ...current.transform },
-        drawingPaths: current.drawingPaths.map(p => ({ 
-          ...p, 
-          points: p.points.map(pt => ({ ...pt })) 
+        drawingPaths: current.drawingPaths.map((p) => ({
+          ...p,
+          points: p.points.map((pt) => ({ ...pt })),
         })),
-        texts: current.texts.map(t => ({ ...t })),
-        shapes: current.shapes.map(s => ({ ...s })),
+        texts: current.texts.map((t) => ({ ...t })),
+        shapes: current.shapes.map((s) => ({ ...s })),
         cropRect: current.cropRect ? { ...current.cropRect } : null,
       };
 
@@ -342,6 +384,19 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     });
     setCompressionError(null);
     setIsCompressing(false);
+
+    const sourceWidth = img.naturalWidth || img.width;
+    const sourceHeight = img.naturalHeight || img.height;
+    const lockedResizeDimensions = task?.focus?.resizeDimensions;
+    setResizeSettings({
+      width: lockedResizeDimensions?.width ?? sourceWidth,
+      height: lockedResizeDimensions?.height ?? sourceHeight,
+      lockAspectRatio: !lockedResizeDimensions,
+      format: getDefaultResizeFormat(file),
+    });
+    setResizeError(null);
+    setIsResizing(false);
+
     setStage("edit");
     autoFitZoomRef.current = true;
     const initialState = getTaskInitialState(task);
@@ -379,7 +434,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       captureAnalyticsEvent("image_loaded", toolContext);
       captureAnalyticsEvent("task_state_applied", toolContext);
     }
-  }, [calculateFitZoom, task, toolContext]);
+  }, [task, toolContext]);
 
   const readFileIntoEditor = useCallback(
     (file: File) => {
@@ -644,7 +699,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       setDrawingPaths((prev) => [...prev, path]);
       saveToHistory();
     },
-    [saveToHistory]
+    [saveToHistory],
   );
 
   const handleClearDrawings = useCallback(() => {
@@ -658,16 +713,16 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       setTexts((prev) => [...prev, text]);
       saveToHistory();
     },
-    [saveToHistory]
+    [saveToHistory],
   );
 
   const handleUpdateText = useCallback(
     (id: string, updates: Partial<TextOverlay>) => {
       setTexts((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, ...updates } : t))
+        prev.map((t) => (t.id === id ? { ...t, ...updates } : t)),
       );
     },
-    []
+    [],
   );
 
   const handleRemoveText = useCallback(
@@ -676,7 +731,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       if (selectedTextId === id) setSelectedTextId(null);
       saveToHistory();
     },
-    [selectedTextId, saveToHistory]
+    [selectedTextId, saveToHistory],
   );
 
   const handleAddNewText = useCallback(() => {
@@ -703,7 +758,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       setShapes((prev) => [...prev, shape]);
       saveToHistory();
     },
-    [saveToHistory]
+    [saveToHistory],
   );
 
   const handleRemoveShape = useCallback(
@@ -712,18 +767,18 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       if (selectedShapeId === id) setSelectedShapeId(null);
       saveToHistory();
     },
-    [selectedShapeId, saveToHistory]
+    [selectedShapeId, saveToHistory],
   );
 
   const handleUpdateShape = useCallback(
     (id: string, updates: Partial<ShapeOverlay>) => {
       setShapes((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, ...updates } : s))
+        prev.map((s) => (s.id === id ? { ...s, ...updates } : s)),
       );
       // Note: Don't save to history here - it's called on every drag frame
       // History is saved via onDragEnd callback when drag completes
     },
-    []
+    [],
   );
 
   const handleExportSettingsChange = useCallback(
@@ -756,6 +811,37 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       }
     },
     [scheduleControlEvent, toolContext],
+  );
+
+  const handleResizeSettingsChange = useCallback(
+    (nextSettings: Partial<ResizeSettings>) => {
+      const lockedDimensions = task?.focus?.resizeDimensions;
+      setResizeSettings((prev) => ({
+        ...prev,
+        ...nextSettings,
+        ...(lockedDimensions
+          ? {
+              width: lockedDimensions.width,
+              height: lockedDimensions.height,
+              lockAspectRatio: false,
+            }
+          : {}),
+      }));
+      setResizeError(null);
+
+      if (typeof nextSettings.width === "number" && Number.isFinite(nextSettings.width)) {
+        scheduleControlEvent("resize_width", nextSettings.width);
+      } else if (typeof nextSettings.height === "number" && Number.isFinite(nextSettings.height)) {
+        scheduleControlEvent("resize_height", nextSettings.height);
+      }
+      if (nextSettings.format) {
+        captureAnalyticsEvent("format_selected", {
+          ...toolContext,
+          output_format: nextSettings.format,
+        });
+      }
+    },
+    [scheduleControlEvent, task, toolContext],
   );
 
   const handleCompress = useCallback(async () => {
@@ -803,6 +889,47 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     }
   }, [compressionSettings, image, sourceFile, toolContext]);
 
+  const handleResize = useCallback(async () => {
+    if (!image || !sourceFile) return;
+
+    const { width, height, format } = resizeSettings;
+    const analyticsContext = {
+      ...toolContext,
+      output_format: format,
+      resize_width: width,
+      resize_height: height,
+    };
+    setResizeError(null);
+    setIsResizing(true);
+    captureAnalyticsEvent("export_started", analyticsContext);
+
+    try {
+      const nextResult = await resizeImage({
+        image,
+        sourceFile,
+        width,
+        height,
+        format,
+      });
+      setResult(nextResult);
+      setStage("result");
+      captureAnalyticsEvent("export_completed", {
+        ...analyticsContext,
+        result: "success",
+      });
+      captureAnalyticsEvent("result_viewed", analyticsContext);
+    } catch (error) {
+      setResizeError(getResizeErrorMessage(error));
+      captureAnalyticsEvent("export_failed", {
+        ...analyticsContext,
+        result: "failure",
+        failure_category: getResizeFailureCategory(error),
+      });
+    } finally {
+      setIsResizing(false);
+    }
+  }, [image, resizeSettings, sourceFile, toolContext]);
+
   const handleExport = useCallback(() => completeProcessing(cropRect), [completeProcessing, cropRect]);
 
   const handleStartOver = useCallback(() => {
@@ -816,6 +943,9 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setCompressionSettings({ targetKb: 100, format: "jpeg" });
     setCompressionError(null);
     setIsCompressing(false);
+    setResizeSettings({ width: 1, height: 1, lockAspectRatio: true, format: "png" });
+    setResizeError(null);
+    setIsResizing(false);
     setActiveTool("select");
     setZoom(1);
     setPan({ x: 0, y: 0 });
@@ -1048,6 +1178,21 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             imageHeight={image.naturalHeight || image.height}
           />
         );
+      case "resize":
+        if (!image || !sourceFile) return null;
+        return (
+          <ResizePanel
+            sourceFile={sourceFile}
+            settings={resizeSettings}
+            onSettingsChange={handleResizeSettingsChange}
+            onResize={handleResize}
+            isResizing={isResizing}
+            errorMessage={resizeError}
+            imageWidth={image.naturalWidth || image.width}
+            imageHeight={image.naturalHeight || image.height}
+            lockedDimensions={task?.focus?.resizeDimensions}
+          />
+        );
       default:
         return null;
     }
@@ -1078,97 +1223,98 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         />
       ) : (
         <>
+          {/* Main content */}
+          <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
+            {/* Canvas area */}
+            <div ref={canvasContainerRef} className="relative flex flex-1 flex-col min-h-0">
+              {image ? (
+                <>
+                  {/* Focused task controls replace the generic editor toolbar on task pages. */}
+                  {task && task.kind !== "editor" ? (
+                    <TaskToolbar
+                      title={task.title}
+                      fileInputRef={fileInputRef}
+                      returnHref={`/${task.slug}`}
+                      onComplete={
+                        task.operation === "crop" ||
+                        task.operation === "compression" ||
+                        task.operation === "resize"
+                          ? undefined
+                          : () => void completeProcessing(null)
+                      }
+                    />
+                  ) : (
+                    <div className="absolute left-1/2 top-2 z-10 -translate-x-1/2 md:top-4">
+                      <Toolbar
+                        fileInputRef={fileInputRef}
+                        activeTool={activeTool}
+                        onToolChange={handleToolChange}
+                        onUndo={handleUndo}
+                        onRedo={handleRedo}
+                        canUndo={historyIndex > 0}
+                        canRedo={historyIndex < history.length - 1}
+                        zoom={zoom}
+                        onZoomIn={handleZoomIn}
+                        onZoomOut={handleZoomOut}
+                        onZoomReset={handleZoomReset}
+                        visibleTools={task?.focus?.allowedTools}
+                      />
+                    </div>
+                  )}
 
-      {/* Main content */}
-      <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
-        {/* Canvas area */}
-        <div ref={canvasContainerRef} className="relative flex flex-1 flex-col min-h-0">
-          {image ? (
-            <>
-              {/* Focused task controls replace the generic editor toolbar on task pages. */}
-              {task && task.kind !== "editor" ? (
-                <TaskToolbar
-                  title={task.title}
-                  fileInputRef={fileInputRef}
-                  returnHref={`/${task.slug}`}
-                  onComplete={
-                    task.operation === "crop" || task.operation === "compression"
-                      ? undefined
-                      : () => void completeProcessing(null)
-                  }
-                />
-              ) : (
-                <div className="absolute left-1/2 top-2 z-10 -translate-x-1/2 md:top-4">
-                  <Toolbar
-                    fileInputRef={fileInputRef}
+                  {/* Canvas */}
+                  <Canvas
+                    image={image}
+                    adjustments={adjustments}
+                    transform={transform}
                     activeTool={activeTool}
-                    onToolChange={handleToolChange}
-                    onUndo={handleUndo}
-                    onRedo={handleRedo}
-                    canUndo={historyIndex > 0}
-                    canRedo={historyIndex < history.length - 1}
                     zoom={zoom}
                     onZoomIn={handleZoomIn}
                     onZoomOut={handleZoomOut}
                     onZoomReset={handleZoomReset}
-                    visibleTools={task?.focus?.allowedTools}
+                    pan={pan}
+                    onPanChange={setPan}
+                    cropRect={cropRect}
+                    onCropRectChange={setCropRect}
+                    aspectRatio={aspectRatio}
+                    drawingPaths={drawingPaths}
+                    onAddDrawingPath={handleAddDrawingPath}
+                    drawingSettings={drawingSettings}
+                    texts={texts}
+                    onAddText={handleAddText}
+                    onUpdateText={handleUpdateText}
+                    selectedTextId={selectedTextId}
+                    onSelectText={setSelectedTextId}
+                    textSettings={textSettings}
+                    shapes={shapes}
+                    onAddShape={handleAddShape}
+                    onUpdateShape={handleUpdateShape}
+                    selectedShapeId={selectedShapeId}
+                    onSelectShape={setSelectedShapeId}
+                    shapeSettings={shapeSettings}
+                    onDragEnd={saveToHistory}
                   />
-                </div>
+                </>
+              ) : (
+                /* Upload prompt */
+                <UploadZone
+                  onFileSelect={handleFileSelect}
+                  onOpenFile={() => fileInputRef.current?.click()}
+                  isLoading={isLoading}
+                  taskTitle={task?.kind === "editor" ? undefined : task?.title}
+                  taskDescription={task?.kind === "editor" ? undefined : task?.intro}
+                  errorMessage={uploadError}
+                />
               )}
+            </div>
 
-              {/* Canvas */}
-              <Canvas
-                image={image}
-                adjustments={adjustments}
-                transform={transform}
-                activeTool={activeTool}
-                zoom={zoom}
-                onZoomIn={handleZoomIn}
-                onZoomOut={handleZoomOut}
-                onZoomReset={handleZoomReset}
-                pan={pan}
-                onPanChange={setPan}
-                cropRect={cropRect}
-                onCropRectChange={setCropRect}
-                aspectRatio={aspectRatio}
-                drawingPaths={drawingPaths}
-                onAddDrawingPath={handleAddDrawingPath}
-                drawingSettings={drawingSettings}
-                texts={texts}
-                onAddText={handleAddText}
-                onUpdateText={handleUpdateText}
-                selectedTextId={selectedTextId}
-                onSelectText={setSelectedTextId}
-                textSettings={textSettings}
-                shapes={shapes}
-                onAddShape={handleAddShape}
-                onUpdateShape={handleUpdateShape}
-                selectedShapeId={selectedShapeId}
-                onSelectShape={setSelectedShapeId}
-                shapeSettings={shapeSettings}
-                onDragEnd={saveToHistory}
-              />
-            </>
-          ) : (
-            /* Upload prompt */
-            <UploadZone
-              onFileSelect={handleFileSelect}
-              onOpenFile={() => fileInputRef.current?.click()}
-              isLoading={isLoading}
-              taskTitle={task?.kind === "editor" ? undefined : task?.title}
-              taskDescription={task?.kind === "editor" ? undefined : task?.intro}
-              errorMessage={uploadError}
-            />
-          )}
-        </div>
-
-        {/* Side panel - bottom on mobile, side on desktop */}
-        {image && activeTool !== "select" && (
-          <aside className="w-full shrink-0 md:w-[20vw] md:min-w-[280px] md:max-w-[360px]">
-            {renderPanel()}
-          </aside>
-        )}
-      </div>
+            {/* Side panel - bottom on mobile, side on desktop */}
+            {image && activeTool !== "select" && (
+              <aside className="w-full shrink-0 md:w-[20vw] md:min-w-[280px] md:max-w-[360px]">
+                {renderPanel()}
+              </aside>
+            )}
+          </div>
         </>
       )}
     </div>
