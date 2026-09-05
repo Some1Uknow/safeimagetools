@@ -65,6 +65,7 @@ const catalogueEntries = families.flatMap((family) => family.tools);
             aspectRatio={tool.focus?.lockedAspectRatio}
             filterId={tool.defaultState?.filterId}
             brightness={tool.defaultState?.adjustments?.brightness}
+            resizeDimensions={tool.focus?.resizeDimensions}
             priority={index === 0}
           />
           <div class="mt-6 flex items-start justify-between gap-3">

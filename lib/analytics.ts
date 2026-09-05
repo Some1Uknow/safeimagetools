@@ -34,11 +34,15 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
     | "download_error"
     | "invalid_target"
     | "impossible_target"
+    | "invalid_dimensions"
+    | "invalid_image"
     | "unknown";
   control_key?: string;
   control_value?: number | string;
   target_kb?: number;
   compression_format?: CompressionFormat;
+  resize_width?: number;
+  resize_height?: number;
 }
 
 let analyticsClient: PostHogClient | null = null;

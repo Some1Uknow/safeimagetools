@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const dist = path.resolve("dist");
+const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
+
+const focusedResizeRoutes = [
+  ["resize-image-1080x1080.html", 1080, 1080],
+  ["resize-image-1080x1920.html", 1080, 1920],
+  ["resize-image-1920x1080.html", 1920, 1080],
+  ["resize-image-512x512.html", 512, 512],
+];
+
+for (const [file, width, height] of focusedResizeRoutes) {
+  const html = read(file);
+  const serializedDimensions = new RegExp(
+    `&quot;resizeDimensions&quot;:\\[0,\\{[^}]*&quot;width&quot;:\\[0,${width}\\][^}]*&quot;height&quot;:\\[0,${height}\\]`,
+  );
+
+  assert.match(
+    html,
+    serializedDimensions,
+    `${file} must serialize its promised ${width} × ${height} locked resize dimensions into the editor task`,
+  );
+  assert.match(
+    html,
+    /&quot;activeTool&quot;:\[0,&quot;resize&quot;\]/,
+    `${file} must hydrate directly into the resize tool`,
+  );
+  assert.match(
+    html,
+    /&quot;allowedTools&quot;:\[1,\[\[0,&quot;resize&quot;\]\]\]/,
+    `${file} must keep the focused UI restricted to resize`,
+  );
+}
+
+const genericResize = read("resize-image.html");
+assert.doesNotMatch(
+  genericResize,
+  /&quot;resizeDimensions&quot;/,
+  "the generic resize page must not accidentally lock itself to one preset",
+);
+
+console.log("Verified focused resize routes serialize exact dimensions while the generic route stays editable.");
