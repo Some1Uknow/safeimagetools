@@ -106,6 +106,8 @@ assert.match(homepage, /<title>iLoveIMG \| Free Online Image Tools<\/title>/);
 assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
 assert.match(homepage, /Choose the image task you need and start editing for free\./);
 assert.match(homepage, /Are these image tools free\?/);
+assert.doesNotMatch(homepage, /<h2[^>]*>Choose a tool<\/h2>/, "homepage must not repeat the tool directory heading");
+assert.doesNotMatch(homepage, /Choose the exact edit you need, or open the full editor\./, "homepage must not repeat the tool directory intro");
 const homepageImageTags = [...homepage.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
 const highPriorityHomepageImages = homepageImageTags.filter((tag) => tag.includes('fetchpriority="high"'));
 assert.equal(highPriorityHomepageImages.length, 1, "homepage must contain exactly one high-priority image");
@@ -200,6 +202,31 @@ assert.deepEqual(
 );
 for (const slug of catalogueSlugs) {
   assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
+}
+const primaryCatalogueRoutes = new Set([
+  "/editor",
+  "/compress-image",
+  "/resize-image",
+  "/crop-image",
+  "/adjust-image",
+  "/image-filters",
+  "/png-to-jpg",
+  "/rotate-image",
+]);
+for (const route of indexableToolRoutes) {
+  const marker = `data-catalogue-tool="${route}"`;
+  const markerIndex = homepage.indexOf(marker);
+  assert.notEqual(markerIndex, -1, route + " is missing its catalogue card");
+  const cardStart = homepage.lastIndexOf("<a", markerIndex);
+  const cardEnd = homepage.indexOf("</a>", markerIndex);
+  const card = homepage.slice(cardStart, cardEnd);
+  if (primaryCatalogueRoutes.has(route)) {
+    assert.match(card, /data-catalogue-primary="true"/, route + " must be visible in the default catalogue");
+    assert.doesNotMatch(card, /\shidden(?:=|\s|>)/, route + " must not be hidden in the default catalogue");
+  } else {
+    assert.match(card, /data-catalogue-primary="false"/, route + " must be marked as a category variant");
+    assert.match(card, /\shidden(?:=|\s|>)/, route + " must be hidden until its category is selected");
+  }
 }
 for (const [slug, variant, effect] of [
   ["/crop-image-16x9", "16:9", "aspect-\\[16/9\\]"],

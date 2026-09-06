@@ -6,14 +6,25 @@ interface Props {
   tool?: ToolDefinition;
   catalogueSlug?: string;
   class?: string;
+  hidden?: boolean;
+  cataloguePrimary?: boolean;
 }
 
-const { href, tool, catalogueSlug, class: className } = Astro.props;
+const {
+  href,
+  tool,
+  catalogueSlug,
+  class: className,
+  hidden,
+  cataloguePrimary,
+} = Astro.props;
 ---
 
 <a
   href={href}
   class={className}
+  hidden={hidden}
+  data-catalogue-primary={cataloguePrimary}
   data-related-tool={tool ? "true" : undefined}
   data-tool-id={tool?.slug}
   data-canonical-slug={tool ? `/${tool.slug}` : undefined}

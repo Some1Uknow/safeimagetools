@@ -11,6 +11,7 @@ interface Props {
   brightness?: number;
   resizeDimensions?: { width: number; height: number };
   priority?: boolean;
+  fill?: boolean;
 }
 
 const {
@@ -21,8 +22,9 @@ const {
   brightness,
   resizeDimensions,
   priority = false,
+  fill = false,
 } = Astro.props;
-const heightClass = compact ? "aspect-[4/3]" : "h-[116px]";
+const heightClass = compact ? (fill ? "h-full" : "aspect-[4/3]") : "h-[116px]";
 const cropFrameClass = {
   "1:1": "left-[32%] top-[10%] aspect-square w-[36%]",
   "16:9": "left-[12%] top-[25%] aspect-[16/9] w-[76%]",
