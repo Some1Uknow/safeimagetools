@@ -84,7 +84,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "editor",
     title: "Online Image Editor - Edit Images for Free",
     cardTitle: "Image Editor",
-    cardDescription: "Edit, crop, filter, draw on, and add text to images.",
+    cardDescription: "Edit, crop, filter, draw on, and add text to JPG, PNG, and WebP images.",
     description:
       "Edit images online for free without uploading them. Crop, adjust, filter, draw, add text, and download as PNG, JPG, or WebP.",
     h1: "Edit images online for free",
@@ -129,7 +129,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "compression",
     title: "Compress Image Online for Free",
     cardTitle: "Compress Image",
-    cardDescription: "Reduce image file size or choose a target size in KB.",
+    cardDescription: "Compress PNG, JPG, and WebP images, compare file sizes, or target a smaller file in KB.",
     description:
       "Compress an image online or reduce it to a specific file size in KB. Keep the highest practical quality while processing the image in your browser.",
     h1: "Compress an image online",
@@ -196,7 +196,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Resize Image Online for Free",
     cardTitle: "Resize Image",
-    cardDescription: "Change an image to exact pixel dimensions online.",
+    cardDescription: "Resize JPG, PNG, and WebP images to exact pixels while keeping or changing their proportions.",
     description:
       "Resize an image to exact pixel dimensions in your browser. Keep its aspect ratio or set width and height, then download PNG, JPG, or WebP.",
     h1: "Resize an image online for free",
@@ -243,7 +243,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Resize Image to 1080x1080 Online",
     cardTitle: "Resize to 1080 × 1080",
-    cardDescription: "Create an exact 1080 × 1080 pixel square image.",
+    cardDescription: "Create an exact 1080 × 1080 square image and download it as PNG, JPG, or WebP.",
     description:
       "Resize an image to exactly 1080 × 1080 pixels online for free. Process it in your browser and download the square image as PNG, JPG, or WebP.",
     h1: "Resize an image to 1080 × 1080",
@@ -286,7 +286,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Resize Image to 1080x1920 Online",
     cardTitle: "Resize to 1080 × 1920",
-    cardDescription: "Create an exact 1080 × 1920 pixel vertical image.",
+    cardDescription: "Create an exact 1080 × 1920 vertical image and download it as PNG, JPG, or WebP.",
     description:
       "Resize an image to exactly 1080 × 1920 pixels online. Create the tall output in your browser and download it as PNG, JPG, or WebP.",
     h1: "Resize an image to 1080 × 1920",
@@ -329,7 +329,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Resize Image to 1920x1080 Online",
     cardTitle: "Resize to 1920 × 1080",
-    cardDescription: "Create an exact 1920 × 1080 pixel widescreen image.",
+    cardDescription: "Create an exact 1920 × 1080 widescreen image and download it as PNG, JPG, or WebP.",
     description:
       "Resize an image to exactly 1920 × 1080 pixels online for free. Create the widescreen output locally and download PNG, JPG, or WebP.",
     h1: "Resize an image to 1920 × 1080",
@@ -372,7 +372,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Resize Image to 512x512 Online",
     cardTitle: "Resize to 512 × 512",
-    cardDescription: "Create an exact 512 × 512 pixel square image.",
+    cardDescription: "Create an exact 512 × 512 square image and download it as PNG, JPG, or WebP.",
     description:
       "Resize an image to exactly 512 × 512 pixels online for free. Process the square output locally and download it as PNG, JPG, or WebP.",
     h1: "Resize an image to 512 × 512",
@@ -453,7 +453,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "crop",
     title: "Crop Image Online for Free",
     cardTitle: "Crop Image",
-    cardDescription: "Crop an image freely or choose a fixed aspect ratio.",
+    cardDescription: "Crop JPG, PNG, and WebP images freely, or lock a 1:1, 16:9, or 9:16 aspect ratio.",
     description:
       "Crop an image freely or lock it to 1:1, 16:9, or 9:16. Process it in your browser and download as PNG, JPG, or WebP.",
     h1: "Crop an image online for free",
@@ -497,7 +497,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "adjustment",
     title: "Adjust Image Online for Free",
     cardTitle: "Adjust Image",
-    cardDescription: "Change brightness, contrast, color, and other image settings.",
+    cardDescription: "Adjust brightness, contrast, color, and sharpness on JPG, PNG, and WebP images.",
     description:
       "Adjust brightness, contrast, exposure, saturation, color, and sharpness in your browser, then download as PNG, JPG, or WebP.",
     h1: "Adjust an image online for free",
@@ -558,7 +558,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "filter",
     title: "Free Online Photo Filters",
     cardTitle: "Image Filters",
-    cardDescription: "Apply photo filters such as sepia, grayscale, vintage, and vivid.",
+    cardDescription: "Apply sepia, grayscale, vintage, vivid, and other filters to JPG, PNG, and WebP images.",
     description:
       "Apply grayscale, sepia, vintage, vivid, and other photo filters in your browser, then download the result as PNG, JPG, or WebP.",
     h1: "Add filters to an image online",
@@ -598,7 +598,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "crop",
     title: "Crop Image to 1:1 Online",
     cardTitle: "Crop Image to 1:1",
-    cardDescription: "Crop any image into a square 1:1 image.",
+    cardDescription: "Crop a JPG, PNG, or WebP image to a true square 1:1 frame for avatars and posts.",
     description:
       "Crop an image to a square 1:1 ratio online for free. Move or resize the locked crop area and download a square JPG, PNG, or WebP.",
     h1: "Crop an image to 1:1 online",
@@ -643,7 +643,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "crop",
     title: "Crop Image to 16:9 Online",
     cardTitle: "Crop Image to 16:9",
-    cardDescription: "Create a wide 16:9 crop for video and landscape layouts.",
+    cardDescription: "Crop a JPG, PNG, or WebP image to a wide 16:9 frame for video and landscape layouts.",
     description:
       "Crop an image to a wide 16:9 ratio online. Position the locked frame, preview the exact crop, and download the result for free.",
     h1: "Crop an image to 16:9",
@@ -688,7 +688,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "crop",
     title: "Crop Image to 9:16 Online",
     cardTitle: "Crop Image to 9:16",
-    cardDescription: "Crop an image into a tall 9:16 vertical frame.",
+    cardDescription: "Crop a JPG, PNG, or WebP image to a tall 9:16 frame for stories and vertical designs.",
     description:
       "Make a vertical 9:16 crop online for free. Move the locked frame over the image and download the finished portrait result.",
     h1: "Crop an image vertically to 9:16",
@@ -733,7 +733,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "adjustment",
     title: "Brighten Image Online for Free",
     cardTitle: "Brighten Image",
-    cardDescription: "Make a dark image lighter with one brightness control.",
+    cardDescription: "Brighten JPG, PNG, or WebP images with one simple control and export the result.",
     description:
       "Brighten a dark image online for free. Adjust the brightness, preview the result, and download the edited JPG, PNG, or WebP.",
     h1: "Brighten an image online",
@@ -778,7 +778,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "adjustment",
     title: "Darken Image Online for Free",
     cardTitle: "Darken Image",
-    cardDescription: "Reduce image brightness with one simple control.",
+    cardDescription: "Darken JPG, PNG, or WebP images with one brightness control and export the result.",
     description:
       "Darken an image online with one brightness slider. Preview the lower brightness and download the edited image for free.",
     h1: "Make an image darker online",
@@ -823,7 +823,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "filter",
     title: "Make an Image Grayscale Online",
     cardTitle: "Grayscale Image",
-    cardDescription: "Remove color and create a clean grayscale image.",
+    cardDescription: "Remove color from JPG, PNG, or WebP images and create a clean grayscale result.",
     description:
       "Turn an image grayscale online for free. Preview the color-free result in your browser and download it as PNG, JPG, or WebP.",
     h1: "Turn an image grayscale for free",
@@ -867,7 +867,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "filter",
     title: "Invert Image Colors Online for Free",
     cardTitle: "Invert Image",
-    cardDescription: "Reverse every image color with an invert filter.",
+    cardDescription: "Reverse the colors in JPG, PNG, or WebP images with a quick invert filter.",
     description:
       "Invert image colors online for free. Preview the reversed colors instantly and download the finished PNG, JPG, or WebP.",
     h1: "Invert the colors of an image",
@@ -911,7 +911,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "filter",
     title: "Free Online Sepia Filter",
     cardTitle: "Sepia Filter",
-    cardDescription: "Give an image a warm sepia tone.",
+    cardDescription: "Give JPG, PNG, or WebP images a warm sepia tone with a single photo filter.",
     description:
       "Add a sepia filter to an image online for free. Preview the warm brown tone and download the finished JPG, PNG, or WebP.",
     h1: "Add a sepia filter online",
@@ -955,7 +955,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "conversion",
     title: "PNG to JPG Converter - Convert Images Online",
     cardTitle: "PNG to JPG",
-    cardDescription: "Convert PNG images to JPG files in your browser.",
+    cardDescription: "Convert PNG images to JPG in your browser, choose a background, and adjust quality.",
     description:
       "Convert a PNG image to a JPG online for free. Choose a background for transparent pixels, adjust quality, and download the result without uploading your image.",
     h1: "Convert PNG to JPG online",
@@ -1014,7 +1014,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "transform",
     title: "Rotate Image Online - Turn or Flip a Photo",
     cardTitle: "Rotate Image",
-    cardDescription: "Rotate a photo 90 degrees or flip it horizontally or vertically.",
+    cardDescription: "Rotate or flip JPG, PNG, WebP, GIF, SVG, and other browser-readable images.",
     description:
       "Rotate an image online for free. Turn it left or right, flip it horizontally or vertically, and download the corrected image in your browser.",
     h1: "Rotate an image online",
