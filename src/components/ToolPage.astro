@@ -2,7 +2,7 @@
 import type { ToolDefinition } from "../../lib/tools";
 import { homepageFaqs, homepageSections } from "../../lib/content";
 import { getToolSeoContent } from "../../lib/tool-seo-content";
-import { getToolDefinition, getToolFamilyDefinition } from "../../lib/tools";
+import { getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteNav from "./SiteNav.astro";
@@ -35,10 +35,6 @@ const breadcrumbItems = homepage
       ];
 
 const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
-const relatedSlugs = toolSeoContent?.relatedSlugs ?? tool.relatedSlugs;
-const relatedTools = relatedSlugs
-  .map((slug) => getToolDefinition(slug))
-  .filter((item): item is ToolDefinition => Boolean(item));
 ---
 
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
@@ -62,7 +58,6 @@ const relatedTools = relatedSlugs
       <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
           tool={tool}
-          relatedTools={relatedTools}
           faqs={homepage ? homepageFaqs : undefined}
           sections={homepage ? homepageSections : undefined}
         />
@@ -85,7 +80,6 @@ const relatedTools = relatedSlugs
       <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
           tool={tool}
-          relatedTools={relatedTools}
           faqs={toolSeoContent?.faqs}
           sections={toolSeoContent?.sections ?? []}
         />

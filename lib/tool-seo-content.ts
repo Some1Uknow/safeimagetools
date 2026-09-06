@@ -98,7 +98,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The selected image, crop preview, and export are processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["crop-image-1x1", "crop-image-16x9", "crop-image-9x16"],
+    relatedSlugs: ["crop-image-1x1", "crop-image-16x9", "crop-image-9x16", "resize-image"],
   },
 
   "crop-image-1x1": {
@@ -314,7 +314,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "You can download the adjusted image as PNG, JPG, or WebP.",
       },
     ],
-    relatedSlugs: ["brighten-image", "darken-image", "editor"],
+    relatedSlugs: ["brighten-image", "darken-image", "image-filters", "compress-image"],
   },
 
   "brighten-image": {
@@ -449,7 +449,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Yes. Filter previews and exports are created from the selected image in your browser.",
       },
     ],
-    relatedSlugs: ["grayscale-image", "invert-image", "sepia-filter"],
+    relatedSlugs: ["grayscale-image", "sepia-filter", "invert-image", "adjust-image"],
   },
 
   "grayscale-image": {

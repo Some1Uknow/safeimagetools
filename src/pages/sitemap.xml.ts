@@ -3,7 +3,7 @@ import { getIndexableToolDefinitions } from "../../lib/tools";
 
 export const prerender = true;
 
-const trustPaths = ["/about", "/privacy", "/contact"] as const;
+const trustPaths = ["/about", "/privacy", "/contact", "/brand"] as const;
 
 function escapeXml(value: string): string {
   return value

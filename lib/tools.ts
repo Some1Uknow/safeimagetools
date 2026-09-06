@@ -134,7 +134,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Upload limits, forms, email attachments, websites, and smaller image storage or downloads.",
       privacy:
-        "Image pixels stay in your browser while compression runs. The selected image is not uploaded to an iLoveIMG server.",
+        "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
         "Choose a target in KB and an output format: JPEG or WebP.",
@@ -201,7 +201,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Exact pixel requirements, smaller or larger display dimensions, square images, portrait graphics, and widescreen images.",
       privacy:
-        "The selected image is decoded and resized locally in your browser and is not uploaded to an iLoveIMG server.",
+        "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
         "Enter a width and height, keep the aspect ratio linked if needed, and choose PNG, JPEG, or WebP.",
@@ -456,14 +456,14 @@ const toolDefinitions: ToolDefinition[] = [
       allowedTools: ["crop", "export"],
       allowedAspectRatios: ["free", "1:1", "4:3", "16:9", "3:2", "2:3", "9:16"],
     },
-    relatedSlugs: ["crop-image-1x1", "resize-image", "editor"],
+    relatedSlugs: ["crop-image-1x1", "crop-image-16x9", "crop-image-9x16", "resize-image"],
     content: {
       whatItDoes:
         "Drag the crop frame over the part of the image you want to keep, then download the cropped result.",
       bestFor:
         "Removing unwanted edges or preparing an image for a profile picture, post, thumbnail, or fixed frame.",
       privacy:
-        "The selected image stays in the browser while the crop frame and export are processed locally.",
+        "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
         "Choose Free or an aspect ratio, then position the crop frame.",
@@ -516,14 +516,14 @@ const toolDefinitions: ToolDefinition[] = [
         "invert",
       ],
     },
-    relatedSlugs: ["brighten-image", "image-filters", "compress-image", "editor"],
+    relatedSlugs: ["brighten-image", "darken-image", "image-filters", "compress-image"],
     content: {
       whatItDoes:
         "Move the sliders to change how your image looks. The preview updates as you adjust each setting.",
       bestFor:
         "Brightening dark photos, fixing flat color, sharpening details, or making quick tonal changes.",
       privacy:
-        "Your adjustments are processed in your browser, and the image is not uploaded to our servers.",
+        "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
         "Move the controls until the preview looks right.",
@@ -557,14 +557,14 @@ const toolDefinitions: ToolDefinition[] = [
       "Choose a free photo filter and preview it instantly.",
     activeTool: "filters",
     focus: { allowedTools: ["filters", "export"], filterIds: allFilterIds },
-    relatedSlugs: ["sepia-filter", "adjust-image", "editor"],
+    relatedSlugs: ["grayscale-image", "sepia-filter", "invert-image", "adjust-image"],
     content: {
       whatItDoes:
         "Choose a filter to change the look of your image, compare the preview, and download the result you like.",
       bestFor:
         "Trying sepia, grayscale, vivid, vintage, cinematic, and other quick photo looks.",
       privacy:
-        "Filter previews are generated locally in the browser from the image you choose.",
+        "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
         "Choose a filter and check the preview.",
