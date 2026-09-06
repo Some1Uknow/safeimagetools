@@ -28,6 +28,7 @@ export interface ToolDefinition {
   description: string;
   h1: string;
   intro: string;
+  uploadHeading?: string;
   activeTool?: Tool;
   defaultState?: {
     aspectRatio?: AspectRatio;
@@ -43,7 +44,6 @@ export interface ToolDefinition {
     lockedAspectRatio?: AspectRatio;
     resizeDimensions?: { width: number; height: number };
   };
-  relatedSlugs: string[];
   content: {
     whatItDoes: string;
     bestFor: string;
@@ -76,12 +76,12 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "Image Editor",
     cardDescription: "Edit, crop, filter, draw on, and add text to images.",
     description:
-      "Edit images online for free. Crop, adjust, add filters, draw, add text, and download as PNG, JPG, or WebP.",
+      "Edit images online for free without uploading them. Crop, adjust, filter, draw, add text, and download as PNG, JPG, or WebP.",
     h1: "Edit images online for free",
     intro:
       "Crop, adjust, filter, and annotate an image in one simple editor.",
+    uploadHeading: "Choose an image to start editing",
     activeTool: "select",
-    relatedSlugs: ["crop-image", "adjust-image", "image-filters"],
     content: {
       whatItDoes:
         "Open an image, make your edits, and download the finished file when it looks right.",
@@ -125,9 +125,9 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Compress an image online",
     intro:
       "Reduce an image to a smaller file size or choose a specific KB limit.",
+    uploadHeading: "Choose an image to compress",
     activeTool: "compress",
     focus: { allowedTools: ["compress"] },
-    relatedSlugs: ["resize-image", "editor", "crop-image"],
     content: {
       whatItDoes:
         "Find the highest practical JPEG or WebP quality that stays at or below your selected file-size limit, then show the result before you download it.",
@@ -188,13 +188,13 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "Resize Image",
     cardDescription: "Change an image to exact pixel dimensions online.",
     description:
-      "Resize an image online by width and height in pixels. Keep the original aspect ratio or enter exact dimensions, then download PNG, JPG, or WebP.",
+      "Resize an image to exact pixel dimensions in your browser. Keep its aspect ratio or set width and height, then download PNG, JPG, or WebP.",
     h1: "Resize an image online for free",
     intro:
       "Set the exact width and height you need, or keep the original proportions.",
+    uploadHeading: "Choose an image to resize",
     activeTool: "resize",
     focus: { allowedTools: ["resize"] },
-    relatedSlugs: ["resize-image-1080x1080", "compress-image", "crop-image"],
     content: {
       whatItDoes:
         "Changes the pixel width and height of an image in your browser without requiring a server upload.",
@@ -239,12 +239,12 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Resize an image to 1080 × 1080",
     intro:
       "Create an image with an exact 1080 × 1080 pixel output.",
+    uploadHeading: "Choose an image for 1080 × 1080",
     activeTool: "resize",
     focus: {
       allowedTools: ["resize"],
       resizeDimensions: { width: 1080, height: 1080 },
     },
-    relatedSlugs: ["resize-image", "resize-image-512x512", "crop-image-1x1"],
     content: {
       whatItDoes:
         "Creates a new image whose output canvas is exactly 1080 pixels wide and 1080 pixels high.",
@@ -282,12 +282,12 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Resize an image to 1080 × 1920",
     intro:
       "Create an exact 1080 × 1920 pixel vertical image.",
+    uploadHeading: "Choose an image for 1080 × 1920",
     activeTool: "resize",
     focus: {
       allowedTools: ["resize"],
       resizeDimensions: { width: 1080, height: 1920 },
     },
-    relatedSlugs: ["resize-image", "resize-image-1920x1080", "crop-image-9x16"],
     content: {
       whatItDoes:
         "Creates a new vertical image that is exactly 1080 pixels wide and 1920 pixels high.",
@@ -325,12 +325,12 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Resize an image to 1920 × 1080",
     intro:
       "Create an exact 1920 × 1080 pixel widescreen image.",
+    uploadHeading: "Choose an image for 1920 × 1080",
     activeTool: "resize",
     focus: {
       allowedTools: ["resize"],
       resizeDimensions: { width: 1920, height: 1080 },
     },
-    relatedSlugs: ["resize-image", "resize-image-1080x1920", "crop-image-16x9"],
     content: {
       whatItDoes:
         "Creates a new widescreen image that is exactly 1920 pixels wide and 1080 pixels high.",
@@ -368,12 +368,12 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Resize an image to 512 × 512",
     intro:
       "Create an image with an exact 512 × 512 pixel output.",
+    uploadHeading: "Choose an image for 512 × 512",
     activeTool: "resize",
     focus: {
       allowedTools: ["resize"],
       resizeDimensions: { width: 512, height: 512 },
     },
-    relatedSlugs: ["resize-image", "resize-image-1080x1080", "crop-image-1x1"],
     content: {
       whatItDoes:
         "Creates a new square image whose output dimensions are exactly 512 pixels by 512 pixels.",
@@ -411,7 +411,6 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Free online image tools",
     intro:
       "Choose the image task you need and start editing for free.",
-    relatedSlugs: ["editor", "crop-image", "adjust-image", "image-filters"],
     content: {
       whatItDoes:
         "Choose a tool for the exact image edit you want. Each tool opens with the right controls ready to use.",
@@ -446,17 +445,17 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "Crop Image",
     cardDescription: "Crop an image freely or choose a fixed aspect ratio.",
     description:
-      "Crop images online for free. Use free crop or choose a fixed aspect ratio, then download the result.",
+      "Crop an image freely or lock it to 1:1, 16:9, or 9:16. Process it in your browser and download as PNG, JPG, or WebP.",
     h1: "Crop an image online for free",
     intro:
       "Select the area you want to keep or choose a preset aspect ratio.",
+    uploadHeading: "Choose an image to crop",
     activeTool: "crop",
     defaultState: { aspectRatio: "free" },
     focus: {
       allowedTools: ["crop", "export"],
       allowedAspectRatios: ["free", "1:1", "4:3", "16:9", "3:2", "2:3", "9:16"],
     },
-    relatedSlugs: ["crop-image-1x1", "crop-image-16x9", "crop-image-9x16", "resize-image"],
     content: {
       whatItDoes:
         "Drag the crop frame over the part of the image you want to keep, then download the cropped result.",
@@ -490,10 +489,11 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "Adjust Image",
     cardDescription: "Change brightness, contrast, color, and other image settings.",
     description:
-      "Adjust image brightness, contrast, saturation, exposure, and color online for free, then download the edited image.",
+      "Adjust brightness, contrast, exposure, saturation, color, and sharpness in your browser, then download as PNG, JPG, or WebP.",
     h1: "Adjust an image online for free",
     intro:
       "Fix light, color, and sharpness with simple controls.",
+    uploadHeading: "Choose an image to adjust",
     activeTool: "adjustments",
     focus: {
       allowedTools: ["adjustments", "export"],
@@ -516,7 +516,6 @@ const toolDefinitions: ToolDefinition[] = [
         "invert",
       ],
     },
-    relatedSlugs: ["brighten-image", "darken-image", "image-filters", "compress-image"],
     content: {
       whatItDoes:
         "Move the sliders to change how your image looks. The preview updates as you adjust each setting.",
@@ -551,13 +550,13 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "Image Filters",
     cardDescription: "Apply photo filters such as sepia, grayscale, vintage, and vivid.",
     description:
-      "Add free photo filters online, including sepia, grayscale, vintage, vivid, and cinematic looks. Preview a filter and download the image.",
+      "Apply grayscale, sepia, vintage, vivid, and other photo filters in your browser, then download the result as PNG, JPG, or WebP.",
     h1: "Add filters to an image online",
     intro:
       "Choose a free photo filter and preview it instantly.",
+    uploadHeading: "Choose an image to filter",
     activeTool: "filters",
     focus: { allowedTools: ["filters", "export"], filterIds: allFilterIds },
-    relatedSlugs: ["grayscale-image", "sepia-filter", "invert-image", "adjust-image"],
     content: {
       whatItDoes:
         "Choose a filter to change the look of your image, compare the preview, and download the result you like.",
@@ -595,6 +594,7 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Crop an image to 1:1 online",
     intro:
       "Make a square image with a locked 1:1 crop.",
+    uploadHeading: "Choose an image for a square crop",
     activeTool: "crop",
     defaultState: { aspectRatio: "1:1" },
     focus: {
@@ -602,7 +602,6 @@ const toolDefinitions: ToolDefinition[] = [
       allowedAspectRatios: ["1:1"],
       lockedAspectRatio: "1:1",
     },
-    relatedSlugs: ["crop-image", "resize-image-1080x1080", "editor"],
     content: {
       whatItDoes:
         "Move or resize the square crop area over the part of the image you want to keep, then download the result.",
@@ -640,6 +639,7 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Crop an image to 16:9",
     intro:
       "Make a wide image with a locked 16:9 crop.",
+    uploadHeading: "Choose an image for a 16:9 crop",
     activeTool: "crop",
     defaultState: { aspectRatio: "16:9" },
     focus: {
@@ -647,7 +647,6 @@ const toolDefinitions: ToolDefinition[] = [
       allowedAspectRatios: ["16:9"],
       lockedAspectRatio: "16:9",
     },
-    relatedSlugs: ["crop-image", "crop-image-9x16", "crop-image-1x1"],
     content: {
       whatItDoes:
         "Your image opens with a locked 16:9 frame. Move or resize it to choose the wide area you want to keep.",
@@ -685,6 +684,7 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Crop an image vertically to 9:16",
     intro:
       "Create a tall image with a locked 9:16 crop.",
+    uploadHeading: "Choose an image for a 9:16 crop",
     activeTool: "crop",
     defaultState: { aspectRatio: "9:16" },
     focus: {
@@ -692,7 +692,6 @@ const toolDefinitions: ToolDefinition[] = [
       allowedAspectRatios: ["9:16"],
       lockedAspectRatio: "9:16",
     },
-    relatedSlugs: ["crop-image", "crop-image-16x9", "editor"],
     content: {
       whatItDoes:
         "A locked 9:16 frame opens with your image so you can choose the exact vertical area to keep.",
@@ -730,6 +729,7 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Brighten an image online",
     intro:
       "Make a dark photo lighter with one simple control.",
+    uploadHeading: "Choose an image to brighten",
     activeTool: "adjustments",
     defaultState: { adjustments: { brightness: 28 } },
     focus: {
@@ -737,7 +737,6 @@ const toolDefinitions: ToolDefinition[] = [
       adjustmentKeys: ["brightness"],
       hideTransform: true,
     },
-    relatedSlugs: ["adjust-image", "sepia-filter", "editor"],
     content: {
       whatItDoes:
         "Your image opens with a gentle brightness increase. Move the slider until the image looks right.",
@@ -775,6 +774,7 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Make an image darker online",
     intro:
       "Lower brightness without opening every adjustment.",
+    uploadHeading: "Choose an image to darken",
     activeTool: "adjustments",
     defaultState: { adjustments: { brightness: -28 } },
     focus: {
@@ -782,7 +782,6 @@ const toolDefinitions: ToolDefinition[] = [
       adjustmentKeys: ["brightness"],
       hideTransform: true,
     },
-    relatedSlugs: ["brighten-image", "adjust-image", "editor"],
     content: {
       whatItDoes:
         "Your image starts with reduced brightness. Move the single slider to make the result lighter or darker.",
@@ -820,13 +819,13 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Turn an image grayscale for free",
     intro:
       "Remove color with a simple grayscale filter.",
+    uploadHeading: "Choose an image to make grayscale",
     activeTool: "filters",
     defaultState: { filterId: "grayscale" },
     focus: {
       allowedTools: ["filters", "export"],
       filterIds: ["grayscale"],
     },
-    relatedSlugs: ["image-filters", "invert-image", "sepia-filter"],
     content: {
       whatItDoes:
         "The grayscale filter is selected when your image opens, removing color while keeping its light and dark detail.",
@@ -864,13 +863,13 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Invert the colors of an image",
     intro:
       "Reverse light, dark, and color values in one click.",
+    uploadHeading: "Choose an image to invert",
     activeTool: "filters",
     defaultState: { filterId: "invert" },
     focus: {
       allowedTools: ["filters", "export"],
       filterIds: ["invert"],
     },
-    relatedSlugs: ["image-filters", "grayscale-image", "editor"],
     content: {
       whatItDoes:
         "The invert filter is selected when the image opens, reversing its color and brightness values.",
@@ -908,13 +907,13 @@ const toolDefinitions: ToolDefinition[] = [
     h1: "Add a sepia filter online",
     intro:
       "Give an image a warm, classic sepia look.",
+    uploadHeading: "Choose an image for a sepia filter",
     activeTool: "filters",
     defaultState: { filterId: "sepia" },
     focus: {
       allowedTools: ["filters", "export"],
       filterIds: ["sepia"],
     },
-    relatedSlugs: ["image-filters", "brighten-image", "editor"],
     content: {
       whatItDoes:
         "The sepia filter is applied when your image opens. Preview the warm brown tone and download it when it looks right.",
@@ -1034,6 +1033,9 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     ) {
       errors.push(`${tool.slug}: title, cardTitle, cardDescription, h1, description, and intro are required`);
     }
+    if (tool.indexable && tool.kind !== "directory" && !tool.uploadHeading?.trim()) {
+      errors.push(`${tool.slug}: uploadHeading is required for indexable editor pages`);
+    }
     if (!tool.content.whatItDoes.trim() || !tool.content.bestFor.trim() || !tool.content.privacy.trim()) {
       errors.push(`${tool.slug}: whatItDoes, bestFor, and privacy content are required`);
     }
@@ -1051,15 +1053,6 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
     if (tool.activeTool && !isSupported(tool.activeTool, supportedTools)) {
       errors.push(`${tool.slug}: unsupported active tool "${tool.activeTool}"`);
-    }
-
-    for (const relatedSlug of tool.relatedSlugs) {
-      if (relatedSlug === tool.slug) {
-        errors.push(`${tool.slug}: relatedSlugs cannot contain the page itself`);
-      }
-      if (!definitions.some((candidate) => candidate.slug === relatedSlug)) {
-        errors.push(`${tool.slug}: related tool "${relatedSlug}" does not exist`);
-      }
     }
 
     const focus = tool.focus;

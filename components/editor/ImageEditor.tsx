@@ -1301,7 +1301,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                   onFileSelect={handleFileSelect}
                   onOpenFile={() => fileInputRef.current?.click()}
                   isLoading={isLoading}
-                  taskTitle={task?.kind === "editor" ? undefined : task?.title}
+                  taskTitle={task?.uploadHeading}
                   taskDescription={task?.kind === "editor" ? undefined : task?.intro}
                   errorMessage={uploadError}
                 />

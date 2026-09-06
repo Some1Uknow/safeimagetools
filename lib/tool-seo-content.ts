@@ -4,7 +4,6 @@ import type { ToolFaq } from "./tools";
 export interface ToolSeoContent {
   sections: ContentSection[];
   faqs: ToolFaq[];
-  relatedSlugs: string[];
 }
 
 const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
@@ -48,7 +47,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Use the full editor when you want to make several supported changes in one session. Use a focused tool when you already know the one crop, adjustment, or filter you need.",
       },
     ],
-    relatedSlugs: ["crop-image", "adjust-image", "image-filters"],
   },
 
   "crop-image": {
@@ -98,7 +96,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The selected image, crop preview, and export are processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["crop-image-1x1", "crop-image-16x9", "crop-image-9x16", "resize-image"],
   },
 
   "crop-image-1x1": {
@@ -154,7 +151,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "You can export the cropped image as PNG, JPG, or WebP.",
       },
     ],
-    relatedSlugs: ["crop-image", "crop-image-16x9", "crop-image-9x16"],
   },
 
   "crop-image-16x9": {
@@ -210,7 +206,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The selected image and crop are processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["crop-image", "crop-image-9x16", "crop-image-1x1"],
   },
 
   "crop-image-9x16": {
@@ -265,7 +260,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "You can export the vertical crop as PNG, JPG, or WebP.",
       },
     ],
-    relatedSlugs: ["crop-image", "crop-image-16x9", "crop-image-1x1"],
   },
 
   "adjust-image": {
@@ -314,7 +308,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "You can download the adjusted image as PNG, JPG, or WebP.",
       },
     ],
-    relatedSlugs: ["brighten-image", "darken-image", "image-filters", "compress-image"],
   },
 
   "brighten-image": {
@@ -358,7 +351,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The selected image and brightness preview are processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["adjust-image", "darken-image", "editor"],
   },
 
   "darken-image": {
@@ -402,7 +394,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The selected image and brightness adjustment are processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["adjust-image", "brighten-image", "editor"],
   },
 
   "image-filters": {
@@ -449,7 +440,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Yes. Filter previews and exports are created from the selected image in your browser.",
       },
     ],
-    relatedSlugs: ["grayscale-image", "sepia-filter", "invert-image", "adjust-image"],
   },
 
   "grayscale-image": {
@@ -493,7 +483,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The grayscale preview and export are processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["image-filters", "sepia-filter", "invert-image"],
   },
 
   "invert-image": {
@@ -537,7 +526,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Yes. The selected image and invert effect are processed in your browser.",
       },
     ],
-    relatedSlugs: ["image-filters", "grayscale-image", "sepia-filter"],
   },
 
   "sepia-filter": {
@@ -581,7 +569,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Yes. The sepia preview and export are processed in your browser.",
       },
     ],
-    relatedSlugs: ["image-filters", "grayscale-image", "invert-image"],
   },
 
   "compress-image": {
@@ -637,7 +624,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           "No. Image pixels stay in your browser while the image is compressed, and the selected image is not uploaded to an iLoveIMG server.",
       },
     ],
-    relatedSlugs: ["resize-image", "editor", "crop-image"],
   },
 
   "resize-image": {
@@ -699,7 +685,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The selected image is decoded, resized, and encoded locally in your browser.",
       },
     ],
-    relatedSlugs: ["resize-image-1080x1080", "compress-image", "crop-image"],
   },
 
   "resize-image-1080x1080": {
@@ -743,7 +728,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Yes. The resize and output encoding happen in your browser without uploading the image to an iLoveIMG server.",
       },
     ],
-    relatedSlugs: ["resize-image", "resize-image-512x512", "crop-image-1x1"],
   },
 
   "resize-image-1080x1920": {
@@ -787,7 +771,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. The exact resize is processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["resize-image", "resize-image-1920x1080", "crop-image-9x16"],
   },
 
   "resize-image-1920x1080": {
@@ -831,7 +814,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Yes. The resize and encoding are processed locally in your browser.",
       },
     ],
-    relatedSlugs: ["resize-image", "resize-image-1080x1920", "crop-image-16x9"],
   },
 
   "resize-image-512x512": {
@@ -875,7 +857,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "No. Resizing and output encoding happen locally in your browser.",
       },
     ],
-    relatedSlugs: ["resize-image", "resize-image-1080x1080", "crop-image-1x1"],
   },
 };
 

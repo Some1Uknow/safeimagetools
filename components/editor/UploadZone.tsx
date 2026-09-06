@@ -61,7 +61,7 @@ export function UploadZone({
           </div>
         ) : (
           <>
-            <h2 className="text-lg font-semibold tracking-[-0.025em] text-[#252925] sm:text-xl">
+            <h2 data-upload-heading className="text-lg font-semibold tracking-[-0.025em] text-[#252925] sm:text-xl">
               {taskTitle ?? "Select an image"}
             </h2>
             <p className="mt-2 text-sm leading-6 text-[#555a54]">

@@ -25,7 +25,7 @@ function resolveSiteUrl(isProductionBuild: boolean): string {
   try {
     siteUrl = new URL(configuredSiteUrl);
   } catch {
-    throw new Error("PUBLIC_SITE_URL must be a valid absolute URL, such as https://example.com.");
+    throw new Error("PUBLIC_SITE_URL must be a valid absolute URL, such as https://www.iloveimg.fun.");
   }
 
   if (!["http:", "https:"].includes(siteUrl.protocol)) {
