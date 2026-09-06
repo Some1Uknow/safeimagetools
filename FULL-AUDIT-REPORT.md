@@ -60,7 +60,7 @@ Fix:
 
 ### 3. High — Tool pages risk looking mass-produced
 
-All tool pages reuse “How to use,” “Best for,” “Privacy,” “Limitations,” “Questions,” and “Related tools.” Rendered pages contain roughly 590–820 words, but navigation, editor labels, and repeated template copy inflate those totals.
+At the time of the initial audit, all tool pages reused “How to use,” “Best for,” “Privacy,” “Limitations,” “Questions,” and “Related tools.” The current implementation has since removed the repeated Related Tools block in favor of registry-driven footer navigation. Rendered pages still share the remaining structural sections, so unique job-specific content remains important.
 
 The current pages are not empty doorway pages, but future expansion with the same formula would create a clear scaled-content risk.
 
@@ -143,7 +143,7 @@ What is good:
 
 - URLs, titles, H1s, and page purpose align well: `/compress-image`, `/crop-image-16x9`, `/brighten-image`, etc.
 - The working tool appears immediately below the intro, matching transactional intent.
-- Instructions, limits, Q&A, tables, and related tools are clear and scan-friendly.
+- Instructions, limits, Q&A, tables, breadcrumbs, and categorized navigation are clear and scan-friendly.
 - The compression page is the strongest example of detailed, honest content.
 
 Improvements:

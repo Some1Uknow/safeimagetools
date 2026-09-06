@@ -22,7 +22,6 @@ const expectations = {
       "Which output formats can I use?",
       "Is my image uploaded to a server?",
     ],
-    related: ["/resize-image", "/editor", "/crop-image"],
   },
   "/resize-image": {
     headings: [
@@ -39,7 +38,6 @@ const expectations = {
       "What is the difference between resizing and cropping?",
       "Is my image uploaded when I resize it?",
     ],
-    related: ["/resize-image-1080x1080", "/compress-image", "/crop-image"],
   },
   "/resize-image-1080x1080": {
     headings: ["What does 1080 × 1080 mean?", "Resize to 1080 × 1080 vs crop to 1:1"],
@@ -52,7 +50,6 @@ const expectations = {
       "Which formats can I download at 1080 × 1080?",
       "Is the 1080 × 1080 resize processed locally?",
     ],
-    related: ["/resize-image", "/resize-image-512x512", "/crop-image-1x1"],
   },
   "/resize-image-1080x1920": {
     headings: ["What does 1080 × 1920 mean?", "Exact vertical resize vs a 9:16 crop"],
@@ -65,7 +62,6 @@ const expectations = {
       "Which formats can I download at 1080 × 1920?",
       "Is my image uploaded for this resize?",
     ],
-    related: ["/resize-image", "/resize-image-1920x1080", "/crop-image-9x16"],
   },
   "/resize-image-1920x1080": {
     headings: ["What does 1920 × 1080 mean?", "Exact widescreen resize vs a 16:9 crop"],
@@ -78,7 +74,6 @@ const expectations = {
       "Which formats can I download at 1920 × 1080?",
       "Is the 1920 × 1080 resize processed in my browser?",
     ],
-    related: ["/resize-image", "/resize-image-1080x1920", "/crop-image-16x9"],
   },
   "/resize-image-512x512": {
     headings: ["What does 512 × 512 mean?", "Resize to 512 × 512 vs crop to a square"],
@@ -91,7 +86,6 @@ const expectations = {
       "Which formats can I download at 512 × 512?",
       "Is my image uploaded to make the 512 × 512 version?",
     ],
-    related: ["/resize-image", "/resize-image-1080x1080", "/crop-image-1x1"],
   },
   "/editor": {
     headings: ["What can you do in the image editor?", "When to use the full editor"],
@@ -102,7 +96,6 @@ const expectations = {
       "Is my image uploaded for editing?",
       "When should I use the full editor instead of a focused tool?",
     ],
-    related: ["/crop-image", "/adjust-image", "/image-filters"],
   },
   "/crop-image": {
     headings: ["Cropping an image vs resizing it", "Choosing an aspect ratio"],
@@ -114,7 +107,6 @@ const expectations = {
       "Does cropping reduce the number of pixels in an image?",
       "Is the image uploaded when I crop it?",
     ],
-    related: ["/crop-image-1x1", "/crop-image-16x9", "/crop-image-9x16", "/resize-image"],
   },
   "/crop-image-1x1": {
     headings: ["What does a 1:1 image mean?", "Common square image sizes", "Square cropping does not stretch the image"],
@@ -127,7 +119,6 @@ const expectations = {
       "Can I make a rectangular photo square?",
       "Which formats can I download after a square crop?",
     ],
-    related: ["/crop-image", "/crop-image-16x9", "/crop-image-9x16"],
   },
   "/crop-image-16x9": {
     headings: ["What is a 16:9 image?", "Common 16:9 image sizes", "When to use a 16:9 crop"],
@@ -140,7 +131,6 @@ const expectations = {
       "Will part of my image be removed in a 16:9 crop?",
       "Is my image uploaded to make the 16:9 crop?",
     ],
-    related: ["/crop-image", "/crop-image-9x16", "/crop-image-1x1"],
   },
   "/crop-image-9x16": {
     headings: ["What is a 9:16 image?", "Common 9:16 image sizes", "Cropping a landscape image to 9:16"],
@@ -153,7 +143,6 @@ const expectations = {
       "Why does a 9:16 crop remove so much of a wide photo?",
       "Which formats can I download after a 9:16 crop?",
     ],
-    related: ["/crop-image", "/crop-image-16x9", "/crop-image-1x1"],
   },
   "/adjust-image": {
     headings: ["What the image adjustment controls change", "Brightness vs exposure"],
@@ -165,7 +154,6 @@ const expectations = {
       "Are image adjustments processed locally?",
       "Which formats can I export after adjusting an image?",
     ],
-    related: ["/brighten-image", "/darken-image", "/image-filters", "/compress-image"],
   },
   "/brighten-image": {
     headings: ["How to brighten a dark image", "Brightness vs exposure"],
@@ -177,7 +165,6 @@ const expectations = {
       "Which formats can I download after brightening?",
       "Is the image uploaded when I brighten it?",
     ],
-    related: ["/adjust-image", "/darken-image", "/editor"],
   },
   "/darken-image": {
     headings: ["How to darken an image without losing too much detail", "When the Adjust Image tool is better"],
@@ -189,7 +176,6 @@ const expectations = {
       "Which formats can I download after darkening?",
       "Is the image uploaded when I darken it?",
     ],
-    related: ["/adjust-image", "/brighten-image", "/editor"],
   },
   "/image-filters": {
     headings: ["Photo filters vs manual adjustments", "Filter styles available in the editor"],
@@ -201,7 +187,6 @@ const expectations = {
       "Which formats can I export after adding a filter?",
       "Are filter previews processed locally?",
     ],
-    related: ["/grayscale-image", "/sepia-filter", "/invert-image", "/adjust-image"],
   },
   "/grayscale-image": {
     headings: ["What does grayscale do to an image?", "Grayscale vs lowering saturation"],
@@ -213,7 +198,6 @@ const expectations = {
       "Which formats can I download in grayscale?",
       "Is my image uploaded for the grayscale filter?",
     ],
-    related: ["/image-filters", "/sepia-filter", "/invert-image"],
   },
   "/invert-image": {
     headings: ["What happens when you invert image colors?", "Inverting is different from recoloring"],
@@ -225,7 +209,6 @@ const expectations = {
       "Which formats can I download after inverting?",
       "Is image inversion processed locally?",
     ],
-    related: ["/image-filters", "/grayscale-image", "/sepia-filter"],
   },
   "/sepia-filter": {
     headings: ["What is a sepia filter?", "Sepia vs grayscale"],
@@ -237,7 +220,6 @@ const expectations = {
       "Which formats can I download after adding sepia?",
       "Is the sepia filter processed locally?",
     ],
-    related: ["/image-filters", "/grayscale-image", "/invert-image"],
   },
 };
 

@@ -17,8 +17,8 @@ The target quality bar is deliberately high: a weak AI agent following this file
 3. **Do not invent facts.** No fake ratings, reviews, usage numbers, authors, certifications, security claims, platform requirements, file support, or capabilities.
 4. **Do not keyword-stuff.** Titles, headings, FAQs, tables, cards, and body copy must read like product documentation for a human.
 5. **Do not add hidden SEO/GEO content.** Agent/crawler-readable information must also be legitimate product information.
-6. **Do not duplicate schema manually.** Tool pages already generate `BreadcrumbList`, `WebApplication`, and `FAQPage` JSON-LD.
-7. **Visible FAQ and FAQ schema must use the same questions and answers.** Never maintain two FAQ sources.
+6. **Do not duplicate schema manually.** Tool pages already generate `BreadcrumbList` and `WebApplication` JSON-LD.
+7. **Keep FAQs visible.** This commercial tool site intentionally does not emit `FAQPage` JSON-LD because Google restricts FAQ rich results to eligible authoritative sites.
 8. **Do not add `aggregateRating`, `Review`, fake `Organization`, fake `Person`, or decorative schema to silence optional warnings.**
 9. **Do not create `/faq` just because an audit tool asks for it.** Create help/FAQ routes only when users need a real standalone support surface.
 10. **Keep the page task-first.** H1/intro + usable editor remain above long informational content.
@@ -45,7 +45,7 @@ This is the core source of truth for:
 - editor starting panel
 - default adjustment/filter/aspect ratio
 - focused controls/locked state
-- fallback related tools
+- task-focused upload heading
 - baseline how-to/privacy/limitations/FAQ content
 - indexability
 
@@ -91,7 +91,7 @@ Automatically includes:
 - every indexable tool
 - trust pages
 
-Each gets `daily` changefreq.
+The sitemap intentionally omits `changefreq` and `priority`.
 
 Do not manually add individual tool URLs here.
 
@@ -102,7 +102,7 @@ For a tool route it:
 - loads `getToolSeoContent(tool.slug)`
 - renders tool JSON-LD
 - renders `<ImageEditor task={tool} ... />`
-- renders static content/FAQ/related tools below the editor
+- renders static content and visible FAQs below the editor
 
 ## `lib/tool-seo-content.ts` — deep intent content
 
@@ -110,9 +110,8 @@ For current public tools this is the authoritative source for:
 
 - intent-specific sections
 - 4–6 public FAQs
-- related-tool cluster
 
-If an entry exists, its FAQs/related slugs override registry fallback data in the rendered page.
+If an entry exists, its FAQs override the registry fallback FAQs in the rendered page.
 
 ## `src/components/ToolStructuredData.astro` — JSON-LD
 
@@ -120,15 +119,14 @@ Automatically emits:
 
 - `BreadcrumbList`
 - `WebApplication`
-- `FAQPage`
 
 The application name becomes `${tool.cardTitle} | iLoveIMG`.
 
-The FAQ array passed to the visible Questions section is also passed to schema, preserving parity.
+Visible questions remain normal server-rendered page content and are not duplicated into FAQ schema.
 
-## `public/llms.txt` — agent-readable tool index
+## `src/pages/llms.txt.ts` — agent-readable tool index
 
-Manual. Every new indexable tool must be considered here.
+Generated from the indexable registry. New tools appear automatically; only edit this route when its global policy or explanatory copy changes.
 
 ## Regression scripts
 
@@ -142,7 +140,7 @@ A new tool is incomplete until the build and the relevant new expectations pass.
 
 ## Analytics
 
-`lib/analytics.ts` derives `tool_id`, `canonical_slug`, `family`, and `operation` directly from the registry. `TrackedLink.astro` does the same for catalogue/related links. Normal registry-backed tools do not need a custom “tool viewed” tracking system.
+`lib/analytics.ts` derives `tool_id`, `canonical_slug`, `family`, and `operation` directly from the registry. `TrackedLink.astro` does the same for catalogue links. Normal registry-backed tools do not need a custom “tool viewed” tracking system.
 
 ---
 
@@ -187,7 +185,7 @@ Before coding, you should be able to outline:
 
 - at least 2 useful page-specific sections
 - 4–6 non-redundant FAQs
-- 2–3 natural related tools
+- one short task-focused upload heading
 
 If this requires filler, the intent is too thin.
 
@@ -235,7 +233,7 @@ Actual input support:
 Actual export support:
 2–3 unique section headings:
 4–6 FAQ questions:
-3 related tools:
+Task-focused upload heading:
 Privacy/network behavior:
 External facts requiring fresh verification:
 ```
@@ -475,9 +473,9 @@ content: {
 
 For current indexable tools, richer FAQs from `lib/tool-seo-content.ts` override these on the public page. The fallback still must be accurate.
 
-## `relatedSlugs`
+## `uploadHeading`
 
-Must contain existing slugs and never self-link. Treat it as the fallback; deep SEO content currently owns rendered related links when present.
+Indexable editor pages must provide a short, task-focused upload prompt such as `Choose an image to crop` or `Choose an image for 1080 × 1080`. Keep this separate from the SEO title and page H1 so the editor prompt reads naturally.
 
 ## `indexable`
 
@@ -651,7 +649,6 @@ Every new indexable tool should get an explicit `ToolSeoContent` entry.
     { question: "...", answer: "..." },
     // 4–6 total
   ],
-  relatedSlugs: ["...", "...", "..."],
 },
 ```
 
@@ -722,27 +719,13 @@ FAQ answers must be direct and visible. ToolPage passes the same FAQ data to `To
 
 ---
 
-# 9. Internal linking: build a small real cluster
+# 9. Internal linking: use the registry-driven cluster
 
-## New page
+Add the tool to the correct family and set `indexable: true` only when the page is ready. The homepage catalogue, desktop navigation, categorized footer, sitemap, and `llms.txt` then update from the registry automatically.
 
-Pick roughly 3 closest related tools in `tool-seo-content.ts`.
+Task pages automatically receive a breadcrumb link to their family parent. Keep the family parent pages useful and distinct; do not add a large Related Tools block to every page.
 
-Typical clusters:
-
-- crop child → crop parent + crop siblings
-- adjustment task → adjust parent + inverse/sibling + editor
-- filter task → filters parent + filter siblings
-
-## Neighbor pages
-
-Update 1–3 relevant existing `relatedSlugs` entries so useful links are reciprocal.
-
-Do not link every tool to every tool.
-
-## Automatic discovery
-
-Once registry/family/indexable are correct, homepage catalogue and desktop nav update automatically. Still verify both manually.
+Do not link every tool to every other tool. Add a contextual link in editorial copy only when it genuinely helps the user complete the next step.
 
 ---
 
@@ -770,7 +753,6 @@ Normal tool pages already emit:
 
 - `BreadcrumbList`
 - `WebApplication`
-- `FAQPage`
 
 After build verify:
 
@@ -787,7 +769,7 @@ offers.priceCurrency: USD
 isPartOf: homepage application
 ```
 
-Also verify FAQ schema questions exactly equal visible Questions.
+Also verify that useful questions are visible in the server-rendered HTML and that unsupported `FAQPage` markup is absent.
 
 Never add:
 
@@ -795,7 +777,7 @@ Never add:
 - duplicate `SoftwareApplication`
 - fake `aggregateRating`
 - fake reviews/authors
-- schema-only FAQs
+- unsupported or schema-only FAQs
 
 Optional Google warnings are optional. Do not fabricate data.
 
@@ -821,20 +803,11 @@ Verify:
 
 - new URL appears exactly once
 - production `www` origin
-- `daily` changefreq
+- no `changefreq` or `priority`
 - no `/tools`
 - no old sitemap-index/sitemap-0 files
 
-Do not memorize counts. Recalculate.
-
-Baseline when this guide was created (2026-09-01):
-
-- 12 indexable tool routes
-- 3 trust routes
-- homepage
-- 16 sitemap URLs
-
-Exactly one additional tool would make 13 tools / 17 sitemap URLs if nothing else changes.
+Do not memorize counts. The verifier derives tool coverage from the generated sitemap and checks registry-driven surfaces against it.
 
 ## Robots
 
@@ -855,17 +828,11 @@ If a redirect is needed:
 
 ---
 
-# 13. Update `public/llms.txt`
+# 13. Verify generated `llms.txt`
 
-Add one canonical human-readable link under `## Tools`:
+`src/pages/llms.txt.ts` automatically lists indexable registry tools. Build the site and confirm the new canonical URL appears once in `dist/llms.txt`.
 
-```md
-- [Tool name](https://www.iloveimg.fun/new-tool-slug)
-```
-
-Do not add synonym links or turn `llms.txt` into an SEO essay.
-
-Only change its global privacy/limitations statements if system behavior really changed.
+Do not add a separate manual tool list or turn `llms.txt` into an SEO essay. Only change its global privacy/limitations statements if system behavior really changed.
 
 ---
 
@@ -890,7 +857,7 @@ If a new tool sends image bytes/pixels/files/URLs to any remote API/server/model
 - `src/pages/about.astro`
 - `src/pages/privacy.astro`
 - `src/components/SiteFooter.astro`
-- `public/llms.txt`
+- `src/pages/llms.txt.ts`
 - registry `content.privacy`
 - tool FAQs/sections
 - analytics/network behavior
@@ -924,7 +891,7 @@ This drives catalogue/indexable comparisons and `llms.txt` route coverage.
 
 ### Sitemap total
 
-If a hardcoded total still exists, recalculate it. Keep uniqueness/origin/changefreq assertions.
+Keep uniqueness, production-origin, and no-`changefreq`/`priority` assertions.
 
 ### `expectedTitles`
 
@@ -974,7 +941,6 @@ Add one exact expectation entry:
   faqs: [
     // exact 4–6 questions from tool-seo-content
   ],
-  related: ["/crop-image", "/crop-image-1x1", "/crop-image-16x9"],
 },
 ```
 
@@ -985,7 +951,7 @@ The script should continue to verify:
 - FAQ count 4–6
 - FAQ schema exact question set/order
 - visible FAQ questions
-- related links
+- task-focused upload heading
 - no hydration in static content renderer
 
 Update its printed tool count if that log still hardcodes an old number.
@@ -1078,11 +1044,11 @@ Confirm:
 - focused task state serialized correctly
 - informational content below editor
 - visible FAQs present
-- FAQPage contains exact same questions
+- unsupported FAQPage markup absent
 - WebApplication name/description/URL correct
-- related tools correct
+- task-focused upload heading present and distinct from the H1
 - sitemap contains URL exactly once
-- daily changefreq present
+- no sitemap `changefreq` or `priority`
 - no `/tools` sitemap entry
 - no legacy sitemap files
 - `llms.txt` contains canonical URL
@@ -1242,7 +1208,6 @@ Usually:
 ```text
 lib/tools.ts
 lib/tool-seo-content.ts
-public/llms.txt
 scripts/verify-static-output.mjs
 scripts/verify-tool-depth.mjs
 ```
@@ -1267,7 +1232,6 @@ lib/tools.ts
 lib/tool-seo-content.ts
 src/components/ToolDemo.astro
 tests/crop.test.ts
-public/llms.txt
 scripts/verify-static-output.mjs
 scripts/verify-tool-depth.mjs
 ```
@@ -1332,14 +1296,14 @@ Expect full architecture + privacy/network review. Never treat it as a five-file
 - [ ] 4–6 useful FAQs.
 - [ ] No FAQ synonym padding.
 - [ ] Direct factual answers.
-- [ ] `llms.txt` canonical link added.
+- [ ] Generated `llms.txt` contains the canonical link.
 
 ## Schema
 
 - [ ] WebApplication present.
 - [ ] BreadcrumbList present.
-- [ ] FAQPage present.
-- [ ] Visible FAQ exactly equals schema FAQ.
+- [ ] Unsupported FAQPage markup absent.
+- [ ] Visible FAQs are readable in static HTML.
 - [ ] No fake rating/review/author data.
 
 ## Discovery/internal links
@@ -1347,8 +1311,8 @@ Expect full architecture + privacy/network review. Never treat it as a five-file
 - [ ] Homepage card correct.
 - [ ] Catalogue demo truthful.
 - [ ] Desktop nav correct.
-- [ ] New page related cluster correct.
-- [ ] Relevant neighbors link back.
+- [ ] Categorized footer contains the new page.
+- [ ] Task breadcrumb links to the family parent.
 - [ ] URL once in sitemap.
 - [ ] Canonical exact.
 
@@ -1399,4 +1363,4 @@ Expect full architecture + privacy/network review. Never treat it as a five-file
 
 Use this operating rule verbatim:
 
-> First prove the tool is a distinct, real user job supported by the product. Implement or configure the runtime behavior before indexing it. Then add one canonical registry route, accurate metadata, intent-specific static content, 4–6 visible/schema-matched FAQs, a truthful catalogue demo, focused internal links, `llms.txt`, and exact regression expectations. If the change adds a new ratio, adjustment, filter, input/output format, family, operation, or remote/AI processing path, update the entire relevant product pipeline rather than faking it in copy. Run the complete production build and manually exercise the tool. Never invent facts, create synonym pages, add decorative schema, weaken tests, or preserve local-processing claims when image data is sent remotely. If anything cannot be verified, stop and investigate instead of guessing.
+> First prove the tool is a distinct, real user job supported by the product. Implement or configure the runtime behavior before indexing it. Then add one canonical registry route, accurate metadata, a task-focused upload heading, intent-specific static content, 4–6 visible FAQs, a truthful catalogue demo, and exact regression expectations. Confirm that the registry automatically updates discovery surfaces, sitemap, and `llms.txt`. If the change adds a new ratio, adjustment, filter, input/output format, family, operation, or remote/AI processing path, update the entire relevant product pipeline rather than faking it in copy. Run the complete production build and manually exercise the tool. Never invent facts, create synonym pages, add decorative schema, weaken tests, or preserve local-processing claims when image data is sent remotely. If anything cannot be verified, stop and investigate instead of guessing.

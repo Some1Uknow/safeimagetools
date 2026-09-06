@@ -135,7 +135,7 @@ No JSON-LD, FAQ, or hreflang string was found in the public crop source with bro
 
 - Do not claim that iLoveIMG is winning because of a hidden schema trick.
 - Do not invent AI-search hacks.
-- FastEdit can still use valid BreadcrumbList and FAQPage JSON-LD when the same information is visible in HTML.
+- The product can use valid BreadcrumbList and WebApplication JSON-LD while keeping FAQs visible as normal HTML without unsupported FAQPage markup.
 - AEO value should come from direct answers, accurate format/size/privacy details, semantic headings, and a working tool, not from markup alone.
 
 ### Performance, ads, and localization
@@ -445,7 +445,7 @@ Use a sparse directed graph:
 - Breadcrumbs → Home → family → task.
 - Footer → stable product/help/legal links, not every micro-tool.
 
-Do not link every task to every other task. Keep relatedSlugs curated and add explicit relationship types such as parent, sibling, and nextStep when the registry grows.
+Do not link every task to every other task. Keep family-parent breadcrumbs and the registry-driven footer as the default navigation; add an editorial link only when it helps the user complete the next step.
 
 ## 8. Technical SEO plan
 
@@ -489,8 +489,8 @@ There is no defensible shortcut or hidden GEO hack to copy. The plan is:
 - Use visible headings that answer How do I...?, Which formats...?, Is it private?, and What are the limits?
 - Make numbered steps match the actual UI.
 - Include accurate output dimensions/format behavior, not generic claims.
-- Keep FAQ answers visible and identical to any FAQPage JSON-LD.
-- Add BreadcrumbList JSON-LD and FAQPage only where the visible page supports it.
+- Keep FAQ answers visible in server-rendered HTML.
+- Add BreadcrumbList and WebApplication JSON-LD where the visible page supports them; do not add FAQPage markup for this commercial tool site.
 - Consider WebApplication/SoftwareApplication markup only after verifying required properties; do not expect a rich result from it.
 - Use static HTML that an AI crawler can read without needing to upload a file.
 - Do not invent testimonials, processing benchmarks, file limits, browser support, or privacy guarantees.
@@ -509,7 +509,7 @@ Use a curated registry-backed template with real fields:
 7. Privacy statement based on the actual code path.
 8. Limitations and browser behavior.
 9. Task-specific FAQ.
-10. Related tools and next step.
+10. Family breadcrumb/footer navigation and a contextual next step only when useful.
 
 Make the page materially different by changing the default control, visible demo, output explanation, and examples—not by replacing “brighten” with “increase brightness” in five paragraphs.
 

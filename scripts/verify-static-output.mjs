@@ -350,6 +350,29 @@ const internalCopyPattern =
 const seenTitles = new Map();
 const seenDescriptions = new Map();
 const seenH1s = new Map();
+const seenUploadHeadings = new Map();
+const expectedCoreDescriptions = new Map([
+  [
+    "/editor",
+    "Edit images online for free without uploading them. Crop, adjust, filter, draw, add text, and download as PNG, JPG, or WebP.",
+  ],
+  [
+    "/resize-image",
+    "Resize an image to exact pixel dimensions in your browser. Keep its aspect ratio or set width and height, then download PNG, JPG, or WebP.",
+  ],
+  [
+    "/crop-image",
+    "Crop an image freely or lock it to 1:1, 16:9, or 9:16. Process it in your browser and download as PNG, JPG, or WebP.",
+  ],
+  [
+    "/adjust-image",
+    "Adjust brightness, contrast, exposure, saturation, color, and sharpness in your browser, then download as PNG, JPG, or WebP.",
+  ],
+  [
+    "/image-filters",
+    "Apply grayscale, sepia, vintage, vivid, and other photo filters in your browser, then download the result as PNG, JPG, or WebP.",
+  ],
+]);
 const pageEntries = routes.map((route) => ({
   route,
   file: route === "/" ? "index.html" : route.slice(1) + ".html",
@@ -370,6 +393,9 @@ for (const { route, file } of pageEntries) {
 
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
+  if (expectedCoreDescriptions.has(route)) {
+    assert.equal(description, expectedCoreDescriptions.get(route), route + " has an unexpected core meta description");
+  }
   assert.ok(h1, route + " is missing an H1");
   assert.ok(canonical, route + " is missing a canonical link");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the redirected /tools route");
@@ -431,6 +457,16 @@ for (const { route, file } of pageEntries) {
 
 for (const route of indexableToolRoutes) {
   const html = read(route.slice(1) + ".html");
+  const uploadHeading = html.match(/<h2\b[^>]*data-upload-heading[^>]*>([^<]+)<\/h2>/)?.[1];
+  const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
+  assert.ok(uploadHeading, route + " is missing a rendered upload heading");
+  assert.match(uploadHeading, /^Choose an image\b/, route + " upload heading must be a task-focused instruction");
+  assert.notEqual(uploadHeading, h1, route + " upload heading must not repeat the page H1");
+  assert.ok(
+    !seenUploadHeadings.has(uploadHeading),
+    route + " duplicates the upload heading used by " + seenUploadHeadings.get(uploadHeading),
+  );
+  seenUploadHeadings.set(uploadHeading, route);
   assert.match(html, /type="application\/ld\+json"/, route + " is missing structured data");
   assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit unsupported FAQ schema");
   for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
