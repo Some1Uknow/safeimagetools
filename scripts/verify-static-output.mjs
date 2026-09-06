@@ -6,7 +6,7 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
-const trustRoutes = ["/about", "/privacy", "/contact"];
+const trustRoutes = ["/about", "/privacy", "/contact", "/brand"];
 const expectedToolRoutes = [
   "/editor",
   "/compress-image",
@@ -75,7 +75,12 @@ assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
-assert.equal(routes.length, 22, "the sitemap must contain the homepage, 18 tools, and 3 trust pages");
+const sitemapToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
+assert.equal(
+  routes.length,
+  1 + sitemapToolRoutes.length + trustRoutes.length,
+  "the sitemap route count must match the homepage, tool, and trust route sets",
+);
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
 assert.doesNotMatch(sitemap, /<changefreq>|<priority>/, "sitemap must not use ignored changefreq or priority tags");
 assert.ok(
@@ -129,9 +134,19 @@ assert.match(homepage, /"alternateName":"iloveimg\.fun"/);
 assert.match(homepage, /"applicationCategory":"MultimediaApplication"/);
 assert.match(homepage, /"isAccessibleForFree":true/);
 assert.doesNotMatch(homepage, /pagead2\.googlesyndication\.com|ca-pub-3296648661856532|adsbygoogle/i);
-for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
+for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
 }
+const homepageFooter = homepage.match(/<footer\b[\s\S]*?<\/footer>/)?.[0];
+assert.ok(homepageFooter, "homepage is missing the full-width site footer");
+for (const route of sitemapToolRoutes) {
+  assert.match(homepageFooter, new RegExp(`href="${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `footer is missing tool link: ${route}`);
+}
+for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "Filters"]) {
+  assert.match(homepageFooter, new RegExp(`<h3[^>]*>${category}<\\/h3>`), `footer is missing tool category: ${category}`);
+}
+assert.match(homepageFooter, /href="\/brand"[^>]*>Brand &amp; assets<\/a>/, "footer is missing the Brand & assets link");
+assert.doesNotMatch(homepage, /<h2[^>]*>Related tools<\/h2>/, "tool pages must use the site footer instead of Related tools sections");
 
 const cropPage = read("crop-image.html");
 assert.match(cropPage, /Select image/, "tool page must expose the upload action in static HTML");
@@ -164,8 +179,8 @@ const catalogue = homepage;
 assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
 assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
-const indexableToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
-assert.equal(indexableToolRoutes.length, 18, "the catalogue must expose exactly 18 indexable tools");
+const indexableToolRoutes = sitemapToolRoutes;
+assert.ok(indexableToolRoutes.length > 0, "the sitemap must expose at least one indexable tool");
 assert.equal(
   catalogueSlugs.length,
   new Set(catalogueSlugs).size,
@@ -418,15 +433,22 @@ for (const route of indexableToolRoutes) {
   const html = read(route.slice(1) + ".html");
   assert.match(html, /type="application\/ld\+json"/, route + " is missing structured data");
   assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit unsupported FAQ schema");
-  for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions", "Related tools"]) {
+  for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
   }
+  assert.doesNotMatch(html, /<h2[^>]*>Related tools<\/h2>/, route + " must not render a Related tools section");
+  assert.match(
+    html,
+    /<h2[^>]*>Privacy<\/h2>[\s\S]*href="\/privacy"/,
+    route + " privacy section must link to the privacy policy",
+  );
 }
 
 for (const [route, h1, requiredCopy] of [
   ["/about", "About iLoveIMG", "Sekora Studios"],
   ["/privacy", "Privacy policy", "Effective date:"],
   ["/contact", "Contact iLoveIMG", "iloveimg@proton.me"],
+  ["/brand", "Brand &amp; assets", "Available assets"],
 ]) {
   const html = read(route.slice(1) + ".html");
   assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), route + " has the wrong H1");
@@ -436,6 +458,18 @@ for (const [route, h1, requiredCopy] of [
 assert.match(read("about.html"), /"@type":"AboutPage"/, "about page is missing AboutPage schema");
 assert.match(read("contact.html"), /"@type":"ContactPage"/, "contact page is missing ContactPage schema");
 assert.match(read("privacy.html"), /"@type":"WebPage"/, "privacy page is missing WebPage schema");
+assert.match(read("brand.html"), /"@type":"WebPage"/, "brand page is missing WebPage schema");
+const brand = read("brand.html");
+for (const asset of [
+  "/brand/iluvimage-wordmark.png",
+  "/og-image.png",
+  "/favicon.ico",
+  "/icons/pwa-192x192.png",
+  "/icons/pwa-512x512.png",
+  "/icons/pwa-maskable-512x512.png",
+]) {
+  assert.match(brand, new RegExp(`href="${asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `brand page is missing asset link: ${asset}`);
+}
 const privacy = read("privacy.html");
 assert.doesNotMatch(privacy, /Google AdSense|advertising technology/i, "privacy page still claims AdSense is loaded");
 

@@ -114,7 +114,7 @@ const expectations = {
       "Does cropping reduce the number of pixels in an image?",
       "Is the image uploaded when I crop it?",
     ],
-    related: ["/crop-image-1x1", "/crop-image-16x9", "/crop-image-9x16"],
+    related: ["/crop-image-1x1", "/crop-image-16x9", "/crop-image-9x16", "/resize-image"],
   },
   "/crop-image-1x1": {
     headings: ["What does a 1:1 image mean?", "Common square image sizes", "Square cropping does not stretch the image"],
@@ -165,7 +165,7 @@ const expectations = {
       "Are image adjustments processed locally?",
       "Which formats can I export after adjusting an image?",
     ],
-    related: ["/brighten-image", "/darken-image", "/editor"],
+    related: ["/brighten-image", "/darken-image", "/image-filters", "/compress-image"],
   },
   "/brighten-image": {
     headings: ["How to brighten a dark image", "Brightness vs exposure"],
@@ -201,7 +201,7 @@ const expectations = {
       "Which formats can I export after adding a filter?",
       "Are filter previews processed locally?",
     ],
-    related: ["/grayscale-image", "/invert-image", "/sepia-filter"],
+    related: ["/grayscale-image", "/sepia-filter", "/invert-image", "/adjust-image"],
   },
   "/grayscale-image": {
     headings: ["What does grayscale do to an image?", "Grayscale vs lowering saturation"],
@@ -262,12 +262,7 @@ for (const [route, expected] of Object.entries(expectations)) {
     );
   }
 
-  const relatedHeadingIndex = html.lastIndexOf(">Related tools</h2>");
-  assert.ok(relatedHeadingIndex >= 0, `${route} is missing the Related tools section`);
-  const relatedHtml = html.slice(relatedHeadingIndex);
-  for (const related of expected.related) {
-    assert.ok(relatedHtml.includes(`href="${related}"`), `${route} is missing related intent link: ${related}`);
-  }
+  assert.doesNotMatch(html, /<h2[^>]*>Related tools<\/h2>/, `${route} must not render a Related tools section`);
 }
 
 const oneByOne = read("crop-image-1x1.html");
@@ -286,4 +281,4 @@ assert.ok(resizeWidescreen.includes("1920 × 1080"));
 const contentRenderer = fs.readFileSync(path.resolve("src/components/ContentSections.astro"), "utf8");
 assert.doesNotMatch(contentRenderer, /client:(?:load|idle|visible|only|media)/, "static SEO content must not add client hydration");
 
-console.log("Verified 18 tool intents, factual depth, related links, and visible FAQ content without unsupported FAQ schema.");
+console.log("Verified 18 tool intents, factual depth, footer navigation, and visible FAQ content without unsupported FAQ schema.");

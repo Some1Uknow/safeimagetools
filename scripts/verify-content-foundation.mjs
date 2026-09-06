@@ -9,6 +9,7 @@ const homepage = read("index.html");
 const about = read("about.html");
 const contact = read("contact.html");
 const privacy = read("privacy.html");
+const brand = read("brand.html");
 const llms = read("llms.txt");
 
 const homepageDescription =
@@ -112,6 +113,13 @@ assert.ok(
 assert.ok(privacy.includes("Effective date:"), "privacy page must include an effective date");
 assert.ok(privacy.includes("iloveimg@proton.me"), "privacy page must include the privacy support email");
 assert.doesNotMatch(privacy, /Google AdSense|adsbygoogle|advertising technology/i);
+
+assert.ok(brand.includes("Brand &amp; assets"), "brand page must expose its heading");
+assert.ok(brand.includes("Sekora Studios"), "brand page must identify the product operator");
+assert.match(brand, /href="\/brand\/iluvimage-wordmark\.png"/, "brand page must link the wordmark asset");
+assert.match(brand, /href="\/og-image\.png"/, "brand page must link the Open Graph asset");
+assert.match(brand, /href="\/icons\/pwa-512x512\.png"/, "brand page must link the app icon asset");
+assert.match(brand, /href="mailto:iloveimg@proton\.me"/, "brand page must expose the support email");
 
 for (const copy of [
   "## Privacy and processing",
