@@ -16,18 +16,20 @@ const catalogueEntries = families.flatMap((family) =>
     primary: !family.parentSlug || tool.slug === family.parentSlug,
   })),
 );
+const formatCardDescription = (description: string) =>
+  description.replace(/\b(JPG|PNG|SVG|GIFs?|WebP|WEBP|TIF|PSD|HEIC|RAW)\b/g, "<strong>$1</strong>");
 ---
 
-<section class="w-full px-6 py-5 sm:px-8 sm:py-6 lg:px-12">
+<section class="w-full px-6 py-5 sm:px-8 sm:py-6 lg:px-8 xl:px-12">
   <div data-tool-catalogue>
     <h2 class="sr-only">Browse image tools by category</h2>
-    <div class="flex flex-wrap justify-start gap-2" role="group" aria-label="Filter image tools by category">
+    <div class="mb-8 flex flex-wrap justify-center gap-4" role="group" aria-label="Filter image tools by category">
       <button
         type="button"
         data-tool-filter="all"
         data-active="true"
         aria-pressed="true"
-        class="rounded-full border border-[#d9dad4] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#aeb1aa] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+        class="rounded-full border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
       >
         All
       </button>
@@ -37,14 +39,14 @@ const catalogueEntries = families.flatMap((family) =>
           data-tool-filter={family.id}
           data-active="false"
           aria-pressed="false"
-          class="rounded-full border border-[#d9dad4] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#aeb1aa] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          class="rounded-full border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
           {family.label}
         </button>
       ))}
     </div>
 
-    <div class="mt-4 grid items-stretch gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+    <div class="grid items-stretch gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
       {catalogueEntries.map(({ tool, primary }, index) => (
         <TrackedLink
           href={`/${tool.slug}`}
@@ -52,24 +54,23 @@ const catalogueEntries = families.flatMap((family) =>
           catalogueSlug={`/${tool.slug}`}
           hidden={!primary}
           cataloguePrimary={primary}
-          class="group grid h-[300px] min-w-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3 overflow-hidden rounded-xl border border-[#d9dad4] bg-white p-3.5 transition-colors hover:border-[#aeb1aa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          class="group flex h-[300px] min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-[#d6d6df] bg-white p-6 transition-colors hover:border-[#292931] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          <ToolDemo
-            operation={tool.operation}
-            compact
-            aspectRatio={tool.focus?.lockedAspectRatio}
-            filterId={tool.defaultState?.filterId}
-            brightness={tool.defaultState?.adjustments?.brightness}
-            resizeDimensions={tool.focus?.resizeDimensions}
-            priority={index === 0}
-            fill
-          />
-          <div class="flex min-h-0 items-start justify-between gap-2 overflow-hidden">
-            <div class="min-w-0">
-              <h3 class="truncate text-xl font-semibold leading-6 tracking-[-0.02em] text-[#252925]">{tool.cardTitle}</h3>
-              <p class="mt-1.5 line-clamp-3 text-[13px] leading-5 text-[#555a54]">{tool.cardDescription}</p>
-            </div>
-            <span aria-hidden="true" class="mt-0.5 text-base text-[#555a54] transition-transform group-hover:translate-x-0.5 group-hover:text-[#252925]">↗</span>
+          <div class="h-[116px] min-h-0 w-full shrink-0 overflow-hidden rounded-lg">
+            <ToolDemo
+              operation={tool.operation}
+              compact
+              aspectRatio={tool.focus?.lockedAspectRatio}
+              filterId={tool.defaultState?.filterId}
+              brightness={tool.defaultState?.adjustments?.brightness}
+              resizeDimensions={tool.focus?.resizeDimensions}
+              priority={index === 0}
+              fill
+            />
+          </div>
+          <div class="min-h-0 flex-1 overflow-hidden">
+            <h3 class="text-xl font-medium leading-7 tracking-[-0.02em] text-[#33333b]">{tool.cardTitle}</h3>
+            <p class="mt-2 text-[13px] leading-[18px] tracking-[0.3px] text-[#707078]" set:html={formatCardDescription(tool.cardDescription)}></p>
           </div>
         </TrackedLink>
       ))}
