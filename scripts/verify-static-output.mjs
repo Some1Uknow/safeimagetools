@@ -492,7 +492,8 @@ for (const { route, file } of pageEntries) {
 
 for (const route of indexableToolRoutes) {
   const html = read(route.slice(1) + ".html");
-  const uploadHeading = html.match(/<h2\b[^>]*data-upload-heading[^>]*>([^<]+)<\/h2>/)?.[1];
+  const uploadHeadingMarkup = html.match(/<h2\b[^>]*data-upload-heading[^>]*>([\s\S]*?)<\/h2>/)?.[1];
+  const uploadHeading = uploadHeadingMarkup?.replace(/<[^>]*>/g, "");
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   assert.ok(uploadHeading, route + " is missing a rendered upload heading");
   assert.match(uploadHeading, /^Choose (?:an image|a PNG)\b/, route + " upload heading must be a task-focused instruction");

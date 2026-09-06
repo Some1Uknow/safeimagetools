@@ -6,6 +6,7 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 
 const homepage = read("index.html");
+const homepageVisibleText = homepage.replace(/<[^>]*>/g, "");
 const about = read("about.html");
 const contact = read("contact.html");
 const privacy = read("privacy.html");
@@ -51,7 +52,7 @@ for (const copy of [
   "Free image editing directly in your browser",
   "Your image stays on your device",
 ]) {
-  assert.ok(homepage.includes(copy), `homepage is missing content foundation copy: ${copy}`);
+  assert.ok(homepageVisibleText.includes(copy), `homepage is missing content foundation copy: ${copy}`);
 }
 
 const homepageFaqQuestions = [

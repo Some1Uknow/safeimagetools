@@ -4,7 +4,7 @@ import path from "node:path";
 
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const visibleText = (html) => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "");
 
 const expectations = {
   "/compress-image": {
@@ -246,23 +246,20 @@ const expectations = {
 
 for (const [route, expected] of Object.entries(expectations)) {
   const html = read(`${route.slice(1)}.html`);
+  const text = visibleText(html);
 
   for (const heading of expected.headings) {
-    assert.ok(html.includes(heading), `${route} is missing intent-specific section: ${heading}`);
+    assert.ok(text.includes(heading), `${route} is missing intent-specific section: ${heading}`);
   }
   for (const marker of expected.markers ?? []) {
-    assert.ok(html.includes(marker), `${route} is missing expected factual marker: ${marker}`);
+    assert.ok(text.includes(marker), `${route} is missing expected factual marker: ${marker}`);
   }
 
   assert.ok(expected.faqs.length >= 4 && expected.faqs.length <= 6, `${route} must have 4–6 useful FAQs`);
   assert.doesNotMatch(html, /"@type":"FAQPage"/, `${route} must not emit unsupported FAQPage structured data`);
 
   for (const question of expected.faqs) {
-    assert.match(
-      html,
-      new RegExp(`<h3\\b[^>]*>${escapeRegex(question)}<\\/h3>`),
-      `${route} is missing visible FAQ: ${question}`,
-    );
+    assert.ok(text.includes(question), `${route} is missing visible FAQ: ${question}`);
   }
 
   assert.doesNotMatch(html, /<h2[^>]*>Related tools<\/h2>/, `${route} must not render a Related tools section`);

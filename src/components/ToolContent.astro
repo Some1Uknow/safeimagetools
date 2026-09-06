@@ -2,6 +2,7 @@
 import type { ContentSection } from "../../lib/content";
 import type { ToolDefinition, ToolFaq } from "../../lib/tools";
 import ContentSections from "./ContentSections.astro";
+import FormatText from "./FormatText.astro";
 
 interface Props {
   tool: ToolDefinition;
@@ -17,12 +18,12 @@ const visibleFaqs = faqs ?? tool.content.faqs;
   <div class="grid gap-8 md:grid-cols-[1.15fr_0.85fr]">
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">How to use this tool</h2>
-      <p class="mt-3 text-sm leading-6 text-[#626760]">{tool.content.whatItDoes}</p>
+      <p class="mt-3 text-sm leading-6 text-[#626760]"><FormatText text={tool.content.whatItDoes} /></p>
       <ol class="mt-5 space-y-3 text-sm leading-6 text-[#626760]">
         {tool.content.steps.map((step, index) => (
           <li class="flex gap-3">
             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e5e6e0] text-xs font-medium text-[#4a5049]">{index + 1}</span>
-            <span>{step}</span>
+            <span><FormatText text={step} /></span>
           </li>
         ))}
       </ol>
@@ -30,10 +31,10 @@ const visibleFaqs = faqs ?? tool.content.faqs;
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Best for</h2>
-      <p class="mt-3 text-sm leading-6 text-[#626760]">{tool.content.bestFor}</p>
+      <p class="mt-3 text-sm leading-6 text-[#626760]"><FormatText text={tool.content.bestFor} /></p>
       <h2 class="mt-7 text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Privacy</h2>
       <p class="mt-3 text-sm leading-6 text-[#626760]">
-        {tool.content.privacy}{" "}
+        <FormatText text={tool.content.privacy} />{" "}
         <a
           href="/privacy"
           class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]"
@@ -50,7 +51,7 @@ const visibleFaqs = faqs ?? tool.content.faqs;
     <section class="mt-8 border-t border-[#e4e5df] pt-5">
       <h2 class="text-sm font-semibold text-[#343934]">Limitations</h2>
       <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[#555a54]">
-        {tool.content.limitations.map((limitation) => <li>{limitation}</li>)}
+        {tool.content.limitations.map((limitation) => <li><FormatText text={limitation} /></li>)}
       </ul>
     </section>
   )}
@@ -60,8 +61,8 @@ const visibleFaqs = faqs ?? tool.content.faqs;
     <div class="mt-4 space-y-5">
       {visibleFaqs.map((faq) => (
         <div>
-          <h3 class="text-sm font-medium text-[#343934]">{faq.question}</h3>
-          <p class="mt-1 text-sm leading-6 text-[#626760]">{faq.answer}</p>
+          <h3 class="text-sm font-medium text-[#343934]"><FormatText text={faq.question} /></h3>
+          <p class="mt-1 text-sm leading-6 text-[#626760]"><FormatText text={faq.answer} /></p>
         </div>
       ))}
     </div>

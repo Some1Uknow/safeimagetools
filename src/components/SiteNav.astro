@@ -2,6 +2,7 @@
 import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
 import TrackedLink from "./TrackedLink.astro";
 import ToolIcon from "./ToolIcon.astro";
+import FormatText from "./FormatText.astro";
 
 const tools = getCatalogueToolDefinitions();
 const families = getToolFamilyDefinitions()
@@ -45,7 +46,7 @@ const families = getToolFamilyDefinitions()
                     <ToolIcon tool={tool} class="mt-0.5 h-5 w-5" />
                     <span class="min-w-0">
                       <span class="block text-sm font-medium text-[#232622]">{tool.cardTitle}</span>
-                      <span class="mt-0.5 block text-xs leading-5 text-[#555a54]">{tool.cardDescription}</span>
+                      <span class="mt-0.5 block text-xs leading-5 text-[#555a54]"><FormatText text={tool.cardDescription} /></span>
                     </span>
                   </TrackedLink>
                 ))}

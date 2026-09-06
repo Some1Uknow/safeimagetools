@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
 import { captureAnalyticsEvent, getToolAnalyticsContext } from "@/lib/analytics";
+import { FormatText } from "./FormatText";
 
 interface TransformToolProps {
   task?: ToolDefinition;
@@ -219,9 +220,9 @@ export function TransformTool({ task }: TransformToolProps) {
 
   if (stage === "upload") {
     return (
-      <section className="flex min-h-[430px] items-center justify-center bg-[#f5f5f2] p-4 sm:p-8" aria-labelledby="transform-upload-title">
+      <section className="flex min-h-[500px] items-center justify-center bg-[#f5f5f2] p-6 sm:p-10" aria-labelledby="transform-upload-title">
         <div
-          className={`w-full max-w-[560px] border border-dashed bg-white px-5 py-9 text-center transition-colors sm:px-10 sm:py-12 ${isDragging ? "border-[#1e211e] bg-[#fafaf7]" : "border-[#bfc1ba]"}`}
+          className={`w-full max-w-[640px] rounded-xl border-2 border-dashed bg-white px-6 py-12 text-center shadow-[0_14px_36px_rgba(28,31,27,0.08)] transition-colors sm:px-12 sm:py-16 ${isDragging ? "border-[#1e211e] bg-[#fafaf7]" : "border-[#bfc1ba]"}`}
           onDragOver={(event) => {
             event.preventDefault();
             setIsDragging(true);
@@ -234,12 +235,12 @@ export function TransformTool({ task }: TransformToolProps) {
             if (file) void selectFile(file);
           }}
         >
-          <h2 id="transform-upload-title" data-upload-heading className="text-lg font-semibold tracking-[-0.025em] text-[#252925] sm:text-xl">{isLoading ? "Opening image…" : uploadHeading}</h2>
-          <p className="mt-2 text-sm leading-6 text-[#555a54]">Drop an image here, or choose one from your device.</p>
+          <h2 id="transform-upload-title" data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[#252925] sm:text-2xl"><FormatText>{isLoading ? "Opening image…" : uploadHeading}</FormatText></h2>
+          <p className="mt-3 text-base leading-7 text-[#555a54]"><FormatText>Drop an image here, or choose one from your device.</FormatText></p>
           <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" onChange={handleFileChange} />
-          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#1e211e] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{isLoading ? "Opening…" : "Select image"}</button>
-          <p className="mt-5 text-xs leading-5 text-[#555a54]">Supports common browser-readable image formats. Runs in your browser; your image is not uploaded.</p>
-          {error && <p role="alert" className="mt-4 text-xs font-medium text-[#a33b33]">{error}</p>}
+          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#1e211e] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"><FormatText>{isLoading ? "Opening…" : "Select image"}</FormatText></button>
+          <p className="mt-6 text-sm leading-6 text-[#555a54]"><FormatText>Supports JPG, PNG, WebP, GIF, SVG, BMP, and AVIF when your browser can read them. Runs in your browser; your image is not uploaded.</FormatText></p>
+          {error && <p role="alert" className="mt-4 text-sm font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
         </div>
       </section>
     );

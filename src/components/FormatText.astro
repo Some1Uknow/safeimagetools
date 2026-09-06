@@ -1,0 +1,14 @@
+---
+interface Props {
+  text: string;
+  class?: string;
+}
+
+const { text, class: className } = Astro.props;
+const formattedText = text.replace(
+  /\b(?:PNG|JPG|JPEG|WEBP|GIFs?|SVG|BMP|AVIF|TIF|PSD|HEIC|RAW)\b/gi,
+  (format) => `<strong>${format}</strong>`,
+);
+---
+
+<span class={className} set:html={formattedText}></span>
