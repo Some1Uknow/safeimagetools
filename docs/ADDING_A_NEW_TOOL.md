@@ -1,6 +1,6 @@
 # Adding a New Tool to iLoveIMG — End-to-End Production Guide
 
-> **Before this file:** run `docs/RAGHAV_GUIDE.md` (₹0 Raghav Guide) to decide *whether* a tool deserves to exist. This file is the execution spec *after* that decision.
+> **Before this file:** consult `docs/WHICH_TOOL_TO_ADD.md` (Which Tool to Add) for the ranked backlog, then run `docs/RAGHAV_GUIDE.md` (₹0 Raghav Guide) to validate whether the candidate deserves to exist. This file is the execution spec *after* that decision.
 
 This is the execution spec for adding any new public image tool to iLoveIMG.
 
@@ -318,6 +318,10 @@ Current families:
 - `crop`
 - `adjustments`
 - `filters`
+- `compression`
+- `resize`
+- `convert`
+- `transform`
 
 Reuse a family if it is semantically correct.
 
@@ -329,6 +333,10 @@ Current `ToolOperation` values:
 - `crop`
 - `adjustment`
 - `filter`
+- `compression`
+- `resize`
+- `conversion`
+- `transform`
 
 This drives demos and analytics semantics. Do not label a text/resize/compress tool as `filter` just to satisfy TypeScript.
 
@@ -723,7 +731,7 @@ FAQ answers must be direct and visible. ToolPage passes the same FAQ data to `To
 
 Add the tool to the correct family and set `indexable: true` only when the page is ready. The homepage catalogue, desktop navigation, categorized footer, sitemap, and `llms.txt` then update from the registry automatically.
 
-Task pages automatically receive a breadcrumb link to their family parent. Keep the family parent pages useful and distinct; do not add a large Related Tools block to every page.
+Task pages receive a family breadcrumb when their family has a configured parent. Standalone families such as Convert and Transform intentionally use the main tools catalogue as their discovery path. Keep parent pages useful and distinct; do not add a large Related Tools block to every page.
 
 Do not link every tool to every other tool. Add a contextual link in editorial copy only when it genuinely helps the user complete the next step.
 

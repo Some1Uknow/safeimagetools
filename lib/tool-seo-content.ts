@@ -858,6 +858,105 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
     ],
   },
+
+  "png-to-jpg": {
+    sections: [
+      {
+        heading: "PNG vs JPG",
+        paragraphs: [
+          "PNG is useful for transparency and lossless graphics. JPG usually creates a smaller file for photos where a little compression is acceptable.",
+          "This converter keeps the PNG's original width and height while changing the encoded file format to JPG.",
+        ],
+      },
+      {
+        heading: "Transparent PNGs need a background",
+        paragraphs: [
+          "JPG cannot store transparent pixels. Before conversion, choose white, black, or another background color so transparent areas look the way you expect in the finished file.",
+        ],
+      },
+      {
+        heading: "When to keep PNG",
+        bullets: [
+          "Keep PNG for logos, screenshots, line art, or any image that needs transparency.",
+          "Use JPG for photos, email attachments, and upload forms that reject PNG files.",
+          "Increase JPG quality when small text or fine details matter more than file size.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I convert PNG to JPG?",
+        answer: "Choose a PNG, select a background color for transparent areas, choose the quality, and download the JPG created in your browser.",
+      },
+      {
+        question: "Will PNG transparency be preserved in JPG?",
+        answer: "No. JPG has no transparency channel. Transparent pixels are filled with the background color selected before conversion.",
+      },
+      {
+        question: "Does converting PNG to JPG reduce quality?",
+        answer: "JPG uses lossy compression. A higher quality setting keeps more detail and creates a larger file.",
+      },
+      {
+        question: "Will the JPG have the same dimensions as the PNG?",
+        answer: "Yes. This converter keeps the original PNG width and height; it changes the file format, not the pixel dimensions.",
+      },
+      {
+        question: "Is my PNG uploaded to convert it?",
+        answer: "No. The image is decoded, converted, and encoded locally in your browser.",
+      },
+    ],
+  },
+
+  "rotate-image": {
+    sections: [
+      {
+        heading: "Rotate vs flip",
+        paragraphs: [
+          "Rotation turns the image around its center, which is useful for a sideways phone photo. A horizontal flip mirrors left and right, while a vertical flip mirrors top and bottom.",
+        ],
+      },
+      {
+        heading: "What happens to image dimensions?",
+        paragraphs: [
+          "A 90-degree or 270-degree rotation swaps the output width and height. A 180-degree rotation keeps them unchanged. The original image is never overwritten.",
+        ],
+      },
+      {
+        heading: "Choose the right export format",
+        bullets: [
+          "Use PNG when you need transparency or lossless graphics.",
+          "Use JPG for smaller photo files and broad upload compatibility.",
+          "Use WebP when the destination accepts it and you want a modern, compact image format.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I rotate an image online?",
+        answer: "Choose an image, use the left or right rotate button, review the preview, and download the corrected file.",
+      },
+      {
+        question: "Can I rotate an image 90 degrees?",
+        answer: "Yes. Each left or right rotation button turns the image by exactly 90 degrees.",
+      },
+      {
+        question: "What is the difference between rotating and flipping an image?",
+        answer: "Rotating turns the image around its center. Flipping mirrors it across a horizontal or vertical axis.",
+      },
+      {
+        question: "Will rotating change the image dimensions?",
+        answer: "A 90- or 270-degree turn swaps the width and height. A 180-degree turn keeps the same dimensions.",
+      },
+      {
+        question: "Which formats can I download after rotating?",
+        answer: "You can export the corrected image as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is my image uploaded when I rotate it?",
+        answer: "No. Rotation, flipping, and encoding happen locally in your browser.",
+      },
+    ],
+  },
 };
 
 export function getToolSeoContent(slug: string): ToolSeoContent | undefined {

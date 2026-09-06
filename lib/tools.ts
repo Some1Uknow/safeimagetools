@@ -3,7 +3,15 @@ import { DEFAULT_ADJUSTMENTS } from "./types";
 import type { Adjustments, AspectRatio, Tool } from "./types";
 
 export type ToolKind = "editor" | "directory" | "parent" | "task";
-export type ToolOperation = "editor" | "crop" | "adjustment" | "filter" | "compression" | "resize";
+export type ToolOperation =
+  | "editor"
+  | "crop"
+  | "adjustment"
+  | "filter"
+  | "compression"
+  | "resize"
+  | "conversion"
+  | "transform";
 
 export interface ToolFaq {
   question: string;
@@ -64,6 +72,8 @@ const toolFamilyDefinitions = [
   { id: "filters", label: "Filters", parentSlug: "image-filters" },
   { id: "compression", label: "Compress", parentSlug: "compress-image" },
   { id: "resize", label: "Resize", parentSlug: "resize-image" },
+  { id: "convert", label: "Convert" },
+  { id: "transform", label: "Transform" },
 ] satisfies readonly ToolFamilyDefinition[];
 
 const toolDefinitions: ToolDefinition[] = [
@@ -938,6 +948,129 @@ const toolDefinitions: ToolDefinition[] = [
     },
     indexable: true,
   },
+  {
+    slug: "png-to-jpg",
+    kind: "task",
+    family: "convert",
+    operation: "conversion",
+    title: "PNG to JPG Converter - Convert Images Online",
+    cardTitle: "PNG to JPG",
+    cardDescription: "Convert PNG images to JPG files in your browser.",
+    description:
+      "Convert a PNG image to a JPG online for free. Choose a background for transparent pixels, adjust quality, and download the result without uploading your image.",
+    h1: "Convert PNG to JPG online",
+    intro: "Turn a PNG into a JPG while keeping the original pixel dimensions.",
+    uploadHeading: "Choose a PNG to convert",
+    content: {
+      whatItDoes:
+        "Converts a PNG into a JPEG file in your browser and keeps the source width and height.",
+      bestFor:
+        "Smaller photo files, email attachments, upload forms, and websites that require JPG images.",
+      privacy:
+        "Your PNG is processed locally in your browser and is not uploaded to iLoveIMG.",
+      steps: [
+        "Choose a PNG image from your device.",
+        "Pick a background for transparent pixels and set JPG quality.",
+        "Convert the image, review the result, and download the JPG.",
+      ],
+      limitations: [
+        "JPG cannot preserve transparency; transparent pixels use the background color you choose.",
+        "JPG is lossy, so keep the PNG when you need lossless detail or transparency.",
+      ],
+      faqs: [
+        {
+          question: "How do I convert PNG to JPG?",
+          answer:
+            "Choose a PNG, select a background color for transparent areas, choose the quality, and download the JPG created in your browser.",
+        },
+        {
+          question: "Will PNG transparency be preserved in JPG?",
+          answer:
+            "No. JPG has no transparency channel. Transparent pixels are filled with the background color selected before conversion.",
+        },
+        {
+          question: "Does converting PNG to JPG reduce quality?",
+          answer:
+            "JPG uses lossy compression. A higher quality setting keeps more detail and creates a larger file.",
+        },
+        {
+          question: "Will the JPG have the same dimensions as the PNG?",
+          answer:
+            "Yes. This converter keeps the original PNG width and height; it changes the file format, not the pixel dimensions.",
+        },
+        {
+          question: "Is my PNG uploaded to convert it?",
+          answer:
+            "No. The image is decoded, converted, and encoded locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "rotate-image",
+    kind: "task",
+    family: "transform",
+    operation: "transform",
+    title: "Rotate Image Online - Turn or Flip a Photo",
+    cardTitle: "Rotate Image",
+    cardDescription: "Rotate a photo 90 degrees or flip it horizontally or vertically.",
+    description:
+      "Rotate an image online for free. Turn it left or right, flip it horizontally or vertically, and download the corrected image in your browser.",
+    h1: "Rotate an image online",
+    intro: "Turn a photo, flip it, and download the correct orientation.",
+    uploadHeading: "Choose an image to rotate",
+    content: {
+      whatItDoes:
+        "Turns an image by 90, 180, or 270 degrees and can mirror it horizontally or vertically before export.",
+      bestFor:
+        "Fixing sideways phone photos, correcting scanned images, and making a mirrored version of a graphic.",
+      privacy:
+        "The image preview and export are processed locally in your browser without uploading the source file.",
+      steps: [
+        "Choose a JPG, PNG, WebP, GIF, or another browser-readable image.",
+        "Rotate left or right, flip the image, and review the preview.",
+        "Choose an output format and download the corrected image.",
+      ],
+      limitations: [
+        "Rotation changes the orientation but does not remove unwanted edges; crop the result if you need a tighter frame.",
+        "Exporting to JPG removes transparency because JPG does not support transparent pixels.",
+      ],
+      faqs: [
+        {
+          question: "How do I rotate an image online?",
+          answer:
+            "Choose an image, use the left or right rotate button, review the preview, and download the corrected file.",
+        },
+        {
+          question: "Can I rotate an image 90 degrees?",
+          answer:
+            "Yes. Each left or right rotation button turns the image by exactly 90 degrees.",
+        },
+        {
+          question: "What is the difference between rotating and flipping an image?",
+          answer:
+            "Rotating turns the image around its center. Flipping mirrors it across a horizontal or vertical axis.",
+        },
+        {
+          question: "Will rotating change the image dimensions?",
+          answer:
+            "A 90- or 270-degree turn swaps the width and height. A 180-degree turn keeps the same dimensions.",
+        },
+        {
+          question: "Which formats can I download after rotating?",
+          answer:
+            "You can export the corrected image as PNG, JPG, or WebP.",
+        },
+        {
+          question: "Is my image uploaded when I rotate it?",
+          answer:
+            "No. Rotation, flipping, and encoding happen locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
 ];
 
 const supportedTools: Tool[] = [
@@ -1045,7 +1178,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.limitations.length === 0 || tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: limitations and FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.indexable && tool.kind !== "directory" && !familyIds.has(tool.family)) {
@@ -1101,7 +1234,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: resizeDimensions require the resize operation and active tool`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

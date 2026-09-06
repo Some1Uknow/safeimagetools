@@ -26,6 +26,8 @@ const expectedToolRoutes = [
   "/grayscale-image",
   "/invert-image",
   "/sepia-filter",
+  "/png-to-jpg",
+  "/rotate-image",
 ];
 
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
@@ -142,7 +144,7 @@ assert.ok(homepageFooter, "homepage is missing the full-width site footer");
 for (const route of sitemapToolRoutes) {
   assert.match(homepageFooter, new RegExp(`href="${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `footer is missing tool link: ${route}`);
 }
-for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "Filters"]) {
+for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "Filters", "Convert", "Transform"]) {
   assert.match(homepageFooter, new RegExp(`<h3[^>]*>${category}<\\/h3>`), `footer is missing tool category: ${category}`);
 }
 assert.match(homepageFooter, /href="\/brand"[^>]*>Brand &amp; assets<\/a>/, "footer is missing the Brand & assets link");
@@ -206,6 +208,8 @@ for (const [slug, variant, effect] of [
   ["/resize-image-1080x1920", "resize-1080x1920", "1080 × 1920"],
   ["/resize-image-1920x1080", "resize-1920x1080", "1920 × 1080"],
   ["/resize-image-512x512", "resize-512x512", "512 × 512"],
+  ["/png-to-jpg", "conversion", "PNG"],
+  ["/rotate-image", "transform", "Rotate"],
 ]) {
   const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
   assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
@@ -234,6 +238,8 @@ const expectedTitles = new Map([
   ["/grayscale-image", "Make an Image Grayscale Online | iLoveIMG"],
   ["/invert-image", "Invert Image Colors Online for Free | iLoveIMG"],
   ["/sepia-filter", "Free Online Sepia Filter | iLoveIMG"],
+  ["/png-to-jpg", "PNG to JPG Converter - Convert Images Online | iLoveIMG"],
+  ["/rotate-image", "Rotate Image Online - Turn or Flip a Photo | iLoveIMG"],
 ]);
 const expectedApplicationNames = new Map([
   ["/editor", "Image Editor | iLoveIMG"],
@@ -254,6 +260,8 @@ const expectedApplicationNames = new Map([
   ["/grayscale-image", "Grayscale Image | iLoveIMG"],
   ["/invert-image", "Invert Image | iLoveIMG"],
   ["/sepia-filter", "Sepia Filter | iLoveIMG"],
+  ["/png-to-jpg", "PNG to JPG | iLoveIMG"],
+  ["/rotate-image", "Rotate Image | iLoveIMG"],
 ]);
 const focusedStateExpectations = new Map([
   [
@@ -386,11 +394,6 @@ for (const { route, file } of pageEntries) {
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   const h1Count = [...html.matchAll(/<h1\b/g)].length;
-  const htmlWithoutRepositoryUrl = html.replaceAll(
-    "https://github.com/Some1Uknow/FastEdit-Fully_Client_side_image_editor",
-    "",
-  );
-
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");
   if (expectedCoreDescriptions.has(route)) {
@@ -399,8 +402,8 @@ for (const { route, file } of pageEntries) {
   assert.ok(h1, route + " is missing an H1");
   assert.ok(canonical, route + " is missing a canonical link");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the redirected /tools route");
-  assert.doesNotMatch(htmlWithoutRepositoryUrl, /FastEdit/, route + " still exposes the previous brand name");
-  assert.doesNotMatch(html, /fastedit\.raghav\.codes/, route + " still references the old production origin");
+  assert.doesNotMatch(html, /github\.com\/Some1Uknow\//i, route + " still exposes the private source repository");
+  assert.doesNotMatch(html, /raghav\.codes/i, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
   assert.doesNotMatch(html, /pagead2\.googlesyndication\.com|ca-pub-3296648661856532|adsbygoogle/i, route + " still loads AdSense");
@@ -460,7 +463,7 @@ for (const route of indexableToolRoutes) {
   const uploadHeading = html.match(/<h2\b[^>]*data-upload-heading[^>]*>([^<]+)<\/h2>/)?.[1];
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   assert.ok(uploadHeading, route + " is missing a rendered upload heading");
-  assert.match(uploadHeading, /^Choose an image\b/, route + " upload heading must be a task-focused instruction");
+  assert.match(uploadHeading, /^Choose (?:an image|a PNG)\b/, route + " upload heading must be a task-focused instruction");
   assert.notEqual(uploadHeading, h1, route + " upload heading must not repeat the page H1");
   assert.ok(
     !seenUploadHeadings.has(uploadHeading),
@@ -556,7 +559,7 @@ for (const route of ["/", ...expectedToolRoutes, ...trustRoutes]) {
   );
 }
 assert.doesNotMatch(llms, /iLuvImage/);
-assert.doesNotMatch(llms, /fastedit\.raghav\.codes/);
+assert.doesNotMatch(llms, /raghav\.codes/i);
 assert.doesNotMatch(llms, /\b(?:AI|ranking|optimization|GEO|AEO)\b/i);
 
 const astroAssets = fs.readdirSync(path.join(dist, "_astro"));

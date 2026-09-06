@@ -1,8 +1,8 @@
-# iLoveIMG teardown and FastEdit strategy
+# Which Tool to Add — iLoveIMG
 
 Research date: 2026-08-26
 
-Scope: public-browser research of iLoveIMG using the open Brave window, followed by a read-only audit of the FastEdit repository. No FastEdit code was changed in this session, and no local image was uploaded to iLoveIMG.
+Scope: public-browser research of iLoveIMG.com using the open Brave window, followed by a read-only audit of the iLoveIMG.fun repository. No iLoveIMG.fun code was changed in this session, and no local image was uploaded to iLoveIMG.com.
 
 ## Executive decisions
 
@@ -11,7 +11,7 @@ Scope: public-browser research of iLoveIMG using the open Brave window, followed
 3. Model the user journey as three client states: upload, edit, and result/download. The result should be a dedicated full-screen view, but it should not become a canonical /download URL while the output exists only as an in-memory browser Blob.
 4. Do not impose an arbitrary page-count ceiling. Publish every route that passes a distinct-intent/content/UX gate; the current engine can support a substantially larger library than the existing eight routes.
 5. Prioritize ratio-specific crop pages, single-control adjustment pages, named filter pages, transformation/annotation jobs, and output-format pages. Delay input-format permutations, resize/compress claims, AI tools, and platform pages until the underlying behavior is real and differentiated.
-6. FastEdit has a defensible local-processing advantage for the current Canvas/FileReader workflow. Verify the production network boundary before making absolute privacy claims, because analytics and other non-image requests still exist.
+6. iLoveIMG.fun has a defensible local-processing advantage for the current Canvas/FileReader workflow. Verify the production network boundary before making absolute privacy claims, because analytics and other non-image requests still exist.
 
 ## Evidence versus inference
 
@@ -32,7 +32,7 @@ Scope: public-browser research of iLoveIMG using the open Brave window, followed
 
 ### Repository evidence
 
-- FastEdit is a static Astro site with a typed tool registry in lib/tools.ts, static [slug].astro generation, an Astro sitemap filter, robots.txt, canonical/Open Graph/Twitter metadata, and React editor islands.
+- iLoveIMG.fun is a static Astro site with a typed tool registry in lib/tools.ts, static [slug].astro generation, an Astro sitemap filter, robots.txt, canonical/Open Graph/Twitter metadata, and React editor islands.
 - The current registry contains eight routes: editor, tools, crop-image, adjust-image, image-filters, crop-image-1x1, brighten-image, and sepia-filter.
 - The editor reads files with FileReader, creates browser Image objects, renders to Canvas, and exports through Canvas data URLs. There is no image upload endpoint, FormData image submission, or image-processing fetch in the repository.
 - Existing client-side capabilities include crop ratios, zoom/pan, rotation, horizontal/vertical flip, 16 adjustment controls, 19 filter presets, drawing, text, shapes, undo/redo, PNG/JPEG/WebP export, quality selection for JPEG/WebP, and 0.5x/1x/2x/3x output scale.
@@ -42,7 +42,7 @@ Scope: public-browser research of iLoveIMG using the open Brave window, followed
 ### Recommendations and inferences
 
 - iLoveIMG is a server-rendered SEO shell plus a shared JavaScript tool/process system, not a pure client-side SPA. The HTML source and per-route metadata support this conclusion.
-- FastEdit should reproduce the shell/process separation with Astro static pages and a React workflow island, but retain local processing instead of copying iLoveIMG's server upload/task model.
+- iLoveIMG.fun should reproduce the shell/process separation with Astro static pages and a React workflow island, but retain local processing instead of copying iLoveIMG.com's server upload/task model.
 - Format child pages should not be generated combinatorially. A page needs a genuinely different input/output job, locked setting, compatibility explanation, or use case to deserve indexing.
 - A local result screen is a better equivalent of iLoveIMG's download page than a canonical server-style download URL. A URL change would be misleading if a refresh cannot reconstruct the in-memory output.
 
@@ -58,7 +58,7 @@ The homepage has three layers:
 
 The category chips are a front-end discovery filter, not indexable category URLs. The cards are the primary internal-link surface. The homepage does not try to explain every tool in depth; it gets the visitor into the right task quickly.
 
-FastEdit should adopt the same hierarchy:
+iLoveIMG.fun should adopt the same hierarchy:
 
 - Home as the discovery hub.
 - Product categories based on actual capabilities: Crop & frame, Light & color, Filters & looks, Transform, Annotate, and Export.
@@ -104,7 +104,7 @@ The JPG child source showed:
 - H1: “Crop JPG”
 - A self-canonical child URL.
 
-This is a useful SEO pattern, but the content difference is modest. FastEdit should only use the pattern when the page provides real format-specific guidance or a clearly different output job.
+This is a useful SEO pattern, but the content difference is modest. iLoveIMG.fun should only use the pattern when the page provides real format-specific guidance or a clearly different output job.
 
 ### Tool-page anatomy and interaction model
 
@@ -127,7 +127,7 @@ iLoveIMG separates content by job:
 - FAQ: privacy, browser requirements, file selection, compression behavior, speed, cloud use, limits, and support.
 - Privacy/legal pages: formal retention and processing disclosures.
 
-This separation is stronger than putting the same generic block on every tool page. FastEdit can combine the useful parts: concise task copy above the editor, a genuinely task-specific how-to and limitations section below it, and a small FAQ whose answers are visible and schema-matched.
+This separation is stronger than putting the same generic block on every tool page. iLoveIMG.fun can combine the useful parts: concise task copy above the editor, a genuinely task-specific how-to and limitations section below it, and a small FAQ whose answers are visible and schema-matched.
 
 ### Structured data and AEO/GEO evidence
 
@@ -142,11 +142,11 @@ No JSON-LD, FAQ, or hreflang string was found in the public crop source with bro
 
 The crop source preloads a small set of Graphik font weights and the shared CSS/JS bundles. It also contains a responsive leaderboard ad definition. The live screenshot did not show a filled ad slot above the upload CTA.
 
-FastEdit should keep ads out of the active editor and result screen. If ads are ever introduced, reserve space below the first useful action and measure layout shift.
+iLoveIMG.fun should keep ads out of the active editor and result screen. If ads are ever introduced, reserve space below the first useful action and measure layout shift.
 
-The sitemap exposes locale roots, while the inspected crop source uses lang=en and an en-US body class. No hreflang was observed on that document. FastEdit should ship one complete language first; do not create thin locale shells just because locale URLs are easy to generate.
+The sitemap exposes locale roots, while the inspected crop source uses lang=en and an en-US body class. No hreflang was observed on that document. iLoveIMG.fun should ship one complete language first; do not create thin locale shells just because locale URLs are easy to generate.
 
-## 2. FastEdit capability inventory
+## 2. iLoveIMG.fun capability inventory
 
 ### File and privacy primitives
 
@@ -227,7 +227,7 @@ These are real jobs: add text, draw, mark up, add arrows, and add shapes.
 
 There is now a target-file-size compressor for JPEG and WebP output. There is not yet a true pixel-width/height resize tool, batch processing, background removal, or AI upscaler. Those should not be presented as implemented tools.
 
-## 3. Current FastEdit gaps to resolve before scaling pages
+## 3. Current iLoveIMG.fun gaps to resolve before scaling pages
 
 1. Upload mode and editor mode are not a deliberate state machine. The page shell remains around the editor, and the task toolbar exposes Download immediately after load.
 2. Crop Apply returns to editing and does not create a result/download stage.
@@ -251,7 +251,7 @@ Keep the current Astro direction:
 - The registry remains the single source of truth for route metadata and task defaults.
 - A task definition should also describe workflow stage labels, accepted input/output formats, active panel, locked values, and result copy.
 
-This is the same high-level separation visible in iLoveIMG, while preserving FastEdit's local-processing advantage.
+This is the same high-level separation visible in iLoveIMG.com, while preserving iLoveIMG.fun's local-processing advantage.
 
 ### Three-stage workflow
 
@@ -275,7 +275,7 @@ Stage 3 — Result/download:
 
 - Dedicated full-screen result view with output preview, dimensions, format/quality summary, primary Download button, and Edit again/Open another actions.
 - Keep this as a client state on the canonical tool URL, or use a non-indexed hash such as #result if browser back behavior is useful.
-- Do not imitate iLoveIMG's opaque server /download/... route unless FastEdit later adds a persistent server or IndexedDB session that can reconstruct the result after refresh.
+- Do not imitate iLoveIMG.com's opaque server /download/... route unless iLoveIMG.fun later adds a persistent server or IndexedDB session that can reconstruct the result after refresh.
 
 ## 5. URL and taxonomy proposal
 
@@ -462,7 +462,7 @@ Do not link every task to every other task. Keep family-parent breadcrumbs and t
 
 Every task page should have:
 
-- One unique title with the job near the beginning and FastEdit at the end.
+- One unique title with the job near the beginning and iLoveIMG.fun at the end.
 - One unique meta description.
 - One H1 aligned with URL and primary intent.
 - A concise above-fold answer before or beside the uploader.

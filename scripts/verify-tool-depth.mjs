@@ -221,6 +221,27 @@ const expectations = {
       "Is the sepia filter processed locally?",
     ],
   },
+  "/png-to-jpg": {
+    headings: ["PNG vs JPG", "Transparent PNGs need a background", "When to keep PNG"],
+    faqs: [
+      "How do I convert PNG to JPG?",
+      "Will PNG transparency be preserved in JPG?",
+      "Does converting PNG to JPG reduce quality?",
+      "Will the JPG have the same dimensions as the PNG?",
+      "Is my PNG uploaded to convert it?",
+    ],
+  },
+  "/rotate-image": {
+    headings: ["Rotate vs flip", "What happens to image dimensions?", "Choose the right export format"],
+    faqs: [
+      "How do I rotate an image online?",
+      "Can I rotate an image 90 degrees?",
+      "What is the difference between rotating and flipping an image?",
+      "Will rotating change the image dimensions?",
+      "Which formats can I download after rotating?",
+      "Is my image uploaded when I rotate it?",
+    ],
+  },
 };
 
 for (const [route, expected] of Object.entries(expectations)) {
@@ -263,4 +284,4 @@ assert.ok(resizeWidescreen.includes("1920 × 1080"));
 const contentRenderer = fs.readFileSync(path.resolve("src/components/ContentSections.astro"), "utf8");
 assert.doesNotMatch(contentRenderer, /client:(?:load|idle|visible|only|media)/, "static SEO content must not add client hydration");
 
-console.log("Verified 18 tool intents, factual depth, footer navigation, and visible FAQ content without unsupported FAQ schema.");
+console.log("Verified tool intents, factual depth, footer navigation, and visible FAQ content without unsupported FAQ schema.");

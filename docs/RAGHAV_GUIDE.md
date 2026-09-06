@@ -159,8 +159,8 @@ crop            ✅
 adjustments     ✅
 filters         ✅
 compression     ✅
+resize          ✅
 
-resize          ❌
 conversion      ❌
 watermark       ❌
 background      ❌
@@ -257,47 +257,37 @@ Then inside category use our earlier full process:
 
 ---
 
-### For us right now, we don't even need Step 0 again
+### Current product snapshot and next research candidates
 
-Because our previous deep research already gave us the category queue.
+The existing product now covers editor, crop, adjustments, filters, compression, and resize. Do a fresh category discovery session before selecting the next category; do not rely on the historical queue below as a current decision.
 
-Current order is roughly:
+The remaining candidate areas are roughly:
 
-**Compression** ✅ being shipped
-**Resize** ← next category
-**Conversion** ← after that
-then likely:
-**rotate/flip / blur/pixelate / watermark**
-and more expensive stuff later.
+**Conversion**
+**rotate/flip**
+**blur/pixelate**
+**watermark**
+**background removal** only if the product and infrastructure case is strong.
 
-So after compressor hotfix, I wouldn't randomly ask:
-
-> “hmm background ya watermark?”
-
-I'd go:
-
-> **Resize category research session.**
-
-And inside resize maybe research reveals:
-
-```text
-resize image
-image resizer
-resize image pixels
-resize photo to 300x300
-resize image dimensions
-resize image to 100kb
-```
-
-Then we figure out **which canonical product/URL architecture deserves shipping first.**
-
-So basically:
+This is a research queue, not a shipping order. Start with the category that has the strongest current evidence from competitor coverage, search breadth, product fit, buildability, and Search Console signals.
 
 > **Category isn't the decision. Category is just the search space.**
 
-And **that search space itself should come from competitor patterns + Google patterns + our product gaps + eventually GSC.**
+That search space should come from competitor patterns, Google patterns, current product gaps, and eventually Search Console.
 
-Ye guide ka missing Step 0 tha.
+
+## Step 1: Choose one category to research
+
+Use the category score from Step 0 and select only one category for the next 30-minute research session.
+
+Choose it only when:
+
+- several successful image sites independently offer it;
+- Google suggests multiple distinct tool-intent searches around it;
+- it is a genuine gap in the current product;
+- the team can build a truthful, useful version without creating a large maintenance burden.
+
+Then move to keyword research. Do not choose an exact URL or create child pages at this stage.
 
 ---
 
@@ -710,7 +700,7 @@ Tool ideally:
 * account ke bina chale
 * instantly useful ho
 * existing site design mein fit kare
-* related tools se link ho
+* correct family, breadcrumb, and categorized footer mein naturally fit kare
 * reusable engine create kare
 
 Strong example:
@@ -972,7 +962,7 @@ compress image to 20kb
 
 don't build it.
 
-This is how we avoid pSEO garbage.
+Existing focused pages remain valid when they provide a distinct working state and useful guidance. For new child pages, prefer Search Console evidence after the broad parent page has had time to earn impressions. This is how we avoid pSEO garbage.
 
 ---
 

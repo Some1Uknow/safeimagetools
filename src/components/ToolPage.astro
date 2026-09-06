@@ -4,6 +4,8 @@ import { homepageFaqs, homepageSections } from "../../lib/content";
 import { getToolSeoContent } from "../../lib/tool-seo-content";
 import { getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
+import { FormatConverter } from "../../components/FormatConverter";
+import { TransformTool } from "../../components/TransformTool";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteNav from "./SiteNav.astro";
 import SiteFooter from "./SiteFooter.astro";
@@ -73,7 +75,13 @@ const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
 
       <section class="mx-auto max-w-7xl px-3 pb-10 sm:px-6">
         <div class="overflow-hidden border border-[#d9dad4] bg-white">
-          <ImageEditor task={tool} embedded client:load />
+          {tool.operation === "conversion" ? (
+            <FormatConverter task={tool} embedded client:load />
+          ) : tool.operation === "transform" ? (
+            <TransformTool task={tool} embedded client:load />
+          ) : (
+            <ImageEditor task={tool} embedded client:load />
+          )}
         </div>
       </section>
 

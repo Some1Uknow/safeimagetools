@@ -168,6 +168,37 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? opera
   </div>
 )}
 
+{operation === "conversion" && (
+  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant="conversion" aria-hidden="true">
+    <Image
+      src={editorPreview}
+      alt=""
+      widths={[480, 720, 960]}
+      sizes="(max-width: 768px) 100vw, 720px"
+      priority={priority}
+      class="absolute inset-0 h-full w-full object-cover opacity-25"
+    />
+    <div class="absolute inset-x-5 top-1/2 -translate-y-1/2 rounded-md border border-white/80 bg-white/90 p-3 shadow-[0_8px_18px_rgba(25,28,24,0.12)]">
+      <div class="flex items-center justify-between text-xs font-semibold text-[#252925]"><span class="rounded bg-[#e5e6e0] px-2 py-1">PNG</span><span aria-hidden="true" class="text-[#8a8e87]">→</span><span class="rounded bg-[#4264d8] px-2 py-1 text-white">JPG</span></div>
+      <div class="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.12em] text-[#626760]">Choose quality and background</div>
+    </div>
+  </div>
+)}
+
+{operation === "transform" && (
+  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant="transform" aria-hidden="true">
+    <Image
+      src={editorPreview}
+      alt=""
+      widths={[480, 720, 960]}
+      sizes="(max-width: 768px) 100vw, 720px"
+      priority={priority}
+      class="absolute inset-0 h-full w-full object-cover"
+    />
+    <div class="absolute bottom-3 right-3 flex items-center gap-1 rounded-md border border-white/80 bg-white/90 px-2.5 py-2 text-lg font-semibold text-[#252925] shadow-[0_8px_18px_rgba(25,28,24,0.12)]"><span aria-hidden="true">↶</span><span aria-hidden="true">↷</span><span aria-hidden="true" class="text-sm text-[#4264d8]">↔</span></div>
+  </div>
+)}
+
 {operation === "editor" && (
   <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} aria-hidden="true">
     <Image
