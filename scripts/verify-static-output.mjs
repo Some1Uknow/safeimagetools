@@ -28,6 +28,7 @@ const expectedToolRoutes = [
   "/sepia-filter",
   "/png-to-jpg",
   "/rotate-image",
+  "/flip-image",
 ];
 
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
@@ -162,6 +163,18 @@ assert.match(cropPage, /Select image/, "tool page must expose the upload action 
 assert.doesNotMatch(cropPage, /Try sample/i, "tool page must not expose a sample-image CTA");
 assert.doesNotMatch(cropPage, /Download image/i, "download must be a post-export client state");
 
+for (const [file, mode, siblingPath, siblingLabel] of [
+  ["rotate-image.html", "rotate", "/flip-image", "Open Flip Image"],
+  ["flip-image.html", "flip", "/rotate-image", "Open Rotate Image"],
+]) {
+  const html = read(file);
+  assert.match(html, new RegExp(`data-transform-mode="${mode}"`), `${file} is missing its route-specific transform mode`);
+  assert.match(html, new RegExp(`href="${siblingPath}"[^>]*>[\\s\\S]*?${siblingLabel}`), `${file} is missing its contextual sibling-tool link`);
+  assert.match(html, /animated[\s\S]{0,80}GIFs[\s\S]{0,40}use the first frame/i, `${file} must disclose animated GIF flattening near upload`);
+  assert.match(html, /SVG[\s\S]{0,40}inputs are rasterized on export/i, `${file} must disclose SVG rasterization`);
+  assert.doesNotMatch(html, /"name":"Tools","item":"https:\/\/www\.iloveimg\.fun\/"/, `${file} has a duplicate homepage breadcrumb`);
+}
+
 for (const [file, parentPath, familyLabel] of [
   ["crop-image-1x1.html", "/crop-image", "Crop"],
   ["crop-image-16x9.html", "/crop-image", "Crop"],
@@ -212,6 +225,7 @@ const primaryCatalogueRoutes = new Set([
   "/image-filters",
   "/png-to-jpg",
   "/rotate-image",
+  "/flip-image",
 ]);
 for (const route of indexableToolRoutes) {
   const marker = `data-catalogue-tool="${route}"`;
@@ -242,6 +256,7 @@ for (const [slug, variant, effect] of [
   ["/resize-image-512x512", "resize-512x512", "512 × 512"],
   ["/png-to-jpg", "conversion", "PNG"],
   ["/rotate-image", "transform", "Rotate"],
+  ["/flip-image", "transform-flip", "↔"],
 ]) {
   const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
   assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
@@ -271,7 +286,8 @@ const expectedTitles = new Map([
   ["/invert-image", "Invert Image Colors Online for Free | iLoveIMG"],
   ["/sepia-filter", "Free Online Sepia Filter | iLoveIMG"],
   ["/png-to-jpg", "PNG to JPG Converter - Convert Images Online | iLoveIMG"],
-  ["/rotate-image", "Rotate Image Online - Turn or Flip a Photo | iLoveIMG"],
+  ["/rotate-image", "Rotate Image Online - 90°, 180° or 270° | iLoveIMG"],
+  ["/flip-image", "Flip Image Online - Horizontal or Vertical | iLoveIMG"],
 ]);
 const expectedApplicationNames = new Map([
   ["/editor", "Image Editor | iLoveIMG"],
@@ -294,6 +310,7 @@ const expectedApplicationNames = new Map([
   ["/sepia-filter", "Sepia Filter | iLoveIMG"],
   ["/png-to-jpg", "PNG to JPG | iLoveIMG"],
   ["/rotate-image", "Rotate Image | iLoveIMG"],
+  ["/flip-image", "Flip Image | iLoveIMG"],
 ]);
 const focusedStateExpectations = new Map([
   [

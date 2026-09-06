@@ -8,6 +8,7 @@ export interface ContentTable {
 export interface ContentSection {
   heading: string;
   paragraphs?: string[];
+  links?: Array<{ href: string; label: string }>;
   bullets?: string[];
   table?: ContentTable;
 }

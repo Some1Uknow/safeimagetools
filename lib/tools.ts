@@ -1,6 +1,7 @@
 import { FILTER_PRESETS } from "./filters";
 import { DEFAULT_ADJUSTMENTS } from "./types";
 import type { Adjustments, AspectRatio, Tool } from "./types";
+import type { TransformMode } from "./transform";
 
 export type ToolKind = "editor" | "directory" | "parent" | "task";
 export type ToolOperation =
@@ -44,6 +45,7 @@ export interface ToolDefinition {
     filterId?: string;
   };
   focus?: {
+    transformMode?: TransformMode;
     allowedTools?: Tool[];
     adjustmentKeys?: Array<keyof Adjustments>;
     hideTransform?: boolean;
@@ -1012,28 +1014,30 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "transform",
     operation: "transform",
-    title: "Rotate Image Online - Turn or Flip a Photo",
+    title: "Rotate Image Online - 90°, 180° or 270°",
     cardTitle: "Rotate Image",
-    cardDescription: "Rotate or flip JPG, PNG, WebP, GIF, SVG, and other browser-readable images.",
+    cardDescription: "Rotate JPG, PNG, WebP, SVG, and other browser-readable images by 90°, 180°, or 270°.",
     description:
-      "Rotate an image online for free. Turn it left or right, flip it horizontally or vertically, and download the corrected image in your browser.",
+      "Rotate JPG, PNG, or WebP images left or right by 90°, 180°, or 270°. Preview and download the corrected image privately in your browser.",
     h1: "Rotate an image online",
-    intro: "Turn a photo, flip it, and download the correct orientation.",
+    intro: "Turn a photo left, right, or upside down in your browser.",
     uploadHeading: "Choose an image to rotate",
+    focus: { transformMode: "rotate" },
     content: {
       whatItDoes:
-        "Turns an image by 90, 180, or 270 degrees and can mirror it horizontally or vertically before export.",
+        "Turns an image by 90, 180, or 270 degrees around its center before export.",
       bestFor:
-        "Fixing sideways phone photos, correcting scanned images, and making a mirrored version of a graphic.",
+        "Fixing sideways phone photos, correcting scanned images, and changing a photo's orientation before sharing it.",
       privacy:
         "The image preview and export are processed locally in your browser without uploading the source file.",
       steps: [
-        "Choose a JPG, PNG, WebP, GIF, or another browser-readable image.",
-        "Rotate left or right, flip the image, and review the preview.",
+        "Choose a JPG, PNG, WebP, SVG, or another browser-readable image.",
+        "Rotate the image left, right, or by 180 degrees and review the preview.",
         "Choose an output format and download the corrected image.",
       ],
       limitations: [
         "Rotation changes the orientation but does not remove unwanted edges; crop the result if you need a tighter frame.",
+        "SVG inputs are rasterized on export, and animated GIF inputs export only their first frame.",
         "Exporting to JPG removes transparency because JPG does not support transparent pixels.",
       ],
       faqs: [
@@ -1048,9 +1052,9 @@ const toolDefinitions: ToolDefinition[] = [
             "Yes. Each left or right rotation button turns the image by exactly 90 degrees.",
         },
         {
-          question: "What is the difference between rotating and flipping an image?",
+          question: "Can I rotate an image upside down?",
           answer:
-            "Rotating turns the image around its center. Flipping mirrors it across a horizontal or vertical axis.",
+            "Yes. Use the 180-degree control to turn the image upside down while keeping its width and height unchanged.",
         },
         {
           question: "Will rotating change the image dimensions?",
@@ -1065,7 +1069,73 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Is my image uploaded when I rotate it?",
           answer:
-            "No. Rotation, flipping, and encoding happen locally in your browser.",
+            "No. Rotation and encoding happen locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "flip-image",
+    kind: "task",
+    family: "transform",
+    operation: "transform",
+    title: "Flip Image Online - Horizontal or Vertical",
+    cardTitle: "Flip Image",
+    cardDescription: "Flip JPG, PNG, WebP, SVG, and other browser-readable images horizontally or vertically.",
+    description:
+      "Flip an image online for free. Mirror it horizontally or vertically, preview the result, and download it without uploading the image.",
+    h1: "Flip an image online",
+    intro: "Mirror a photo or graphic horizontally or vertically in your browser.",
+    uploadHeading: "Choose an image to flip",
+    focus: { transformMode: "flip" },
+    content: {
+      whatItDoes:
+        "Mirrors an image from left to right or top to bottom while keeping the original pixel dimensions.",
+      bestFor:
+        "Correcting mirrored selfies, creating a reflected graphic, or changing the direction of a visual before sharing it.",
+      privacy:
+        "The image preview and export are processed locally in your browser without uploading the source file.",
+      steps: [
+        "Choose a JPG, PNG, WebP, SVG, or another browser-readable image.",
+        "Flip the image horizontally or vertically and review the preview.",
+        "Choose an output format and download the mirrored image.",
+      ],
+      limitations: [
+        "Flipping mirrors the image but does not rotate or crop it; use the rotate or crop tools when you need a different frame.",
+        "SVG inputs are rasterized on export, and animated GIF inputs export only their first frame.",
+        "Exporting to JPG removes transparency because JPG does not support transparent pixels.",
+      ],
+      faqs: [
+        {
+          question: "How do I flip an image online?",
+          answer:
+            "Choose an image, select horizontal or vertical flip, review the preview, and download the mirrored file.",
+        },
+        {
+          question: "What is the difference between horizontal and vertical flip?",
+          answer:
+            "A horizontal flip mirrors the image from left to right. A vertical flip mirrors it from top to bottom.",
+        },
+        {
+          question: "Will flipping change the image dimensions?",
+          answer:
+            "No. A horizontal or vertical flip keeps the same width and height; it only changes the direction of the pixels.",
+        },
+        {
+          question: "Can I flip a selfie so it is not mirrored?",
+          answer:
+            "Yes. Upload the selfie and use the horizontal flip control to reverse its left and right sides.",
+        },
+        {
+          question: "Which formats can I download after flipping?",
+          answer:
+            "You can export the mirrored image as PNG, JPG, or WebP.",
+        },
+        {
+          question: "Is my image uploaded when I flip it?",
+          answer:
+            "No. Flipping and encoding happen locally in your browser.",
         },
       ],
     },

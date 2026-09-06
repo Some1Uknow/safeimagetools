@@ -910,10 +910,11 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "rotate-image": {
     sections: [
       {
-        heading: "Rotate vs flip",
+        heading: "Choose the correct rotation",
         paragraphs: [
-          "Rotation turns the image around its center, which is useful for a sideways phone photo. A horizontal flip mirrors left and right, while a vertical flip mirrors top and bottom.",
+          "Rotate left or right to correct a sideways photo. Use a 180-degree rotation when the image is upside down.",
         ],
+        links: [{ href: "/flip-image", label: "Need to mirror the image instead? Open Flip Image." }],
       },
       {
         heading: "What happens to image dimensions?",
@@ -940,8 +941,8 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         answer: "Yes. Each left or right rotation button turns the image by exactly 90 degrees.",
       },
       {
-        question: "What is the difference between rotating and flipping an image?",
-        answer: "Rotating turns the image around its center. Flipping mirrors it across a horizontal or vertical axis.",
+        question: "Can I rotate an image upside down?",
+        answer: "Yes. Use the 180-degree control to turn the image upside down while keeping its width and height unchanged.",
       },
       {
         question: "Will rotating change the image dimensions?",
@@ -953,7 +954,59 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Is my image uploaded when I rotate it?",
-        answer: "No. Rotation, flipping, and encoding happen locally in your browser.",
+        answer: "No. Rotation and encoding happen locally in your browser.",
+      },
+    ],
+  },
+
+  "flip-image": {
+    sections: [
+      {
+        heading: "Horizontal vs vertical flip",
+        paragraphs: [
+          "A horizontal flip mirrors an image from left to right, which is useful for correcting a mirrored selfie or reversing the direction of a graphic. A vertical flip mirrors it from top to bottom.",
+        ],
+        links: [{ href: "/rotate-image", label: "Need to turn the image instead? Open Rotate Image." }],
+      },
+      {
+        heading: "What happens to image dimensions?",
+        paragraphs: [
+          "Flipping does not change the image width or height. It changes the direction of the pixels while keeping the same canvas size and crop.",
+        ],
+      },
+      {
+        heading: "Choose the right export format",
+        bullets: [
+          "Use PNG when you need transparency or lossless graphics.",
+          "Use JPG for smaller photo files and broad upload compatibility.",
+          "Use WebP when the destination accepts it and you want a modern, compact image format.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I flip an image online?",
+        answer: "Choose an image, select horizontal or vertical flip, review the preview, and download the mirrored file.",
+      },
+      {
+        question: "What is the difference between horizontal and vertical flip?",
+        answer: "A horizontal flip mirrors the image from left to right. A vertical flip mirrors it from top to bottom.",
+      },
+      {
+        question: "Will flipping change the image dimensions?",
+        answer: "No. A horizontal or vertical flip keeps the same width and height; it only changes the direction of the pixels.",
+      },
+      {
+        question: "Can I flip a selfie so it is not mirrored?",
+        answer: "Yes. Upload the selfie and use the horizontal flip control to reverse its left and right sides.",
+      },
+      {
+        question: "Which formats can I download after flipping?",
+        answer: "You can export the mirrored image as PNG, JPG, or WebP.",
+      },
+      {
+        question: "Is my image uploaded when I flip it?",
+        answer: "No. Flipping and encoding happen locally in your browser.",
       },
     ],
   },

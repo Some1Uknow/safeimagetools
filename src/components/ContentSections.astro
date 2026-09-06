@@ -21,6 +21,19 @@ const { sections } = Astro.props;
           </div>
         )}
 
+        {section.links && section.links.length > 0 && (
+          <p class="mt-3 text-sm leading-6 text-[#626760]">
+            {section.links.map((link, index) => (
+              <>
+                {index > 0 && <span aria-hidden="true"> · </span>}
+                <a href={link.href} class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">
+                  {link.label}
+                </a>
+              </>
+            ))}
+          </p>
+        )}
+
         {section.bullets && section.bullets.length > 0 && (
           <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#626760]">
             {section.bullets.map((bullet) => <li><FormatText text={bullet} /></li>)}

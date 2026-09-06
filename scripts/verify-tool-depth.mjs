@@ -232,14 +232,25 @@ const expectations = {
     ],
   },
   "/rotate-image": {
-    headings: ["Rotate vs flip", "What happens to image dimensions?", "Choose the right export format"],
+    headings: ["Choose the correct rotation", "What happens to image dimensions?", "Choose the right export format"],
     faqs: [
       "How do I rotate an image online?",
       "Can I rotate an image 90 degrees?",
-      "What is the difference between rotating and flipping an image?",
+      "Can I rotate an image upside down?",
       "Will rotating change the image dimensions?",
       "Which formats can I download after rotating?",
       "Is my image uploaded when I rotate it?",
+    ],
+  },
+  "/flip-image": {
+    headings: ["Horizontal vs vertical flip", "What happens to image dimensions?", "Choose the right export format"],
+    faqs: [
+      "How do I flip an image online?",
+      "What is the difference between horizontal and vertical flip?",
+      "Will flipping change the image dimensions?",
+      "Can I flip a selfie so it is not mirrored?",
+      "Which formats can I download after flipping?",
+      "Is my image uploaded when I flip it?",
     ],
   },
 };
