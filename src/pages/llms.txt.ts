@@ -7,6 +7,7 @@ const policyLinks = [
   ["About iLoveIMG", "/about"],
   ["Brand & assets", "/brand"],
   ["Privacy policy", "/privacy"],
+  ["Terms & conditions", "/terms"],
   ["Contact iLoveIMG", "/contact"],
 ] as const;
 

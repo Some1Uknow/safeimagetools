@@ -10,6 +10,7 @@ const about = read("about.html");
 const contact = read("contact.html");
 const privacy = read("privacy.html");
 const brand = read("brand.html");
+const terms = read("terms.html");
 const llms = read("llms.txt");
 
 const homepageDescription =
@@ -122,10 +123,24 @@ assert.match(brand, /href="\/icons\/pwa-512x512\.png"/, "brand page must link th
 assert.match(brand, /href="mailto:iloveimg@proton\.me"/, "brand page must expose the support email");
 
 for (const copy of [
+  "Terms &amp; Conditions",
+  "Acceptable use",
+  "Images and processing",
+  "Availability and changes",
+  "Intellectual property",
+  "No warranty",
+  "Effective date:",
+  "iloveimg@proton.me",
+]) {
+  assert.ok(terms.includes(copy), `terms page is missing required copy: ${copy}`);
+}
+
+for (const copy of [
   "## Privacy and processing",
   "Images selected for editing are read and processed locally in the browser.",
   "No account is required for the current image tools.",
   "do not include image files or image contents as event properties",
+  "Terms & conditions",
 ]) {
   assert.ok(llms.includes(copy), `llms.txt is missing privacy guidance: ${copy}`);
 }

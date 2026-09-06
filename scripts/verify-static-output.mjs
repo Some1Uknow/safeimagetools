@@ -6,7 +6,7 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
-const trustRoutes = ["/about", "/privacy", "/contact", "/brand"];
+const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms"];
 const expectedToolRoutes = [
   "/editor",
   "/compress-image",
@@ -52,9 +52,14 @@ for (const [key, value] of [
   );
 }
 
-for (const file of ["index.html", "robots.txt", "sitemap.xml", "llms.txt", "site.webmanifest"]) {
+for (const file of ["index.html", "robots.txt", "sitemap.xml", "llms.txt", "site.webmanifest", "ads.txt"]) {
   assert.ok(exists(file), `dist/${file} is missing`);
 }
+assert.equal(
+  read("ads.txt").trim(),
+  "google.com, pub-3296648661856532, DIRECT, f08c47fec0942fa0",
+  "ads.txt must contain the configured AdSense publisher entry",
+);
 assert.ok(!exists("sitemap-index.xml"), "legacy sitemap-index.xml must not be generated");
 assert.ok(!exists("sitemap-0.xml"), "legacy sitemap-0.xml must not be generated");
 assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is the tools catalogue");
@@ -488,6 +493,7 @@ for (const [route, h1, requiredCopy] of [
   ["/privacy", "Privacy policy", "Effective date:"],
   ["/contact", "Contact iLoveIMG", "iloveimg@proton.me"],
   ["/brand", "Brand &amp; assets", "Available assets"],
+  ["/terms", "Terms &amp; Conditions", "Effective date:"],
 ]) {
   const html = read(route.slice(1) + ".html");
   assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), route + " has the wrong H1");
@@ -498,6 +504,7 @@ assert.match(read("about.html"), /"@type":"AboutPage"/, "about page is missing A
 assert.match(read("contact.html"), /"@type":"ContactPage"/, "contact page is missing ContactPage schema");
 assert.match(read("privacy.html"), /"@type":"WebPage"/, "privacy page is missing WebPage schema");
 assert.match(read("brand.html"), /"@type":"WebPage"/, "brand page is missing WebPage schema");
+assert.match(read("terms.html"), /"@type":"WebPage"/, "terms page is missing WebPage schema");
 const brand = read("brand.html");
 for (const asset of [
   "/brand/iluvimage-wordmark.png",
