@@ -36,6 +36,24 @@ const ASPECT_RATIOS: { value: AspectRatio; label: string; icon: React.ReactNode 
     ),
   },
   {
+    value: "4:5",
+    label: "4:5",
+    icon: (
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <rect x="6" y="4.5" width="12" height="15" rx="1" />
+      </svg>
+    ),
+  },
+  {
+    value: "3:4",
+    label: "3:4",
+    icon: (
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <rect x="6" y="3" width="12" height="18" rx="1" />
+      </svg>
+    ),
+  },
+  {
     value: "4:3",
     label: "4:3",
     icon: (

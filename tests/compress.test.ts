@@ -4,6 +4,7 @@ import {
   compressImageToTarget,
   CompressionError,
   getDefaultCompressionFormat,
+  getInitialCompressionTargetKb,
   MAX_RESIZE_ROUNDS,
   MAX_QUALITY_SEARCH_ITERATIONS,
 } from "../lib/compress.ts";
@@ -49,6 +50,44 @@ test("keeps full dimensions and maximum quality when the first encode fits", asy
   assert.equal(result.compression.quality, 0.95);
   assert.equal(result.compression.alreadyUnderTarget, false);
   assert.ok(result.blob.size <= result.compression.targetBytes);
+});
+
+test("keeps a focused compression target fixed regardless of source file size", () => {
+  assert.equal(
+    getInitialCompressionTargetKb(makeFile(2_000_000, "image/jpeg", "large.jpg"), 50),
+    50,
+  );
+  assert.equal(
+    getInitialCompressionTargetKb(makeFile(10_000, "image/jpeg", "small.jpg"), 50),
+    50,
+  );
+  assert.equal(
+    getInitialCompressionTargetKb(makeFile(160 * 1024, "image/jpeg", "large.jpg")),
+    100,
+  );
+});
+
+test("uses the fixed 50 KB target with the existing compressor and stays at or below it", async () => {
+  const sourceFile = makeFile(600_000, "image/jpeg", "photo.jpg");
+  const targetKb = getInitialCompressionTargetKb(sourceFile, 50);
+  const targetBytes = targetKb * 1024;
+
+  const result = await compressImageToTarget({
+    image,
+    sourceFile,
+    targetBytes,
+    format: "jpeg",
+    encoder: async ({ quality }) =>
+      makeEncodedBlob(
+        Math.ceil(10 * 1024 + quality * 50 * 1024),
+        "image/jpeg",
+      ),
+  });
+
+  assert.equal(targetKb, 50);
+  assert.equal(result.compression.targetBytes, 50 * 1024);
+  assert.ok(result.blob.size <= targetBytes);
+  assert.equal(result.format, "jpeg");
 });
 
 test("returns the original same-format file when it is already below the target", async () => {

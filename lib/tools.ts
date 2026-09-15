@@ -1,4 +1,5 @@
 import { FILTER_PRESETS } from "./filters";
+import { MIN_COMPRESSION_TARGET_KB } from "./compress";
 import { DEFAULT_ADJUSTMENTS } from "./types";
 import type { Adjustments, AspectRatio, Tool } from "./types";
 import type { TransformMode } from "./transform";
@@ -52,6 +53,7 @@ export interface ToolDefinition {
     filterIds?: string[];
     allowedAspectRatios?: AspectRatio[];
     lockedAspectRatio?: AspectRatio;
+    compressionTargetKb?: number;
     resizeDimensions?: { width: number; height: number };
   };
   content: {
@@ -186,6 +188,48 @@ const toolDefinitions: ToolDefinition[] = [
           question: "Is my image uploaded to a server?",
           answer:
             "No. The image is read, encoded, and previewed in your browser. Image pixels and file blobs are not sent to an iLoveIMG server.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "compress-image-to-50kb",
+    kind: "task",
+    family: "compression",
+    operation: "compression",
+    title: "Compress Image to 50KB Online",
+    cardTitle: "Compress Image to 50KB",
+    cardDescription: "Compress an image to 50 KB or less with a fixed target and JPEG or WebP output.",
+    description:
+      "Compress an image to 50 KB or less in your browser. Choose JPEG or WebP, review the achieved size, and see if the dimensions changed.",
+    h1: "Compress an image to 50KB or less",
+    intro:
+      "Use a fixed 50 KB target, then check the achieved file size and output dimensions.",
+    uploadHeading: "Choose an image to compress to 50KB",
+    activeTool: "compress",
+    focus: { allowedTools: ["compress"], compressionTargetKb: 50 },
+    content: {
+      whatItDoes:
+        "Compresses the selected image toward a 50 KB maximum using JPEG or WebP output, then shows the achieved size before download.",
+      bestFor:
+        "Preparing an image for a form or destination with a small file-size limit when 50 KB or less is suitable.",
+      privacy:
+        "The image is read, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
+      steps: [
+        "Choose an image from your device.",
+        "Keep the 50 KB target and select JPEG or WebP output.",
+        "Compress the image, review its achieved size and dimensions, then download it.",
+      ],
+      limitations: [
+        "This focused workflow creates JPEG or WebP output; it does not provide exact-target PNG output.",
+        "A small target can reduce visual quality and, when needed, pixel dimensions. Some images may not fit the limit at the compressor's minimum dimensions.",
+      ],
+      faqs: [
+        {
+          question: "Can I choose a different target size?",
+          answer:
+            "Yes. Open the general image compressor to choose another preset or enter a custom target.",
         },
       ],
     },
@@ -455,9 +499,9 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "crop",
     title: "Crop Image Online for Free",
     cardTitle: "Crop Image",
-    cardDescription: "Crop JPG, PNG, and WebP images freely, or lock a 1:1, 16:9, or 9:16 aspect ratio.",
+    cardDescription: "Crop JPG, PNG, and WebP images freely, or lock a square, portrait, or landscape aspect ratio.",
     description:
-      "Crop an image freely or lock it to 1:1, 16:9, or 9:16. Process it in your browser and download as PNG, JPG, or WebP.",
+      "Crop freely or lock an image to 1:1, 4:5, 3:4, 4:3, 16:9, 3:2, 2:3, or 9:16. Adjust the frame in your browser and export as PNG, JPG, or WebP.",
     h1: "Crop an image online for free",
     intro:
       "Select the area you want to keep or choose a preset aspect ratio.",
@@ -466,7 +510,7 @@ const toolDefinitions: ToolDefinition[] = [
     defaultState: { aspectRatio: "free" },
     focus: {
       allowedTools: ["crop", "export"],
-      allowedAspectRatios: ["free", "1:1", "4:3", "16:9", "3:2", "2:3", "9:16"],
+      allowedAspectRatios: ["free", "1:1", "4:5", "3:4", "4:3", "16:9", "3:2", "2:3", "9:16"],
     },
     content: {
       whatItDoes:
@@ -633,6 +677,144 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Will the output always be square?",
           answer: "Yes. The crop frame and exported canvas use the same 1:1 geometry.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "crop-image-4x5",
+    kind: "task",
+    family: "crop",
+    operation: "crop",
+    title: "Crop Image to 4:5 Online",
+    cardTitle: "Crop Image to 4:5",
+    cardDescription: "Crop a portrait image to a locked 4:5 frame without stretching its proportions.",
+    description:
+      "Crop an image to a portrait 4:5 ratio in your browser. Reposition the locked frame, then export the selected area as PNG, JPG, or WebP.",
+    h1: "Crop an image to 4:5",
+    intro:
+      "Set a portrait 4:5 frame and choose which part of the image to keep.",
+    uploadHeading: "Choose an image to crop to 4:5",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "4:5" },
+    focus: {
+      allowedTools: ["crop", "export"],
+      allowedAspectRatios: ["4:5"],
+      lockedAspectRatio: "4:5",
+    },
+    content: {
+      whatItDoes:
+        "Opens an image with a locked 4:5 portrait frame that you can move or resize before applying the crop.",
+      bestFor:
+        "Portrait layouts that need a 4:5 frame while keeping the original image undistorted.",
+      privacy:
+        "The image is decoded, cropped, and exported in your browser; no image upload is required.",
+      steps: [
+        "Choose an image from your device.",
+        "Move or resize the locked 4:5 frame over the area to keep.",
+        "Apply the crop, review the result, and download it.",
+      ],
+      limitations: [
+        "When the source is not 4:5, cropping removes content outside the frame instead of stretching or padding the image.",
+      ],
+      faqs: [
+        {
+          question: "Will a 4:5 crop stretch my image?",
+          answer:
+            "No. The locked frame selects a 4:5 area and removes content outside it without stretching the source.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "crop-image-3x4",
+    kind: "task",
+    family: "crop",
+    operation: "crop",
+    title: "Crop Image to 3:4 Online",
+    cardTitle: "Crop Image to 3:4",
+    cardDescription: "Choose a portrait 3:4 crop frame and keep the source image's proportions intact.",
+    description:
+      "Crop an image to a portrait 3:4 ratio online. Position the locked frame in your browser and download the selected area as PNG, JPG, or WebP.",
+    h1: "Crop an image to 3:4",
+    intro:
+      "Use a portrait 3:4 frame to select the part of your image you want to keep.",
+    uploadHeading: "Choose an image to crop to 3:4",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "3:4" },
+    focus: {
+      allowedTools: ["crop", "export"],
+      allowedAspectRatios: ["3:4"],
+      lockedAspectRatio: "3:4",
+    },
+    content: {
+      whatItDoes:
+        "Starts with a locked portrait frame that is three units wide for every four units high, so the visible area can be repositioned without changing its proportions.",
+      bestFor:
+        "Portrait compositions that need a moderate vertical frame rather than a square or a taller 4:5 crop.",
+      privacy:
+        "The crop preview and exported image are processed locally in your browser without sending the image file to an image-processing server.",
+      steps: [
+        "Select an image from your device.",
+        "Position the locked 3:4 crop frame around the subject.",
+        "Apply the crop and download the result.",
+      ],
+      limitations: [
+        "A source with a different shape loses pixels outside the selected 3:4 frame; the tool does not stretch the image to fit.",
+      ],
+      faqs: [
+        {
+          question: "Is 3:4 a portrait ratio?",
+          answer:
+            "Yes. A 3:4 image is three units wide and four units high, so it is taller than it is wide.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "crop-image-4x3",
+    kind: "task",
+    family: "crop",
+    operation: "crop",
+    title: "Crop Image to 4:3 Online",
+    cardTitle: "Crop Image to 4:3",
+    cardDescription: "Create a landscape 4:3 crop by choosing the visible area, not by stretching the image.",
+    description:
+      "Crop an image to a landscape 4:3 ratio in your browser. Place the locked frame over the area to keep, then export as PNG, JPG, or WebP.",
+    h1: "Crop an image to 4:3",
+    intro:
+      "Set a landscape 4:3 frame and position it over the part of the image to keep.",
+    uploadHeading: "Choose an image to crop to 4:3",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "4:3" },
+    focus: {
+      allowedTools: ["crop", "export"],
+      allowedAspectRatios: ["4:3"],
+      lockedAspectRatio: "4:3",
+    },
+    content: {
+      whatItDoes:
+        "Uses a locked landscape frame four units wide by three units high, letting you reframe the image while preserving the selected ratio.",
+      bestFor:
+        "Landscape compositions that need a 4:3 frame, such as a traditional horizontal photo shape or a presentation image.",
+      privacy:
+        "The original image is cropped and exported in your browser; it is not uploaded for processing.",
+      steps: [
+        "Choose an image from your device.",
+        "Move or resize the locked 4:3 frame to select the visible area.",
+        "Apply the crop and download the resulting image.",
+      ],
+      limitations: [
+        "A portrait or square source may lose content outside the 4:3 frame; crop changes composition rather than adding pixels or stretching the image.",
+      ],
+      faqs: [
+        {
+          question: "Is 4:3 a landscape ratio?",
+          answer:
+            "Yes. A 4:3 image is four units wide for every three units of height, so it is wider than it is tall.",
         },
       ],
     },
@@ -1158,6 +1340,7 @@ const supportedTools: Tool[] = [
 const supportedAspectRatios: AspectRatio[] = [
   "free",
   "1:1",
+  "4:5",
   "16:9",
   "9:16",
   "4:3",
@@ -1294,6 +1477,26 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
     if (tool.defaultState?.filterId && focus?.filterIds && !focus.filterIds.includes(tool.defaultState.filterId)) {
       errors.push(`${tool.slug}: default filter must be allowed by the focused page`);
+    }
+    if (focus?.compressionTargetKb !== undefined) {
+      if (
+        !Number.isInteger(focus.compressionTargetKb) ||
+        focus.compressionTargetKb < MIN_COMPRESSION_TARGET_KB
+      ) {
+        errors.push(
+          `${tool.slug}: compressionTargetKb must be an integer of at least ${MIN_COMPRESSION_TARGET_KB}`,
+        );
+      }
+      if (tool.operation !== "compression" || tool.activeTool !== "compress") {
+        errors.push(
+          `${tool.slug}: compressionTargetKb requires the compression operation and active tool`,
+        );
+      }
+      if (focus.allowedTools && !focus.allowedTools.includes("compress")) {
+        errors.push(
+          `${tool.slug}: compressionTargetKb requires the compress tool to be allowed`,
+        );
+      }
     }
     if (focus?.resizeDimensions) {
       const { width, height } = focus.resizeDimensions;

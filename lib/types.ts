@@ -23,6 +23,7 @@ export type ShapeType =
 export type AspectRatio =
   | "free"
   | "1:1"
+  | "4:5"
   | "16:9"
   | "9:16"
   | "4:3"

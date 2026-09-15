@@ -34,6 +34,7 @@ import {
   compressImageToTarget,
   CompressionError,
   getDefaultCompressionFormat,
+  getInitialCompressionTargetKb,
   MIN_COMPRESSION_TARGET_KB,
   type CompressionResult,
 } from "@/lib/compress";
@@ -63,11 +64,6 @@ type WorkflowStage = "upload" | "edit" | "result";
 
 function isImageFile(file: File) {
   return file.type.startsWith("image/") || IMAGE_FILE_NAME_PATTERN.test(file.name);
-}
-
-function getInitialCompressionTargetKb(file: File) {
-  const sourceKb = Math.floor(file.size / 1024);
-  return Math.max(MIN_COMPRESSION_TARGET_KB, Math.min(100, sourceKb || MIN_COMPRESSION_TARGET_KB));
 }
 
 function getCompressionErrorMessage(error: unknown) {
@@ -379,7 +375,10 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setResult(null);
     setSourceFile(file);
     setCompressionSettings({
-      targetKb: getInitialCompressionTargetKb(file),
+      targetKb: getInitialCompressionTargetKb(
+        file,
+        task?.focus?.compressionTargetKb,
+      ),
       format: getDefaultCompressionFormat(file),
     });
     setCompressionError(null);
@@ -796,10 +795,19 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
   const handleCompressionSettingsChange = useCallback(
     (nextSettings: Partial<CompressionSettings>) => {
-      setCompressionSettings((prev) => ({ ...prev, ...nextSettings }));
+      const fixedTargetKb = task?.focus?.compressionTargetKb;
+      setCompressionSettings((prev) => ({
+        ...prev,
+        ...nextSettings,
+        ...(fixedTargetKb === undefined ? {} : { targetKb: fixedTargetKb }),
+      }));
       setCompressionError(null);
 
-      if (typeof nextSettings.targetKb === "number" && Number.isFinite(nextSettings.targetKb)) {
+      if (
+        fixedTargetKb === undefined &&
+        typeof nextSettings.targetKb === "number" &&
+        Number.isFinite(nextSettings.targetKb)
+      ) {
         scheduleControlEvent("target_kb", nextSettings.targetKb);
       }
       if (nextSettings.format) {
@@ -1176,6 +1184,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             errorMessage={compressionError}
             imageWidth={image.naturalWidth || image.width}
             imageHeight={image.naturalHeight || image.height}
+            fixedTargetKb={task?.focus?.compressionTargetKb}
           />
         );
       case "resize":

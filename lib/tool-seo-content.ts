@@ -56,6 +56,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "Cropping removes the parts of an image that sit outside the selected frame. Resizing changes the output dimensions without choosing a new visible area. If you need to remove unwanted edges or reframe the subject, crop the image first.",
         ],
+        links: [
+          { href: "/guides/crop-vs-resize", label: "Read the crop vs resize guide" },
+        ],
       },
       {
         heading: "Choosing an aspect ratio",
@@ -64,10 +67,24 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           rows: [
             ["Free", "Removing edges without locking the frame to a fixed ratio"],
             ["1:1", "Square profile images, avatars, and square layouts"],
+            ["4:5", "Portrait frames that are four units wide by five units high"],
+            ["3:4", "Portrait frames that are three units wide by four units high"],
+            ["4:3", "Landscape frames that are four units wide by three units high"],
             ["16:9", "Widescreen video, thumbnails, presentations, and landscape layouts"],
+            ["3:2", "Landscape frames that are three units wide by two units high"],
+            ["2:3", "Portrait frames that are two units wide by three units high"],
             ["9:16", "Vertical phone layouts, stories, reels, and short-form visuals"],
           ],
         },
+        links: [
+          { href: "/crop-image-1x1", label: "Crop to 1:1" },
+          { href: "/crop-image-4x5", label: "Crop to 4:5" },
+          { href: "/crop-image-3x4", label: "Crop to 3:4" },
+          { href: "/crop-image-4x3", label: "Crop to 4:3" },
+          { href: "/crop-image-16x9", label: "Crop to 16:9" },
+          { href: "/crop-image-9x16", label: "Crop to 9:16" },
+          { href: "/guides/image-aspect-ratios", label: "Compare common image aspect ratios" },
+        ],
       },
     ],
     faqs: [
@@ -122,6 +139,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         heading: "Square cropping does not stretch the image",
         paragraphs: [
           "A square crop removes pixels outside the selected 1:1 frame. It does not squeeze a rectangular image into equal width and height, and it does not add padding around the original image.",
+        ],
+        links: [
+          { href: "/guides/image-aspect-ratios", label: "Compare common image aspect ratios" },
         ],
       },
     ],
@@ -178,6 +198,10 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "A 16:9 crop is useful when the destination expects a wide frame, such as a video frame, presentation visual, desktop wallpaper, or widescreen thumbnail. Cropping chooses the visible area; resizing is a separate operation that changes pixel dimensions.",
         ],
+        links: [
+          { href: "/guides/image-aspect-ratios", label: "See more matching ratio dimensions" },
+          { href: "/guides/crop-vs-resize", label: "Compare cropping with resizing" },
+        ],
       },
     ],
     faqs: [
@@ -232,6 +256,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "A wide source image may lose a large amount from its left and right sides when it is reframed vertically. Move the locked crop box so the most important subject stays inside the 9:16 area before applying the crop.",
         ],
+        links: [
+          { href: "/guides/image-aspect-ratios", label: "Compare common image aspect ratios" },
+        ],
       },
     ],
     faqs: [
@@ -258,6 +285,183 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Which formats can I download after a 9:16 crop?",
         answer: "You can export the vertical crop as PNG, JPG, or WebP.",
+      },
+    ],
+  },
+
+  "crop-image-4x5": {
+    sections: [
+      {
+        heading: "What does a 4:5 image mean?",
+        paragraphs: [
+          "A 4:5 image is four units wide for every five units of height, so it is a portrait frame. The locked crop keeps that proportion while you choose which part of a larger or differently shaped source remains visible.",
+        ],
+      },
+      {
+        heading: "Common 4:5 pixel dimensions",
+        table: {
+          headers: ["Dimensions", "Aspect ratio"],
+          rows: [
+            ["800 × 1000", "4:5"],
+            ["1080 × 1350", "4:5"],
+            ["1200 × 1500", "4:5"],
+          ],
+        },
+      },
+      {
+        heading: "Cropping to 4:5 without stretching",
+        paragraphs: [
+          "When the source does not have a 4:5 shape, the crop removes content outside the frame instead of squeezing or stretching the image. The crop keeps the selected source pixels; if a destination also needs exact pixel dimensions, crop first and resize afterward.",
+        ],
+        links: [
+          { href: "/guides/image-aspect-ratios", label: "Compare common image aspect ratios" },
+          { href: "/guides/crop-vs-resize", label: "Learn when to crop or resize" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What does a 4:5 aspect ratio mean?",
+        answer: "It means the image is four units wide for every five units high, making it taller than it is wide.",
+      },
+      {
+        question: "Which pixel dimensions preserve a 4:5 ratio?",
+        answer: "Examples include 800 × 1000, 1080 × 1350, and 1200 × 1500 pixels. Other dimensions share the ratio when width and height scale by the same factor.",
+      },
+      {
+        question: "Will a 4:5 crop stretch or distort my image?",
+        answer: "No. The crop selects a portrait area and removes pixels outside the frame; it does not stretch the source to force a new shape.",
+      },
+      {
+        question: "What happens when I crop a wide image to 4:5?",
+        answer: "A wide source may lose content from its left and right sides. Move the frame to keep the subject inside the portrait area before applying the crop.",
+      },
+      {
+        question: "Does a 4:5 crop create an exact pixel size?",
+        answer: "No. The crop selects an area from the source and its pixel dimensions depend on that selection. Resize after cropping if you need a specific width and height.",
+      },
+      {
+        question: "Is my image uploaded when I crop it to 4:5?",
+        answer: "No. The image is read, cropped, and exported in your browser without an image-processing upload.",
+      },
+    ],
+  },
+
+  "crop-image-3x4": {
+    sections: [
+      {
+        heading: "How a 3:4 portrait crop is measured",
+        paragraphs: [
+          "A 3:4 frame is three units wide by four units high. It is portrait-oriented and slightly narrower in proportion than a 4:5 frame, while still being taller than it is wide.",
+        ],
+      },
+      {
+        heading: "Pixel dimensions that match 3:4",
+        table: {
+          headers: ["Dimensions", "Aspect ratio"],
+          rows: [
+            ["600 × 800", "3:4"],
+            ["900 × 1200", "3:4"],
+            ["1200 × 1600", "3:4"],
+          ],
+        },
+      },
+      {
+        heading: "Keep the subject inside the portrait frame",
+        paragraphs: [
+          "The locked frame changes the visible composition when the source has different proportions. A landscape source may lose its outer sides; a taller source may lose some content above or below. Cropping does not add padding, and resizing is a separate step if you need exact output pixels.",
+        ],
+        links: [
+          { href: "/crop-image-4x5", label: "Compare with the 4:5 portrait crop" },
+          { href: "/guides/image-aspect-ratios", label: "See other ratios and matching sizes" },
+          { href: "/guides/crop-vs-resize", label: "Compare cropping and resizing" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is 3:4 a portrait aspect ratio?",
+        answer: "Yes. Three units of width by four units of height makes the image taller than it is wide.",
+      },
+      {
+        question: "What pixel sizes are 3:4?",
+        answer: "600 × 800, 900 × 1200, and 1200 × 1600 are examples. Many other dimensions preserve 3:4 when both sides scale equally.",
+      },
+      {
+        question: "How is 3:4 different from 4:5?",
+        answer: "Both are portrait shapes, but 3:4 is proportionally narrower. For example, 600 × 800 is 3:4 and 800 × 1000 is 4:5.",
+      },
+      {
+        question: "Does a 3:4 crop stretch the source image?",
+        answer: "No. It keeps a 3:4 area and removes what falls outside that frame rather than stretching the image.",
+      },
+      {
+        question: "Will cropping to 3:4 set the final pixel width and height?",
+        answer: "The crop uses pixels from the selected source area, so it does not promise fixed output dimensions. Use the resize tool afterward for exact pixel dimensions.",
+      },
+      {
+        question: "Is this 3:4 crop processed on a server?",
+        answer: "No. Your image is decoded, cropped, and exported locally in your browser.",
+      },
+    ],
+  },
+
+  "crop-image-4x3": {
+    sections: [
+      {
+        heading: "What a 4:3 image looks like",
+        paragraphs: [
+          "A 4:3 image has four units of width for every three units of height, so it is a landscape frame. The crop tool starts with this wider shape and lets you move it to select a different part of the source.",
+        ],
+      },
+      {
+        heading: "Common 4:3 pixel sizes",
+        table: {
+          headers: ["Dimensions", "Aspect ratio"],
+          rows: [
+            ["800 × 600", "4:3"],
+            ["1200 × 900", "4:3"],
+            ["1600 × 1200", "4:3"],
+            ["2048 × 1536", "4:3"],
+          ],
+        },
+      },
+      {
+        heading: "Reframing a portrait source to 4:3",
+        paragraphs: [
+          "A portrait source has a taller shape than the locked landscape frame, so a 4:3 crop may remove content near the top and bottom. Position the frame around the important area. It does not stretch the source or add empty borders; resize separately if an exact output size is needed.",
+        ],
+        links: [
+          { href: "/crop-image-3x4", label: "Choose a portrait 3:4 crop instead" },
+          { href: "/guides/image-aspect-ratios", label: "Compare image aspect ratios" },
+          { href: "/guides/crop-vs-resize", label: "Learn when to crop or resize" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is 4:3 a landscape image ratio?",
+        answer: "Yes. Four units of width by three units of height makes a 4:3 frame wider than it is tall.",
+      },
+      {
+        question: "Which dimensions match 4:3?",
+        answer: "800 × 600, 1200 × 900, 1600 × 1200, and 2048 × 1536 pixels are examples of 4:3 dimensions.",
+      },
+      {
+        question: "What happens if I crop a portrait image to 4:3?",
+        answer: "The landscape frame may remove parts near the top and bottom. Move it to keep the important content before applying the crop.",
+      },
+      {
+        question: "Does cropping to 4:3 resize my image?",
+        answer: "Cropping changes the visible area and output pixel dimensions follow the selected source area. Use the resize tool separately when you need exact dimensions.",
+      },
+      {
+        question: "Will a 4:3 crop stretch or add borders?",
+        answer: "No. It selects a 4:3 area from the source and removes pixels outside it; it does not stretch the image or add padding.",
+      },
+      {
+        question: "Is my image uploaded to make a 4:3 crop?",
+        answer: "No. The crop runs locally in your browser and does not require sending the image to an image-processing server.",
       },
     ],
   },
@@ -590,6 +794,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "JPEG is widely supported and works well for photographs, but it does not preserve transparency; transparent areas receive a white background. WebP can produce a smaller modern image and can preserve transparency when your browser supports WebP encoding. PNG files can be used as input, while exact-target PNG output is not part of this version.",
         ],
+        links: [
+          { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
+        ],
       },
     ],
     faqs: [
@@ -626,6 +833,59 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     ],
   },
 
+  "compress-image-to-50kb": {
+    sections: [
+      {
+        heading: "A target-size compressor differs from a quality slider",
+        paragraphs: [
+          "A quality slider lets you choose an encoding setting, but that setting does not promise a particular file size. This workflow starts with a 50 KB limit and searches JPEG or WebP output settings for a result that fits. The result screen reports the achieved size.",
+        ],
+      },
+      {
+        heading: "What the 50 KB target means for your image",
+        paragraphs: [
+          "A successful compression result is at or below the target. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
+          "If a supported JPEG or WebP file is already under the target and you keep its existing format, it can be returned without recompression. Choosing another output format still requires encoding a new file.",
+        ],
+      },
+      {
+        heading: "JPEG and WebP output behavior",
+        paragraphs: [
+          "The target-size workflow exports JPEG or WebP; exact-target PNG output is not available. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
+        ],
+        links: [
+          { href: "/compress-image", label: "Choose another target in the general image compressor" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Will a successful result be 50 KB or less?",
+        answer: "Yes. The compressor only returns a successful result when its output is at or below the 50 KB target. If it cannot reach the limit, it reports that the target could not be met.",
+      },
+      {
+        question: "Why can a target-size compressor reduce image quality?",
+        answer: "JPEG and WebP use lossy compression. When a small file limit is required, visual quality may need to decrease to remove image data.",
+      },
+      {
+        question: "Can the 50 KB target change image dimensions?",
+        answer: "The compressor keeps dimensions when quality reduction is enough. If the encoded file is still too large, it may reduce width and height while preserving their proportions.",
+      },
+      {
+        question: "Can I create a 50 KB PNG?",
+        answer: "No. This focused target workflow exports JPEG or WebP. PNG can be selected as an input image, but exact-target PNG output is not supported here.",
+      },
+      {
+        question: "What if my image is already below 50 KB?",
+        answer: "If it is a supported JPEG or WebP file and you keep the same output format, the source can be returned without recompression. Selecting the other format still creates a newly encoded image.",
+      },
+      {
+        question: "Is my image uploaded to compress it to 50 KB?",
+        answer: "No. The image is decoded, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
+      },
+    ],
+  },
+
   "resize-image": {
     sections: [
       {
@@ -644,6 +904,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
             ["Compress", "Reduces file size in KB, preserving dimensions when practical"],
           ],
         },
+        links: [
+          { href: "/guides/crop-vs-resize", label: "Read the crop vs resize guide" },
+        ],
       },
       {
         heading: "Common exact pixel sizes",

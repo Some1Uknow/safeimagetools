@@ -145,5 +145,15 @@ for (const copy of [
 ]) {
   assert.ok(llms.includes(copy), `llms.txt is missing privacy guidance: ${copy}`);
 }
+assert.match(llms, /^## Guides$/m, "llms.txt must have a concise Guides section");
+for (const route of [
+  "/guides/image-aspect-ratios",
+  "/guides/crop-vs-resize",
+]) {
+  assert.ok(
+    llms.includes(`https://www.iloveimg.fun${route}`),
+    `llms.txt is missing the guide link: ${route}`,
+  );
+}
 
 console.log("Verified homepage depth, visible FAQ content, product-facing trust pages, social metadata, viewport hygiene, and factual privacy content.");

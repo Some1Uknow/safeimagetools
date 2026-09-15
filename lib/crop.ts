@@ -14,6 +14,7 @@ export interface CropBounds {
 
 const RATIO_VALUES: Record<Exclude<AspectRatio, "free">, number> = {
   "1:1": 1,
+  "4:5": 4 / 5,
   "16:9": 16 / 9,
   "9:16": 9 / 16,
   "4:3": 4 / 3,

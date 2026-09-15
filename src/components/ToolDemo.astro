@@ -10,6 +10,7 @@ interface Props {
   aspectRatio?: string;
   filterId?: string | null;
   brightness?: number;
+  compressionTargetKb?: number;
   resizeDimensions?: { width: number; height: number };
   transformMode?: TransformMode;
   priority?: boolean;
@@ -22,6 +23,7 @@ const {
   aspectRatio,
   filterId,
   brightness,
+  compressionTargetKb,
   resizeDimensions,
   transformMode = "rotate",
   priority = false,
@@ -30,6 +32,9 @@ const {
 const heightClass = compact ? (fill ? "h-full" : "aspect-[4/3]") : "h-[116px]";
 const cropFrameClass = {
   "1:1": "left-[32%] top-[10%] aspect-square w-[36%]",
+  "4:5": "left-[31%] top-[8%] aspect-[4/5] w-[38%]",
+  "3:4": "left-[31%] top-[8%] aspect-[3/4] w-[38%]",
+  "4:3": "left-[17%] top-[19%] aspect-[4/3] w-[66%]",
   "16:9": "left-[12%] top-[25%] aspect-[16/9] w-[76%]",
   "9:16": "left-[37%] top-[8%] aspect-[9/16] h-[84%]",
 }[aspectRatio ?? ""] ?? "left-[17%] top-[19%] h-[62%] w-[66%]";
@@ -49,6 +54,9 @@ const resizeVariant = resizeDimensions
   ? `resize-${resizeDimensions.width}x${resizeDimensions.height}`
   : "resize";
 const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? (operation === "transform" && transformMode === "flip" ? "transform-flip" : operation) : `brightness-${brightness}`);
+const compressionVariant = compressionTargetKb === undefined
+  ? "compression"
+  : `compression-${compressionTargetKb}kb`;
 ---
 
 {operation === "crop" && (
@@ -127,7 +135,7 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? (oper
 )}
 
 {operation === "compression" && (
-  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant="compression" aria-hidden="true">
+  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant={compressionVariant} aria-hidden="true">
     <Image
       src={editorPreview}
       alt=""
@@ -138,8 +146,8 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? (oper
     />
     <div class="absolute inset-x-5 top-1/2 -translate-y-1/2 rounded-md border border-white/80 bg-white/90 p-3 shadow-[0_8px_18px_rgba(25,28,24,0.12)]">
       <div class="flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#555a54]">
-        <span>File size</span>
-        <span class="text-[#4264d8]">Smaller file</span>
+        <span>{compressionTargetKb === undefined ? "File size" : "Maximum size"}</span>
+        <span class="text-[#4264d8]">{compressionTargetKb === undefined ? "Smaller file" : `≤ ${compressionTargetKb} KB`}</span>
       </div>
       <div class="mt-2 space-y-1.5">
         <div class="h-2 w-full rounded-full bg-[#b8bcb3]"></div>

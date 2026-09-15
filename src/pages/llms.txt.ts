@@ -20,6 +20,10 @@ export const GET: APIRoute = ({ site }) => {
   const toolLinks = getCatalogueToolDefinitions().map(
     (tool) => `- [${tool.cardTitle}](${absoluteUrl(`/${tool.slug}`)})`,
   );
+  const guideLinks = [
+    ["Image aspect ratios explained", "/guides/image-aspect-ratios"],
+    ["Cropping vs resizing images", "/guides/crop-vs-resize"],
+  ].map(([label, path]) => `- [${label}](${absoluteUrl(path)})`);
 
   const lines = [
     "# iLoveIMG",
@@ -37,6 +41,11 @@ export const GET: APIRoute = ({ site }) => {
     ...toolLinks,
     "",
     "Supported exports: PNG, JPG, and WebP.",
+    "",
+    "## Guides",
+    "",
+    `- [Guides index](${absoluteUrl("/guides")})`,
+    ...guideLinks,
     "",
     "## When to use iLoveIMG",
     "",

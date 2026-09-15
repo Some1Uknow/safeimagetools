@@ -4,6 +4,11 @@ import { getIndexableToolDefinitions } from "../../lib/tools";
 export const prerender = true;
 
 const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms"] as const;
+const guidePaths = [
+  "/guides",
+  "/guides/image-aspect-ratios",
+  "/guides/crop-vs-resize",
+] as const;
 
 function escapeXml(value: string): string {
   return value
@@ -22,6 +27,7 @@ export const GET: APIRoute = ({ site }) => {
   const paths = [
     "/",
     ...getIndexableToolDefinitions().map((tool) => `/${tool.slug}`),
+    ...guidePaths,
     ...trustPaths,
   ];
 

@@ -12,6 +12,25 @@ export const MIN_OUTPUT_DIMENSION = 64;
 const RESIZE_SAFETY_FACTOR = 0.98;
 const MAX_RESIZE_FACTOR = 0.99;
 
+export function getInitialCompressionTargetKb(
+  sourceFile: Pick<File, "size">,
+  fixedTargetKb?: number,
+) {
+  if (
+    fixedTargetKb !== undefined &&
+    Number.isInteger(fixedTargetKb) &&
+    fixedTargetKb >= MIN_COMPRESSION_TARGET_KB
+  ) {
+    return fixedTargetKb;
+  }
+
+  const sourceKb = Math.floor(sourceFile.size / 1024);
+  return Math.max(
+    MIN_COMPRESSION_TARGET_KB,
+    Math.min(100, sourceKb || MIN_COMPRESSION_TARGET_KB),
+  );
+}
+
 export type CompressionErrorCode =
   | "invalid-target"
   | "invalid-image"

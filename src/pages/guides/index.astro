@@ -1,0 +1,30 @@
+---
+import InfoPage from "../../components/InfoPage.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout
+  title="Image Editing Guides | iLoveIMG"
+  description="Two concise guides explain common image ratios and when to crop, resize, or use both. Find the relevant browser-based image tool for your next edit."
+  canonicalPath="/guides"
+>
+  <InfoPage title="Guides" path="/guides">
+    <p>These short references explain two common image-editing decisions: choosing a frame ratio and deciding whether to crop or resize.</p>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
+        <a href="/guides/image-aspect-ratios" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Image aspect ratios explained</a>
+      </h2>
+      <p class="mt-2">Compare square, portrait, and landscape ratios with pixel dimensions that preserve each shape. Then open the matching crop tool or use the general crop editor.</p>
+      <p class="mt-2"><a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the image crop tool</a></p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
+        <a href="/guides/crop-vs-resize" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Cropping vs resizing images</a>
+      </h2>
+      <p class="mt-2">Learn which action changes the visible composition, which changes pixel dimensions, and when to crop before resizing to an exact output.</p>
+      <p class="mt-2"><a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the image resize tool</a></p>
+    </section>
+  </InfoPage>
+</SiteLayout>

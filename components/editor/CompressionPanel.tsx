@@ -15,6 +15,7 @@ interface CompressionPanelProps {
   errorMessage: string | null;
   imageWidth: number;
   imageHeight: number;
+  fixedTargetKb?: number;
 }
 
 const FORMATS: Array<{
@@ -41,6 +42,7 @@ export function CompressionPanel({
   errorMessage,
   imageWidth,
   imageHeight,
+  fixedTargetKb,
 }: CompressionPanelProps) {
   const targetInputValue = Number.isFinite(settings.targetKb) ? settings.targetKb : "";
 
@@ -65,48 +67,66 @@ export function CompressionPanel({
         </section>
 
         <section className="mb-5" aria-labelledby="compression-target">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <label id="compression-target" htmlFor="compression-target-kb" className="text-xs font-medium text-[#555a54]">
-              Target file size
-            </label>
-            <span className="text-[11px] text-[#858a82]">Maximum KB</span>
-          </div>
-          <div className="relative">
-            <input
-              id="compression-target-kb"
-              type="number"
-              min={MIN_COMPRESSION_TARGET_KB}
-              step="1"
-              inputMode="numeric"
-              value={targetInputValue}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                onSettingsChange({ targetKb: value === "" ? Number.NaN : Number(value) });
-              }}
-              aria-describedby={errorMessage ? "compression-error" : "compression-target-help"}
-              className="w-full rounded-md border border-[#cfd1ca] bg-white px-3 py-2.5 pr-14 text-right text-base font-semibold tabular-nums text-[#252925] outline-none transition-colors focus:border-[#4264d8] focus:ring-2 focus:ring-[#4264d8]/20"
-            />
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-[#626760]">KB</span>
-          </div>
-          <p id="compression-target-help" className="mt-2 text-xs leading-5 text-[#6c706a]">Choose a preset or enter at least {MIN_COMPRESSION_TARGET_KB} KB.</p>
+          {fixedTargetKb !== undefined ? (
+            <>
+              <h3 id="compression-target" className="text-xs font-medium text-[#555a54]">Target file size</h3>
+              <div className="mt-3 border border-[#d9dad4] bg-[#f7f7f4] px-3 py-3">
+                <p className="text-base font-semibold tabular-nums text-[#252925]">{fixedTargetKb} KB or less</p>
+                <p className="mt-1 text-xs leading-5 text-[#6c706a]">This task keeps the target fixed. The result shows the achieved size before download.</p>
+                <a
+                  href="/compress-image"
+                  className="mt-2 inline-flex text-xs font-medium text-[#343934] underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
+                >
+                  Choose another target size
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <label id="compression-target" htmlFor="compression-target-kb" className="text-xs font-medium text-[#555a54]">
+                  Target file size
+                </label>
+                <span className="text-[11px] text-[#858a82]">Maximum KB</span>
+              </div>
+              <div className="relative">
+                <input
+                  id="compression-target-kb"
+                  type="number"
+                  min={MIN_COMPRESSION_TARGET_KB}
+                  step="1"
+                  inputMode="numeric"
+                  value={targetInputValue}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    onSettingsChange({ targetKb: value === "" ? Number.NaN : Number(value) });
+                  }}
+                  aria-describedby={errorMessage ? "compression-error" : "compression-target-help"}
+                  className="w-full rounded-md border border-[#cfd1ca] bg-white px-3 py-2.5 pr-14 text-right text-base font-semibold tabular-nums text-[#252925] outline-none transition-colors focus:border-[#4264d8] focus:ring-2 focus:ring-[#4264d8]/20"
+                />
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-[#626760]">KB</span>
+              </div>
+              <p id="compression-target-help" className="mt-2 text-xs leading-5 text-[#6c706a]">Choose a preset or enter at least {MIN_COMPRESSION_TARGET_KB} KB.</p>
 
-          <div className="mt-3 grid grid-cols-4 gap-2" aria-label="Quick target sizes">
-            {COMPRESSION_PRESETS_KB.map((targetKb) => (
-              <button
-                key={targetKb}
-                type="button"
-                onClick={() => onSettingsChange({ targetKb })}
-                aria-pressed={settings.targetKb === targetKb}
-                className={`rounded-md px-2 py-2 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 ${
-                  settings.targetKb === targetKb
-                    ? "bg-[#1e211e] text-white"
-                    : "bg-[#f0f1ed] text-[#626760] hover:bg-[#e5e6e0] hover:text-[#252925]"
-                }`}
-              >
-                {targetKb} KB
-              </button>
-            ))}
-          </div>
+              <div className="mt-3 grid grid-cols-4 gap-2" aria-label="Quick target sizes">
+                {COMPRESSION_PRESETS_KB.map((targetKb) => (
+                  <button
+                    key={targetKb}
+                    type="button"
+                    onClick={() => onSettingsChange({ targetKb })}
+                    aria-pressed={settings.targetKb === targetKb}
+                    className={`rounded-md px-2 py-2 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 ${
+                      settings.targetKb === targetKb
+                        ? "bg-[#1e211e] text-white"
+                        : "bg-[#f0f1ed] text-[#626760] hover:bg-[#e5e6e0] hover:text-[#252925]"
+                    }`}
+                  >
+                    {targetKb} KB
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </section>
 
         <section className="mb-5" aria-labelledby="compression-format">

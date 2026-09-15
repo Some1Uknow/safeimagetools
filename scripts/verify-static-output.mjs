@@ -7,9 +7,15 @@ const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
 const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms"];
+const guideRoutes = [
+  "/guides",
+  "/guides/image-aspect-ratios",
+  "/guides/crop-vs-resize",
+];
 const expectedToolRoutes = [
   "/editor",
   "/compress-image",
+  "/compress-image-to-50kb",
   "/resize-image",
   "/resize-image-1080x1080",
   "/resize-image-1080x1920",
@@ -19,6 +25,9 @@ const expectedToolRoutes = [
   "/adjust-image",
   "/image-filters",
   "/crop-image-1x1",
+  "/crop-image-4x5",
+  "/crop-image-3x4",
+  "/crop-image-4x3",
   "/crop-image-16x9",
   "/crop-image-9x16",
   "/brighten-image",
@@ -83,11 +92,13 @@ assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
-const sitemapToolRoutes = routes.filter((route) => route !== "/" && !trustRoutes.includes(route));
+const sitemapToolRoutes = routes.filter(
+  (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route),
+);
 assert.equal(
   routes.length,
-  1 + sitemapToolRoutes.length + trustRoutes.length,
-  "the sitemap route count must match the homepage, tool, and trust route sets",
+  1 + sitemapToolRoutes.length + trustRoutes.length + guideRoutes.length,
+  "the sitemap route count must match the homepage, tool, guide, and trust route sets",
 );
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
 assert.doesNotMatch(sitemap, /<changefreq>|<priority>/, "sitemap must not use ignored changefreq or priority tags");
@@ -96,7 +107,7 @@ assert.ok(
   "sitemap must use the final production origin",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
-for (const route of [...expectedToolRoutes, ...trustRoutes]) {
+for (const route of [...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.ok(routes.includes(route), "sitemap must include route: " + route);
 }
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
@@ -156,6 +167,7 @@ for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "
   assert.match(homepageFooter, new RegExp(`<h3[^>]*>${category}<\\/h3>`), `footer is missing tool category: ${category}`);
 }
 assert.match(homepageFooter, /href="\/brand"[^>]*>Brand &amp; assets<\/a>/, "footer is missing the Brand & assets link");
+assert.match(homepageFooter, /href="\/guides"[^>]*>Guides<\/a>/, "footer is missing the Guides link");
 assert.doesNotMatch(homepage, /<h2[^>]*>Related tools<\/h2>/, "tool pages must use the site footer instead of Related tools sections");
 
 const cropPage = read("crop-image.html");
@@ -177,6 +189,9 @@ for (const [file, mode, siblingPath, siblingLabel] of [
 
 for (const [file, parentPath, familyLabel] of [
   ["crop-image-1x1.html", "/crop-image", "Crop"],
+  ["crop-image-4x5.html", "/crop-image", "Crop"],
+  ["crop-image-3x4.html", "/crop-image", "Crop"],
+  ["crop-image-4x3.html", "/crop-image", "Crop"],
   ["crop-image-16x9.html", "/crop-image", "Crop"],
   ["crop-image-9x16.html", "/crop-image", "Crop"],
   ["brighten-image.html", "/adjust-image", "Adjustments"],
@@ -243,12 +258,16 @@ for (const route of indexableToolRoutes) {
   }
 }
 for (const [slug, variant, effect] of [
+  ["/crop-image-4x5", "4:5", "aspect-\\[4/5\\]"],
+  ["/crop-image-3x4", "3:4", "aspect-\\[3/4\\]"],
+  ["/crop-image-4x3", "4:3", "aspect-\\[4/3\\]"],
   ["/crop-image-16x9", "16:9", "aspect-\\[16/9\\]"],
   ["/crop-image-9x16", "9:16", "aspect-\\[9/16\\]"],
   ["/darken-image", "brightness--28", "brightness\\(0\\.72\\)"],
   ["/grayscale-image", "grayscale", "grayscale\\(1\\)"],
   ["/invert-image", "invert", "invert\\(1\\)"],
   ["/compress-image", "compression", "Smaller file"],
+  ["/compress-image-to-50kb", "compression-50kb", "50 KB"],
   ["/resize-image", "resize", "Width × Height"],
   ["/resize-image-1080x1080", "resize-1080x1080", "1080 × 1080"],
   ["/resize-image-1080x1920", "resize-1080x1920", "1080 × 1920"],
@@ -269,6 +288,7 @@ for (const [slug, variant, effect] of [
 const expectedTitles = new Map([
   ["/editor", "Online Image Editor - Edit Images for Free | iLoveIMG"],
   ["/compress-image", "Compress Image Online for Free | iLoveIMG"],
+  ["/compress-image-to-50kb", "Compress Image to 50KB Online | iLoveIMG"],
   ["/resize-image", "Resize Image Online for Free | iLoveIMG"],
   ["/resize-image-1080x1080", "Resize Image to 1080x1080 Online | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | iLoveIMG"],
@@ -278,6 +298,9 @@ const expectedTitles = new Map([
   ["/adjust-image", "Adjust Image Online for Free | iLoveIMG"],
   ["/image-filters", "Free Online Photo Filters | iLoveIMG"],
   ["/crop-image-1x1", "Crop Image to 1:1 Online | iLoveIMG"],
+  ["/crop-image-4x5", "Crop Image to 4:5 Online | iLoveIMG"],
+  ["/crop-image-3x4", "Crop Image to 3:4 Online | iLoveIMG"],
+  ["/crop-image-4x3", "Crop Image to 4:3 Online | iLoveIMG"],
   ["/crop-image-16x9", "Crop Image to 16:9 Online | iLoveIMG"],
   ["/crop-image-9x16", "Crop Image to 9:16 Online | iLoveIMG"],
   ["/brighten-image", "Brighten Image Online for Free | iLoveIMG"],
@@ -292,6 +315,7 @@ const expectedTitles = new Map([
 const expectedApplicationNames = new Map([
   ["/editor", "Image Editor | iLoveIMG"],
   ["/compress-image", "Compress Image | iLoveIMG"],
+  ["/compress-image-to-50kb", "Compress Image to 50KB | iLoveIMG"],
   ["/resize-image", "Resize Image | iLoveIMG"],
   ["/resize-image-1080x1080", "Resize to 1080 × 1080 | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize to 1080 × 1920 | iLoveIMG"],
@@ -301,6 +325,9 @@ const expectedApplicationNames = new Map([
   ["/adjust-image", "Adjust Image | iLoveIMG"],
   ["/image-filters", "Image Filters | iLoveIMG"],
   ["/crop-image-1x1", "Crop Image to 1:1 | iLoveIMG"],
+  ["/crop-image-4x5", "Crop Image to 4:5 | iLoveIMG"],
+  ["/crop-image-3x4", "Crop Image to 3:4 | iLoveIMG"],
+  ["/crop-image-4x3", "Crop Image to 4:3 | iLoveIMG"],
   ["/crop-image-16x9", "Crop Image to 16:9 | iLoveIMG"],
   ["/crop-image-9x16", "Crop Image to 9:16 | iLoveIMG"],
   ["/brighten-image", "Brighten Image | iLoveIMG"],
@@ -319,6 +346,15 @@ const focusedStateExpectations = new Map([
       "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
       "&quot;operation&quot;:[0,&quot;compression&quot;]",
       "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
+    ],
+  ],
+  [
+    "/compress-image-to-50kb",
+    [
+      "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
+      "&quot;operation&quot;:[0,&quot;compression&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
+      "&quot;compressionTargetKb&quot;:[0,50]",
     ],
   ],
   [
@@ -367,6 +403,41 @@ const focusedStateExpectations = new Map([
       "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
       "&quot;aspectRatio&quot;:[0,&quot;16:9&quot;]",
       "&quot;lockedAspectRatio&quot;:[0,&quot;16:9&quot;]",
+    ],
+  ],
+  [
+    "/crop-image-4x5",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;aspectRatio&quot;:[0,&quot;4:5&quot;]",
+      "&quot;lockedAspectRatio&quot;:[0,&quot;4:5&quot;]",
+      "&quot;allowedAspectRatios&quot;:[1,[[0,&quot;4:5&quot;]]]",
+    ],
+  ],
+  [
+    "/crop-image-3x4",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;aspectRatio&quot;:[0,&quot;3:4&quot;]",
+      "&quot;lockedAspectRatio&quot;:[0,&quot;3:4&quot;]",
+      "&quot;allowedAspectRatios&quot;:[1,[[0,&quot;3:4&quot;]]]",
+    ],
+  ],
+  [
+    "/crop-image-4x3",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;aspectRatio&quot;:[0,&quot;4:3&quot;]",
+      "&quot;lockedAspectRatio&quot;:[0,&quot;4:3&quot;]",
+      "&quot;allowedAspectRatios&quot;:[1,[[0,&quot;4:3&quot;]]]",
+    ],
+  ],
+  [
+    "/crop-image-1x1",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;aspectRatio&quot;:[0,&quot;1:1&quot;]",
+      "&quot;lockedAspectRatio&quot;:[0,&quot;1:1&quot;]",
     ],
   ],
   [
@@ -419,7 +490,7 @@ const expectedCoreDescriptions = new Map([
   ],
   [
     "/crop-image",
-    "Crop an image freely or lock it to 1:1, 16:9, or 9:16. Process it in your browser and download as PNG, JPG, or WebP.",
+    "Crop freely or lock an image to 1:1, 4:5, 3:4, 4:3, 16:9, 3:2, 2:3, or 9:16. Adjust the frame in your browser and export as PNG, JPG, or WebP.",
   ],
   [
     "/adjust-image",
@@ -545,6 +616,78 @@ for (const [route, h1, requiredCopy] of [
   assert.ok(html.includes(requiredCopy), route + " is missing factual trust copy");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing breadcrumb schema");
 }
+
+const guidePageExpectations = new Map([
+  ["/guides", ["Image Editing Guides | iLoveIMG", "Guides"]],
+  ["/guides/image-aspect-ratios", ["Image Aspect Ratios Explained | iLoveIMG", "Image aspect ratios explained"]],
+  ["/guides/crop-vs-resize", ["Cropping vs Resizing Images | iLoveIMG", "Cropping vs resizing an image"]],
+]);
+for (const [route, [title, h1]] of guidePageExpectations) {
+  const html = read(`${route.slice(1)}.html`);
+  assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1], title, `${route} has the wrong title`);
+  assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), `${route} has the wrong H1`);
+  assert.match(html, /"@type":"WebPage"/, `${route} is missing WebPage schema`);
+  assert.match(html, /"@type":"BreadcrumbList"/, `${route} is missing breadcrumb schema`);
+  assert.doesNotMatch(html, /<astro-island\b|ImageEditor/, `${route} must remain static without editor hydration`);
+}
+
+const guidesIndexBody = read("guides.html").match(/<article\b[\s\S]*?<\/article>/)?.[0];
+assert.ok(guidesIndexBody, "/guides is missing its static guide list");
+const listedGuides = [...guidesIndexBody.matchAll(/href="(\/guides\/image-aspect-ratios|\/guides\/crop-vs-resize)"/g)].map(([, href]) => href);
+assert.deepEqual(
+  listedGuides.sort(),
+  ["/guides/crop-vs-resize", "/guides/image-aspect-ratios"],
+  "/guides must list only the two requested guides",
+);
+
+const aspectGuide = read("guides/image-aspect-ratios.html");
+for (const ratio of ["1:1", "4:5", "3:4", "4:3", "9:16", "16:9", "3:2", "2:3"]) {
+  assert.ok(aspectGuide.includes(ratio), `/guides/image-aspect-ratios is missing ${ratio}`);
+}
+for (const route of [
+  "/crop-image-1x1",
+  "/crop-image-4x5",
+  "/crop-image-3x4",
+  "/crop-image-4x3",
+  "/crop-image-9x16",
+  "/crop-image-16x9",
+  "/crop-image",
+]) {
+  assert.match(aspectGuide, new RegExp(`href="${route}"`), `/guides/image-aspect-ratios is missing ${route}`);
+}
+
+const cropResizeGuide = read("guides/crop-vs-resize.html");
+for (const route of [
+  "/crop-image",
+  "/crop-image-4x5",
+  "/crop-image-3x4",
+  "/crop-image-4x3",
+  "/crop-image-16x9",
+  "/resize-image",
+  "/resize-image-1080x1080",
+  "/resize-image-1920x1080",
+  "/guides/image-aspect-ratios",
+]) {
+  assert.match(cropResizeGuide, new RegExp(`href="${route}"`), `/guides/crop-vs-resize is missing ${route}`);
+}
+
+const cropParent = read("crop-image.html");
+for (const route of [
+  "/crop-image-1x1",
+  "/crop-image-4x5",
+  "/crop-image-3x4",
+  "/crop-image-4x3",
+  "/crop-image-16x9",
+  "/crop-image-9x16",
+  "/guides/image-aspect-ratios",
+  "/guides/crop-vs-resize",
+]) {
+  assert.match(cropParent, new RegExp(`href="${route}"`), `/crop-image is missing ${route}`);
+}
+assert.match(read("compress-image.html"), /href="\/compress-image-to-50kb"/);
+assert.match(read("compress-image-to-50kb.html"), /href="\/compress-image"/);
+assert.match(read("resize-image.html"), /href="\/guides\/crop-vs-resize"/);
+
 assert.match(read("about.html"), /"@type":"AboutPage"/, "about page is missing AboutPage schema");
 assert.match(read("contact.html"), /"@type":"ContactPage"/, "contact page is missing ContactPage schema");
 assert.match(read("privacy.html"), /"@type":"WebPage"/, "privacy page is missing WebPage schema");
@@ -603,7 +746,7 @@ assert.match(llms, /^## Limitations$/m);
 assert.match(llms, /image that the user selects from their own device/);
 assert.match(llms, /does not provide a remote file-processing API/);
 assert.match(llms, /^## Policies$/m);
-for (const route of ["/", ...expectedToolRoutes, ...trustRoutes]) {
+for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.match(
     llms,
     new RegExp(`\\]\\(https://www\\.iloveimg\\.fun${route.replaceAll(".", "\\.")}\\)`),

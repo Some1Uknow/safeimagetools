@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createInitialCropRect,
   createCropRectFromDrag,
+  getAspectRatioValue,
   resizeCropRect,
 } from "../lib/crop.ts";
 
@@ -76,4 +78,46 @@ test("clamps an edge resize and preserves the ratio", () => {
   assert.equal(rect.y >= 0, true);
   assert.equal(rect.y + rect.height <= bounds.height, true);
   assert.equal(Math.round((rect.width / rect.height) * 1000), 1333);
+});
+
+test("resolves 4:5 as a portrait ratio and initializes a bounded frame", () => {
+  assert.equal(getAspectRatioValue("4:5"), 4 / 5);
+
+  const rect = createInitialCropRect(
+    { naturalWidth: 1600, naturalHeight: 1200, width: 0, height: 0 },
+    "4:5",
+  );
+
+  assert.ok(rect);
+  assert.equal(Math.round((rect.width / rect.height) * 1000), 800);
+  assert.ok(rect.x >= 0 && rect.y >= 0);
+  assert.ok(rect.x + rect.width <= 1600);
+  assert.ok(rect.y + rect.height <= 1200);
+});
+
+test("creates and resizes a 4:5 crop without escaping the image bounds", () => {
+  const created = createCropRectFromDrag(
+    { x: 100, y: 80 },
+    { x: 900, y: 780 },
+    4 / 5,
+    bounds,
+  );
+
+  assert.equal(Math.round((created.width / created.height) * 1000), 800);
+  assert.ok(created.x + created.width <= bounds.width);
+  assert.ok(created.y + created.height <= bounds.height);
+
+  const resized = resizeCropRect(
+    { x: 160, y: 100, width: 320, height: 400 },
+    "se",
+    { x: 80, y: 0 },
+    4 / 5,
+    bounds,
+  );
+
+  assert.equal(resized.x, 160);
+  assert.equal(resized.y, 100);
+  assert.equal(resized.width, 400);
+  assert.equal(resized.height, 500);
+  assert.equal(resized.width / resized.height, 4 / 5);
 });

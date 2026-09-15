@@ -7,9 +7,14 @@ interface Props {
   title: string;
   path: string;
   schemaType?: "AboutPage" | "ContactPage" | "WebPage";
+  parentBreadcrumb?: { label: string; href: string };
+}
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
 }
 
-const { title, path, schemaType = "WebPage" } = Astro.props;
+const { title, path, schemaType = "WebPage", parentBreadcrumb } = Astro.props;
 
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate structured data URLs.");
@@ -18,27 +23,23 @@ if (!Astro.site) {
 const canonicalUrl = new URL(path, Astro.site).toString();
 const homepageUrl = new URL("/", Astro.site).toString();
 const organizationId = `${homepageUrl}#organization`;
-const breadcrumbItems = [{ label: "Home", href: "/" }, { label: title }];
+const breadcrumbItems: BreadcrumbItem[] = [
+  { label: "Home", href: "/" },
+  ...(parentBreadcrumb ? [parentBreadcrumb] : []),
+  { label: title },
+];
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "BreadcrumbList",
       "@id": `${canonicalUrl}#breadcrumbs`,
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: "Home",
-          item: homepageUrl,
-        },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: title,
-          item: canonicalUrl,
-        },
-      ],
+      itemListElement: breadcrumbItems.map((item, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: item.label,
+        item: item.href ? new URL(item.href, Astro.site).toString() : canonicalUrl,
+      })),
     },
     {
       "@type": schemaType,

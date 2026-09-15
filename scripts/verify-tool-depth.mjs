@@ -23,6 +23,22 @@ const expectations = {
       "Is my image uploaded to a server?",
     ],
   },
+  "/compress-image-to-50kb": {
+    headings: [
+      "A target-size compressor differs from a quality slider",
+      "What the 50 KB target means for your image",
+      "JPEG and WebP output behavior",
+    ],
+    markers: ["50 KB", "JPEG", "WebP", "PNG"],
+    faqs: [
+      "Will a successful result be 50 KB or less?",
+      "Why can a target-size compressor reduce image quality?",
+      "Can the 50 KB target change image dimensions?",
+      "Can I create a 50 KB PNG?",
+      "What if my image is already below 50 KB?",
+      "Is my image uploaded to compress it to 50 KB?",
+    ],
+  },
   "/resize-image": {
     headings: [
       "Resize an image by width and height",
@@ -142,6 +158,54 @@ const expectations = {
       "Is 9:16 a portrait aspect ratio?",
       "Why does a 9:16 crop remove so much of a wide photo?",
       "Which formats can I download after a 9:16 crop?",
+    ],
+  },
+  "/crop-image-4x5": {
+    headings: [
+      "What does a 4:5 image mean?",
+      "Common 4:5 pixel dimensions",
+      "Cropping to 4:5 without stretching",
+    ],
+    markers: ["800 × 1000", "1080 × 1350", "1200 × 1500"],
+    faqs: [
+      "What does a 4:5 aspect ratio mean?",
+      "Which pixel dimensions preserve a 4:5 ratio?",
+      "Will a 4:5 crop stretch or distort my image?",
+      "What happens when I crop a wide image to 4:5?",
+      "Does a 4:5 crop create an exact pixel size?",
+      "Is my image uploaded when I crop it to 4:5?",
+    ],
+  },
+  "/crop-image-3x4": {
+    headings: [
+      "How a 3:4 portrait crop is measured",
+      "Pixel dimensions that match 3:4",
+      "Keep the subject inside the portrait frame",
+    ],
+    markers: ["600 × 800", "900 × 1200", "1200 × 1600"],
+    faqs: [
+      "Is 3:4 a portrait aspect ratio?",
+      "What pixel sizes are 3:4?",
+      "How is 3:4 different from 4:5?",
+      "Does a 3:4 crop stretch the source image?",
+      "Will cropping to 3:4 set the final pixel width and height?",
+      "Is this 3:4 crop processed on a server?",
+    ],
+  },
+  "/crop-image-4x3": {
+    headings: [
+      "What a 4:3 image looks like",
+      "Common 4:3 pixel sizes",
+      "Reframing a portrait source to 4:3",
+    ],
+    markers: ["800 × 600", "1200 × 900", "1600 × 1200", "2048 × 1536"],
+    faqs: [
+      "Is 4:3 a landscape image ratio?",
+      "Which dimensions match 4:3?",
+      "What happens if I crop a portrait image to 4:3?",
+      "Does cropping to 4:3 resize my image?",
+      "Will a 4:3 crop stretch or add borders?",
+      "Is my image uploaded to make a 4:3 crop?",
     ],
   },
   "/adjust-image": {

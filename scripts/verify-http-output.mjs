@@ -56,6 +56,22 @@ try {
   const homepage = await fetch(`${baseUrl}/`);
   assert.equal(homepage.status, 200, `preview did not become ready:\n${previewOutput}`);
 
+  for (const [route, heading] of [
+    ["/crop-image-4x5", "Crop an image to 4:5"],
+    ["/crop-image-3x4", "Crop an image to 3:4"],
+    ["/crop-image-4x3", "Crop an image to 4:3"],
+    ["/compress-image-to-50kb", "Compress an image to 50KB or less"],
+    ["/guides", "Guides"],
+    ["/guides/image-aspect-ratios", "Image aspect ratios explained"],
+    ["/guides/crop-vs-resize", "Cropping vs resizing an image"],
+  ]) {
+    const response = await fetch(`${baseUrl}${route}`);
+    const body = await response.text();
+    assert.equal(response.status, 200, `${route} must return HTTP 200`);
+    assert.match(response.headers.get("content-type") ?? "", /text\/html/i, `${route} must return HTML`);
+    assert.match(body, new RegExp(`<h1\\b[^>]*>${heading}<\\/h1>`), `${route} must render its page heading`);
+  }
+
   const unknownPath = "/some-path-that-does-not-exist";
   const notFound = await fetch(`${baseUrl}${unknownPath}`);
   const notFoundBody = await notFound.text();
