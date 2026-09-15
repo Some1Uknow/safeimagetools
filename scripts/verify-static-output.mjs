@@ -62,7 +62,7 @@ for (const [key, value] of [
   );
 }
 
-for (const file of ["index.html", "robots.txt", "sitemap.xml", "llms.txt", "site.webmanifest", "ads.txt"]) {
+for (const file of ["index.html", "robots.txt", "sitemap.xml", "sitemap.txt", "llms.txt", "site.webmanifest", "ads.txt"]) {
   assert.ok(exists(file), `dist/${file} is missing`);
 }
 assert.equal(
@@ -112,6 +112,29 @@ for (const route of [...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
 }
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
 assert.doesNotMatch(sitemap, /localhost|127\.0\.0\.1|\[::1\]/i, "sitemap uses a local origin");
+
+const sitemapText = read("sitemap.txt");
+assert.ok(sitemapText.endsWith("\n"), "sitemap.txt must end with a newline");
+assert.doesNotMatch(sitemapText, /<[^>]+>|^\s*#|\b(?:lastmod|changefreq|priority)\b/im, "sitemap.txt must contain URLs only");
+const sitemapTextUrls = sitemapText.slice(0, -1).split("\n");
+assert.deepEqual(sitemapTextUrls, sitemapUrls, "XML and TXT sitemaps must share the same URL inventory and order");
+assert.equal(new Set(sitemapTextUrls).size, sitemapTextUrls.length, "sitemap.txt URLs must be unique");
+assert.ok(
+  sitemapTextUrls.every((url) => {
+    const parsed = new URL(url);
+    return parsed.origin === expectedProductionOrigin && parsed.protocol === "https:" && !parsed.search && !parsed.hash;
+  }),
+  "sitemap.txt must contain only absolute canonical production URLs",
+);
+assert.ok(sitemapTextUrls.includes(`${expectedProductionOrigin}/`), "sitemap.txt must include the homepage");
+for (const route of [
+  "/crop-image-4x5",
+  "/compress-image-to-50kb",
+  "/guides/image-aspect-ratios",
+  "/guides/crop-vs-resize",
+]) {
+  assert.ok(sitemapTextUrls.includes(`${expectedProductionOrigin}${route}`), "sitemap.txt must include route: " + route);
+}
 
 const homepage = read("index.html");
 assert.match(homepage, /<title>iLoveIMG \| Free Online Image Tools<\/title>/);
@@ -767,5 +790,5 @@ for (const staleAsset of ["next.svg", "vercel.svg", "file.svg", "globe.svg", "wi
 }
 
 console.log(
-  "Verified " + routes.length + " canonical routes, single sitemap.xml, structured data, restored SEO regressions, and the editor island bundle.",
+  "Verified " + routes.length + " canonical routes in matching XML and TXT sitemaps, structured data, restored SEO regressions, and the editor island bundle.",
 );

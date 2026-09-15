@@ -1,14 +1,7 @@
 import type { APIRoute } from "astro";
-import { getIndexableToolDefinitions } from "../../lib/tools";
+import { getSitemapUrls } from "../../lib/sitemap";
 
 export const prerender = true;
-
-const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms"] as const;
-const guidePaths = [
-  "/guides",
-  "/guides/image-aspect-ratios",
-  "/guides/crop-vs-resize",
-] as const;
 
 function escapeXml(value: string): string {
   return value
@@ -24,19 +17,12 @@ export const GET: APIRoute = ({ site }) => {
     throw new Error("Astro site URL is required to generate sitemap.xml.");
   }
 
-  const paths = [
-    "/",
-    ...getIndexableToolDefinitions().map((tool) => `/${tool.slug}`),
-    ...guidePaths,
-    ...trustPaths,
-  ];
-
-  const entries = paths
-    .map((path) => {
-      const url = escapeXml(new URL(path, site).toString());
+  const entries = getSitemapUrls(site)
+    .map((url) => {
+      const escapedUrl = escapeXml(url);
       return [
         "  <url>",
-        `    <loc>${url}</loc>`,
+        `    <loc>${escapedUrl}</loc>`,
         "  </url>",
       ].join("\n");
     })

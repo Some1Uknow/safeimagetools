@@ -56,6 +56,32 @@ try {
   const homepage = await fetch(`${baseUrl}/`);
   assert.equal(homepage.status, 200, `preview did not become ready:\n${previewOutput}`);
 
+  const [sitemapXml, sitemapTxt] = await Promise.all([
+    fetch(`${baseUrl}/sitemap.xml`),
+    fetch(`${baseUrl}/sitemap.txt`),
+  ]);
+  const [sitemapXmlBody, sitemapTxtBody] = await Promise.all([
+    sitemapXml.text(),
+    sitemapTxt.text(),
+  ]);
+  assert.equal(sitemapXml.status, 200, "/sitemap.xml must return HTTP 200");
+  assert.match(
+    sitemapXml.headers.get("content-type") ?? "",
+    /^(?:application|text)\/xml(?:;|$)/i,
+    "/sitemap.xml must be served with an XML media type",
+  );
+  assert.match(sitemapXmlBody, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+  assert.equal(sitemapTxt.status, 200, "/sitemap.txt must return HTTP 200");
+  assert.match(
+    sitemapTxt.headers.get("content-type") ?? "",
+    /^text\/plain(?:\s*;\s*charset=utf-8)?$/i,
+    "/sitemap.txt must be served as plain text",
+  );
+  assert.ok(sitemapTxtBody.endsWith("\n"), "/sitemap.txt must end with a newline");
+  const sitemapXmlUrls = [...sitemapXmlBody.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+  const sitemapTxtUrls = sitemapTxtBody.slice(0, -1).split("\n");
+  assert.deepEqual(sitemapTxtUrls, sitemapXmlUrls, "XML and TXT endpoints must expose the same URL inventory");
+
   for (const [route, heading] of [
     ["/crop-image-4x5", "Crop an image to 4:5"],
     ["/crop-image-3x4", "Crop an image to 3:4"],
