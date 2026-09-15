@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import type { Tool } from "@/lib/types";
 
 interface ToolbarProps {
@@ -28,10 +29,28 @@ interface ToolButtonProps {
 
 function ToolButton({ active, onClick, label, shortcut, children }: ToolButtonProps) {
   const [tooltipPosition, setTooltipPosition] = React.useState<{ left: number; top: number } | null>(null);
+  const [tooltipContainer, setTooltipContainer] = React.useState<HTMLElement | null>(null);
+  const tooltipId = React.useId();
 
-  const showTooltip = (button: HTMLButtonElement) => {
+  React.useEffect(() => {
+    setTooltipContainer(document.body);
+  }, []);
+
+  const setClampedTooltipPosition = (left: number, top: number) => {
+    const tooltipWidth = label.length * 7 + 16;
+    setTooltipPosition({
+      left: Math.max(8, Math.min(left, window.innerWidth - tooltipWidth - 8)),
+      top: Math.max(8, Math.min(top, window.innerHeight - 28)),
+    });
+  };
+
+  const showTooltipAtPointer = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setClampedTooltipPosition(event.clientX + 12, event.clientY + 14);
+  };
+
+  const showTooltipForFocus = (button: HTMLButtonElement) => {
     const bounds = button.getBoundingClientRect();
-    setTooltipPosition({ left: bounds.left + bounds.width / 2, top: bounds.bottom + 6 });
+    setClampedTooltipPosition(bounds.left + bounds.width / 2 - 24, bounds.bottom + 6);
   };
 
   return (
@@ -40,9 +59,10 @@ function ToolButton({ active, onClick, label, shortcut, children }: ToolButtonPr
       onClick={onClick}
       aria-label={`${label} (${shortcut})`}
       aria-pressed={active}
-      onMouseEnter={(event) => showTooltip(event.currentTarget)}
+      aria-describedby={tooltipPosition ? tooltipId : undefined}
+      onMouseEnter={showTooltipAtPointer}
       onMouseLeave={() => setTooltipPosition(null)}
-      onFocus={(event) => showTooltip(event.currentTarget)}
+      onFocus={(event) => showTooltipForFocus(event.currentTarget)}
       onBlur={() => setTooltipPosition(null)}
       className={`
         relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10
@@ -54,14 +74,16 @@ function ToolButton({ active, onClick, label, shortcut, children }: ToolButtonPr
       `}
     >
       <span className="[&>svg]:h-4 [&>svg]:w-4 sm:[&>svg]:h-5 sm:[&>svg]:w-5">{children}</span>
-      {tooltipPosition && (
+      {tooltipPosition && tooltipContainer && createPortal(
         <span
+          id={tooltipId}
           role="tooltip"
-          className="pointer-events-none fixed z-50 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[#1e211e] px-2 py-1 text-[11px] font-medium leading-none text-white shadow-md sm:block"
+          className="pointer-events-none fixed z-[100] hidden whitespace-nowrap rounded bg-[#1e211e] px-2 py-1 text-[11px] font-medium leading-none text-white shadow-md sm:block"
           style={{ left: tooltipPosition.left, top: tooltipPosition.top }}
         >
           {label}
-        </span>
+        </span>,
+        tooltipContainer,
       )}
     </button>
   );
