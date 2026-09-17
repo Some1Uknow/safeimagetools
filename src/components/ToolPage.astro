@@ -1,4 +1,5 @@
 ---
+import type { ContentSection } from "../../lib/content";
 import type { ToolDefinition } from "../../lib/tools";
 import { homepageFaqs, homepageSections } from "../../lib/content";
 import { getToolSeoContent } from "../../lib/tool-seo-content";
@@ -36,6 +37,40 @@ const breadcrumbItems = homepage
       ];
 
 const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
+const intentEnhancements: Record<string, ContentSection[]> = {
+  "image-filters": [
+    {
+      heading: "Need to reverse every color?",
+      paragraphs: [
+        "If you want the opposite-color effect rather than a preset photo look, use the dedicated image inverter.",
+      ],
+      links: [{ href: "/invert-image", label: "Invert image colors" }],
+    },
+  ],
+  "grayscale-image": [
+    {
+      heading: "Grayscale vs inverted colors",
+      paragraphs: [
+        "Grayscale removes color while keeping light and dark values. Inverting reverses the image's color and brightness values instead.",
+      ],
+      links: [{ href: "/invert-image", label: "Invert image colors" }],
+    },
+  ],
+  "invert-image": [
+    {
+      heading: "Invert a photo, picture, or image online",
+      paragraphs: [
+        "The same invert tool works for photos, pictures, screenshots, and other supported images. Choose a JPG, PNG, or WebP file, preview the reversed colors, and download the result.",
+        "Color inversion changes colors across the entire image rather than replacing one selected color or object.",
+      ],
+      links: [{ href: "/image-filters", label: "Browse other image filters" }],
+    },
+  ],
+};
+const renderedSections = homepage
+  ? homepageSections
+  : [...(toolSeoContent?.sections ?? []), ...(intentEnhancements[tool.slug] ?? [])];
+const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" : tool.h1;
 ---
 
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
@@ -51,7 +86,7 @@ const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
     <>
       <header class="mx-auto max-w-7xl border-b border-[#dedfd9] px-4 py-6 sm:px-6 sm:py-8">
         {!homepage && <Breadcrumbs items={breadcrumbItems} />}
-        <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{tool.h1}</h1>
+        <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{renderedH1}</h1>
         <p class="mt-1.5 max-w-xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
       </header>
       <ToolsDirectory />
@@ -60,7 +95,7 @@ const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
         <ToolContent
           tool={tool}
           faqs={homepage ? homepageFaqs : undefined}
-          sections={homepage ? homepageSections : undefined}
+          sections={renderedSections}
         />
       </section>
     </>
@@ -68,7 +103,7 @@ const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
     <>
       <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
         <Breadcrumbs items={breadcrumbItems} />
-        <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{tool.h1}</h1>
+        <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{renderedH1}</h1>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
       </header>
 
@@ -88,7 +123,7 @@ const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
         <ToolContent
           tool={tool}
           faqs={toolSeoContent?.faqs}
-          sections={toolSeoContent?.sections ?? []}
+          sections={renderedSections}
         />
       </section>
     </>
