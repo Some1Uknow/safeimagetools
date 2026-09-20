@@ -332,7 +332,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Your image is cropped, resized, and exported locally in your browser; it is not uploaded to us for image processing.",
       steps: [
         "Select an image from your device.",
-        "Choose Crop to fill to select the visible square area, or Fit without cropping to keep the entire image.",
+        "Choose Crop to square to select the visible square area, or Fit without cropping to keep the entire image.",
         "Choose the square output size and background when padding is used, then download the result.",
       ],
       limitations: [
@@ -358,7 +358,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Will making a photo square stretch it?",
           answer:
-            "No. The main square workflow uses a crop or fit mode. Stretch is not used unless you explicitly select it in the resize controls.",
+            "No. The square workflow uses either a square crop or Fit without cropping, so it never stretches the image.",
         },
         {
           question: "Can I use a transparent background?",
