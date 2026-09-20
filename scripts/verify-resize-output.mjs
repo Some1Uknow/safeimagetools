@@ -42,4 +42,37 @@ assert.doesNotMatch(
   "the generic resize page must not accidentally lock itself to one preset",
 );
 
+const squareWorkflow = read("square-image.html");
+for (const marker of [
+  "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+  "&quot;resizeMode&quot;:[0,&quot;fit&quot;]",
+  "&quot;allowedResizeModes&quot;:[1,[[0,&quot;fit&quot;]]]",
+  "&quot;lockedResizeMode&quot;:[0,&quot;fit&quot;]",
+  "&quot;resizeBackground&quot;:[0,&quot;white&quot;]",
+  "&quot;squareOutput&quot;:[0,true]",
+  "&quot;continueAfterCrop&quot;:[0,true]",
+]) {
+  assert.ok(squareWorkflow.includes(marker), `square-image must serialize ${marker}`);
+}
+
+const passportWorkflow = read("passport-size-photo.html");
+for (const marker of [
+  "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+  "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;]]]",
+  "&quot;resizeDimensions&quot;:[0,{&quot;width&quot;:[0,600],&quot;height&quot;:[0,600]}]",
+  "&quot;resizeMode&quot;:[0,&quot;crop&quot;]",
+  "&quot;allowedResizeModes&quot;:[1,[[0,&quot;crop&quot;]]]",
+  "&quot;lockedResizeMode&quot;:[0,&quot;crop&quot;]",
+  "&quot;resizeFormat&quot;:[0,&quot;jpeg&quot;]",
+  "&quot;squareOutput&quot;:[0,true]",
+  "&quot;continueAfterCrop&quot;:[0,true]",
+]) {
+  assert.ok(passportWorkflow.includes(marker), `passport-size-photo must serialize ${marker}`);
+}
+assert.doesNotMatch(
+  passportWorkflow,
+  /&quot;allowedTools&quot;:\[1,\[\[0,&quot;crop&quot;\],\[0,&quot;resize&quot;\]\]\]/,
+  "passport-size-photo must not expose a direct resize workflow before the manual crop",
+);
+
 console.log("Verified focused resize routes serialize exact dimensions while the generic route stays editable.");

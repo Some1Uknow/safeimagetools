@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   calculateAspectLockedDimensions,
+  calculateResizeDrawPlan,
+  getResizeCanvasBackground,
   getDefaultResizeFormat,
   MAX_RESIZE_DIMENSION,
   RESIZE_PRESETS,
@@ -85,6 +87,81 @@ test("uses the exact requested dimensions and output format", async () => {
     outputWidth: 1080,
     outputHeight: 1080,
   });
+});
+
+test("calculates a centered crop plan when target proportions differ", () => {
+  assert.deepEqual(
+    calculateResizeDrawPlan(1600, 1200, 1000, 1000, "crop"),
+    {
+      sourceX: 200,
+      sourceY: 0,
+      sourceWidth: 1200,
+      sourceHeight: 1200,
+      destinationX: 0,
+      destinationY: 0,
+      destinationWidth: 1000,
+      destinationHeight: 1000,
+    },
+  );
+});
+
+test("calculates a centered fit plan that preserves the complete image", () => {
+  assert.deepEqual(
+    calculateResizeDrawPlan(1600, 1200, 1000, 1000, "fit"),
+    {
+      sourceX: 0,
+      sourceY: 0,
+      sourceWidth: 1600,
+      sourceHeight: 1200,
+      destinationX: 0,
+      destinationY: 125,
+      destinationWidth: 1000,
+      destinationHeight: 750,
+    },
+  );
+});
+
+test("calculates a stretch plan only when stretch is explicitly selected", () => {
+  assert.deepEqual(
+    calculateResizeDrawPlan(1600, 1200, 1000, 1000, "stretch"),
+    {
+      sourceX: 0,
+      sourceY: 0,
+      sourceWidth: 1600,
+      sourceHeight: 1200,
+      destinationX: 0,
+      destinationY: 0,
+      destinationWidth: 1000,
+      destinationHeight: 1000,
+    },
+  );
+});
+
+test("passes the selected resize mode and fit background to the encoder", async () => {
+  const calls: Array<{ mode: string; background: string }> = [];
+
+  await resizeImage({
+    image,
+    sourceFile: makeFile("image/png", "portrait.png"),
+    width: 1000,
+    height: 1000,
+    format: "png",
+    mode: "fit",
+    background: "transparent",
+    encoder: async ({ mode, background }) => {
+      calls.push({ mode, background });
+      return makeEncodedBlob("image/png");
+    },
+  });
+
+  assert.deepEqual(calls, [{ mode: "fit", background: "transparent" }]);
+});
+
+test("uses transparent fit padding only for formats that can store transparency", () => {
+  assert.equal(getResizeCanvasBackground("png", "transparent"), "transparent");
+  assert.equal(getResizeCanvasBackground("webp", "transparent"), "transparent");
+  assert.equal(getResizeCanvasBackground("jpeg", "transparent"), "white");
+  assert.equal(getResizeCanvasBackground("png", "white"), "white");
 });
 
 test("supports exact portrait and widescreen targets without preserving source ratio", async () => {

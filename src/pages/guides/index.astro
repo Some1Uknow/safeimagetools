@@ -1,30 +1,27 @@
 ---
 import InfoPage from "../../components/InfoPage.astro";
+import { getGuideDefinitions } from "../../../lib/guides";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+
+const guides = getGuideDefinitions();
 ---
 
 <SiteLayout
   title="Image Editing Guides | iLoveIMG"
-  description="Two concise guides explain common image ratios and when to crop, resize, or use both. Find the relevant browser-based image tool for your next edit."
+  description="Practical image guides explain passport-size photos, form uploads, image ratios, and when to crop, resize, fit, or compress a picture."
   canonicalPath="/guides"
 >
   <InfoPage title="Guides" path="/guides">
-    <p>These short references explain two common image-editing decisions: choosing a frame ratio and deciding whether to crop or resize.</p>
+    <p>These short references answer normal image problems and point to the browser-based tool that solves each one.</p>
 
-    <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
-        <a href="/guides/image-aspect-ratios" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Image aspect ratios explained</a>
-      </h2>
-      <p class="mt-2">Compare square, portrait, and landscape ratios with pixel dimensions that preserve each shape. Then open the matching crop tool or use the general crop editor.</p>
-      <p class="mt-2"><a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the image crop tool</a></p>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
-        <a href="/guides/crop-vs-resize" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Cropping vs resizing images</a>
-      </h2>
-      <p class="mt-2">Learn which action changes the visible composition, which changes pixel dimensions, and when to crop before resizing to an exact output.</p>
-      <p class="mt-2"><a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the image resize tool</a></p>
-    </section>
+    {guides.map((guide) => (
+      <section>
+        <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
+          <a href={`/guides/${guide.slug}`} class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">{guide.title}</a>
+        </h2>
+        <p class="mt-2">{guide.summary}</p>
+        <p class="mt-2"><a href={guide.tool.href} class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">{guide.tool.label}</a></p>
+      </section>
+    ))}
   </InfoPage>
 </SiteLayout>

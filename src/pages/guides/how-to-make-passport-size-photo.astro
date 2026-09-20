@@ -1,0 +1,49 @@
+---
+import InfoPage from "../../components/InfoPage.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout
+  title="How to Make a Passport-Size Photo | iLoveIMG"
+  description="Learn how to prepare a passport-size photo by checking the official requirements, choosing the right crop, and resizing the image without distortion."
+  canonicalPath="/guides/how-to-make-passport-size-photo"
+>
+  <InfoPage
+    title="How to make a passport-size photo"
+    path="/guides/how-to-make-passport-size-photo"
+    parentBreadcrumb={{ label: "Guides", href: "/guides" }}
+  >
+    <p>Start with the requirements for the country and application that will receive the photo. “Passport size” is not one universal format, so the correct shape, dimensions, background, and submission rules can vary.</p>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">1. Check the official requirements first</h2>
+      <p class="mt-2">Before editing, open the current instructions from the issuing authority. For a U.S. passport application, use the <a href="https://travel.state.gov/en/passports/apply/help/photos.html" target="_blank" rel="noopener noreferrer" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">U.S. Department of State Passport Photos guidance</a>. It includes the current requirements and examples.</p>
+      <p class="mt-2">Do not assume that a square crop or a 600 × 600 output will be accepted for every country or application.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">2. Start with a suitable photo</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5">
+        <li>Use a clear photo with the subject fully visible.</li>
+        <li>Follow the authority’s instructions for background, lighting, expression, and head position.</li>
+        <li>Do not rely on this site to detect whether a photo meets those rules.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">3. Crop the visible frame</h2>
+      <p class="mt-2">Open <a href="/passport-size-photo" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">the passport-size photo tool</a>, choose your image, and move the locked square frame over the part you want to keep. Cropping changes what remains visible; it does not check facial dimensions or acceptance.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">4. Resize only when the application asks for it</h2>
+      <p class="mt-2">After the crop is right, use the tool’s fixed output or the general <a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">image resize tool</a> when the application specifies exact pixel dimensions. Keep the image proportional and avoid stretching it.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What this tool does not verify</h2>
+      <p class="mt-2">iLoveIMG handles the crop and image sizing only. It does not validate pose, facial measurements, lighting, expression, background, edits, or acceptance by a government agency. Always review the current official instructions immediately before submitting the photo.</p>
+      <p class="mt-3"><a href="/passport-size-photo" class="inline-flex bg-[#1e211e] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Open passport-size photo tool</a></p>
+    </section>
+  </InfoPage>
+</SiteLayout>

@@ -209,6 +209,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     height: 1,
     lockAspectRatio: true,
     format: "png",
+    mode: "fit",
+    background: "white",
   });
   const [isResizing, setIsResizing] = useState(false);
   const [resizeError, setResizeError] = useState<string | null>(null);
@@ -387,11 +389,20 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     const sourceWidth = img.naturalWidth || img.width;
     const sourceHeight = img.naturalHeight || img.height;
     const lockedResizeDimensions = task?.focus?.resizeDimensions;
+    const squareResizeSize = task?.focus?.squareOutput
+      ? Math.min(sourceWidth, sourceHeight)
+      : undefined;
     setResizeSettings({
-      width: lockedResizeDimensions?.width ?? sourceWidth,
-      height: lockedResizeDimensions?.height ?? sourceHeight,
-      lockAspectRatio: !lockedResizeDimensions,
-      format: getDefaultResizeFormat(file),
+      width: lockedResizeDimensions?.width ?? squareResizeSize ?? sourceWidth,
+      height: lockedResizeDimensions?.height ?? squareResizeSize ?? sourceHeight,
+      lockAspectRatio: !lockedResizeDimensions && !task?.focus?.squareOutput,
+      format: task?.focus?.resizeFormat ?? getDefaultResizeFormat(file),
+      mode:
+        task?.focus?.lockedResizeMode ??
+        task?.focus?.resizeMode ??
+        task?.focus?.allowedResizeModes?.[0] ??
+        "fit",
+      background: task?.focus?.resizeBackground ?? "white",
     });
     setResizeError(null);
     setIsResizing(false);
@@ -629,7 +640,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const handleApplyCrop = useCallback(async () => {
     if (!image || !cropRect) return;
 
-    if (task && task.kind !== "editor") {
+    if (task && task.kind !== "editor" && !task.focus?.continueAfterCrop) {
       await completeProcessing(cropRect);
       return;
     }
@@ -656,7 +667,20 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       setDrawingPaths([]);
       setTexts([]);
       setShapes([]);
-      setActiveTool("select");
+      setResizeSettings((previous) => {
+        const nextWidth = newImg.naturalWidth || newImg.width;
+        const nextHeight = newImg.naturalHeight || newImg.height;
+        const squareSize = task?.focus?.squareOutput
+          ? Math.min(nextWidth, nextHeight)
+          : nextWidth;
+        return {
+          ...previous,
+          width: task?.focus?.resizeDimensions?.width ?? squareSize,
+          height: task?.focus?.resizeDimensions?.height ?? (task?.focus?.squareOutput ? squareSize : nextHeight),
+          lockAspectRatio: false,
+        };
+      });
+      setActiveTool(task?.focus?.continueAfterCrop ? "resize" : "select");
       autoFitZoomRef.current = true;
       setStage("edit");
       setHistory([
@@ -824,6 +848,9 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const handleResizeSettingsChange = useCallback(
     (nextSettings: Partial<ResizeSettings>) => {
       const lockedDimensions = task?.focus?.resizeDimensions;
+      const lockedFormat = task?.focus?.resizeFormat;
+      const lockedResizeMode = task?.focus?.lockedResizeMode;
+      const allowedResizeModes = task?.focus?.allowedResizeModes;
       setResizeSettings((prev) => ({
         ...prev,
         ...nextSettings,
@@ -834,6 +861,14 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
               lockAspectRatio: false,
             }
           : {}),
+        ...(lockedFormat ? { format: lockedFormat } : {}),
+        ...(lockedResizeMode
+          ? { mode: lockedResizeMode }
+          : nextSettings.mode &&
+              allowedResizeModes &&
+              !allowedResizeModes.includes(nextSettings.mode)
+            ? { mode: prev.mode }
+            : {}),
       }));
       setResizeError(null);
 
@@ -918,6 +953,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         width,
         height,
         format,
+        mode: resizeSettings.mode,
+        background: resizeSettings.background,
       });
       setResult(nextResult);
       setStage("result");
@@ -951,7 +988,14 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setCompressionSettings({ targetKb: 100, format: "jpeg" });
     setCompressionError(null);
     setIsCompressing(false);
-    setResizeSettings({ width: 1, height: 1, lockAspectRatio: true, format: "png" });
+    setResizeSettings({
+      width: 1,
+      height: 1,
+      lockAspectRatio: true,
+      format: "png",
+      mode: "fit",
+      background: "white",
+    });
     setResizeError(null);
     setIsResizing(false);
     setActiveTool("select");
@@ -1200,6 +1244,11 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             imageWidth={image.naturalWidth || image.width}
             imageHeight={image.naturalHeight || image.height}
             lockedDimensions={task?.focus?.resizeDimensions}
+            squareOnly={task?.focus?.squareOutput}
+            lockedFormat={task?.focus?.resizeFormat}
+            allowedResizeModes={task?.focus?.allowedResizeModes}
+            lockedResizeMode={task?.focus?.lockedResizeMode}
+            hideStretch={Boolean(task?.focus?.squareOutput || task?.focus?.resizeDimensions)}
           />
         );
       default:
@@ -1244,6 +1293,14 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                       title={task.title}
                       fileInputRef={fileInputRef}
                       returnHref={`/${task.slug}`}
+                      activeTool={activeTool}
+                      allowedTools={task.focus?.allowedTools}
+                      onToolChange={handleToolChange}
+                      toolLabels={
+                        task.slug === "square-image"
+                          ? { crop: "Crop to square", resize: "Fit without cropping" }
+                          : { crop: "Crop photo", resize: "Resize output" }
+                      }
                       onComplete={
                         task.operation === "crop" ||
                         task.operation === "compression" ||

@@ -13,7 +13,7 @@ const expectations = {
       "Why a very small KB limit can reduce image dimensions",
       "JPEG and WebP compression",
     ],
-    markers: ["20 KB", "50 KB", "100 KB", "200 KB", "JPEG", "WebP"],
+    markers: ["20 KB", "50 KB", "100 KB", "200 KB", "500 KB", "1 MB", "JPEG", "WebP"],
     faqs: [
       "How do I compress an image to 100 KB?",
       "Can I choose the exact file-size limit?",
@@ -53,6 +53,30 @@ const expectations = {
       "What happens if I turn off aspect ratio?",
       "What is the difference between resizing and cropping?",
       "Is my image uploaded when I resize it?",
+    ],
+  },
+  "/square-image": {
+    headings: ["Choose between a square crop and a square canvas", "Pick the output size after choosing the shape", "Padding background options"],
+    markers: ["1:1", "white", "transparent", "512 × 512", "1080 × 1080"],
+    faqs: [
+      "How do I make a photo square without cropping it?",
+      "Is this different from the 1:1 crop tool?",
+      "Can I make a custom square size?",
+      "Will a square image be stretched?",
+      "Can I add transparent padding?",
+      "Is the square-image tool processed locally?",
+    ],
+  },
+  "/passport-size-photo": {
+    headings: ["Use the crop for composition, not compliance checking", "Passport-size requirements vary", "What this page does and does not do"],
+    markers: ["600 × 600", "1:1", "JPEG", "not a universal passport-photo requirement"],
+    faqs: [
+      "Is this a passport photo validator?",
+      "Is 600 × 600 a universal passport-photo size?",
+      "Can I reposition the square crop?",
+      "Does this tool change the background to white?",
+      "Where can I check U.S. passport photo rules?",
+      "Is my photo uploaded?",
     ],
   },
   "/resize-image-1080x1080": {

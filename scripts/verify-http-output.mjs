@@ -87,9 +87,13 @@ try {
     ["/crop-image-3x4", "Crop an image to 3:4"],
     ["/crop-image-4x3", "Crop an image to 4:3"],
     ["/compress-image-to-50kb", "Compress an image to 50KB or less"],
+    ["/square-image", "Make a photo square online"],
+    ["/passport-size-photo", "Crop and resize a passport-size photo"],
     ["/guides", "Guides"],
     ["/guides/image-aspect-ratios", "Image aspect ratios explained"],
     ["/guides/crop-vs-resize", "Cropping vs resizing an image"],
+    ["/guides/how-to-make-passport-size-photo", "How to make a passport-size photo"],
+    ["/guides/how-to-resize-photo-for-a-form", "How to resize a photo for an online form"],
   ]) {
     const response = await fetch(`${baseUrl}${route}`);
     const body = await response.text();

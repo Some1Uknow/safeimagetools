@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  COMPRESSION_PRESETS_KB,
   compressImageToTarget,
   CompressionError,
   getDefaultCompressionFormat,
@@ -13,6 +14,10 @@ const image = {
   naturalWidth: 1200,
   naturalHeight: 800,
 } as HTMLImageElement;
+
+test("keeps the small compression presets and adds larger upload targets", () => {
+  assert.deepEqual(COMPRESSION_PRESETS_KB, [20, 50, 100, 200, 500, 1024]);
+});
 
 function makeFile(size: number, type: string, name: string) {
   return Object.assign(

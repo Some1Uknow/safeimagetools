@@ -1,5 +1,9 @@
 import type { ExportResult } from "./export";
-import type { ResizeFormat } from "./types";
+import type {
+  ResizeBackground,
+  ResizeFormat,
+  ResizeMode,
+} from "./types";
 
 export const MIN_RESIZE_DIMENSION = 1;
 export const MAX_RESIZE_DIMENSION = 16384;
@@ -33,6 +37,8 @@ export interface ResizeEncodeOptions {
   width: number;
   height: number;
   format: ResizeFormat;
+  mode: ResizeMode;
+  background: ResizeBackground;
 }
 
 export type ResizeEncoder = (options: ResizeEncodeOptions) => Promise<Blob>;
@@ -43,7 +49,20 @@ export interface ResizeOptions {
   width: number;
   height: number;
   format: ResizeFormat;
+  mode?: ResizeMode;
+  background?: ResizeBackground;
   encoder?: ResizeEncoder;
+}
+
+export interface ResizeDrawPlan {
+  sourceX: number;
+  sourceY: number;
+  sourceWidth: number;
+  sourceHeight: number;
+  destinationX: number;
+  destinationY: number;
+  destinationWidth: number;
+  destinationHeight: number;
 }
 
 export interface ResizeDetails {
@@ -128,6 +147,72 @@ function normalizeSourceDimensions(width: number, height: number) {
   return { width: Math.round(width), height: Math.round(height) };
 }
 
+export function calculateResizeDrawPlan(
+  sourceWidth: number,
+  sourceHeight: number,
+  outputWidth: number,
+  outputHeight: number,
+  mode: ResizeMode,
+): ResizeDrawPlan {
+  const source = normalizeSourceDimensions(sourceWidth, sourceHeight);
+  const output = {
+    width: normalizeResizeDimension(outputWidth),
+    height: normalizeResizeDimension(outputHeight),
+  };
+
+  if (mode === "stretch") {
+    return {
+      sourceX: 0,
+      sourceY: 0,
+      sourceWidth: source.width,
+      sourceHeight: source.height,
+      destinationX: 0,
+      destinationY: 0,
+      destinationWidth: output.width,
+      destinationHeight: output.height,
+    };
+  }
+
+  const scale = mode === "crop"
+    ? Math.max(output.width / source.width, output.height / source.height)
+    : Math.min(output.width / source.width, output.height / source.height);
+
+  if (mode === "crop") {
+    const visibleWidth = output.width / scale;
+    const visibleHeight = output.height / scale;
+    return {
+      sourceX: (source.width - visibleWidth) / 2,
+      sourceY: (source.height - visibleHeight) / 2,
+      sourceWidth: visibleWidth,
+      sourceHeight: visibleHeight,
+      destinationX: 0,
+      destinationY: 0,
+      destinationWidth: output.width,
+      destinationHeight: output.height,
+    };
+  }
+
+  const destinationWidth = source.width * scale;
+  const destinationHeight = source.height * scale;
+  return {
+    sourceX: 0,
+    sourceY: 0,
+    sourceWidth: source.width,
+    sourceHeight: source.height,
+    destinationX: (output.width - destinationWidth) / 2,
+    destinationY: (output.height - destinationHeight) / 2,
+    destinationWidth,
+    destinationHeight,
+  };
+}
+
+export function getResizeCanvasBackground(
+  format: ResizeFormat,
+  background: ResizeBackground,
+): ResizeBackground {
+  return format === "jpeg" || background === "white" ? "white" : "transparent";
+}
+
 export function calculateAspectLockedDimensions(
   sourceWidth: number,
   sourceHeight: number,
@@ -163,7 +248,7 @@ export function calculateAspectLockedDimensions(
 }
 
 function createCanvasEncoder(): ResizeEncoder {
-  return async ({ image, width, height, format }) => {
+  return async ({ image, width, height, format, mode, background }) => {
     if (typeof document === "undefined") {
       throw new ResizeError(
         "encoding-failure",
@@ -186,12 +271,29 @@ function createCanvasEncoder(): ResizeEncoder {
     context.imageSmoothingQuality = "high";
     context.clearRect(0, 0, width, height);
 
-    if (format === "jpeg") {
+    if (getResizeCanvasBackground(format, background) === "white") {
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, width, height);
     }
 
-    context.drawImage(image, 0, 0, width, height);
+    const plan = calculateResizeDrawPlan(
+      image.naturalWidth || image.width,
+      image.naturalHeight || image.height,
+      width,
+      height,
+      mode,
+    );
+    context.drawImage(
+      image,
+      plan.sourceX,
+      plan.sourceY,
+      plan.sourceWidth,
+      plan.sourceHeight,
+      plan.destinationX,
+      plan.destinationY,
+      plan.destinationWidth,
+      plan.destinationHeight,
+    );
 
     const mimeType = getMimeType(format);
     const quality = format === "png" ? undefined : 0.92;
@@ -235,6 +337,8 @@ export async function resizeImage(options: ResizeOptions): Promise<ResizeResult>
   const source = normalizeSourceDimensions(originalWidth, originalHeight);
   const width = normalizeResizeDimension(options.width);
   const height = normalizeResizeDimension(options.height);
+  const mode = options.mode ?? "fit";
+  const background = options.background ?? "white";
   const encoder = options.encoder ?? createCanvasEncoder();
 
   let blob: Blob;
@@ -244,6 +348,8 @@ export async function resizeImage(options: ResizeOptions): Promise<ResizeResult>
       width,
       height,
       format: options.format,
+      mode,
+      background,
     });
   } catch (error) {
     if (error instanceof ResizeError) throw error;

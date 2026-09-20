@@ -780,7 +780,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "How target-size image compression works",
         paragraphs: [
-          "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, or 200 KB preset, or enter a custom limit of at least 5 KB.",
+          "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB preset, or enter a custom limit of at least 5 KB.",
         ],
       },
       {
@@ -808,7 +808,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Can I choose the exact file-size limit?",
         answer:
-          "Yes. Use the 20 KB, 50 KB, 100 KB, or 200 KB preset, or enter a custom target of at least 5 KB.",
+          "Yes. Use the 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB preset, or enter a custom target of at least 5 KB.",
       },
       {
         question: "Does compressing an image reduce quality?",
@@ -891,7 +891,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Resize an image by width and height",
         paragraphs: [
-          "Resizing changes the number of pixels in the output image. Enter the width and height you need, or choose a common preset. With Keep aspect ratio turned on, changing one dimension automatically recalculates the other from the original image proportions.",
+          "Resizing changes the number of pixels in the output image. Enter the width and height you need, then choose whether to crop to fill, fit without cropping, or explicitly stretch the source. With Keep aspect ratio turned on, changing one dimension automatically recalculates the other from the original image proportions.",
         ],
       },
       {
@@ -920,6 +920,10 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
             ["1920 × 1080", "Widescreen"],
           ],
         },
+        links: [
+          { href: "/square-image", label: "Make a photo square" },
+          { href: "/guides/how-to-resize-photo-for-a-form", label: "Resize a photo for a form" },
+        ],
       },
     ],
     faqs: [
@@ -933,11 +937,11 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "How do I resize an image without stretching it?",
-        answer: "Keep aspect ratio turned on. The second dimension will update automatically from the original image proportions.",
+        answer: "Choose Fit without cropping to keep the whole image with padding, or Crop to fill when the output should be filled without borders. Keeping the aspect ratio linked is also useful when you only need proportional dimensions.",
       },
       {
         question: "What happens if I turn off aspect ratio?",
-        answer: "Width and height can then be changed independently. If the new proportions differ from the source, the visible image will be stretched or squeezed to fit the exact output canvas.",
+        answer: "Width and height can then be changed independently. Choose Crop to fill or Fit without cropping to avoid distortion; Stretch image is the explicit option for changing the visible proportions.",
       },
       {
         question: "What is the difference between resizing and cropping?",
@@ -946,6 +950,119 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Is my image uploaded when I resize it?",
         answer: "No. The selected image is decoded, resized, and encoded locally in your browser.",
+      },
+    ],
+  },
+
+  "square-image": {
+    sections: [
+      {
+        heading: "Choose between a square crop and a square canvas",
+        paragraphs: [
+          "Crop to fill when you want to choose a square part of the photo and remove the edges. Choose Fit without cropping when the whole photo needs to stay visible; the tool adds padding to the shorter side instead.",
+        ],
+        links: [
+          { href: "/crop-image-1x1", label: "Use the square crop tool" },
+          { href: "/guides/image-aspect-ratios", label: "Learn about 1:1 images" },
+        ],
+      },
+      {
+        heading: "Pick the output size after choosing the shape",
+        paragraphs: [
+          "A square describes the shape, not one fixed pixel size. Enter the size the destination asks for, such as 600 × 600 or 1080 × 1080. The output stays square while you change the size.",
+        ],
+      },
+      {
+        heading: "Padding background options",
+        paragraphs: [
+          "Fit without cropping can use a white or transparent background. Transparent padding is available with PNG and WebP; JPEG uses white because it cannot store transparency.",
+        ],
+        links: [
+          { href: "/guides/crop-vs-resize", label: "Compare cropping, fitting, and resizing" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I make a photo square without cropping it?",
+        answer: "Choose Fit without cropping, choose a square output size, and select white or transparent padding. The complete source remains visible.",
+      },
+      {
+        question: "Is this different from the 1:1 crop tool?",
+        answer: "Yes. The 1:1 crop tool removes pixels outside the square frame. This page also offers Fit without cropping, which keeps the entire image and adds padding.",
+      },
+      {
+        question: "Can I make a custom square size?",
+        answer: "Yes. Enter one square size within the allowed pixel range, and the tool uses it for both width and height.",
+      },
+      {
+        question: "Will a square image be stretched?",
+        answer: "The main square choices use crop or fit, so the image is not silently stretched. Stretch is hidden from this focused workflow.",
+      },
+      {
+        question: "Can I add transparent padding?",
+        answer: "Yes. Choose transparent padding with PNG or WebP output. JPEG output uses white padding.",
+      },
+      {
+        question: "Is the square-image tool processed locally?",
+        answer: "Yes. Your image stays in your browser while the crop, fit, resize, and export are processed.",
+      },
+    ],
+  },
+
+  "passport-size-photo": {
+    sections: [
+      {
+        heading: "Use the crop for composition, not compliance checking",
+        paragraphs: [
+          "The square frame lets you reposition the visible part of a photo before the fixed 600 × 600 JPEG export. The tool does not inspect facial dimensions, lighting, expression, pose, or background, and it cannot promise acceptance.",
+        ],
+      },
+      {
+        heading: "Passport-size requirements vary",
+        paragraphs: [
+          "Passport photo rules depend on the country and application. Before submitting a photo, check the current instructions from the authority receiving it. For U.S. passport applications, use the official U.S. Department of State guidance.",
+        ],
+        links: [
+          { href: "https://travel.state.gov/en/passports/apply/help/photos.html", label: "Check U.S. State Department passport-photo requirements" },
+        ],
+      },
+      {
+        heading: "What this page does and does not do",
+        bullets: [
+          "It crops a photo to a 1:1 square and exports a convenient 600 × 600 JPEG preset.",
+          "It does not replace a background, validate a face, check lighting, or score compliance.",
+          "600 × 600 is this tool's digital output preset, not a universal passport-photo requirement.",
+        ],
+        links: [
+          { href: "/guides/how-to-make-passport-size-photo", label: "Read the passport-size photo guide" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is this a passport photo validator?",
+        answer: "No. It only crops and sizes an image. Check the current requirements from the authority receiving the application.",
+      },
+      {
+        question: "Is 600 × 600 a universal passport-photo size?",
+        answer: "No. It is this page's convenient digital output preset. Passport and application requirements vary by country and application.",
+      },
+      {
+        question: "Can I reposition the square crop?",
+        answer: "Yes. Move the locked square frame over the part of the photo you want to keep, then apply the crop before exporting.",
+      },
+      {
+        question: "Does this tool change the background to white?",
+        answer: "No. It does not remove or replace backgrounds. Start with a photo that already meets the receiving authority's background requirements.",
+      },
+      {
+        question: "Where can I check U.S. passport photo rules?",
+        answer: "Use the current Passport Photos guidance from the U.S. Department of State before submitting a U.S. passport application.",
+      },
+      {
+        question: "Is my photo uploaded?",
+        answer: "No. The crop and resize are processed locally in your browser.",
       },
     ],
   },
@@ -961,7 +1078,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Resize to 1080 × 1080 vs crop to 1:1",
         paragraphs: [
-          "Exact resizing always creates a 1080 × 1080 canvas. If the source is rectangular, that changes its proportions. A 1:1 crop instead lets you choose a square part of the source and removes the area outside the square frame before export.",
+          "Exact resizing always creates a 1080 × 1080 canvas. The default Fit without cropping behavior keeps a rectangular source visible with padding. A 1:1 crop instead lets you choose a square part of the source and removes the area outside the square frame before export.",
         ],
       },
     ],
@@ -980,7 +1097,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will a rectangular image be stretched to 1080 × 1080?",
-        answer: "Yes. Exact resizing changes a rectangular source to the square output proportions. Use Crop Image to 1:1 first if you want to choose the square area instead.",
+        answer: "No. The default Fit without cropping behavior keeps the full source and adds padding. Use Crop Image to 1:1 first if you want to choose the square area instead.",
       },
       {
         question: "Which formats can I download at 1080 × 1080?",
@@ -1004,7 +1121,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Exact vertical resize vs a 9:16 crop",
         paragraphs: [
-          "Resizing to 1080 × 1920 forces the whole source image into the exact vertical canvas. Cropping to 9:16 lets you choose which vertical area remains visible and removes the content outside that frame instead of stretching it.",
+          "Resizing to 1080 × 1920 creates the exact vertical canvas. The default Fit without cropping behavior keeps the full source with padding when proportions differ. Cropping to 9:16 lets you choose which vertical area remains visible.",
         ],
       },
     ],
@@ -1023,7 +1140,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will a landscape image be stretched?",
-        answer: "Yes if its proportions differ. Use the 9:16 crop tool first if you want to choose a vertical area instead of stretching the full source.",
+        answer: "No by default. Fit without cropping keeps the complete landscape source with padding. Use the 9:16 crop tool first if you want to choose a vertical area.",
       },
       {
         question: "Which formats can I download at 1080 × 1920?",
@@ -1047,7 +1164,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Exact widescreen resize vs a 16:9 crop",
         paragraphs: [
-          "Resizing forces the full source image into 1920 × 1080. Cropping to 16:9 instead lets you choose which widescreen area remains visible, removing anything outside the crop frame before export.",
+          "Resizing creates the exact 1920 × 1080 canvas. The default Fit without cropping behavior keeps the complete source with padding when proportions differ. Cropping to 16:9 instead lets you choose which widescreen area remains visible.",
         ],
       },
     ],
@@ -1066,7 +1183,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will a portrait image be stretched?",
-        answer: "Yes if its proportions differ. Use the 16:9 crop tool first when you want to choose a widescreen area instead of stretching the full source.",
+        answer: "No by default. Fit without cropping keeps the complete portrait source with padding. Use the 16:9 crop tool first when you want to choose a widescreen area.",
       },
       {
         question: "Which formats can I download at 1920 × 1080?",
@@ -1090,7 +1207,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Resize to 512 × 512 vs crop to a square",
         paragraphs: [
-          "Exact resizing uses the whole source and changes it to 512 × 512. If the source is not already square, a 1:1 crop is better when you want to select which square area remains visible before resizing or exporting.",
+          "Exact resizing creates a 512 × 512 canvas. The default Fit without cropping behavior keeps a non-square source visible with padding. A 1:1 crop is better when you want to select which square area remains visible before resizing or exporting.",
         ],
       },
     ],
@@ -1109,7 +1226,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will a rectangular image be stretched to 512 × 512?",
-        answer: "Yes. Use the square crop tool first if you want to choose which part of a rectangular source becomes square instead.",
+        answer: "No by default. Fit without cropping keeps the full source with padding. Use the square crop tool first if you want to choose which part of a rectangular source becomes square instead.",
       },
       {
         question: "Which formats can I download at 512 × 512?",

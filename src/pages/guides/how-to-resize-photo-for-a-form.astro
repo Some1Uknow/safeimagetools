@@ -1,0 +1,58 @@
+---
+import InfoPage from "../../components/InfoPage.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout
+  title="How to Resize a Photo for an Online Form | iLoveIMG"
+  description="Find the right image tool for an online form: resize exact dimensions, crop or fit a different shape, compress a KB limit, or combine those steps in the right order."
+  canonicalPath="/guides/how-to-resize-photo-for-a-form"
+>
+  <InfoPage
+    title="How to resize a photo for an online form"
+    path="/guides/how-to-resize-photo-for-a-form"
+    parentBreadcrumb={{ label: "Guides", href: "/guides" }}
+  >
+    <p>If a form rejects your photo, first read the exact message beside the upload field. It may be asking for dimensions, a file type, a maximum file size, or a particular shape. Those are different fixes.</p>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Choose the tool from the form’s wording</h2>
+      <div class="mt-4 overflow-x-auto border border-[#dedfd9] bg-white">
+        <table class="w-full min-w-[34rem] border-collapse text-left text-sm text-[#555a54]">
+          <thead class="bg-[#f1f1ed] text-[#343934]"><tr><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">If the form asks for</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Use</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">What changes</th></tr></thead>
+          <tbody>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Exact width × height</th><td class="px-3 py-2"><a href="/resize-image" class="underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a></td><td class="px-3 py-2">The output pixel dimensions</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A different shape</th><td class="px-3 py-2"><a href="/crop-image" class="underline decoration-[#b9bcb6] underline-offset-4">Crop Image</a> or <a href="/square-image" class="underline decoration-[#b9bcb6] underline-offset-4">Make a Photo Square</a></td><td class="px-3 py-2">The visible frame or padding</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A maximum KB or MB</th><td class="px-3 py-2"><a href="/compress-image" class="underline decoration-[#b9bcb6] underline-offset-4">Compress Image</a></td><td class="px-3 py-2">The downloaded file size</td></tr>
+            <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">The full photo must remain visible</th><td class="px-3 py-2"><a href="/resize-image" class="underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a> with Fit without cropping</td><td class="px-3 py-2">A padded canvas without cutting edges</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Use this order when the form gives two limits</h2>
+      <ol class="mt-3 list-decimal space-y-2 pl-5">
+        <li>Crop or fit the image if its shape does not match the form.</li>
+        <li>Resize it to the exact width and height if those are specified.</li>
+        <li>Compress the finished image if the form also gives a maximum KB or MB.</li>
+      </ol>
+      <p class="mt-3">Resizing and cropping change the image itself. Compression changes the file size, so it is usually easier to check the final file-size limit after the dimensions are correct.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Avoid the common rejection mistakes</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5">
+        <li>Do not type a KB limit into a pixel-dimension field.</li>
+        <li>Do not stretch a rectangular photo into a different shape.</li>
+        <li>Check the output format if the form accepts only JPG, PNG, or another named type.</li>
+        <li>Open the exported file once before uploading it again.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Start with the tool that matches the message</h2>
+      <p class="mt-2"><a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Resize a photo</a>, <a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">crop it</a>, <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">make it square</a>, or <a href="/compress-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">reduce its file size</a> in your browser.</p>
+    </section>
+  </InfoPage>
+</SiteLayout>

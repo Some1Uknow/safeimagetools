@@ -18,6 +18,11 @@ interface ResizePanelProps {
   imageWidth: number;
   imageHeight: number;
   lockedDimensions?: { width: number; height: number };
+  squareOnly?: boolean;
+  lockedFormat?: ResizeSettings["format"];
+  allowedResizeModes?: ResizeSettings["mode"][];
+  lockedResizeMode?: ResizeSettings["mode"];
+  hideStretch?: boolean;
 }
 
 const FORMATS: Array<{
@@ -28,6 +33,16 @@ const FORMATS: Array<{
   { value: "png", label: "PNG", description: "Lossless, keeps transparency" },
   { value: "jpeg", label: "JPEG", description: "Smaller for photos" },
   { value: "webp", label: "WebP", description: "Modern, compact output" },
+];
+
+const RESIZE_MODES: Array<{
+  value: ResizeSettings["mode"];
+  label: string;
+  description: string;
+}> = [
+  { value: "crop", label: "Crop to fill", description: "Fills the output and cuts off edges." },
+  { value: "fit", label: "Fit without cropping", description: "Keeps the whole image and adds padding." },
+  { value: "stretch", label: "Stretch image", description: "Changes the image proportions to fill." },
 ];
 
 function formatBytes(bytes: number) {
@@ -50,17 +65,36 @@ export function ResizePanel({
   imageWidth,
   imageHeight,
   lockedDimensions,
+  squareOnly = false,
+  lockedFormat,
+  allowedResizeModes,
+  lockedResizeMode,
+  hideStretch = false,
 }: ResizePanelProps) {
   const exactTarget = Boolean(lockedDimensions);
+  const visibleModes = RESIZE_MODES.filter(
+    (mode) =>
+      (!allowedResizeModes || allowedResizeModes.includes(mode.value)) &&
+      (!hideStretch || mode.value !== "stretch"),
+  );
+  const showModeSelector = visibleModes.length > 1 && !lockedResizeMode;
 
   const updateDimension = (changed: "width" | "height", rawValue: string) => {
     if (exactTarget) return;
     if (rawValue === "") {
-      onSettingsChange({ [changed]: Number.NaN });
+      onSettingsChange(
+        squareOnly
+          ? { width: Number.NaN, height: Number.NaN }
+          : { [changed]: Number.NaN },
+      );
       return;
     }
 
     const value = Number(rawValue);
+    if (squareOnly) {
+      onSettingsChange({ width: value, height: value, lockAspectRatio: false });
+      return;
+    }
     if (!settings.lockAspectRatio || !Number.isFinite(value)) {
       onSettingsChange({ [changed]: value });
       return;
@@ -133,49 +167,73 @@ export function ResizePanel({
             <span className="text-[11px] text-[#858a82]">Pixels</span>
           </div>
 
-          <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-            <label className="block text-[11px] font-medium text-[#626760]" htmlFor="resize-width">
-              Width
-              <input
-                id="resize-width"
-                type="number"
-                min={MIN_RESIZE_DIMENSION}
-                max={MAX_RESIZE_DIMENSION}
-                step="1"
-                inputMode="numeric"
-                value={inputValue(settings.width)}
-                disabled={exactTarget}
-                onChange={(event) => updateDimension("width", event.currentTarget.value)}
-                aria-describedby={errorMessage ? "resize-error" : "resize-dimension-help"}
-                className="mt-1.5 w-full rounded-md border border-[#cfd1ca] bg-white px-3 py-2.5 text-right text-base font-semibold tabular-nums text-[#252925] outline-none transition-colors focus:border-[#4264d8] focus:ring-2 focus:ring-[#4264d8]/20 disabled:cursor-default disabled:bg-[#f3f4f0] disabled:text-[#4d514c]"
-              />
+          {squareOnly ? (
+            <label className="block text-[11px] font-medium text-[#626760]" htmlFor="resize-square-size">
+              Square size
+              <div className="relative mt-1.5">
+                <input
+                  id="resize-square-size"
+                  type="number"
+                  min={MIN_RESIZE_DIMENSION}
+                  max={MAX_RESIZE_DIMENSION}
+                  step="1"
+                  inputMode="numeric"
+                  value={inputValue(settings.width)}
+                  disabled={exactTarget}
+                  onChange={(event) => updateDimension("width", event.currentTarget.value)}
+                  aria-describedby={errorMessage ? "resize-error" : "resize-dimension-help"}
+                  className="w-full rounded-md border border-[#cfd1ca] bg-white px-3 py-2.5 pr-12 text-right text-base font-semibold tabular-nums text-[#252925] outline-none transition-colors focus:border-[#4264d8] focus:ring-2 focus:ring-[#4264d8]/20 disabled:cursor-default disabled:bg-[#f3f4f0] disabled:text-[#4d514c]"
+                />
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-[#626760]">px</span>
+              </div>
             </label>
-            <span className="pb-3 text-sm text-[#858a82]">×</span>
-            <label className="block text-[11px] font-medium text-[#626760]" htmlFor="resize-height">
-              Height
-              <input
-                id="resize-height"
-                type="number"
-                min={MIN_RESIZE_DIMENSION}
-                max={MAX_RESIZE_DIMENSION}
-                step="1"
-                inputMode="numeric"
-                value={inputValue(settings.height)}
-                disabled={exactTarget}
-                onChange={(event) => updateDimension("height", event.currentTarget.value)}
-                aria-describedby={errorMessage ? "resize-error" : "resize-dimension-help"}
-                className="mt-1.5 w-full rounded-md border border-[#cfd1ca] bg-white px-3 py-2.5 text-right text-base font-semibold tabular-nums text-[#252925] outline-none transition-colors focus:border-[#4264d8] focus:ring-2 focus:ring-[#4264d8]/20 disabled:cursor-default disabled:bg-[#f3f4f0] disabled:text-[#4d514c]"
-              />
-            </label>
-          </div>
+          ) : (
+            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+              <label className="block text-[11px] font-medium text-[#626760]" htmlFor="resize-width">
+                Width
+                <input
+                  id="resize-width"
+                  type="number"
+                  min={MIN_RESIZE_DIMENSION}
+                  max={MAX_RESIZE_DIMENSION}
+                  step="1"
+                  inputMode="numeric"
+                  value={inputValue(settings.width)}
+                  disabled={exactTarget}
+                  onChange={(event) => updateDimension("width", event.currentTarget.value)}
+                  aria-describedby={errorMessage ? "resize-error" : "resize-dimension-help"}
+                  className="mt-1.5 w-full rounded-md border border-[#cfd1ca] bg-white px-3 py-2.5 text-right text-base font-semibold tabular-nums text-[#252925] outline-none transition-colors focus:border-[#4264d8] focus:ring-2 focus:ring-[#4264d8]/20 disabled:cursor-default disabled:bg-[#f3f4f0] disabled:text-[#4d514c]"
+                />
+              </label>
+              <span className="pb-3 text-sm text-[#858a82]">×</span>
+              <label className="block text-[11px] font-medium text-[#626760]" htmlFor="resize-height">
+                Height
+                <input
+                  id="resize-height"
+                  type="number"
+                  min={MIN_RESIZE_DIMENSION}
+                  max={MAX_RESIZE_DIMENSION}
+                  step="1"
+                  inputMode="numeric"
+                  value={inputValue(settings.height)}
+                  disabled={exactTarget}
+                  onChange={(event) => updateDimension("height", event.currentTarget.value)}
+                  aria-describedby={errorMessage ? "resize-error" : "resize-dimension-help"}
+                  className="mt-1.5 w-full rounded-md border border-[#cfd1ca] bg-white px-3 py-2.5 text-right text-base font-semibold tabular-nums text-[#252925] outline-none transition-colors focus:border-[#4264d8] focus:ring-2 focus:ring-[#4264d8]/20 disabled:cursor-default disabled:bg-[#f3f4f0] disabled:text-[#4d514c]"
+                />
+              </label>
+            </div>
+          )}
 
           <p id="resize-dimension-help" className="mt-2 text-xs leading-5 text-[#6c706a]">
             {exactTarget
               ? `This page always creates a ${lockedDimensions?.width} × ${lockedDimensions?.height}px image.`
-              : `Choose any size from ${MIN_RESIZE_DIMENSION} to ${MAX_RESIZE_DIMENSION}px per side.`}
+              : squareOnly
+                ? `Choose a square output from ${MIN_RESIZE_DIMENSION} to ${MAX_RESIZE_DIMENSION}px.`
+                : `Choose any size from ${MIN_RESIZE_DIMENSION} to ${MAX_RESIZE_DIMENSION}px per side.`}
           </p>
 
-          {!exactTarget && (
+          {!exactTarget && !squareOnly && (
             <button
               type="button"
               onClick={toggleAspectLock}
@@ -206,7 +264,7 @@ export function ResizePanel({
           <section className="mb-5" aria-labelledby="resize-presets">
             <h3 id="resize-presets" className="mb-3 text-xs font-medium text-[#555a54]">Common sizes</h3>
             <div className="grid grid-cols-2 gap-2">
-              {RESIZE_PRESETS.map((preset) => {
+              {RESIZE_PRESETS.filter((preset) => !squareOnly || preset.width === preset.height).map((preset) => {
                 const selected = settings.width === preset.width && settings.height === preset.height;
                 return (
                   <button
@@ -234,14 +292,74 @@ export function ResizePanel({
           </section>
         )}
 
+        {showModeSelector && (
+          <section className="mb-5" aria-labelledby="resize-mode">
+            <h3 id="resize-mode" className="mb-3 text-xs font-medium text-[#555a54]">How should the image fit?</h3>
+            <div className="space-y-2">
+              {visibleModes.map((mode) => (
+                <button
+                  key={mode.value}
+                  type="button"
+                  onClick={() => onSettingsChange({ mode: mode.value })}
+                  aria-pressed={settings.mode === mode.value}
+                  className={`flex w-full items-start justify-between gap-3 rounded-lg p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 ${
+                    settings.mode === mode.value
+                      ? "bg-[#eef0eb] ring-1 ring-[#1e211e]"
+                      : "bg-[#f7f7f4] hover:bg-[#eef0eb]"
+                  }`}
+                >
+                  <span>
+                    <span className="block text-sm font-medium text-[#252925]">{mode.label}</span>
+                    <span className="mt-0.5 block text-[11px] leading-4 text-[#6c706a]">{mode.description}</span>
+                  </span>
+                  <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${settings.mode === mode.value ? "border-[#1e211e] bg-[#1e211e]" : "border-[#b9bcb5]"}`}>
+                    {settings.mode === mode.value && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {settings.mode === "fit" && (
+          <section className="mb-5" aria-labelledby="resize-background">
+            <h3 id="resize-background" className="mb-3 text-xs font-medium text-[#555a54]">Padding background</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                ["white", "White", "Works with every output format."],
+                ["transparent", "Transparent", "PNG or WebP only."],
+              ] as const).map(([background, label, description]) => {
+                const disabled = background === "transparent" && settings.format === "jpeg";
+                return (
+                  <button
+                    key={background}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => onSettingsChange({ background })}
+                    aria-pressed={settings.background === background}
+                    className={`rounded-lg p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 ${
+                      settings.background === background
+                        ? "bg-[#eef0eb] ring-1 ring-[#1e211e]"
+                        : "bg-[#f7f7f4] hover:bg-[#eef0eb]"
+                    }`}
+                  >
+                    <span className="block text-sm font-medium text-[#252925]">{label}</span>
+                    <span className="mt-1 block text-[11px] leading-4 text-[#6c706a]">{description}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <section className="mb-5" aria-labelledby="resize-format">
           <h3 id="resize-format" className="mb-3 text-xs font-medium text-[#555a54]">Output format</h3>
           <div className="space-y-2">
-            {FORMATS.map((format) => (
+            {FORMATS.filter((format) => !lockedFormat || format.value === lockedFormat).map((format) => (
               <button
                 key={format.value}
                 type="button"
-                onClick={() => onSettingsChange({ format: format.value })}
+                onClick={() => onSettingsChange({ format: format.value, ...(format.value === "jpeg" ? { background: "white" } : {}) })}
                 aria-pressed={settings.format === format.value}
                 className={`flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 ${
                   settings.format === format.value
