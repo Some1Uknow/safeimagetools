@@ -1,11 +1,11 @@
 import { getIndexableToolDefinitions } from "./tools";
+import { getGuideDefinitions } from "./guides";
 
 const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms"] as const;
 const guidePaths = [
   "/guides",
-  "/guides/image-aspect-ratios",
-  "/guides/crop-vs-resize",
-] as const;
+  ...getGuideDefinitions().map((guide) => `/guides/${guide.slug}`),
+];
 
 /**
  * Return the canonical absolute URL inventory shared by both sitemap formats.

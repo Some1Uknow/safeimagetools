@@ -42,4 +42,26 @@ assert.doesNotMatch(
   "the generic resize page must not accidentally lock itself to one preset",
 );
 
+const squareWorkflow = read("square-image.html");
+for (const marker of [
+  "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+  "&quot;resizeMode&quot;:[0,&quot;fit&quot;]",
+  "&quot;resizeBackground&quot;:[0,&quot;white&quot;]",
+  "&quot;squareOutput&quot;:[0,true]",
+  "&quot;continueAfterCrop&quot;:[0,true]",
+]) {
+  assert.ok(squareWorkflow.includes(marker), `square-image must serialize ${marker}`);
+}
+
+const passportWorkflow = read("passport-size-photo.html");
+for (const marker of [
+  "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+  "&quot;resizeDimensions&quot;:[0,{&quot;width&quot;:[0,600],&quot;height&quot;:[0,600]}]",
+  "&quot;resizeFormat&quot;:[0,&quot;jpeg&quot;]",
+  "&quot;squareOutput&quot;:[0,true]",
+  "&quot;continueAfterCrop&quot;:[0,true]",
+]) {
+  assert.ok(passportWorkflow.includes(marker), `passport-size-photo must serialize ${marker}`);
+}
+
 console.log("Verified focused resize routes serialize exact dimensions while the generic route stays editable.");

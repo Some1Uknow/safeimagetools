@@ -1,7 +1,14 @@
 import { FILTER_PRESETS } from "./filters";
 import { MIN_COMPRESSION_TARGET_KB } from "./compress";
 import { DEFAULT_ADJUSTMENTS } from "./types";
-import type { Adjustments, AspectRatio, Tool } from "./types";
+import type {
+  Adjustments,
+  AspectRatio,
+  ResizeBackground,
+  ResizeFormat,
+  ResizeMode,
+  Tool,
+} from "./types";
 import type { TransformMode } from "./transform";
 
 export type ToolKind = "editor" | "directory" | "parent" | "task";
@@ -55,6 +62,11 @@ export interface ToolDefinition {
     lockedAspectRatio?: AspectRatio;
     compressionTargetKb?: number;
     resizeDimensions?: { width: number; height: number };
+    resizeMode?: ResizeMode;
+    resizeBackground?: ResizeBackground;
+    resizeFormat?: ResizeFormat;
+    squareOutput?: boolean;
+    continueAfterCrop?: boolean;
   };
   content: {
     whatItDoes: string;
@@ -167,7 +179,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Can I choose the exact file-size limit?",
           answer:
-            "Yes. Choose 20 KB, 50 KB, 100 KB, or 200 KB, or enter a custom target of at least 5 KB. The downloaded result never exceeds the selected limit.",
+            "Yes. Choose 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB, or enter a custom target of at least 5 KB. The downloaded result never exceeds the selected limit.",
         },
         {
           question: "Does compressing an image reduce quality?",
@@ -242,9 +254,9 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Resize Image Online for Free",
     cardTitle: "Resize Image",
-    cardDescription: "Resize JPG, PNG, and WebP images to exact pixels while keeping or changing their proportions.",
+    cardDescription: "Resize JPG, PNG, and WebP images to exact pixels with crop, fit, or explicit stretch behavior.",
     description:
-      "Resize an image to exact pixel dimensions in your browser. Keep its aspect ratio or set width and height, then download PNG, JPG, or WebP.",
+      "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or explicitly stretch the image, then download PNG, JPG, or WebP.",
     h1: "Resize an image online for free",
     intro:
       "Set the exact width and height you need, or keep the original proportions.",
@@ -260,12 +272,12 @@ const toolDefinitions: ToolDefinition[] = [
         "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
-        "Enter a width and height, keep the aspect ratio linked if needed, and choose PNG, JPEG, or WebP.",
-        "Resize the image, check the exact output dimensions, and download it.",
+        "Enter a width and height, choose how the image should fit, and choose PNG, JPEG, or WebP.",
+        "Resize the image, check the exact output dimensions and proportions, and download it.",
       ],
       limitations: [
         "Making a small image much larger cannot recreate detail that was not present in the source image.",
-        "Turning off aspect-ratio lock can stretch or squeeze the visible content when the target proportions differ from the source.",
+        "Crop to fill removes edges, while Fit without cropping adds padding. Stretch is available only as an explicit choice when you want to change the image proportions.",
       ],
       faqs: [
         {
@@ -277,6 +289,160 @@ const toolDefinitions: ToolDefinition[] = [
           question: "How do I resize without stretching the image?",
           answer:
             "Keep aspect ratio turned on. Changing the width then updates the height automatically, and changing the height updates the width.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "square-image",
+    kind: "task",
+    family: "resize",
+    operation: "resize",
+    title: "Make a Photo Square Online",
+    cardTitle: "Make a Photo Square",
+    cardDescription: "Make a photo square by cropping it or keeping the whole image with padding.",
+    description:
+      "Make a photo square online without stretching it. Crop to a square or fit the full image with white or transparent padding, then choose the output size.",
+    h1: "Make a photo square online",
+    intro:
+      "Crop to a square, or keep the whole photo and add padding instead of cutting it off.",
+    uploadHeading: "Choose an image to make square",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "1:1" },
+    focus: {
+      allowedTools: ["crop", "resize"],
+      allowedAspectRatios: ["1:1"],
+      lockedAspectRatio: "1:1",
+      resizeMode: "fit",
+      resizeBackground: "white",
+      squareOutput: true,
+      continueAfterCrop: true,
+    },
+    content: {
+      whatItDoes:
+        "Creates a true square image by either selecting a square crop or fitting the complete source image inside a square canvas with padding.",
+      bestFor:
+        "Profile photos, square posts, avatars, thumbnails, and upload fields that need a 1:1 image without accidental stretching.",
+      privacy:
+        "Your image is cropped, resized, and exported locally in your browser; it is not uploaded to us for image processing.",
+      steps: [
+        "Select an image from your device.",
+        "Choose Crop to fill to select the visible square area, or Fit without cropping to keep the entire image.",
+        "Choose the square output size and background when padding is used, then download the result.",
+      ],
+      limitations: [
+        "Crop to fill removes pixels outside the square frame. Fit without cropping adds padding and does not remove any part of the source image.",
+        "Transparent padding is available only for PNG and WebP output; JPEG uses a white background.",
+      ],
+      faqs: [
+        {
+          question: "How do I make a photo square without cropping it?",
+          answer:
+            "Choose Fit without cropping, select a square output size, and choose white or transparent padding. The full source image stays visible inside the square canvas.",
+        },
+        {
+          question: "What is the difference between square crop and fit?",
+          answer:
+            "Crop to fill removes content outside a square frame. Fit without cropping keeps the full image and adds padding to the shorter side.",
+        },
+        {
+          question: "Can I make a 600 × 600 or 1080 × 1080 image?",
+          answer:
+            "Yes. Enter any square output size within the allowed pixel range, including 600 × 600 or 1080 × 1080.",
+        },
+        {
+          question: "Will making a photo square stretch it?",
+          answer:
+            "No. The main square workflow uses a crop or fit mode. Stretch is not used unless you explicitly select it in the resize controls.",
+        },
+        {
+          question: "Can I use a transparent background?",
+          answer:
+            "Yes. Choose transparent padding with PNG or WebP output. JPEG cannot store transparency, so it uses white padding.",
+        },
+        {
+          question: "Is my image uploaded to make it square?",
+          answer:
+            "No. The image is processed locally in your browser and is not uploaded to an iLoveIMG image-processing server.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "passport-size-photo",
+    kind: "task",
+    family: "resize",
+    operation: "resize",
+    title: "Crop and Resize a Passport-Size Photo",
+    cardTitle: "Passport-Size Photo",
+    cardDescription: "Crop a photo to a square and export a convenient 600 × 600 JPEG preset.",
+    description:
+      "Crop and resize a passport-size photo in your browser. Use a 1:1 square crop, reposition it, and export a convenient 600 × 600 JPEG preset.",
+    h1: "Crop and resize a passport-size photo",
+    intro:
+      "Use a square crop and a 600 × 600 JPEG output preset for a simple U.S.-focused workflow.",
+    uploadHeading: "Choose a photo to crop and resize",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "1:1" },
+    focus: {
+      allowedTools: ["crop", "resize"],
+      allowedAspectRatios: ["1:1"],
+      lockedAspectRatio: "1:1",
+      resizeDimensions: { width: 600, height: 600 },
+      resizeMode: "crop",
+      resizeBackground: "white",
+      resizeFormat: "jpeg",
+      squareOutput: true,
+      continueAfterCrop: true,
+    },
+    content: {
+      whatItDoes:
+        "Lets you reposition a 1:1 crop and then export the selected photo at a convenient 600 × 600 pixel JPEG preset.",
+      bestFor:
+        "A quick U.S.-focused crop-and-size workflow when the source photo already meets the issuing authority's photo requirements.",
+      privacy:
+        "The photo is decoded, cropped, resized, and exported locally in your browser; it is not uploaded for image processing.",
+      steps: [
+        "Check the current requirements from the authority that will receive your photo.",
+        "Choose a photo, move the square frame, and apply the crop when the visible area looks right.",
+        "Review the 600 × 600 JPEG result, then download it.",
+      ],
+      limitations: [
+        "Passport-size requirements are not universal worldwide. This page provides one convenient square crop-and-size workflow, not a country-specific validator.",
+        "The tool does not verify pose, facial dimensions, lighting, expression, background compliance, edits, or acceptance by an issuing authority.",
+      ],
+      faqs: [
+        {
+          question: "Is this a passport photo validator?",
+          answer:
+            "No. It only helps crop and size a photo. Check the current rules from the authority receiving the application before submitting it.",
+        },
+        {
+          question: "Is 600 × 600 a universal passport-photo requirement?",
+          answer:
+            "No. 600 × 600 is this tool's convenient digital output preset, not a universal requirement. Requirements vary by country and application.",
+        },
+        {
+          question: "Can I move the crop before exporting?",
+          answer:
+            "Yes. Drag the locked square crop frame to choose the visible area, then apply the crop and continue to the fixed output step.",
+        },
+        {
+          question: "Does this tool change the photo background?",
+          answer:
+            "No. It does not remove or replace backgrounds. Use a photo that already meets the receiving authority's background rules.",
+        },
+        {
+          question: "Which official U.S. requirements should I check?",
+          answer:
+            "Review the current Passport Photos guidance from the U.S. Department of State before submitting a U.S. passport application.",
+        },
+        {
+          question: "Is my passport photo uploaded?",
+          answer:
+            "No. The image stays in your browser while the crop and resize are processed locally.",
         },
       ],
     },
@@ -314,7 +480,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Resize to 1080 × 1080, verify the dimensions, and download the result.",
       ],
       limitations: [
-        "If the source image is not square, forcing it to 1080 × 1080 changes its proportions; use the 1:1 crop tool first if you want to choose which area stays visible instead.",
+        "The default fit behavior keeps the full image and adds padding when proportions differ. Use the 1:1 crop tool first if you want to choose which area stays visible instead.",
       ],
       faqs: [
         {
@@ -357,7 +523,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Resize to 1080 × 1920, check the exact result, and download it.",
       ],
       limitations: [
-        "A source image with different proportions will be stretched to fill 1080 × 1920; use the 9:16 crop tool first when reframing is preferable to stretching.",
+        "The default fit behavior keeps the full image and adds padding when proportions differ. Use the 9:16 crop tool first when you want to choose the visible area instead.",
       ],
       faqs: [
         {
@@ -400,7 +566,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Resize to 1920 × 1080, verify the dimensions, and download the result.",
       ],
       limitations: [
-        "A source image with different proportions will be stretched to 1920 × 1080; use the 16:9 crop tool first when you want to choose the visible widescreen area.",
+        "The default fit behavior keeps the full image and adds padding when proportions differ. Use the 16:9 crop tool first when you want to choose the visible widescreen area instead.",
       ],
       faqs: [
         {
@@ -443,7 +609,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Resize to 512 × 512, verify the output size, and download the image.",
       ],
       limitations: [
-        "If the source image is not square, the exact resize changes its proportions; use the 1:1 crop tool first to select a square area instead.",
+        "The default fit behavior keeps the full image and adds padding when proportions differ. Use the 1:1 crop tool first to select a square area instead.",
       ],
       faqs: [
         {
@@ -1348,6 +1514,9 @@ const supportedAspectRatios: AspectRatio[] = [
   "3:2",
   "2:3",
 ];
+const supportedResizeModes: ResizeMode[] = ["crop", "fit", "stretch"];
+const supportedResizeBackgrounds: ResizeBackground[] = ["white", "transparent"];
+const supportedResizeFormats: ResizeFormat[] = ["png", "jpeg", "webp"];
 const supportedAdjustmentKeys: Array<keyof Adjustments> = [
   "brightness",
   "contrast",
@@ -1503,8 +1672,33 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
       if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
         errors.push(`${tool.slug}: resizeDimensions must contain positive integer width and height`);
       }
-      if (tool.operation !== "resize" || tool.activeTool !== "resize") {
+      if (
+        tool.operation !== "resize" ||
+        (tool.activeTool !== "resize" && !focus.allowedTools?.includes("resize"))
+      ) {
         errors.push(`${tool.slug}: resizeDimensions require the resize operation and active tool`);
+      }
+    }
+    if (focus?.resizeMode && !supportedResizeModes.includes(focus.resizeMode)) {
+      errors.push(`${tool.slug}: unsupported resize mode "${focus.resizeMode}"`);
+    }
+    if (focus?.resizeBackground && !supportedResizeBackgrounds.includes(focus.resizeBackground)) {
+      errors.push(`${tool.slug}: unsupported resize background "${focus.resizeBackground}"`);
+    }
+    if (focus?.resizeFormat && !supportedResizeFormats.includes(focus.resizeFormat)) {
+      errors.push(`${tool.slug}: unsupported resize format "${focus.resizeFormat}"`);
+    }
+    if (focus?.resizeMode || focus?.resizeBackground || focus?.resizeFormat || focus?.squareOutput) {
+      if (tool.operation !== "resize") {
+        errors.push(`${tool.slug}: resize focus settings require the resize operation`);
+      }
+      if (tool.activeTool !== "resize" && !focus.allowedTools?.includes("resize")) {
+        errors.push(`${tool.slug}: resize focus settings require the resize tool to be active or allowed`);
+      }
+    }
+    if (focus?.continueAfterCrop) {
+      if (tool.operation !== "resize" || tool.activeTool !== "crop" || !focus.allowedTools?.includes("resize")) {
+        errors.push(`${tool.slug}: continueAfterCrop requires an initial crop and an allowed resize tool`);
       }
     }
     if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform"].includes(tool.operation)) {

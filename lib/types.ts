@@ -37,6 +37,10 @@ export type CompressionFormat = "jpeg" | "webp";
 
 export type ResizeFormat = ExportFormat;
 
+export type ResizeMode = "crop" | "fit" | "stretch";
+
+export type ResizeBackground = "white" | "transparent";
+
 export interface Point {
   x: number;
   y: number;
@@ -163,6 +167,8 @@ export interface ResizeSettings {
   height: number;
   lockAspectRatio: boolean;
   format: ResizeFormat;
+  mode: ResizeMode;
+  background: ResizeBackground;
 }
 
 export const DEFAULT_ADJUSTMENTS: Adjustments = {

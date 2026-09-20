@@ -11,12 +11,16 @@ const guideRoutes = [
   "/guides",
   "/guides/image-aspect-ratios",
   "/guides/crop-vs-resize",
+  "/guides/how-to-make-passport-size-photo",
+  "/guides/how-to-resize-photo-for-a-form",
 ];
 const expectedToolRoutes = [
   "/editor",
   "/compress-image",
   "/compress-image-to-50kb",
   "/resize-image",
+  "/square-image",
+  "/passport-size-photo",
   "/resize-image-1080x1080",
   "/resize-image-1080x1920",
   "/resize-image-1920x1080",
@@ -132,6 +136,8 @@ for (const route of [
   "/compress-image-to-50kb",
   "/guides/image-aspect-ratios",
   "/guides/crop-vs-resize",
+  "/guides/how-to-make-passport-size-photo",
+  "/guides/how-to-resize-photo-for-a-form",
 ]) {
   assert.ok(sitemapTextUrls.includes(`${expectedProductionOrigin}${route}`), "sitemap.txt must include route: " + route);
 }
@@ -313,6 +319,8 @@ const expectedTitles = new Map([
   ["/compress-image", "Compress Image Online for Free | iLoveIMG"],
   ["/compress-image-to-50kb", "Compress Image to 50KB Online | iLoveIMG"],
   ["/resize-image", "Resize Image Online for Free | iLoveIMG"],
+  ["/square-image", "Make a Photo Square Online | iLoveIMG"],
+  ["/passport-size-photo", "Crop and Resize a Passport-Size Photo | iLoveIMG"],
   ["/resize-image-1080x1080", "Resize Image to 1080x1080 Online | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | iLoveIMG"],
   ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | iLoveIMG"],
@@ -340,6 +348,8 @@ const expectedApplicationNames = new Map([
   ["/compress-image", "Compress Image | iLoveIMG"],
   ["/compress-image-to-50kb", "Compress Image to 50KB | iLoveIMG"],
   ["/resize-image", "Resize Image | iLoveIMG"],
+  ["/square-image", "Make a Photo Square | iLoveIMG"],
+  ["/passport-size-photo", "Passport-Size Photo | iLoveIMG"],
   ["/resize-image-1080x1080", "Resize to 1080 × 1080 | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize to 1080 × 1920 | iLoveIMG"],
   ["/resize-image-1920x1080", "Resize to 1920 × 1080 | iLoveIMG"],
@@ -386,6 +396,22 @@ const focusedStateExpectations = new Map([
       "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
       "&quot;operation&quot;:[0,&quot;resize&quot;]",
       "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
+    ],
+  ],
+  [
+    "/square-image",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;operation&quot;:[0,&quot;resize&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;],[0,&quot;resize&quot;]]]",
+    ],
+  ],
+  [
+    "/passport-size-photo",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;operation&quot;:[0,&quot;resize&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;],[0,&quot;resize&quot;]]]",
     ],
   ],
   [
@@ -509,7 +535,7 @@ const expectedCoreDescriptions = new Map([
   ],
   [
     "/resize-image",
-    "Resize an image to exact pixel dimensions in your browser. Keep its aspect ratio or set width and height, then download PNG, JPG, or WebP.",
+    "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or explicitly stretch the image, then download PNG, JPG, or WebP.",
   ],
   [
     "/crop-image",
@@ -607,7 +633,7 @@ for (const route of indexableToolRoutes) {
   const uploadHeading = uploadHeadingMarkup?.replace(/<[^>]*>/g, "");
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   assert.ok(uploadHeading, route + " is missing a rendered upload heading");
-  assert.match(uploadHeading, /^Choose (?:an image|a PNG)\b/, route + " upload heading must be a task-focused instruction");
+  assert.match(uploadHeading, /^Choose (?:an image|a PNG|a photo)\b/, route + " upload heading must be a task-focused instruction");
   assert.notEqual(uploadHeading, h1, route + " upload heading must not repeat the page H1");
   assert.ok(
     !seenUploadHeadings.has(uploadHeading),
@@ -644,6 +670,8 @@ const guidePageExpectations = new Map([
   ["/guides", ["Image Editing Guides | iLoveIMG", "Guides"]],
   ["/guides/image-aspect-ratios", ["Image Aspect Ratios Explained | iLoveIMG", "Image aspect ratios explained"]],
   ["/guides/crop-vs-resize", ["Cropping vs Resizing Images | iLoveIMG", "Cropping vs resizing an image"]],
+  ["/guides/how-to-make-passport-size-photo", ["How to Make a Passport-Size Photo | iLoveIMG", "How to make a passport-size photo"]],
+  ["/guides/how-to-resize-photo-for-a-form", ["How to Resize a Photo for an Online Form | iLoveIMG", "How to resize a photo for an online form"]],
 ]);
 for (const [route, [title, h1]] of guidePageExpectations) {
   const html = read(`${route.slice(1)}.html`);
@@ -656,11 +684,16 @@ for (const [route, [title, h1]] of guidePageExpectations) {
 
 const guidesIndexBody = read("guides.html").match(/<article\b[\s\S]*?<\/article>/)?.[0];
 assert.ok(guidesIndexBody, "/guides is missing its static guide list");
-const listedGuides = [...guidesIndexBody.matchAll(/href="(\/guides\/image-aspect-ratios|\/guides\/crop-vs-resize)"/g)].map(([, href]) => href);
+const listedGuides = [...guidesIndexBody.matchAll(/href="(\/guides\/[a-z0-9-]+)"/g)].map(([, href]) => href);
 assert.deepEqual(
   listedGuides.sort(),
-  ["/guides/crop-vs-resize", "/guides/image-aspect-ratios"],
-  "/guides must list only the two requested guides",
+  [
+    "/guides/crop-vs-resize",
+    "/guides/how-to-make-passport-size-photo",
+    "/guides/how-to-resize-photo-for-a-form",
+    "/guides/image-aspect-ratios",
+  ],
+  "/guides must list every static guide exactly once",
 );
 
 const aspectGuide = read("guides/image-aspect-ratios.html");
@@ -710,6 +743,16 @@ for (const route of [
 assert.match(read("compress-image.html"), /href="\/compress-image-to-50kb"/);
 assert.match(read("compress-image-to-50kb.html"), /href="\/compress-image"/);
 assert.match(read("resize-image.html"), /href="\/guides\/crop-vs-resize"/);
+assert.match(read("square-image.html"), /Make a photo square online/);
+assert.match(read("passport-size-photo.html"), /Crop and resize a passport-size photo/);
+const passportGuide = read("guides/how-to-make-passport-size-photo.html");
+assert.match(passportGuide, /travel\.state\.gov\/en\/passports\/apply\/help\/photos\.html/);
+assert.match(passportGuide, /href="\/passport-size-photo"/);
+assert.match(passportGuide, /does not validate pose|does not verify pose/i);
+const formGuide = read("guides/how-to-resize-photo-for-a-form.html");
+for (const route of ["/resize-image", "/crop-image", "/compress-image", "/square-image"]) {
+  assert.match(formGuide, new RegExp(`href="${route}"`), `/guides/how-to-resize-photo-for-a-form is missing ${route}`);
+}
 
 assert.match(read("about.html"), /"@type":"AboutPage"/, "about page is missing AboutPage schema");
 assert.match(read("contact.html"), /"@type":"ContactPage"/, "contact page is missing ContactPage schema");

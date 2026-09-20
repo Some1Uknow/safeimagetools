@@ -33,6 +33,12 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 }
 
+function formatTargetLabel(targetKb: number) {
+  return targetKb >= 1024 && targetKb % 1024 === 0
+    ? `${targetKb / 1024} MB`
+    : `${targetKb} KB`;
+}
+
 export function CompressionPanel({
   sourceFile,
   settings,
@@ -108,7 +114,7 @@ export function CompressionPanel({
               </div>
               <p id="compression-target-help" className="mt-2 text-xs leading-5 text-[#6c706a]">Choose a preset or enter at least {MIN_COMPRESSION_TARGET_KB} KB.</p>
 
-              <div className="mt-3 grid grid-cols-4 gap-2" aria-label="Quick target sizes">
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Quick target sizes">
                 {COMPRESSION_PRESETS_KB.map((targetKb) => (
                   <button
                     key={targetKb}
@@ -121,7 +127,7 @@ export function CompressionPanel({
                         : "bg-[#f0f1ed] text-[#626760] hover:bg-[#e5e6e0] hover:text-[#252925]"
                     }`}
                   >
-                    {targetKb} KB
+                    {formatTargetLabel(targetKb)}
                   </button>
                 ))}
               </div>

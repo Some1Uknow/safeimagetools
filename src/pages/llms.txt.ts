@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getCatalogueToolDefinitions } from "../../lib/tools";
+import { getGuideDefinitions } from "../../lib/guides";
 
 export const prerender = true;
 
@@ -20,10 +21,9 @@ export const GET: APIRoute = ({ site }) => {
   const toolLinks = getCatalogueToolDefinitions().map(
     (tool) => `- [${tool.cardTitle}](${absoluteUrl(`/${tool.slug}`)})`,
   );
-  const guideLinks = [
-    ["Image aspect ratios explained", "/guides/image-aspect-ratios"],
-    ["Cropping vs resizing images", "/guides/crop-vs-resize"],
-  ].map(([label, path]) => `- [${label}](${absoluteUrl(path)})`);
+  const guideLinks = getGuideDefinitions().map(
+    (guide) => `- [${guide.title}](${absoluteUrl(`/guides/${guide.slug}`)})`,
+  );
 
   const lines = [
     "# iLoveIMG",
