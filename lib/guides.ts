@@ -4,6 +4,10 @@ export interface GuideDefinition {
   seoTitle: string;
   description: string;
   summary: string;
+  tool: {
+    href: string;
+    label: string;
+  };
 }
 
 const guideDefinitions = [
@@ -14,6 +18,7 @@ const guideDefinitions = [
     description:
       "Learn how width-to-height ratios work, compare common portrait and landscape formats, and see pixel dimensions that preserve each image ratio.",
     summary: "Compare square, portrait, and landscape ratios with matching pixel dimensions.",
+    tool: { href: "/crop-image", label: "Open the image crop tool" },
   },
   {
     slug: "crop-vs-resize",
@@ -22,6 +27,7 @@ const guideDefinitions = [
     description:
       "Understand how cropping changes the visible frame and resizing changes pixel dimensions, then choose the right order for exact image sizes.",
     summary: "Learn which action changes the visible frame and which changes pixel dimensions.",
+    tool: { href: "/resize-image", label: "Open the image resize tool" },
   },
   {
     slug: "how-to-make-passport-size-photo",
@@ -30,6 +36,7 @@ const guideDefinitions = [
     description:
       "Learn how to prepare a passport-size photo by checking the official requirements, choosing the right crop, and resizing the image without distortion.",
     summary: "Check official requirements, crop the photo, and resize it without assuming one size works everywhere.",
+    tool: { href: "/passport-size-photo", label: "Open the passport-size photo tool" },
   },
   {
     slug: "how-to-resize-photo-for-a-form",
@@ -38,6 +45,7 @@ const guideDefinitions = [
     description:
       "Find the right image tool for an online form: resize exact dimensions, crop or fit a different shape, compress a KB limit, or combine those steps in the right order.",
     summary: "Match a form's wording to resize, crop, fit, or compress the image.",
+    tool: { href: "/resize-image", label: "Open the image resize tool" },
   },
 ] as const satisfies readonly GuideDefinition[];
 

@@ -1,6 +1,9 @@
 ---
 import InfoPage from "../../components/InfoPage.astro";
+import { getGuideDefinitions } from "../../../lib/guides";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+
+const guides = getGuideDefinitions();
 ---
 
 <SiteLayout
@@ -11,36 +14,14 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
   <InfoPage title="Guides" path="/guides">
     <p>These short references answer normal image problems and point to the browser-based tool that solves each one.</p>
 
-    <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
-        <a href="/guides/how-to-make-passport-size-photo" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">How to make a passport-size photo</a>
-      </h2>
-      <p class="mt-2">Check the official requirements, choose the right crop, and use the focused passport-size photo workflow without assuming one size works everywhere.</p>
-      <p class="mt-2"><a href="/passport-size-photo" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the passport-size photo tool</a></p>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
-        <a href="/guides/how-to-resize-photo-for-a-form" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">How to resize a photo for an online form</a>
-      </h2>
-      <p class="mt-2">Match the form’s wording to resize, crop, fit, or compress, then use the right order when it gives both dimensions and a file-size limit.</p>
-      <p class="mt-2"><a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the image resize tool</a></p>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
-        <a href="/guides/image-aspect-ratios" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Image aspect ratios explained</a>
-      </h2>
-      <p class="mt-2">Compare square, portrait, and landscape ratios with pixel dimensions that preserve each shape. Then open the matching crop tool or use the general crop editor.</p>
-      <p class="mt-2"><a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the image crop tool</a></p>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
-        <a href="/guides/crop-vs-resize" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Cropping vs resizing images</a>
-      </h2>
-      <p class="mt-2">Learn which action changes the visible composition, which changes pixel dimensions, and when to crop before resizing to an exact output.</p>
-      <p class="mt-2"><a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">Open the image resize tool</a></p>
-    </section>
+    {guides.map((guide) => (
+      <section>
+        <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">
+          <a href={`/guides/${guide.slug}`} class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">{guide.title}</a>
+        </h2>
+        <p class="mt-2">{guide.summary}</p>
+        <p class="mt-2"><a href={guide.tool.href} class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">{guide.tool.label}</a></p>
+      </section>
+    ))}
   </InfoPage>
 </SiteLayout>

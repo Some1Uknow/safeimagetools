@@ -20,6 +20,8 @@ interface ResizePanelProps {
   lockedDimensions?: { width: number; height: number };
   squareOnly?: boolean;
   lockedFormat?: ResizeSettings["format"];
+  allowedResizeModes?: ResizeSettings["mode"][];
+  lockedResizeMode?: ResizeSettings["mode"];
   hideStretch?: boolean;
 }
 
@@ -65,9 +67,17 @@ export function ResizePanel({
   lockedDimensions,
   squareOnly = false,
   lockedFormat,
+  allowedResizeModes,
+  lockedResizeMode,
   hideStretch = false,
 }: ResizePanelProps) {
   const exactTarget = Boolean(lockedDimensions);
+  const visibleModes = RESIZE_MODES.filter(
+    (mode) =>
+      (!allowedResizeModes || allowedResizeModes.includes(mode.value)) &&
+      (!hideStretch || mode.value !== "stretch"),
+  );
+  const showModeSelector = visibleModes.length > 1 && !lockedResizeMode;
 
   const updateDimension = (changed: "width" | "height", rawValue: string) => {
     if (exactTarget) return;
@@ -282,32 +292,34 @@ export function ResizePanel({
           </section>
         )}
 
-        <section className="mb-5" aria-labelledby="resize-mode">
-          <h3 id="resize-mode" className="mb-3 text-xs font-medium text-[#555a54]">How should the image fit?</h3>
-          <div className="space-y-2">
-            {RESIZE_MODES.filter((mode) => !hideStretch || mode.value !== "stretch").map((mode) => (
-              <button
-                key={mode.value}
-                type="button"
-                onClick={() => onSettingsChange({ mode: mode.value })}
-                aria-pressed={settings.mode === mode.value}
-                className={`flex w-full items-start justify-between gap-3 rounded-lg p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 ${
-                  settings.mode === mode.value
-                    ? "bg-[#eef0eb] ring-1 ring-[#1e211e]"
-                    : "bg-[#f7f7f4] hover:bg-[#eef0eb]"
-                }`}
-              >
-                <span>
-                  <span className="block text-sm font-medium text-[#252925]">{mode.label}</span>
-                  <span className="mt-0.5 block text-[11px] leading-4 text-[#6c706a]">{mode.description}</span>
-                </span>
-                <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${settings.mode === mode.value ? "border-[#1e211e] bg-[#1e211e]" : "border-[#b9bcb5]"}`}>
-                  {settings.mode === mode.value && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+        {showModeSelector && (
+          <section className="mb-5" aria-labelledby="resize-mode">
+            <h3 id="resize-mode" className="mb-3 text-xs font-medium text-[#555a54]">How should the image fit?</h3>
+            <div className="space-y-2">
+              {visibleModes.map((mode) => (
+                <button
+                  key={mode.value}
+                  type="button"
+                  onClick={() => onSettingsChange({ mode: mode.value })}
+                  aria-pressed={settings.mode === mode.value}
+                  className={`flex w-full items-start justify-between gap-3 rounded-lg p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 ${
+                    settings.mode === mode.value
+                      ? "bg-[#eef0eb] ring-1 ring-[#1e211e]"
+                      : "bg-[#f7f7f4] hover:bg-[#eef0eb]"
+                  }`}
+                >
+                  <span>
+                    <span className="block text-sm font-medium text-[#252925]">{mode.label}</span>
+                    <span className="mt-0.5 block text-[11px] leading-4 text-[#6c706a]">{mode.description}</span>
+                  </span>
+                  <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${settings.mode === mode.value ? "border-[#1e211e] bg-[#1e211e]" : "border-[#b9bcb5]"}`}>
+                    {settings.mode === mode.value && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {settings.mode === "fit" && (
           <section className="mb-5" aria-labelledby="resize-background">

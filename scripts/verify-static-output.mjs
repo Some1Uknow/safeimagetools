@@ -411,7 +411,7 @@ const focusedStateExpectations = new Map([
     [
       "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
       "&quot;operation&quot;:[0,&quot;resize&quot;]",
-      "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;],[0,&quot;resize&quot;]]]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;]]]",
     ],
   ],
   [

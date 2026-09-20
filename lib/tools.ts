@@ -63,6 +63,8 @@ export interface ToolDefinition {
     compressionTargetKb?: number;
     resizeDimensions?: { width: number; height: number };
     resizeMode?: ResizeMode;
+    allowedResizeModes?: ResizeMode[];
+    lockedResizeMode?: ResizeMode;
     resizeBackground?: ResizeBackground;
     resizeFormat?: ResizeFormat;
     squareOutput?: boolean;
@@ -315,6 +317,8 @@ const toolDefinitions: ToolDefinition[] = [
       allowedAspectRatios: ["1:1"],
       lockedAspectRatio: "1:1",
       resizeMode: "fit",
+      allowedResizeModes: ["fit"],
+      lockedResizeMode: "fit",
       resizeBackground: "white",
       squareOutput: true,
       continueAfterCrop: true,
@@ -382,16 +386,18 @@ const toolDefinitions: ToolDefinition[] = [
       "Crop and resize a passport-size photo in your browser. Use a 1:1 square crop, reposition it, and export a convenient 600 × 600 JPEG preset.",
     h1: "Crop and resize a passport-size photo",
     intro:
-      "Use a square crop and a 600 × 600 JPEG output preset for a simple U.S.-focused workflow.",
+      "Use a square crop and a convenient 600 × 600 JPEG output preset. Requirements vary by country and application.",
     uploadHeading: "Choose a photo to crop and resize",
     activeTool: "crop",
     defaultState: { aspectRatio: "1:1" },
     focus: {
-      allowedTools: ["crop", "resize"],
+      allowedTools: ["crop"],
       allowedAspectRatios: ["1:1"],
       lockedAspectRatio: "1:1",
       resizeDimensions: { width: 600, height: 600 },
       resizeMode: "crop",
+      allowedResizeModes: ["crop"],
+      lockedResizeMode: "crop",
       resizeBackground: "white",
       resizeFormat: "jpeg",
       squareOutput: true,
@@ -401,7 +407,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Lets you reposition a 1:1 crop and then export the selected photo at a convenient 600 × 600 pixel JPEG preset.",
       bestFor:
-        "A quick U.S.-focused crop-and-size workflow when the source photo already meets the issuing authority's photo requirements.",
+        "A quick crop-and-size workflow when the source photo already meets the receiving authority's photo requirements.",
       privacy:
         "The photo is decoded, cropped, resized, and exported locally in your browser; it is not uploaded for image processing.",
       steps: [
@@ -1667,6 +1673,9 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         );
       }
     }
+    const resizeCanBeReachedAfterCrop = Boolean(
+      focus?.continueAfterCrop && focus.allowedTools?.includes("crop"),
+    );
     if (focus?.resizeDimensions) {
       const { width, height } = focus.resizeDimensions;
       if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
@@ -1674,13 +1683,47 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
       }
       if (
         tool.operation !== "resize" ||
-        (tool.activeTool !== "resize" && !focus.allowedTools?.includes("resize"))
+        (tool.activeTool !== "resize" &&
+          !focus.allowedTools?.includes("resize") &&
+          !resizeCanBeReachedAfterCrop)
       ) {
         errors.push(`${tool.slug}: resizeDimensions require the resize operation and active tool`);
       }
     }
     if (focus?.resizeMode && !supportedResizeModes.includes(focus.resizeMode)) {
       errors.push(`${tool.slug}: unsupported resize mode "${focus.resizeMode}"`);
+    }
+    if (focus?.allowedResizeModes) {
+      if (focus.allowedResizeModes.length === 0) {
+        errors.push(`${tool.slug}: allowedResizeModes must contain at least one resize mode`);
+      }
+      for (const resizeMode of focus.allowedResizeModes) {
+        if (!supportedResizeModes.includes(resizeMode)) {
+          errors.push(`${tool.slug}: unsupported allowed resize mode "${resizeMode}"`);
+        }
+      }
+      if (focus.resizeMode && !focus.allowedResizeModes.includes(focus.resizeMode)) {
+        errors.push(`${tool.slug}: resizeMode must be listed in allowedResizeModes`);
+      }
+      if (
+        focus.lockedResizeMode &&
+        !focus.allowedResizeModes.includes(focus.lockedResizeMode)
+      ) {
+        errors.push(`${tool.slug}: lockedResizeMode must be listed in allowedResizeModes`);
+      }
+    }
+    if (
+      focus?.lockedResizeMode &&
+      !supportedResizeModes.includes(focus.lockedResizeMode)
+    ) {
+      errors.push(`${tool.slug}: unsupported locked resize mode "${focus.lockedResizeMode}"`);
+    }
+    if (
+      focus?.resizeMode &&
+      focus?.lockedResizeMode &&
+      focus.resizeMode !== focus.lockedResizeMode
+    ) {
+      errors.push(`${tool.slug}: resizeMode must match lockedResizeMode`);
     }
     if (focus?.resizeBackground && !supportedResizeBackgrounds.includes(focus.resizeBackground)) {
       errors.push(`${tool.slug}: unsupported resize background "${focus.resizeBackground}"`);
@@ -1692,13 +1735,17 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
       if (tool.operation !== "resize") {
         errors.push(`${tool.slug}: resize focus settings require the resize operation`);
       }
-      if (tool.activeTool !== "resize" && !focus.allowedTools?.includes("resize")) {
+      if (
+        tool.activeTool !== "resize" &&
+        !focus.allowedTools?.includes("resize") &&
+        !resizeCanBeReachedAfterCrop
+      ) {
         errors.push(`${tool.slug}: resize focus settings require the resize tool to be active or allowed`);
       }
     }
     if (focus?.continueAfterCrop) {
-      if (tool.operation !== "resize" || tool.activeTool !== "crop" || !focus.allowedTools?.includes("resize")) {
-        errors.push(`${tool.slug}: continueAfterCrop requires an initial crop and an allowed resize tool`);
+      if (tool.operation !== "resize" || tool.activeTool !== "crop" || !focus.allowedTools?.includes("crop")) {
+        errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
     if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform"].includes(tool.operation)) {

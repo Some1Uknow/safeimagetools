@@ -397,7 +397,11 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       height: lockedResizeDimensions?.height ?? squareResizeSize ?? sourceHeight,
       lockAspectRatio: !lockedResizeDimensions && !task?.focus?.squareOutput,
       format: task?.focus?.resizeFormat ?? getDefaultResizeFormat(file),
-      mode: task?.focus?.resizeMode ?? "fit",
+      mode:
+        task?.focus?.lockedResizeMode ??
+        task?.focus?.resizeMode ??
+        task?.focus?.allowedResizeModes?.[0] ??
+        "fit",
       background: task?.focus?.resizeBackground ?? "white",
     });
     setResizeError(null);
@@ -845,6 +849,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     (nextSettings: Partial<ResizeSettings>) => {
       const lockedDimensions = task?.focus?.resizeDimensions;
       const lockedFormat = task?.focus?.resizeFormat;
+      const lockedResizeMode = task?.focus?.lockedResizeMode;
+      const allowedResizeModes = task?.focus?.allowedResizeModes;
       setResizeSettings((prev) => ({
         ...prev,
         ...nextSettings,
@@ -856,6 +862,13 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             }
           : {}),
         ...(lockedFormat ? { format: lockedFormat } : {}),
+        ...(lockedResizeMode
+          ? { mode: lockedResizeMode }
+          : nextSettings.mode &&
+              allowedResizeModes &&
+              !allowedResizeModes.includes(nextSettings.mode)
+            ? { mode: prev.mode }
+            : {}),
       }));
       setResizeError(null);
 
@@ -1233,6 +1246,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             lockedDimensions={task?.focus?.resizeDimensions}
             squareOnly={task?.focus?.squareOutput}
             lockedFormat={task?.focus?.resizeFormat}
+            allowedResizeModes={task?.focus?.allowedResizeModes}
+            lockedResizeMode={task?.focus?.lockedResizeMode}
             hideStretch={Boolean(task?.focus?.squareOutput || task?.focus?.resizeDimensions)}
           />
         );
