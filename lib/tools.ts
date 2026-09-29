@@ -1,5 +1,7 @@
 import { FILTER_PRESETS } from "./filters";
 import { MIN_COMPRESSION_TARGET_KB } from "./compress";
+import { CONVERSION_FORMATS } from "./conversion";
+import type { ConversionConfig, ConversionFormat } from "./conversion";
 import { DEFAULT_ADJUSTMENTS } from "./types";
 import type {
   Adjustments,
@@ -46,6 +48,7 @@ export interface ToolDefinition {
   h1: string;
   intro: string;
   uploadHeading?: string;
+  conversion?: ConversionConfig;
   activeTool?: Tool;
   defaultState?: {
     aspectRatio?: AspectRatio;
@@ -90,7 +93,7 @@ const toolFamilyDefinitions = [
   { id: "filters", label: "Filters", parentSlug: "image-filters" },
   { id: "compression", label: "Compress", parentSlug: "compress-image" },
   { id: "resize", label: "Resize", parentSlug: "resize-image" },
-  { id: "convert", label: "Convert" },
+  { id: "convert", label: "Convert", parentSlug: "convert-image" },
   { id: "transform", label: "Transform" },
 ] satisfies readonly ToolFamilyDefinition[];
 
@@ -1305,10 +1308,120 @@ const toolDefinitions: ToolDefinition[] = [
     indexable: true,
   },
   {
+    slug: "convert-image",
+    kind: "parent",
+    family: "convert",
+    operation: "conversion",
+    title: "Convert Image Online for Free",
+    cardTitle: "Convert Image",
+    cardDescription: "Convert JPG, PNG, and WebP images in your browser.",
+    description:
+      "Convert JPG, PNG, and WebP images online for free. Choose a different output format, keep the original dimensions, and download the result without uploading your image.",
+    h1: "Convert images online",
+    intro: "Change JPG, PNG, or WebP images to another format in your browser.",
+    uploadHeading: "Choose an image to convert",
+    content: {
+      whatItDoes:
+        "Choose a JPG, PNG, or WebP image, select a different output format, and download a new file with the same pixel dimensions.",
+      bestFor:
+        "Changing image formats for websites, upload forms, editing workflows, and apps that require a specific file type.",
+      privacy:
+        "Your image is decoded, converted, and encoded locally in your browser and is not uploaded to iLoveIMG.",
+      steps: [
+        "Choose a JPG, PNG, or WebP image from your device.",
+        "Select the output format and adjust quality when JPG or WebP output supports it.",
+        "Convert the image, review the result, and download the new file.",
+      ],
+      limitations: [
+        "This converter currently supports JPG, PNG, and WebP files that your browser can decode.",
+        "Changing formats does not restore detail or transparency that was already lost in the source image.",
+      ],
+      faqs: [
+        {
+          question: "Which image formats can I convert?",
+          answer: "You can convert between JPG, PNG, and WebP files in the browser.",
+        },
+        {
+          question: "Will conversion change my image dimensions?",
+          answer: "No. The converter keeps the source width and height while changing the encoded format.",
+        },
+        {
+          question: "Can I choose the output quality?",
+          answer: "Yes. JPG and WebP output provide a quality control. PNG output keeps its lossless encoding behavior.",
+        },
+        {
+          question: "Will transparency be preserved?",
+          answer: "PNG and WebP can preserve transparent pixels. JPG cannot, so transparent areas need a background color.",
+        },
+        {
+          question: "Is my image uploaded to convert it?",
+          answer: "No. The image conversion runs locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "jpg-to-png",
+    kind: "task",
+    family: "convert",
+    operation: "conversion",
+    conversion: { inputFormat: "jpeg", outputFormat: "png" },
+    title: "JPG to PNG Converter - Convert Images Online",
+    cardTitle: "JPG to PNG",
+    cardDescription: "Convert JPG images to PNG while keeping the original pixel dimensions.",
+    description:
+      "Convert JPG to PNG online for free. Keep the original image dimensions and download a PNG created locally in your browser.",
+    h1: "Convert JPG to PNG online",
+    intro: "Turn a JPG into a PNG without changing its pixel dimensions.",
+    uploadHeading: "Choose a JPG to convert to PNG",
+    content: {
+      whatItDoes:
+        "Converts a JPG into a PNG file locally and keeps the source width and height unchanged.",
+      bestFor:
+        "Editing workflows, screenshots, graphics tools, and destinations that require PNG files.",
+      privacy:
+        "Your JPG is decoded, converted, and encoded locally in your browser without uploading the source file.",
+      steps: [
+        "Choose a JPG image from your device.",
+        "Review the source preview and confirm the PNG output.",
+        "Convert the file and download the PNG when it is ready.",
+      ],
+      limitations: [
+        "Converting JPG to PNG does not restore JPEG detail that was already discarded by compression.",
+        "PNG output can be larger than the original JPG because PNG uses a different encoding model.",
+      ],
+      faqs: [
+        {
+          question: "How do I convert JPG to PNG?",
+          answer: "Choose a JPG, review the PNG output, convert it in the browser, and download the resulting PNG file.",
+        },
+        {
+          question: "Will JPG to PNG make my image transparent?",
+          answer: "No. A JPG has no transparency information to recover. Converting it to PNG does not create transparent pixels.",
+        },
+        {
+          question: "Will the PNG have the same dimensions as the JPG?",
+          answer: "Yes. This conversion keeps the original JPG width and height.",
+        },
+        {
+          question: "Will JPG to PNG improve image quality?",
+          answer: "No. PNG avoids adding another lossy JPEG encode, but it cannot restore detail already lost in the JPG.",
+        },
+        {
+          question: "Is my JPG uploaded to convert it?",
+          answer: "No. JPG to PNG conversion happens locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
     slug: "png-to-jpg",
     kind: "task",
     family: "convert",
     operation: "conversion",
+    conversion: { inputFormat: "png", outputFormat: "jpeg" },
     title: "PNG to JPG Converter - Convert Images Online",
     cardTitle: "PNG to JPG",
     cardDescription: "Convert PNG images to JPG in your browser, choose a background, and adjust quality.",
@@ -1316,7 +1429,7 @@ const toolDefinitions: ToolDefinition[] = [
       "Convert a PNG image to a JPG online for free. Choose a background for transparent pixels, adjust quality, and download the result without uploading your image.",
     h1: "Convert PNG to JPG online",
     intro: "Turn a PNG into a JPG while keeping the original pixel dimensions.",
-    uploadHeading: "Choose a PNG to convert",
+    uploadHeading: "Choose a PNG to convert to JPG",
     content: {
       whatItDoes:
         "Converts a PNG into a JPEG file in your browser and keeps the source width and height.",
@@ -1358,6 +1471,226 @@ const toolDefinitions: ToolDefinition[] = [
           question: "Is my PNG uploaded to convert it?",
           answer:
             "No. The image is decoded, converted, and encoded locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "jpg-to-webp",
+    kind: "task",
+    family: "convert",
+    operation: "conversion",
+    conversion: { inputFormat: "jpeg", outputFormat: "webp" },
+    title: "JPG to WebP Converter - Convert Images Online",
+    cardTitle: "JPG to WebP",
+    cardDescription: "Convert JPG images to compact WebP files for modern websites.",
+    description:
+      "Convert JPG to WebP online for free. Choose WebP quality, keep the original dimensions, and download a compact web image created in your browser.",
+    h1: "Convert JPG to WebP online",
+    intro: "Create a WebP version of a JPG without changing its pixel dimensions.",
+    uploadHeading: "Choose a JPG to convert to WebP",
+    content: {
+      whatItDoes:
+        "Converts a JPG into a WebP image locally while preserving the source width and height.",
+      bestFor:
+        "Web pages, apps, and delivery pipelines that support WebP and benefit from smaller photo files.",
+      privacy:
+        "Your JPG is decoded and converted locally in your browser; the source file is not uploaded.",
+      steps: [
+        "Choose a JPG image from your device.",
+        "Set WebP quality based on the balance you want between file size and detail.",
+        "Convert the image and download the WebP result.",
+      ],
+      limitations: [
+        "WebP support depends on the destination where you plan to use the file.",
+        "Lower quality can reduce file size but may introduce visible compression artifacts.",
+      ],
+      faqs: [
+        {
+          question: "How do I convert JPG to WebP?",
+          answer: "Choose a JPG, set the WebP quality, convert it locally, and download the WebP file.",
+        },
+        {
+          question: "Is WebP smaller than JPG?",
+          answer: "WebP can be smaller than JPG at a similar visual quality, but the result depends on the image and quality setting.",
+        },
+        {
+          question: "Will JPG to WebP preserve the image dimensions?",
+          answer: "Yes. The converter changes the encoded format while keeping the original pixel width and height.",
+        },
+        {
+          question: "Can JPG to WebP create a transparent background?",
+          answer: "No. JPG has no transparency information to recover, so converting it to WebP does not create transparent pixels.",
+        },
+        {
+          question: "Is my JPG uploaded to convert it?",
+          answer: "No. JPG to WebP conversion runs locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "png-to-webp",
+    kind: "task",
+    family: "convert",
+    operation: "conversion",
+    conversion: { inputFormat: "png", outputFormat: "webp" },
+    title: "PNG to WebP Converter - Convert Images Online",
+    cardTitle: "PNG to WebP",
+    cardDescription: "Convert PNG images to WebP while preserving transparency and dimensions.",
+    description:
+      "Convert PNG to WebP online for free. Keep transparent pixels, choose WebP quality, and download the result without uploading your image.",
+    h1: "Convert PNG to WebP online",
+    intro: "Create a compact WebP version of a PNG while keeping its dimensions.",
+    uploadHeading: "Choose a PNG to convert to WebP",
+    content: {
+      whatItDoes:
+        "Converts a PNG into a WebP image locally and keeps the original width, height, and transparent areas supported by the browser encoder.",
+      bestFor:
+        "Web graphics, transparent logos, screenshots, and sites that support modern WebP images.",
+      privacy:
+        "Your PNG stays in your browser while it is decoded, converted, and encoded; it is not uploaded to a server.",
+      steps: [
+        "Choose a PNG image from your device.",
+        "Set WebP quality and check the transparent preview.",
+        "Convert the image and download the WebP output.",
+      ],
+      limitations: [
+        "WebP output may be lossy at lower quality settings, so keep the original PNG when exact pixels matter.",
+        "WebP support depends on the app or website where you use the output.",
+      ],
+      faqs: [
+        {
+          question: "How do I convert PNG to WebP?",
+          answer: "Choose a PNG, set the WebP quality, convert the file in your browser, and download the WebP result.",
+        },
+        {
+          question: "Will PNG transparency be preserved in WebP?",
+          answer: "Yes. WebP supports transparent pixels, so transparent PNG areas can remain transparent in the output.",
+        },
+        {
+          question: "Is PNG to WebP lossless?",
+          answer: "The WebP encoder can use a quality setting. Use a high quality and keep the PNG when you need the original lossless source.",
+        },
+        {
+          question: "Will the WebP have the same dimensions as the PNG?",
+          answer: "Yes. The output keeps the original PNG width and height.",
+        },
+        {
+          question: "Is my PNG uploaded to convert it?",
+          answer: "No. PNG to WebP conversion happens locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "webp-to-jpg",
+    kind: "task",
+    family: "convert",
+    operation: "conversion",
+    conversion: { inputFormat: "webp", outputFormat: "jpeg" },
+    title: "WebP to JPG Converter - Convert Images Online",
+    cardTitle: "WebP to JPG",
+    cardDescription: "Convert WebP images to JPG for broad compatibility and easy sharing.",
+    description:
+      "Convert WebP to JPG online for free. Choose a background for transparent WebP pixels, adjust JPG quality, and download the result in your browser.",
+    h1: "Convert WebP to JPG online",
+    intro: "Turn a WebP into a widely supported JPG without changing its pixel dimensions.",
+    uploadHeading: "Choose a WebP to convert to JPG",
+    content: {
+      whatItDoes:
+        "Converts a WebP into a JPG locally, keeps the source dimensions, and lets you choose how transparent pixels are filled.",
+      bestFor:
+        "Apps, forms, email attachments, and older workflows that accept JPG but do not accept WebP.",
+      privacy:
+        "Your WebP is processed locally in your browser and is not uploaded to iLoveIMG.",
+      steps: [
+        "Choose a WebP image from your device.",
+        "Pick a background for transparent pixels and set JPG quality.",
+        "Convert the image, review the result, and download the JPG.",
+      ],
+      limitations: [
+        "JPG cannot preserve transparency, so transparent WebP areas are filled with the selected background color.",
+        "JPG uses lossy compression and cannot restore detail that was already lost in the source WebP.",
+      ],
+      faqs: [
+        {
+          question: "How do I convert WebP to JPG?",
+          answer: "Choose a WebP, select a background if needed, set JPG quality, and download the JPG created in your browser.",
+        },
+        {
+          question: "Will WebP transparency be preserved in JPG?",
+          answer: "No. JPG has no transparency channel. Transparent WebP pixels use the background color selected before conversion.",
+        },
+        {
+          question: "Can I choose the JPG quality?",
+          answer: "Yes. Use the quality control to choose a smaller file or retain more visible detail.",
+        },
+        {
+          question: "Will the JPG have the same dimensions as the WebP?",
+          answer: "Yes. The converter keeps the source WebP width and height.",
+        },
+        {
+          question: "Is my WebP uploaded to convert it?",
+          answer: "No. WebP to JPG conversion happens locally in your browser.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "webp-to-png",
+    kind: "task",
+    family: "convert",
+    operation: "conversion",
+    conversion: { inputFormat: "webp", outputFormat: "png" },
+    title: "WebP to PNG Converter - Convert Images Online",
+    cardTitle: "WebP to PNG",
+    cardDescription: "Convert WebP images to PNG while keeping transparency and pixel dimensions.",
+    description:
+      "Convert WebP to PNG online for free. Preserve transparent pixels where available, keep the original dimensions, and download the PNG in your browser.",
+    h1: "Convert WebP to PNG online",
+    intro: "Create a PNG version of a WebP without changing its pixel dimensions.",
+    uploadHeading: "Choose a WebP to convert to PNG",
+    content: {
+      whatItDoes:
+        "Converts a WebP into a PNG locally while preserving transparent pixels supported by the source and browser decoder.",
+      bestFor:
+        "Editing workflows, design tools, transparent graphics, and destinations that require PNG files.",
+      privacy:
+        "Your WebP is decoded and encoded locally in your browser; the source image is not uploaded.",
+      steps: [
+        "Choose a WebP image from your device.",
+        "Review the transparent preview and confirm PNG output.",
+        "Convert the file and download the PNG result.",
+      ],
+      limitations: [
+        "PNG output can be larger than WebP because the formats use different compression methods.",
+        "Converting a lossy WebP to PNG does not restore detail that was already lost in the WebP source.",
+      ],
+      faqs: [
+        {
+          question: "How do I convert WebP to PNG?",
+          answer: "Choose a WebP, confirm the PNG output, convert it locally, and download the resulting PNG file.",
+        },
+        {
+          question: "Will WebP transparency be preserved in PNG?",
+          answer: "Yes. Transparent pixels in a browser-readable WebP can remain transparent in the PNG output.",
+        },
+        {
+          question: "Will WebP to PNG improve image quality?",
+          answer: "No. PNG avoids another lossy encode but cannot restore detail already lost in the WebP source.",
+        },
+        {
+          question: "Will the PNG have the same dimensions as the WebP?",
+          answer: "Yes. The converter keeps the source WebP width and height.",
+        },
+        {
+          question: "Is my WebP uploaded to convert it?",
+          answer: "No. WebP to PNG conversion runs locally in your browser.",
         },
       ],
     },
@@ -1614,6 +1947,24 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
     if (tool.activeTool && !isSupported(tool.activeTool, supportedTools)) {
       errors.push(`${tool.slug}: unsupported active tool "${tool.activeTool}"`);
+    }
+
+    const conversionFormats: Array<ConversionFormat | undefined> = [
+      tool.conversion?.inputFormat,
+      tool.conversion?.outputFormat,
+    ];
+    for (const conversionFormat of conversionFormats) {
+      if (conversionFormat && !CONVERSION_FORMATS.includes(conversionFormat)) {
+        errors.push(`${tool.slug}: unsupported conversion format "${conversionFormat}"`);
+      }
+    }
+    if (
+      tool.operation === "conversion" &&
+      tool.conversion?.inputFormat &&
+      tool.conversion?.outputFormat &&
+      tool.conversion.inputFormat === tool.conversion.outputFormat
+    ) {
+      errors.push(`${tool.slug}: conversion input and output formats must differ`);
     }
 
     const focus = tool.focus;

@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import type { ConversionConfig } from "../../lib/conversion";
 import type { ToolOperation } from "../../lib/tools";
 import type { TransformMode } from "../../lib/transform";
 import editorPreview from "../assets/editor-preview.webp";
@@ -12,6 +13,7 @@ interface Props {
   brightness?: number;
   compressionTargetKb?: number;
   resizeDimensions?: { width: number; height: number };
+  conversion?: ConversionConfig;
   transformMode?: TransformMode;
   priority?: boolean;
   fill?: boolean;
@@ -25,6 +27,7 @@ const {
   brightness,
   compressionTargetKb,
   resizeDimensions,
+  conversion,
   transformMode = "rotate",
   priority = false,
   fill = false,
@@ -57,6 +60,28 @@ const demoVariant = aspectRatio ?? filterId ?? (brightness === undefined ? (oper
 const compressionVariant = compressionTargetKb === undefined
   ? "compression"
   : `compression-${compressionTargetKb}kb`;
+const conversionSourceLabel = conversion?.inputFormat === "jpeg"
+  ? "JPG"
+  : conversion?.inputFormat === "png"
+    ? "PNG"
+    : conversion?.inputFormat === "webp"
+      ? "WebP"
+      : "Input";
+const conversionTargetLabel = conversion?.outputFormat === "jpeg"
+  ? "JPG"
+  : conversion?.outputFormat === "png"
+    ? "PNG"
+    : conversion?.outputFormat === "webp"
+      ? "WebP"
+      : "Output";
+const conversionVariant = conversion?.inputFormat && conversion?.outputFormat
+  ? `conversion-${conversion.inputFormat}-to-${conversion.outputFormat}`
+  : "conversion";
+const conversionHint = conversion?.outputFormat === "jpeg"
+  ? "Choose quality and background"
+  : conversion?.outputFormat
+    ? "Choose output quality"
+    : "Choose an output format";
 ---
 
 {operation === "crop" && (
@@ -182,7 +207,7 @@ const compressionVariant = compressionTargetKb === undefined
 )}
 
 {operation === "conversion" && (
-  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant="conversion" aria-hidden="true">
+  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant={conversionVariant} aria-hidden="true">
     <Image
       src={editorPreview}
       alt=""
@@ -192,8 +217,8 @@ const compressionVariant = compressionTargetKb === undefined
       class="absolute inset-0 h-full w-full object-cover opacity-25"
     />
     <div class="absolute inset-x-5 top-1/2 -translate-y-1/2 rounded-md border border-white/80 bg-white/90 p-3 shadow-[0_8px_18px_rgba(25,28,24,0.12)]">
-      <div class="flex items-center justify-between text-xs font-semibold text-[#252925]"><span class="rounded bg-[#e5e6e0] px-2 py-1">PNG</span><span aria-hidden="true" class="text-[#8a8e87]">→</span><span class="rounded bg-[#4264d8] px-2 py-1 text-white">JPG</span></div>
-      <div class="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.12em] text-[#626760]">Choose quality and background</div>
+      <div class="flex items-center justify-between text-xs font-semibold text-[#252925]"><span class="rounded bg-[#e5e6e0] px-2 py-1">{conversionSourceLabel}</span><span aria-hidden="true" class="text-[#8a8e87]">→</span><span class="rounded bg-[#4264d8] px-2 py-1 text-white">{conversionTargetLabel}</span></div>
+      <div class="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.12em] text-[#626760]">{conversionHint}</div>
     </div>
   </div>
 )}

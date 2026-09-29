@@ -39,7 +39,13 @@ const expectedToolRoutes = [
   "/grayscale-image",
   "/invert-image",
   "/sepia-filter",
+  "/convert-image",
+  "/jpg-to-png",
   "/png-to-jpg",
+  "/jpg-to-webp",
+  "/png-to-webp",
+  "/webp-to-jpg",
+  "/webp-to-png",
   "/rotate-image",
   "/flip-image",
 ];
@@ -232,6 +238,12 @@ for (const [file, parentPath, familyLabel] of [
   ["resize-image-1080x1920.html", "/resize-image", "Resize"],
   ["resize-image-1920x1080.html", "/resize-image", "Resize"],
   ["resize-image-512x512.html", "/resize-image", "Resize"],
+  ["jpg-to-png.html", "/convert-image", "Convert"],
+  ["png-to-jpg.html", "/convert-image", "Convert"],
+  ["jpg-to-webp.html", "/convert-image", "Convert"],
+  ["png-to-webp.html", "/convert-image", "Convert"],
+  ["webp-to-jpg.html", "/convert-image", "Convert"],
+  ["webp-to-png.html", "/convert-image", "Convert"],
 ]) {
   const html = read(file);
   assert.match(
@@ -267,7 +279,7 @@ const primaryCatalogueRoutes = new Set([
   "/crop-image",
   "/adjust-image",
   "/image-filters",
-  "/png-to-jpg",
+  "/convert-image",
   "/rotate-image",
   "/flip-image",
 ]);
@@ -302,7 +314,13 @@ for (const [slug, variant, effect] of [
   ["/resize-image-1080x1920", "resize-1080x1920", "1080 × 1920"],
   ["/resize-image-1920x1080", "resize-1920x1080", "1920 × 1080"],
   ["/resize-image-512x512", "resize-512x512", "512 × 512"],
-  ["/png-to-jpg", "conversion", "PNG"],
+  ["/convert-image", "conversion", "Input"],
+  ["/jpg-to-png", "conversion-jpeg-to-png", "JPG"],
+  ["/png-to-jpg", "conversion-png-to-jpeg", "PNG"],
+  ["/jpg-to-webp", "conversion-jpeg-to-webp", "JPG"],
+  ["/png-to-webp", "conversion-png-to-webp", "PNG"],
+  ["/webp-to-jpg", "conversion-webp-to-jpeg", "WebP"],
+  ["/webp-to-png", "conversion-webp-to-png", "WebP"],
   ["/rotate-image", "transform", "Rotate"],
   ["/flip-image", "transform-flip", "↔"],
 ]) {
@@ -339,7 +357,13 @@ const expectedTitles = new Map([
   ["/grayscale-image", "Make an Image Grayscale Online | iLoveIMG"],
   ["/invert-image", "Invert Image Colors Online for Free | iLoveIMG"],
   ["/sepia-filter", "Free Online Sepia Filter | iLoveIMG"],
+  ["/convert-image", "Convert Image Online for Free | iLoveIMG"],
+  ["/jpg-to-png", "JPG to PNG Converter - Convert Images Online | iLoveIMG"],
   ["/png-to-jpg", "PNG to JPG Converter - Convert Images Online | iLoveIMG"],
+  ["/jpg-to-webp", "JPG to WebP Converter - Convert Images Online | iLoveIMG"],
+  ["/png-to-webp", "PNG to WebP Converter - Convert Images Online | iLoveIMG"],
+  ["/webp-to-jpg", "WebP to JPG Converter - Convert Images Online | iLoveIMG"],
+  ["/webp-to-png", "WebP to PNG Converter - Convert Images Online | iLoveIMG"],
   ["/rotate-image", "Rotate Image Online - 90°, 180° or 270° | iLoveIMG"],
   ["/flip-image", "Flip Image Online - Horizontal or Vertical | iLoveIMG"],
 ]);
@@ -368,7 +392,13 @@ const expectedApplicationNames = new Map([
   ["/grayscale-image", "Grayscale Image | iLoveIMG"],
   ["/invert-image", "Invert Image | iLoveIMG"],
   ["/sepia-filter", "Sepia Filter | iLoveIMG"],
+  ["/convert-image", "Convert Image | iLoveIMG"],
+  ["/jpg-to-png", "JPG to PNG | iLoveIMG"],
   ["/png-to-jpg", "PNG to JPG | iLoveIMG"],
+  ["/jpg-to-webp", "JPG to WebP | iLoveIMG"],
+  ["/png-to-webp", "PNG to WebP | iLoveIMG"],
+  ["/webp-to-jpg", "WebP to JPG | iLoveIMG"],
+  ["/webp-to-png", "WebP to PNG | iLoveIMG"],
   ["/rotate-image", "Rotate Image | iLoveIMG"],
   ["/flip-image", "Flip Image | iLoveIMG"],
 ]);
@@ -633,7 +663,7 @@ for (const route of indexableToolRoutes) {
   const uploadHeading = uploadHeadingMarkup?.replace(/<[^>]*>/g, "");
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   assert.ok(uploadHeading, route + " is missing a rendered upload heading");
-  assert.match(uploadHeading, /^Choose (?:an image|a PNG|a photo)\b/, route + " upload heading must be a task-focused instruction");
+  assert.match(uploadHeading, /^Choose (?:an image|a (?:JPG|PNG|WebP)|a photo)\b/, route + " upload heading must be a task-focused instruction");
   assert.notEqual(uploadHeading, h1, route + " upload heading must not repeat the page H1");
   assert.ok(
     !seenUploadHeadings.has(uploadHeading),

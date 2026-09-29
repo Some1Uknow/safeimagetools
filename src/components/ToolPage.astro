@@ -25,7 +25,7 @@ const { tool, homepage = false } = Astro.props;
 const family = getToolFamilyDefinition(tool.family);
 const breadcrumbItems = homepage
   ? [{ label: "Home" }]
-  : tool.kind === "task" && family?.parentSlug
+  : family?.parentSlug && tool.slug !== family.parentSlug
     ? [
         { label: "Home", href: "/" },
         { label: family.label, href: `/${family.parentSlug}` },

@@ -319,6 +319,72 @@ const expectations = {
       "Is my PNG uploaded to convert it?",
     ],
   },
+  "/convert-image": {
+    headings: ["Choose the right output format", "Popular image conversions", "Conversion happens in your browser"],
+    faqs: [
+      "Which image formats can I convert?",
+      "How do I convert an image to another format?",
+      "Will conversion change my image dimensions?",
+      "Can I choose the output quality?",
+      "Will transparency be preserved?",
+      "Is my image uploaded to convert it?",
+    ],
+  },
+  "/jpg-to-png": {
+    headings: ["JPG vs PNG", "JPG to PNG does not create transparency", "When to use PNG output"],
+    faqs: [
+      "How do I convert JPG to PNG?",
+      "Will JPG to PNG make my image transparent?",
+      "Will the PNG have the same dimensions as the JPG?",
+      "Will JPG to PNG improve image quality?",
+      "Can JPG to PNG make the file smaller?",
+      "Is my JPG uploaded to convert it?",
+    ],
+  },
+  "/jpg-to-webp": {
+    headings: ["Why convert JPG to WebP?", "Choose WebP quality for the right trade-off", "Check WebP support before publishing"],
+    faqs: [
+      "How do I convert JPG to WebP?",
+      "Is WebP smaller than JPG?",
+      "Will JPG to WebP preserve the image dimensions?",
+      "Can JPG to WebP create a transparent background?",
+      "Does WebP quality affect the file size?",
+      "Is my JPG uploaded to convert it?",
+    ],
+  },
+  "/png-to-webp": {
+    headings: ["PNG to WebP can keep transparency", "Choose between file size and detail", "When WebP is a good fit"],
+    faqs: [
+      "How do I convert PNG to WebP?",
+      "Will PNG transparency be preserved in WebP?",
+      "Is PNG to WebP lossless?",
+      "Will the WebP have the same dimensions as the PNG?",
+      "Can PNG to WebP reduce file size?",
+      "Is my PNG uploaded to convert it?",
+    ],
+  },
+  "/webp-to-jpg": {
+    headings: ["Why convert WebP to JPG?", "Transparent WebP pixels need a background", "Set JPG quality before download"],
+    faqs: [
+      "How do I convert WebP to JPG?",
+      "Will WebP transparency be preserved in JPG?",
+      "Can I choose the JPG quality?",
+      "Will the JPG have the same dimensions as the WebP?",
+      "Does WebP to JPG improve compatibility?",
+      "Is my WebP uploaded to convert it?",
+    ],
+  },
+  "/webp-to-png": {
+    headings: ["Why convert WebP to PNG?", "Transparency can remain transparent", "Expect the PNG to be larger in some cases"],
+    faqs: [
+      "How do I convert WebP to PNG?",
+      "Will WebP transparency be preserved in PNG?",
+      "Will WebP to PNG improve image quality?",
+      "Will the PNG have the same dimensions as the WebP?",
+      "Will PNG be larger than WebP?",
+      "Is my WebP uploaded to convert it?",
+    ],
+  },
   "/rotate-image": {
     headings: ["Choose the correct rotation", "What happens to image dimensions?", "Choose the right export format"],
     faqs: [

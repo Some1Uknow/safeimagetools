@@ -1,4 +1,5 @@
 import type { CompressionFormat, ExportFormat } from "./types";
+import type { ConversionFormat } from "./conversion";
 import type { ToolDefinition } from "./tools";
 
 type PostHogClient = typeof import("posthog-js").default;
@@ -26,6 +27,7 @@ export interface ToolAnalyticsContext {
 
 export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
   device_class?: "mobile" | "desktop";
+  input_format?: ConversionFormat;
   output_format?: ExportFormat;
   result?: "success" | "failure";
   failure_category?:
