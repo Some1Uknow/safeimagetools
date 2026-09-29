@@ -17,12 +17,6 @@ jobs:
   report:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      GSC_CLIENT_ID: ${{ secrets.GSC_CLIENT_ID }}
-      GSC_CLIENT_SECRET: ${{ secrets.GSC_CLIENT_SECRET }}
-      GSC_REFRESH_TOKEN: ${{ secrets.GSC_REFRESH_TOKEN }}
-      GSC_PROPERTY: ${{ secrets.GSC_PROPERTY }}
-      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Check out repository
@@ -35,6 +29,11 @@ jobs:
 
       - name: Verify required Search Console secrets
         shell: bash
+        env:
+          GSC_CLIENT_ID: ${{ secrets.GSC_CLIENT_ID }}
+          GSC_CLIENT_SECRET: ${{ secrets.GSC_CLIENT_SECRET }}
+          GSC_REFRESH_TOKEN: ${{ secrets.GSC_REFRESH_TOKEN }}
+          GSC_PROPERTY: ${{ secrets.GSC_PROPERTY }}
         run: |
           set -euo pipefail
           for name in GSC_CLIENT_ID GSC_CLIENT_SECRET GSC_REFRESH_TOKEN GSC_PROPERTY; do
@@ -45,10 +44,17 @@ jobs:
           done
 
       - name: Generate weekly SEO report
+        env:
+          GSC_CLIENT_ID: ${{ secrets.GSC_CLIENT_ID }}
+          GSC_CLIENT_SECRET: ${{ secrets.GSC_CLIENT_SECRET }}
+          GSC_REFRESH_TOKEN: ${{ secrets.GSC_REFRESH_TOKEN }}
+          GSC_PROPERTY: ${{ secrets.GSC_PROPERTY }}
         run: node scripts/seo/run-weekly.mjs
 
       - name: Publish to SEO Control Room issue
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           issue_number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq '.[] | select(.title == "SEO Control Room") | .number' | head -n 1)"
