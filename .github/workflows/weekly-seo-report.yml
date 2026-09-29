@@ -64,7 +64,11 @@ jobs:
             issue_number="${issue_url##*/}"
           fi
 
-          gh issue comment "$issue_number" --repo "$GITHUB_REPOSITORY" --body-file .seo-output/seo-report.md
+          {
+            printf '@%s\n\n' "$GITHUB_REPOSITORY_OWNER"
+            printf 'Weekly SEO report is ready: %s/%s/actions/runs/%s\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            cat .seo-output/seo-report.md
+          } | gh issue comment "$issue_number" --repo "$GITHUB_REPOSITORY" --body-file -
 
       - name: Upload raw report
         uses: actions/upload-artifact@v4
