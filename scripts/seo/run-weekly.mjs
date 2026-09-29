@@ -30,6 +30,16 @@ async function loadConfig() {
   return readJson(path.join(repoRoot, "seo-agent/config.json"));
 }
 
+function stripFixturePage(row) {
+  return {
+    query: row.query,
+    clicks: row.clicks,
+    impressions: row.impressions,
+    ctr: row.ctr,
+    position: row.position,
+  };
+}
+
 async function loadFixtureRun(windows, config, experiments) {
   const [
     currentSummary,
@@ -65,7 +75,7 @@ async function loadFixtureRun(windows, config, experiments) {
       shortPrevious: shortPreviousSummary,
     },
     pages: { current: currentPages, previous: previousPages },
-    queries: currentQueries.map(({ page: _page, ...row }) => row),
+    queries: currentQueries.map(stripFixturePage),
   };
 
   const xmlUrls = parseXmlSitemap(sitemapXml);
@@ -99,7 +109,7 @@ async function loadFixtureRun(windows, config, experiments) {
   for (const candidate of candidates) {
     candidate.queries = currentQueries
       .filter((query) => query.page === candidate.page)
-      .map(({ page: _page, ...query }) => query);
+      .map(stripFixturePage);
   }
 
   return {
