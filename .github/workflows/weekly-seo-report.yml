@@ -1,0 +1,70 @@
+name: Weekly SEO Control Room
+
+on:
+  schedule:
+    - cron: "30 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-seo-report
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GSC_CLIENT_ID: ${{ secrets.GSC_CLIENT_ID }}
+      GSC_CLIENT_SECRET: ${{ secrets.GSC_CLIENT_SECRET }}
+      GSC_REFRESH_TOKEN: ${{ secrets.GSC_REFRESH_TOKEN }}
+      GSC_PROPERTY: ${{ secrets.GSC_PROPERTY }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify required Search Console secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in GSC_CLIENT_ID GSC_CLIENT_SECRET GSC_REFRESH_TOKEN GSC_PROPERTY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required GitHub Actions secret: ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Generate weekly SEO report
+        run: node scripts/seo/run-weekly.mjs
+
+      - name: Publish to SEO Control Room issue
+        shell: bash
+        run: |
+          set -euo pipefail
+          issue_number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq '.[] | select(.title == "SEO Control Room") | .number' | head -n 1)"
+
+          if [ -z "$issue_number" ]; then
+            issue_url="$(gh issue create --repo "$GITHUB_REPOSITORY" --title "SEO Control Room" --body "Automated weekly Search Console, indexing, and sitemap reports. Reports are evidence for manual SERP review; they do not authorize automatic SEO changes.")"
+            issue_number="${issue_url##*/}"
+          fi
+
+          gh issue comment "$issue_number" --repo "$GITHUB_REPOSITORY" --body-file .seo-output/seo-report.md
+
+      - name: Upload raw report
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-control-room-${{ github.run_id }}
+          path: |
+            .seo-output/seo-report.md
+            .seo-output/seo-report.json
+          retention-days: 30

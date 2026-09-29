@@ -41,3 +41,6 @@ yarn-error.log*
 
 # local SEO audit cache
 .seo-cache/
+
+# generated SEO control-room reports
+.seo-output/

@@ -1,0 +1,18 @@
+{
+  "siteOrigin": "https://www.iloveimg.fun",
+  "reportingLagDays": 3,
+  "currentWindowDays": 28,
+  "shortWindowDays": 7,
+  "recentChangeCooldownDays": 21,
+  "maxCandidates": 5,
+  "candidateMinImpressions": 10,
+  "inspectionConcurrency": 4,
+  "excludedOptimizationPaths": [
+    "/about",
+    "/privacy",
+    "/terms",
+    "/contact",
+    "/brand",
+    "/guides"
+  ]
+}
