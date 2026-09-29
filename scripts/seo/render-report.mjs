@@ -58,6 +58,13 @@ export function renderMarkdown(report) {
   const inspection = report.inspectionSummary;
   const live = report.liveHealth;
   const sitemapComparison = live.comparison;
+  const comparisonStatus = sitemapComparison
+    ? sitemapComparison.inventoriesMatch
+      ? "yes"
+      : "no"
+    : "unavailable";
+  const comparisonCount = (key) =>
+    sitemapComparison?.[key]?.length ?? "n/a";
 
   const lines = [
     `# SEO Control Room — ${report.generatedAt.slice(0, 10)}`,
@@ -80,9 +87,10 @@ export function renderMarkdown(report) {
     `- robots.txt: HTTP ${live.robots.status}${live.robots.mentionsSitemap ? "; points to sitemap.xml" : "; sitemap.xml reference not found"}`,
     `- sitemap.xml: HTTP ${live.sitemapXml.status}; ${live.sitemapXml.urls.length} URLs`,
     `- sitemap.txt: HTTP ${live.sitemapText.status}; ${live.sitemapText.urls.length} URLs`,
-    `- XML/TXT inventories match: ${sitemapComparison?.inventoriesMatch ? "yes" : "no"}`,
-    `- wrong-origin URLs: ${sitemapComparison?.wrongOrigin.length || 0}`,
-    `- duplicate XML URLs: ${sitemapComparison?.duplicateXml.length || 0}`,
+    `- XML/TXT inventories match: ${comparisonStatus}`,
+    `- wrong-origin URLs: ${comparisonCount("wrongOrigin")}`,
+    `- duplicate XML URLs: ${comparisonCount("duplicateXml")}`,
+    `- duplicate TXT URLs: ${comparisonCount("duplicateText")}`,
     "",
     "### Search Console sitemap state",
     "",

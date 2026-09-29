@@ -38,6 +38,8 @@ export function compareSitemapInventories(xmlUrls, textUrls, siteOrigin) {
   const textSet = new Set(textUrls);
   const onlyXml = xmlUrls.filter((url) => !textSet.has(url));
   const onlyText = textUrls.filter((url) => !xmlSet.has(url));
+  const duplicateXml = duplicates(xmlUrls);
+  const duplicateText = duplicates(textUrls);
   const wrongOrigin = [...new Set([...xmlUrls, ...textUrls])].filter((url) => {
     try {
       return new URL(url).origin !== siteOrigin;
@@ -49,11 +51,15 @@ export function compareSitemapInventories(xmlUrls, textUrls, siteOrigin) {
   return {
     xmlCount: xmlUrls.length,
     textCount: textUrls.length,
-    inventoriesMatch: onlyXml.length === 0 && onlyText.length === 0,
+    inventoriesMatch:
+      onlyXml.length === 0 &&
+      onlyText.length === 0 &&
+      duplicateXml.length === 0 &&
+      duplicateText.length === 0,
     onlyXml,
     onlyText,
-    duplicateXml: duplicates(xmlUrls),
-    duplicateText: duplicates(textUrls),
+    duplicateXml,
+    duplicateText,
     wrongOrigin,
   };
 }
@@ -101,7 +107,7 @@ export async function checkLiveSiteHealth({
 
   if (text.ok) textUrls = parseTextSitemap(text.text);
 
-  if (xmlUrls.length && textUrls.length) {
+  if (xml.ok && text.ok && xmlUrls.length) {
     comparison = compareSitemapInventories(xmlUrls, textUrls, siteOrigin);
   }
 

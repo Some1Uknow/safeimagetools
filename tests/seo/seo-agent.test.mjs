@@ -65,6 +65,17 @@ test("parses XML and text sitemaps and detects inventory problems", () => {
   assert.deepEqual(comparison.duplicateXml, []);
 });
 
+test("flags duplicate text sitemap URLs as an inventory problem", () => {
+  const comparison = compareSitemapInventories(
+    ["https://www.iloveimg.fun/"],
+    ["https://www.iloveimg.fun/", "https://www.iloveimg.fun/"],
+    "https://www.iloveimg.fun",
+  );
+
+  assert.equal(comparison.inventoriesMatch, false);
+  assert.deepEqual(comparison.duplicateText, ["https://www.iloveimg.fun/"]);
+});
+
 test("experiment parser reports malformed JSON with a line number", () => {
   assert.throws(
     () =>
@@ -164,6 +175,28 @@ test("candidate engine finds newly visible pages without inventing a winner", ()
   assert.equal(candidates[0].eligibleForOptimization, true);
 });
 
+test("excludes configured path sections from the candidate shortlist", () => {
+  const candidates = buildCandidates({
+    currentPages: [
+      {
+        page: "https://www.iloveimg.fun/guides/crop-vs-resize",
+        clicks: 1,
+        impressions: 20,
+        ctr: 0.05,
+        position: 20,
+      },
+    ],
+    previousPages: [],
+    experiments: [],
+    config: {
+      ...config,
+      excludedOptimizationPaths: ["/guides"],
+    },
+  });
+
+  assert.deepEqual(candidates, []);
+});
+
 test("normalizes URL Inspection output", () => {
   const normalized = normalizeInspection(
     "https://www.iloveimg.fun/invert-image",
@@ -187,7 +220,7 @@ test("normalizes URL Inspection output", () => {
 });
 
 test("renders a deterministic report with manual-review warning", () => {
-  const markdown = renderMarkdown({
+  const report = {
     generatedAt: "2026-09-29T00:00:00.000Z",
     dataThrough: "2026-09-26",
     search: {
@@ -228,9 +261,16 @@ test("renders a deterministic report with manual-review warning", () => {
     candidates: [],
     emergingQueries: [],
     experiments: [],
-  });
+  };
+  const markdown = renderMarkdown(report);
 
   assert.match(markdown, /581/);
   assert.match(markdown, /heuristic candidates/i);
   assert.match(markdown, /live SERP/i);
+
+  report.liveHealth.comparison = null;
+  const unavailable = renderMarkdown(report);
+  assert.match(unavailable, /XML\/TXT inventories match: unavailable/);
+  assert.match(unavailable, /wrong-origin URLs: n\/a/);
+  assert.match(unavailable, /duplicate TXT URLs: n\/a/);
 });

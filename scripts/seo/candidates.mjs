@@ -16,6 +16,20 @@ function pageMap(rows, siteOrigin) {
   );
 }
 
+function normalizeExcludedPath(path) {
+  if (path === "/") return "/";
+  return path.replace(/\/+$/, "") || "/";
+}
+
+function isExcludedPath(path, excludedPaths) {
+  return excludedPaths.some((excludedPath) => {
+    const normalized = normalizeExcludedPath(excludedPath);
+    return normalized === "/"
+      ? path === "/"
+      : path === normalized || path.startsWith(`${normalized}/`);
+  });
+}
+
 function pctChange(current, previous) {
   if (previous === 0) return current > 0 ? null : 0;
   return (current - previous) / previous;
@@ -42,13 +56,13 @@ export function buildCandidates({
   const siteOrigin = config.siteOrigin;
   const minImpressions = Number(config.candidateMinImpressions || 10);
   const previous = pageMap(previousPages, siteOrigin);
-  const excluded = new Set(config.excludedOptimizationPaths || []);
+  const excluded = config.excludedOptimizationPaths || [];
 
   const candidates = [];
 
   for (const row of currentPages) {
     const path = normalizePagePath(row.page, siteOrigin);
-    if (!path.startsWith("/") || excluded.has(path)) continue;
+    if (!path.startsWith("/") || isExcludedPath(path, excluded)) continue;
 
     const prior = previous.get(path) || {
       clicks: 0,
