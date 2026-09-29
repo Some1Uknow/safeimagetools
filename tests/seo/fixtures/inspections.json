@@ -1,0 +1,41 @@
+[
+  {
+    "url":"https://www.iloveimg.fun/",
+    "verdict":"PASS",
+    "coverageState":"Submitted and indexed",
+    "indexingState":"INDEXING_ALLOWED",
+    "pageFetchState":"SUCCESSFUL",
+    "robotsTxtState":"ALLOWED",
+    "lastCrawlTime":"2026-09-25T10:00:00Z",
+    "googleCanonical":"https://www.iloveimg.fun/",
+    "userCanonical":"https://www.iloveimg.fun/",
+    "referringUrls":[],
+    "error":null
+  },
+  {
+    "url":"https://www.iloveimg.fun/invert-image",
+    "verdict":"PASS",
+    "coverageState":"Submitted and indexed",
+    "indexingState":"INDEXING_ALLOWED",
+    "pageFetchState":"SUCCESSFUL",
+    "robotsTxtState":"ALLOWED",
+    "lastCrawlTime":"2026-09-24T10:00:00Z",
+    "googleCanonical":"https://www.iloveimg.fun/invert-image",
+    "userCanonical":"https://www.iloveimg.fun/invert-image",
+    "referringUrls":[],
+    "error":null
+  },
+  {
+    "url":"https://www.iloveimg.fun/square-image",
+    "verdict":"NEUTRAL",
+    "coverageState":"Discovered - currently not indexed",
+    "indexingState":"INDEXING_ALLOWED",
+    "pageFetchState":"PAGE_FETCH_STATE_UNSPECIFIED",
+    "robotsTxtState":"ALLOWED",
+    "lastCrawlTime":null,
+    "googleCanonical":null,
+    "userCanonical":"https://www.iloveimg.fun/square-image",
+    "referringUrls":[],
+    "error":null
+  }
+]
