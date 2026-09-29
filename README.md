@@ -31,7 +31,5 @@ pnpm start
 - `components/editor/` remains React because the browser editor owns Canvas state and direct manipulation.
 - `lib/tools.ts` remains the typed product registry and source for generated tool routes and sitemap URLs.
 - `scripts/verify-static-output.mjs` checks generated routes, structured data, sitemap, robots.txt, metadata, catalogue invariants, and the React island bundle.
-- `docs/WHICH_TOOL_TO_ADD.md` (Which Tool to Add) is the ranked product backlog and architecture guide for choosing the next tool.
-- `docs/RAGHAV_GUIDE.md` (₹0 Raghav Guide) is the data-driven validation process for the selected candidate — discover → cluster → volume → KD → SERP → pain → score → build → GSC → repeat.
-- `docs/ADDING_A_NEW_TOOL.md` is the mandatory end-to-end production checklist for launching a public tool after it passes the backlog and validation guides, including runtime configuration, SEO/GEO content, schema, sitemap, `llms.txt`, internal linking, privacy, regression tests, QA, and indexing.
+- `docs/ADDING_A_NEW_TOOL.md` is the single tool playbook: research, SEO validation, registry/runtime implementation, content, privacy, tests, QA, launch, and Search Console follow-up.
 - `docs/astro-migration-research.md` records the official Astro decisions used during the migration.

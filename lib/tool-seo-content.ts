@@ -1287,6 +1287,338 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     ],
   },
 
+  "convert-image": {
+    sections: [
+      {
+        heading: "Choose the right output format",
+        table: {
+          headers: ["Output", "Useful when"],
+          rows: [
+            ["PNG", "You need transparent pixels or a format suited to editing and graphics"],
+            ["JPG", "You need a broadly accepted photo format or a smaller attachment"],
+            ["WebP", "Your website or app supports a modern, compact image format"],
+          ],
+        },
+      },
+      {
+        heading: "Popular image conversions",
+        paragraphs: [
+          "Choose a focused conversion when you already know the source and destination format. Each page locks the relevant input and output so the instructions match the file you need.",
+        ],
+        links: [
+          { href: "/png-to-jpg", label: "PNG to JPG" },
+          { href: "/jpg-to-png", label: "JPG to PNG" },
+          { href: "/jpg-to-webp", label: "JPG to WebP" },
+          { href: "/png-to-webp", label: "PNG to WebP" },
+          { href: "/webp-to-jpg", label: "WebP to JPG" },
+          { href: "/webp-to-png", label: "WebP to PNG" },
+        ],
+      },
+      {
+        heading: "Conversion happens in your browser",
+        paragraphs: [
+          "The converter reads the selected file, draws it to a browser Canvas, and creates the new format locally. The output keeps the source pixel dimensions, but converting formats cannot restore detail or transparency that the source did not contain.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Which image formats can I convert?",
+        answer: "You can convert between JPG, PNG, and WebP files in the browser.",
+      },
+      {
+        question: "How do I convert an image to another format?",
+        answer: "Choose a JPG, PNG, or WebP image, select a different output format, review the settings, and download the converted file.",
+      },
+      {
+        question: "Will conversion change my image dimensions?",
+        answer: "No. The converter keeps the source width and height while changing the encoded file format.",
+      },
+      {
+        question: "Can I choose the output quality?",
+        answer: "Yes. JPG and WebP output provide a quality control. PNG output uses the browser's PNG encoder.",
+      },
+      {
+        question: "Will transparency be preserved?",
+        answer: "PNG and WebP can preserve transparent pixels. JPG cannot, so transparent areas need a background color.",
+      },
+      {
+        question: "Is my image uploaded to convert it?",
+        answer: "No. The image conversion runs locally in your browser.",
+      },
+    ],
+  },
+
+  "jpg-to-png": {
+    sections: [
+      {
+        heading: "JPG vs PNG",
+        paragraphs: [
+          "PNG is useful for editing, screenshots, line art, and graphics workflows that prefer a lossless output. JPG is usually better for photographs and smaller attachments.",
+          "This converter changes the encoding while keeping the JPG's original width and height. It does not recreate detail that was already lost in the JPG.",
+        ],
+      },
+      {
+        heading: "JPG to PNG does not create transparency",
+        paragraphs: [
+          "A JPG has no transparency channel. The PNG output is still opaque because there are no transparent pixels in the source for the conversion to recover.",
+        ],
+      },
+      {
+        heading: "When to use PNG output",
+        bullets: [
+          "Use PNG when the next app or upload form specifically requires PNG.",
+          "Use PNG for graphics and screenshots when you want to avoid another lossy JPEG encode.",
+          "Keep the original JPG as well because PNG output can be larger without improving its detail.",
+        ],
+        links: [
+          { href: "/png-to-jpg", label: "Need the opposite conversion? Open PNG to JPG." },
+          { href: "/jpg-to-webp", label: "Need a compact web image? Convert JPG to WebP." },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I convert JPG to PNG?",
+        answer: "Choose a JPG, review the PNG output, convert it in the browser, and download the resulting PNG file.",
+      },
+      {
+        question: "Will JPG to PNG make my image transparent?",
+        answer: "No. A JPG has no transparency information to recover, so converting it to PNG does not create transparent pixels.",
+      },
+      {
+        question: "Will the PNG have the same dimensions as the JPG?",
+        answer: "Yes. This conversion keeps the original JPG width and height.",
+      },
+      {
+        question: "Will JPG to PNG improve image quality?",
+        answer: "No. PNG avoids adding another lossy JPEG encode, but it cannot restore detail already lost in the JPG.",
+      },
+      {
+        question: "Can JPG to PNG make the file smaller?",
+        answer: "Usually not for photographs. PNG often creates a larger file because it uses lossless-style compression instead of JPEG compression.",
+      },
+      {
+        question: "Is my JPG uploaded to convert it?",
+        answer: "No. JPG to PNG conversion happens locally in your browser.",
+      },
+    ],
+  },
+
+  "jpg-to-webp": {
+    sections: [
+      {
+        heading: "Why convert JPG to WebP?",
+        paragraphs: [
+          "WebP is designed for web delivery and can produce a smaller image than JPG at a similar visual quality. The actual size depends on the source image and the quality setting.",
+        ],
+      },
+      {
+        heading: "Choose WebP quality for the right trade-off",
+        paragraphs: [
+          "Use a lower quality when download size matters most. Use a higher quality when text, edges, or fine photo detail need to stay clearer. Review the output before replacing the original JPG.",
+        ],
+      },
+      {
+        heading: "Check WebP support before publishing",
+        paragraphs: [
+          "Modern browsers and many image platforms support WebP, but some older tools and upload forms still require JPG or PNG.",
+        ],
+        links: [
+          { href: "/jpg-to-png", label: "Need PNG instead? Convert JPG to PNG." },
+          { href: "/png-to-webp", label: "Converting a transparent graphic? Open PNG to WebP." },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I convert JPG to WebP?",
+        answer: "Choose a JPG, set the WebP quality, convert it locally, and download the WebP file.",
+      },
+      {
+        question: "Is WebP smaller than JPG?",
+        answer: "WebP can be smaller than JPG at a similar visual quality, but the result depends on the image and quality setting.",
+      },
+      {
+        question: "Will JPG to WebP preserve the image dimensions?",
+        answer: "Yes. The converter changes the encoded format while keeping the original pixel width and height.",
+      },
+      {
+        question: "Can JPG to WebP create a transparent background?",
+        answer: "No. JPG has no transparency information to recover, so converting it to WebP does not create transparent pixels.",
+      },
+      {
+        question: "Does WebP quality affect the file size?",
+        answer: "Yes. Lower quality generally creates a smaller file, while higher quality keeps more visual detail and may create a larger file.",
+      },
+      {
+        question: "Is my JPG uploaded to convert it?",
+        answer: "No. JPG to WebP conversion runs locally in your browser.",
+      },
+    ],
+  },
+
+  "png-to-webp": {
+    sections: [
+      {
+        heading: "PNG to WebP can keep transparency",
+        paragraphs: [
+          "WebP supports transparent pixels, so transparent areas in a browser-readable PNG can remain transparent in the output. Check the preview before using the file in a production workflow.",
+        ],
+      },
+      {
+        heading: "Choose between file size and detail",
+        paragraphs: [
+          "WebP quality controls the balance between a compact file and visible detail. Keep the original PNG when you need the source's exact pixels or a dependable editing master.",
+        ],
+      },
+      {
+        heading: "When WebP is a good fit",
+        bullets: [
+          "Use WebP for websites and apps that support modern image delivery.",
+          "Use it for transparent graphics when a smaller download is useful.",
+          "Keep PNG for editing pipelines or destinations that require PNG specifically.",
+        ],
+        links: [
+          { href: "/png-to-jpg", label: "Need broad photo compatibility? Convert PNG to JPG." },
+          { href: "/webp-to-png", label: "Need PNG output later? Open WebP to PNG." },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I convert PNG to WebP?",
+        answer: "Choose a PNG, set the WebP quality, convert the file in your browser, and download the WebP result.",
+      },
+      {
+        question: "Will PNG transparency be preserved in WebP?",
+        answer: "Yes. WebP supports transparent pixels, so transparent PNG areas can remain transparent in the output.",
+      },
+      {
+        question: "Is PNG to WebP lossless?",
+        answer: "The WebP encoder uses a quality setting. Use high quality and keep the PNG when you need the original lossless source.",
+      },
+      {
+        question: "Will the WebP have the same dimensions as the PNG?",
+        answer: "Yes. The output keeps the original PNG width and height.",
+      },
+      {
+        question: "Can PNG to WebP reduce file size?",
+        answer: "It often can for web graphics and photos, but the result depends on the source image and chosen quality.",
+      },
+      {
+        question: "Is my PNG uploaded to convert it?",
+        answer: "No. PNG to WebP conversion happens locally in your browser.",
+      },
+    ],
+  },
+
+  "webp-to-jpg": {
+    sections: [
+      {
+        heading: "Why convert WebP to JPG?",
+        paragraphs: [
+          "JPG is still required by some upload forms, older applications, email workflows, and image tools. Converting WebP to JPG creates a file for those destinations while keeping the source dimensions.",
+        ],
+      },
+      {
+        heading: "Transparent WebP pixels need a background",
+        paragraphs: [
+          "JPG cannot store transparency. If the WebP has transparent areas, choose the background color that should appear behind them before creating the JPG.",
+        ],
+      },
+      {
+        heading: "Set JPG quality before download",
+        paragraphs: [
+          "Use a higher quality for text and fine detail. Choose a lower quality when a smaller attachment matters more. JPG is lossy, so keep the original WebP when you may need to edit it again.",
+        ],
+        links: [
+          { href: "/webp-to-png", label: "Need transparency-friendly output? Convert WebP to PNG." },
+          { href: "/png-to-jpg", label: "Converting a PNG instead? Open PNG to JPG." },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I convert WebP to JPG?",
+        answer: "Choose a WebP, select a background if needed, set JPG quality, and download the JPG created in your browser.",
+      },
+      {
+        question: "Will WebP transparency be preserved in JPG?",
+        answer: "No. JPG has no transparency channel. Transparent WebP pixels use the background color selected before conversion.",
+      },
+      {
+        question: "Can I choose the JPG quality?",
+        answer: "Yes. Use the quality control to choose a smaller file or retain more visible detail.",
+      },
+      {
+        question: "Will the JPG have the same dimensions as the WebP?",
+        answer: "Yes. The converter keeps the source WebP width and height.",
+      },
+      {
+        question: "Does WebP to JPG improve compatibility?",
+        answer: "It can help with destinations that accept JPG but do not accept WebP. Check the destination's requirements if it specifies a particular JPEG profile or size.",
+      },
+      {
+        question: "Is my WebP uploaded to convert it?",
+        answer: "No. WebP to JPG conversion happens locally in your browser.",
+      },
+    ],
+  },
+
+  "webp-to-png": {
+    sections: [
+      {
+        heading: "Why convert WebP to PNG?",
+        paragraphs: [
+          "PNG is widely supported by design and editing tools and is useful when you need transparent graphics or a lossless-style output. This converter keeps the WebP's original dimensions.",
+        ],
+      },
+      {
+        heading: "Transparency can remain transparent",
+        paragraphs: [
+          "If the source WebP contains transparent pixels and your browser can decode them, the PNG output can preserve those transparent areas. Converting a lossy WebP to PNG does not restore missing detail.",
+        ],
+      },
+      {
+        heading: "Expect the PNG to be larger in some cases",
+        paragraphs: [
+          "PNG and WebP use different compression methods. A PNG can be larger even when it is the better choice for editing, transparency, or compatibility with a graphics tool.",
+        ],
+        links: [
+          { href: "/webp-to-jpg", label: "Need a broadly accepted photo format? Convert WebP to JPG." },
+          { href: "/jpg-to-png", label: "Converting a JPG instead? Open JPG to PNG." },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I convert WebP to PNG?",
+        answer: "Choose a WebP, confirm the PNG output, convert it locally, and download the resulting PNG file.",
+      },
+      {
+        question: "Will WebP transparency be preserved in PNG?",
+        answer: "Yes. Transparent pixels in a browser-readable WebP can remain transparent in the PNG output.",
+      },
+      {
+        question: "Will WebP to PNG improve image quality?",
+        answer: "No. PNG avoids another lossy encode but cannot restore detail already lost in the WebP source.",
+      },
+      {
+        question: "Will the PNG have the same dimensions as the WebP?",
+        answer: "Yes. The converter keeps the source WebP width and height.",
+      },
+      {
+        question: "Will PNG be larger than WebP?",
+        answer: "It can be. PNG often creates a larger file because it uses a different compression method, especially for photographs.",
+      },
+      {
+        question: "Is my WebP uploaded to convert it?",
+        answer: "No. WebP to PNG conversion runs locally in your browser.",
+      },
+    ],
+  },
+
   "rotate-image": {
     sections: [
       {

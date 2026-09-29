@@ -1,1024 +1,470 @@
-# Adding a New Tool to iLoveIMG — End-to-End Production Guide
+# Add a Tool to iLoveIMG
 
-> **Before this file:** consult `docs/WHICH_TOOL_TO_ADD.md` (Which Tool to Add) for the ranked backlog, then run `docs/RAGHAV_GUIDE.md` (₹0 Raghav Guide) to validate whether the candidate deserves to exist. This file is the execution spec *after* that decision.
+This is the single operating guide for choosing, building, optimizing, testing, and launching a new public image tool.
 
-This is the execution spec for adding any new public image tool to iLoveIMG.
+The guiding rule is simple:
 
-Follow it in order. Do not skip a section because the change looks small. A new tool can affect product behavior, crawlable routes, sitemap counts, metadata, structured data, internal linking, `llms.txt`, catalogue visuals, analytics context, privacy claims, and hard regression checks. A page that merely renders is **not** done.
+> Prove the job is real and distinct, make the tool work, then publish one useful canonical page with truthful SEO content and regression coverage.
 
-The target quality bar is deliberately high: a weak AI agent following this file should still produce a real, useful tool page with a distinct search intent, correct focused editor state, tasteful static content, accurate schema, truthful privacy language, and tests that make regressions difficult.
+Do not create an SEO page for behavior the product cannot actually perform. Do not create pages for synonyms, permutations, or keyword volume alone.
 
----
+## The short version
 
-## 0. Non-negotiable rules
+1. Check `lib/tools.ts` and confirm the route does not already exist.
+2. Research the user job: query language, SERPs, competitors, complaints, and Search Console data.
+3. Write a short tool brief and pass the distinct-intent, buildability, content, and maintenance gates.
+4. Implement or configure the real runtime behavior before setting `indexable: true`.
+5. Add the registry route, unique metadata, static intent content, visible FAQs, internal links, and a truthful catalogue demo.
+6. Update focused tests and production verifiers.
+7. Run the full build, inspect generated HTML, and manually use the tool on desktop and mobile.
+8. Launch, inspect the canonical URL, submit/inspect it in Search Console, and let query data guide future children.
 
-1. **The tool must work before it is indexable.** Never publish an SEO page for behavior the editor does not actually support.
-2. **One canonical URL = one clear job.** Do not create multiple indexable pages for synonyms or tiny wording variations.
-3. **Do not invent facts.** No fake ratings, reviews, usage numbers, authors, certifications, security claims, platform requirements, file support, or capabilities.
-4. **Do not keyword-stuff.** Titles, headings, FAQs, tables, cards, and body copy must read like product documentation for a human.
-5. **Do not add hidden SEO/GEO content.** Agent/crawler-readable information must also be legitimate product information.
-6. **Do not duplicate schema manually.** Tool pages already generate `BreadcrumbList` and `WebApplication` JSON-LD.
-7. **Keep FAQs visible.** This commercial tool site intentionally does not emit `FAQPage` JSON-LD because Google restricts FAQ rich results to eligible authoritative sites.
-8. **Do not add `aggregateRating`, `Review`, fake `Organization`, fake `Person`, or decorative schema to silence optional warnings.**
-9. **Do not create `/faq` just because an audit tool asks for it.** Create help/FAQ routes only when users need a real standalone support surface.
-10. **Keep the page task-first.** H1/intro + usable editor remain above long informational content.
-11. **Keep SEO content static.** Explanatory sections must stay Astro-rendered HTML; do not add React hydration for prose.
-12. **Protect homepage LCP.** The full editor remains the first catalogue entry/high-priority image unless a deliberate performance redesign says otherwise.
-13. **Privacy wording must match implementation.** If a future tool uploads image data, global local-processing claims must be audited before launch.
-14. **Do not assume `aliases` creates routes.** Today `aliases` is only validated registry data; `[slug].astro` generates canonical `slug` routes only.
-15. **Never weaken a regression test just to get green.** Fix the product or deliberately update the expected contract.
-16. **Never publish a tool whose catalogue demo lies about the effect.** The card is part of the product promise.
-17. **If a required fact/behavior cannot be verified, stop and investigate instead of guessing.**
+## Current product baseline
 
----
+`lib/tools.ts` is the source of truth for what is already shipped. Do not queue these again:
 
-# 1. Architecture map: know what changes automatically and what does not
+- Full editor
+- Crop and the shipped crop-ratio pages
+- Adjustments and the shipped brighten/darken pages
+- Filters and the shipped grayscale/invert/sepia pages
+- Compression, including target-size compression
+- Resize, including exact-size pages
+- Rotate and flip
+- The conversion family: `/convert-image`, `/png-to-jpg`, `/jpg-to-png`, `/jpg-to-webp`, `/png-to-webp`, `/webp-to-jpg`, and `/webp-to-png`
 
-## `lib/tools.ts` — product/runtime registry
+The current missing-tool queue is directional, not a traffic guarantee:
 
-This is the core source of truth for:
+| Candidate | Existing reuse | Effort | Why it may deserve research |
+|---|---|---:|---|
+| Crop to 3:2 or 2:3 | Existing crop controls | 1/5 | Clear focused ratio intent |
+| Text watermark | Existing text/shapes | 2/5 | Strong task intent and reusable editor primitives |
+| Blur image | Existing blur adjustment | 2/5 | Focused page on an existing operation |
+| Pixelate/censor | Small Canvas effect | 3/5 | Useful privacy/redaction job |
+| Remove metadata / EXIF / GPS | Browser re-encode plus verification | 3/5 | Clear privacy intent |
+| Color palette from image | Canvas sampling/clustering | 3/5 | Useful utility with copyable output |
+| Annotate screenshot | Existing text, draw, and shapes | 2/5 | Distinct use case when the content is specific |
+| Image to Text | OCR engine | 5/5 | High intent, new engine |
+| Screenshot to Text | Reused OCR engine | 4/5 after OCR | Child/use case after OCR works |
+| AI Alt Text | Vision/caption model | 5/5 | AI intent, with privacy and model costs |
+| Remove Background | Segmentation model | 5/5 | Strong upside, not an easy first build |
+| Blur Background | Segmentation plus blur | 5/5 standalone; 3/5 after segmentation | Depends on a real segmentation engine |
 
-- canonical slug
-- tool kind/family/operation
-- title, H1, meta description, intro
-- catalogue title/description
-- editor starting panel
-- default adjustment/filter/aspect ratio
-- focused controls/locked state
-- task-focused upload heading
-- baseline how-to/privacy/limitations/FAQ content
-- indexability
+If a capability has been added to the registry, remove it from this queue immediately. The queue must describe missing work, not historical ideas.
 
-It is also used by the React editor, so sloppy “SEO-only” edits here can change runtime behavior.
+## 1. Decide whether the page deserves to exist
 
-## `src/pages/[slug].astro` — route generation
+### Research the job, not just a keyword
 
-`getStaticPaths()` maps every `getIndexableToolDefinitions()` entry to `/<slug>`.
+For one candidate category, spend a focused research session on:
 
-It automatically supplies:
+1. Competitor tool directories: what jobs do real products expose?
+2. Query discovery: Google autocomplete, Keyword Planner, Ahrefs, or another available source.
+3. SERPs: what pages rank, what intent do they satisfy, and are weak or generic pages competing?
+4. User pain: Reddit, support questions, reviews, and complaints about upload limits or rejected files.
+5. Search Console: once the site has impressions, use our actual queries before creating children.
 
-- static Astro route
-- title `${tool.title} | iLoveIMG`
-- `tool.description` meta description
-- self-canonical `/${tool.slug}`
+Record the evidence and its date. Do not invent search volume, difficulty, popularity, or “people also ask” data. If a data source is unavailable, say that the estimate is directional.
 
-**Do not create a bespoke page file for a normal registry-backed tool.**
+### Pass the five gates
 
-## `src/components/ToolsDirectory.astro` — homepage catalogue
+#### Gate A — real behavior
 
-Indexable non-directory tools are automatically rendered into the homepage catalogue by family/order.
+The action exists now, or this change implements and tests it first.
 
-The card consumes:
+Reject:
 
-- `cardTitle`
-- `cardDescription`
-- `operation`
-- locked aspect ratio
-- default filter
-- **default brightness only** for adjustment demos
+- A “background remover” with no actual segmentation.
+- An “upscaler” that only exports at a larger canvas size.
+- A format page for a format the browser cannot decode or encode.
+- A privacy claim that has not been checked against the network path.
 
-Important consequence: a new adjustment page for contrast/exposure/etc. will otherwise receive the generic adjustment demo. If the generic visual does not accurately represent that tool, `ToolDemo.astro` must be extended/refactored.
+#### Gate B — one distinct intent
 
-## `src/components/SiteNav.astro` — desktop family nav
+Write this sentence:
 
-Registry/family driven. Valid indexable tools automatically appear under their family.
+```text
+A user searching for [primary query] wants to [specific job].
+```
 
-## `src/pages/sitemap.xml.ts` — single sitemap
+Then identify the nearest existing page and explain why both deserve separate URLs. A new page must change at least one meaningful thing:
 
-Automatically includes:
-
-- homepage
-- every indexable tool
-- trust pages
-
-The sitemap intentionally omits `changefreq` and `priority`.
-
-Do not manually add individual tool URLs here.
-
-## `src/components/ToolPage.astro` — page assembly
-
-For a tool route it:
-
-- loads `getToolSeoContent(tool.slug)`
-- renders tool JSON-LD
-- renders `<ImageEditor task={tool} ... />`
-- renders static content and visible FAQs below the editor
-
-## `lib/tool-seo-content.ts` — deep intent content
-
-For current public tools this is the authoritative source for:
-
-- intent-specific sections
-- 4–6 public FAQs
-
-If an entry exists, its FAQs override the registry fallback FAQs in the rendered page.
-
-## `src/components/ToolStructuredData.astro` — JSON-LD
-
-Automatically emits:
-
-- `BreadcrumbList`
-- `WebApplication`
-
-The application name becomes `${tool.cardTitle} | iLoveIMG`.
-
-Visible questions remain normal server-rendered page content and are not duplicated into FAQ schema.
-
-## `src/pages/llms.txt.ts` — agent-readable tool index
-
-Generated from the indexable registry. New tools appear automatically; only edit this route when its global policy or explanatory copy changes.
-
-## Regression scripts
-
-Production build runs:
-
-- `scripts/verify-static-output.mjs`
-- `scripts/verify-content-foundation.mjs`
-- `scripts/verify-tool-depth.mjs`
-
-A new tool is incomplete until the build and the relevant new expectations pass.
-
-## Analytics
-
-`lib/analytics.ts` derives `tool_id`, `canonical_slug`, `family`, and `operation` directly from the registry. `TrackedLink.astro` does the same for catalogue links. Normal registry-backed tools do not need a custom “tool viewed” tracking system.
-
----
-
-# 2. Decide whether the page deserves to exist
-
-Before choosing a slug, pass every gate below.
-
-## Gate A — real behavior
-
-The action exists now, or this same change implements/tests it first.
-
-Reject examples:
-
-- “Compress image” without a true compression/target-size workflow.
-- “Remove background” without actual removal logic/model.
-- “Upscale image” when the only feature is export scaling.
-- “Resize image to exact pixels” without width/height resize controls.
-- “HEIC converter” when the browser cannot actually decode HEIC and no decoder exists.
-
-## Gate B — distinct search/user intent
-
-Write:
-
-> A user searching for **[primary query]** wants to **[specific job]**.
-
-Then name the nearest existing page and explain the difference.
-
-A good new page differs in at least one meaningful way:
-
-- locked/default state
-- available controls
-- output geometry/format
+- locked/default control state
+- supported input or output format
+- output geometry or operation
 - actual workflow
-- user problem/use case
-- genuinely unique factual guidance
+- user problem or use case
+- factual guidance the parent cannot provide
 
-If the only difference is wording, do not create another indexable route.
+If the only difference is wording, use one canonical page and redirect or alias the synonym.
 
-## Gate C — distinct content
+#### Gate C — useful content exists
 
-Before coding, you should be able to outline:
+Before coding, outline:
 
-- at least 2 useful page-specific sections
-- 4–6 non-redundant FAQs
+- two or three page-specific sections
+- four to six non-redundant FAQs
 - one short task-focused upload heading
 
 If this requires filler, the intent is too thin.
 
-## Gate D — non-cannibalization
-
-Record both intents:
-
-```text
-New page primary intent:
-Nearest page primary intent:
-Why both deserve separate URLs:
-```
+#### Gate D — no cannibalization
 
 Example:
 
-- `/crop-image` owns broad “crop image online”.
-- `/crop-image-16x9` owns “crop image to 16:9”.
+```text
+/convert-image owns broad image-format conversion.
+/webp-to-jpg owns the specific WebP-to-JPG job and its transparency/background behavior.
+```
 
-The child should not be rewritten to target the broad parent query harder than the parent.
+The child must not be rewritten to target the parent query more aggressively than the parent.
 
-## Gate E — maintainability
+#### Gate E — maintainable product fit
 
-Reject combinatorial page spam such as every input format × every effect × every platform unless each URL is a genuinely different working product experience.
+Prefer tools that are:
 
----
+- browser-local where practical
+- usable without an account
+- immediately useful
+- consistent with the existing UI
+- backed by a reusable engine
+- stable enough to remain accurate next year
 
-# 3. Write a tool brief first
+Reject combinatorial page spam such as every input × output × platform permutation unless every URL is a genuinely different working product experience.
 
-Fill this before touching code:
+### Score candidates consistently
+
+Use a 1–10 score for each factor:
+
+| Factor | Weight |
+|---|---:|
+| Search demand | 25% |
+| SEO winnability | 25% |
+| Tool intent | 15% |
+| Pain/urgency | 10% |
+| Build ease | 10% |
+| Cluster potential | 10% |
+| Maintenance safety | 5% |
 
 ```text
-Canonical slug:
-Primary search intent:
+Score =
+  Demand*0.25
+  + Winnability*0.25
+  + ToolIntent*0.15
+  + Pain*0.10
+  + BuildEase*0.10
+  + Cluster*0.10
+  + Maintenance*0.05
+```
+
+For build ease, `10` means almost free and `1` means very hard. A high score does not override Gate A: the tool still has to work.
+
+### Write the tool brief
+
+Keep it to roughly 10–15 lines before touching code:
+
+```text
+Tool:
+Canonical URL:
+Primary intent:
 User job:
 Nearest existing page:
 Why this page is distinct:
-Tool kind: parent | task
-Family:
-Operation:
-Active editor tool:
-Default state:
-Allowed controls:
-Locked value, if any:
-Actual input support:
-Actual export support:
-2–3 unique section headings:
-4–6 FAQ questions:
-Task-focused upload heading:
+Family / operation:
+Actual input and output support:
+Runtime behavior:
+Unique sections:
+FAQ topics:
 Privacy/network behavior:
-External facts requiring fresh verification:
+Evidence and date:
 ```
 
-Research rules:
+## 2. SEO page strategy
 
-- If current SERPs/platform specs matter, use fresh research.
-- Prefer official sources for volatile dimensions/requirements.
-- Never invent keyword volume, difficulty, popularity, or “people also ask” data.
-- Do not copy competitors' prose.
-- Avoid volatile platform-specific claims when stable generic guidance is enough.
+### Use one canonical URL per job
 
----
-
-# 4. Choose the implementation path
-
-## Path A — focused page on an existing capability
-
-Typical examples:
-
-- supported crop ratio
-- one existing adjustment
-- one existing filter preset
-
-Usually no editor-engine code should change.
-
-## Path B — new engine capability
-
-Examples:
-
-- exact pixel resize
-- target-size compressor
-- background removal
-- new output format
-- new decoder/input format
-- annotation/transform-focused operation family
-- new algorithm
-- server/AI-backed processing
-
-For Path B, implement/test the capability first. Add the indexable shell only after product behavior is real.
-
----
-
-# 5. Add the registry definition in `lib/tools.ts`
-
-## Slug
-
-Validator requires lowercase kebab-case:
+Use a readable kebab-case slug:
 
 ```text
 ^[a-z0-9]+(?:-[a-z0-9]+)*$
 ```
 
-Good:
+Preserve published URLs. Do not change a path solely to make it resemble a competitor. Use explicit permanent redirects for a real migration; `ToolDefinition.aliases` does not currently generate routes.
 
-- `contrast-image`
-- `crop-image-4x3`
-- `vintage-filter`
+Create a family parent only when it has a real broad intent and enough useful children. A parent must be a useful hub or general tool, not a page whose only purpose is to link to children.
 
-Bad:
+### Build the page as a static SEO shell plus a client workflow
 
-- `ContrastImage`
-- `crop_image`
-- `crop-image-4:3`
+Astro owns:
 
-Choose one canonical slug. Do not create indexable synonym routes.
+- route generation
+- title, description, canonical, breadcrumbs
+- static explanatory copy and visible FAQs
+- JSON-LD, sitemap, robots, and internal links
 
-## `kind`
+React owns:
 
-Use:
+- upload and file validation
+- editor/converter state
+- Canvas interaction
+- result preview and download
 
-- `parent` — broad family page
-- `task` — focused job
+Keep the result as a client state on the canonical tool URL. Do not create a canonical `/download` URL for an in-memory Blob that cannot survive refresh.
 
-Do not create another `directory` for a normal tool.
+### Page content template
 
-## `family`
+Every indexable task page should contain, in this order:
 
-Current families:
+1. Unique H1 and one-sentence answer.
+2. Usable upload/editor workflow above the long copy.
+3. What the tool changes.
+4. Best use cases.
+5. Three to five steps matching the actual UI.
+6. Supported input/output formats and limitations.
+7. Privacy/network behavior that matches implementation.
+8. Two or three genuinely task-specific sections.
+9. Four to six visible FAQs.
+10. Family breadcrumb, parent link, and only the adjacent links that help the next task.
 
-- `editor`
-- `crop`
-- `adjustments`
-- `filters`
-- `compression`
-- `resize`
-- `convert`
-- `transform`
+Do not use word-count targets. Make the page complete enough to answer real questions and no longer.
 
-Reuse a family if it is semantically correct.
+### Metadata rules
 
-## `operation`
+In `lib/tools.ts`:
 
-Current `ToolOperation` values:
+- `title`: primary job near the beginning; do not include `| iLoveIMG` because the route adds it.
+- `description`: unique, factual, and currently 70–170 characters.
+- `h1`: one natural page heading aligned with the job.
+- `intro`: one short explanation immediately below the H1.
+- `cardTitle`: concise product label and structured-data name.
+- `cardDescription`: one truthful catalogue sentence.
+- `uploadHeading`: a distinct task-focused instruction, not a copy of the H1.
 
-- `editor`
-- `crop`
-- `adjustment`
-- `filter`
-- `compression`
-- `resize`
-- `conversion`
-- `transform`
+Avoid keyword lists, duplicate brand suffixes, hype, unsupported file claims, and sibling copy with only the format name changed.
 
-This drives demos and analytics semantics. Do not label a text/resize/compress tool as `filter` just to satisfy TypeScript.
+### Internal linking
 
-## Metadata rules
-
-### `title`
-
-Do **not** include `| iLoveIMG`; `[slug].astro` appends it.
-
-Final rendered title must remain unique and current verifier expects **20–65 chars**.
-
-Good:
-
-```ts
-title: "Crop Image to 4:3 Online",
-```
-
-Rendered:
+Use a sparse directed graph:
 
 ```text
-Crop Image to 4:3 Online | iLoveIMG
+Homepage → /tools catalogue → family parent → focused tasks
+focused task → family parent + two or three adjacent tasks + one useful next step
+breadcrumb → Home → family → task
+footer → stable product/help/legal links and registry-driven tools
 ```
 
-Rules:
+Do not link every task to every other task. The parent and the content should make the relationship understandable.
 
-- primary job near the front
-- human language
-- no keyword list
-- “Free” only when natural
-- no duplicate brand suffix
+### Structured data and machine-readable content
 
-### `cardTitle`
-
-Short product label. Also feeds `WebApplication` name. Keep it compact enough not to truncate badly.
-
-### `cardDescription`
-
-One short action/result sentence for homepage/nav/related surfaces.
-
-### `description`
-
-Unique meta description. Current verifier expects **70–170 chars**.
-
-Describe the exact action + differentiator/workflow/output. Do not clone a sibling description.
-
-### `h1`
-
-Exactly one unique, human H1.
-
-### `intro`
-
-One short sentence immediately explaining what the page does.
-
-## Existing-capability runtime templates
-
-### Focused crop task
-
-```ts
-{
-  slug: "crop-image-4x3",
-  kind: "task",
-  family: "crop",
-  operation: "crop",
-  activeTool: "crop",
-  defaultState: { aspectRatio: "4:3" },
-  focus: {
-    allowedTools: ["crop", "export"],
-    allowedAspectRatios: ["4:3"],
-    lockedAspectRatio: "4:3",
-  },
-  // metadata/content...
-  indexable: true,
-}
-```
-
-### Single adjustment task
-
-```ts
-{
-  slug: "contrast-image",
-  kind: "task",
-  family: "adjustments",
-  operation: "adjustment",
-  activeTool: "adjustments",
-  defaultState: { adjustments: { contrast: 20 } },
-  focus: {
-    allowedTools: ["adjustments", "export"],
-    adjustmentKeys: ["contrast"],
-    hideTransform: true,
-  },
-  // metadata/content...
-  indexable: true,
-}
-```
-
-Starting values should be useful, reversible, and not extreme.
-
-**Catalogue warning:** `ToolsDirectory.astro` currently passes only default `brightness` into adjustment demos. A contrast/exposure/saturation/etc. focused page will need `ToolDemo.astro` support or a refactor if the generic adjustment visual would be inaccurate.
-
-### Focused filter task
-
-```ts
-{
-  slug: "vintage-filter",
-  kind: "task",
-  family: "filters",
-  operation: "filter",
-  activeTool: "filters",
-  defaultState: { filterId: "vintage" },
-  focus: {
-    allowedTools: ["filters", "export"],
-    filterIds: ["vintage"],
-  },
-  // metadata/content...
-  indexable: true,
-}
-```
-
-The filter ID must exist in `FILTER_PRESETS`.
-
-## Baseline registry `content`
-
-Every definition requires:
-
-- `whatItDoes`
-- `bestFor`
-- `privacy`
-- at least 3 steps
-- at least 1 limitation
-- at least 1 fallback FAQ
-
-```ts
-content: {
-  whatItDoes: "...",
-  bestFor: "...",
-  privacy: "...",
-  steps: ["...", "...", "..."],
-  limitations: ["..."],
-  faqs: [{ question: "...", answer: "..." }],
-},
-```
-
-For current indexable tools, richer FAQs from `lib/tool-seo-content.ts` override these on the public page. The fallback still must be accurate.
-
-## `uploadHeading`
-
-Indexable editor pages must provide a short, task-focused upload prompt such as `Choose an image to crop` or `Choose an image for 1080 × 1080`. Keep this separate from the SEO title and page H1 so the editor prompt reads naturally.
-
-## `indexable`
-
-Set `true` only after:
-
-- product works
-- unique metadata exists
-- deep content/FAQs exist
-- tests are updated
-- privacy claims are true
-
-During a large capability change, keep it non-indexable until launch-ready.
-
----
-
-# 6. Creating a genuinely new family
-
-Do this only when multiple real tools form a coherent product category or a broad parent page is justified.
-
-## Update `toolFamilyDefinitions` in `lib/tools.ts`
-
-A family has:
-
-```ts
-{ id: "...", label: "...", parentSlug?: "..." }
-```
-
-Rules enforced by the registry validator:
-
-- family IDs must be unique
-- configured `parentSlug` values must be unique
-- an indexable non-directory tool must reference a registered family
-- every registered family must contain at least one indexable catalogue tool
-- if `parentSlug` is configured, that slug must exist
-- configured parent must have `kind: "parent"`
-- configured parent must belong to the same family
-- exactly one parent tool may exist for that family
-
-If the family has a real broad parent intent, create that parent page and configure `parentSlug`. Task breadcrumbs will then become Home → Family → Task.
-
-If no useful parent intent exists, do not manufacture one solely for breadcrumbs.
-
-## Ordering matters
-
-`SiteNav` family order comes from `toolFamilyDefinitions`; within each family, catalogue order follows registry order.
-
-Keep `editor` first so the first homepage catalogue entry/high-priority image remains the full editor unless intentionally changing the performance contract.
-
-A new family also requires a truthful `ToolDemo` operation and may require extending `ToolOperation`.
-
----
-
-# 7. Special runtime cases
-
-## A. New aspect ratio
-
-Update/audit end to end:
-
-1. `lib/types.ts` — `AspectRatio`
-2. `lib/crop.ts` — `RATIO_VALUES`
-3. `components/editor/CropPanel.tsx` — visible option if selectable
-4. `lib/tools.ts` — `supportedAspectRatios`
-5. parent crop allowed ratios if appropriate
-6. `src/components/ToolDemo.astro` — truthful frame class for catalogue
-7. `tests/crop.test.ts` — geometry/bounds behavior
-8. static focused-state expectations
-
-Never add only the type/registry string.
-
-## B. New adjustment key
-
-Audit/update:
-
-1. `Adjustments` interface
-2. `DEFAULT_ADJUSTMENTS`
-3. panel UI/range/labels
-4. preview rendering/filter implementation
-5. export rendering so preview == output
-6. history/reset behavior
-7. `supportedAdjustmentKeys`
-8. analytics control key/value if needed
-9. logic tests
-10. focused route only after all above work
-11. catalogue demo support if the effect is not brightness
-
-Do not market approximations as professional RAW/color-science processing.
-
-## C. New filter preset
-
-1. Add real preset to `FILTER_PRESETS`.
-2. Verify preview/export agreement.
-3. Use exact same ID in focused task `defaultState.filterId` and `focus.filterIds`.
-4. Audit `ToolDemo.astro`: it currently has exact hardcoded visuals for only some focused filters. Add/refactor a truthful demo; never accept an unrelated generic fallback.
-5. Add preset-specific content/tests.
-
-## D. New export/output format
-
-A new format is not a copy change. Audit:
-
-1. `ExportFormat` in `lib/types.ts`
-2. export UI options/settings
-3. `lib/export.ts` MIME type, encoding, extension, quality support
-4. result/download filename/content type
-5. preview/export parity
-6. browser support/fallback/error behavior
-7. global content that currently says PNG/JPG/WebP:
-   - homepage FAQ/content
-   - trust strip if relevant
-   - tool copy
-   - About/Privacy if behavior changes
-   - `llms.txt`
-8. tests for the new format
-9. metadata/FAQs only after the format really exports
-
-Do not advertise a format because `canvas.toDataURL()` accepts a string unless real browser behavior is verified.
-
-## E. New input format/decoder
-
-Current file acceptance and browser decoding are separate concerns. A filename/MIME match does not guarantee decodability.
-
-For a new claimed input format:
-
-1. verify the target browsers can decode it, **or** add a real decoder
-2. update input validation only when decode path exists
-3. test representative real files
-4. handle unsupported/corrupt files gracefully
-5. update visible format claims only after successful tests
-6. if using a decoder library/remote service, audit bundle/performance/privacy
-
-Never create “HEIC/RAW/etc.” pages based only on filename recognition.
-
-## F. New operation: annotation, transform, resize, compression, AI, etc.
-
-Do not force it into `crop`, `adjustment`, or `filter`.
-
-Depending on capability, extend:
-
-- `ToolOperation`
-- operation validation whitelist
-- `ToolDemo.astro`
-- real family/parent page
-- editor `Tool`/panel behavior
-- task toolbar/focus restrictions
-- input/output types
-- render/export pipeline
-- logic tests
-- analytics operation name
-- privacy/network documentation
-
-Only then create the indexable page.
-
----
-
-# 8. Add deep intent content in `lib/tool-seo-content.ts`
-
-Every new indexable tool should get an explicit `ToolSeoContent` entry.
-
-```ts
-"new-tool-slug": {
-  sections: [
-    {
-      heading: "Useful page-specific question or concept",
-      paragraphs: ["Direct factual explanation."],
-    },
-    {
-      heading: "Another unique topic",
-      bullets: ["Useful point", "Useful point"],
-    },
-  ],
-  faqs: [
-    { question: "...", answer: "..." },
-    // 4–6 total
-  ],
-},
-```
-
-## Section rules
-
-Aim for 2–3 genuinely useful sections. No minimum word-count hack.
-
-Static renderer supports:
-
-- paragraphs
-- bullets
-- tables
-
-Use tables only for real comparisons/dimensions.
-
-Useful examples:
-
-- what a ratio means
-- common mathematically correct dimensions
-- crop vs resize
-- brightness vs exposure
-- filter vs adjustment
-- what gets removed/changed
-- limitations/edge cases
-
-Reject:
-
-- “Why iLoveIMG is the best” filler
-- copied sibling paragraphs
-- keyword clouds
-- artificial history sections
-- repeated privacy marketing
-- paragraphs whose only job is repeating the query
-
-## GEO/AEO/direct-answer rules
-
-- answer the heading/question in the first sentence
-- use precise nouns/numbers where useful
-- state limitations clearly
-- distinguish nearby concepts explicitly
-- prefer stable facts over hype
-- use descriptive semantic headings
-
-Do not create hidden “AI optimized” text. Machine readability should come from good human documentation.
-
-## FAQ rules
-
-Use **4–6** FAQs.
-
-Mix:
-
-- core concept
-- workflow
-- difference from nearby tool
-- limitation/edge case
-- output/privacy when relevant
-
-Do not pad with synonyms.
-
-Bad:
-
-- Is it free?
-- Is it free online?
-- Can I use it for free?
-- Is this a free tool?
-
-FAQ answers must be direct and visible. ToolPage passes the same FAQ data to `ToolStructuredData`, so parity remains automatic if data is correct.
-
----
-
-# 9. Internal linking: use the registry-driven cluster
-
-Add the tool to the correct family and set `indexable: true` only when the page is ready. The homepage catalogue, desktop navigation, categorized footer, sitemap, and `llms.txt` then update from the registry automatically.
-
-Task pages receive a family breadcrumb when their family has a configured parent. Standalone families such as Convert and Transform intentionally use the main tools catalogue as their discovery path. Keep parent pages useful and distinct; do not add a large Related Tools block to every page.
-
-Do not link every tool to every other tool. Add a contextual link in editorial copy only when it genuinely helps the user complete the next step.
-
----
-
-# 10. Catalogue demo is part of correctness
-
-`ToolsDirectory.astro` feeds data into `ToolDemo.astro`.
-
-Verify the card actually demonstrates the task:
-
-- crop → correct frame/ratio
-- brighten/darken → correct before/after direction
-- contrast/exposure/etc. → extend demo if generic brightness visual is misleading
-- named filter → actual filter appearance
-- new operation → intentional operation-specific demo
-
-Never ship a visually unrelated generic fallback.
-
-Keep the editor first/high-priority card unless deliberately changing LCP architecture.
-
----
-
-# 11. Structured data: usually no per-tool code
-
-Normal tool pages already emit:
+Normal tool pages already generate:
 
 - `BreadcrumbList`
 - `WebApplication`
 
-After build verify:
+Keep FAQs visible as normal HTML. This site intentionally does not emit `FAQPage` JSON-LD. Never add fake ratings, reviews, authors, duplicate application schema, or schema-only answers.
 
-```text
-@type: WebApplication
-name: <cardTitle> | iLoveIMG
-url: exact canonical URL
-description: tool.description
-applicationCategory: MultimediaApplication
-operatingSystem: Any
-isAccessibleForFree: true
-offers.price: 0
-offers.priceCurrency: USD
-isPartOf: homepage application
+Useful GEO/AEO comes from direct answers, precise format/size/privacy details, semantic headings, static HTML, and a working tool—not hidden “AI optimized” text or an `llms.txt` shortcut.
+
+### Crawlability and performance
+
+- Prerender validated pages.
+- Use self-referencing canonicals and slashless URLs.
+- Include only canonical, launch-ready routes in the sitemap.
+- Keep result Blob URLs, hashes, filenames, and session IDs out of canonical URLs.
+- Keep the editor bundle off the homepage.
+- Keep ads out of the active editor and result screen.
+- Check LCP, INP, CLS, long tasks, and memory behavior with representative images.
+
+### Search Console feedback loop
+
+After launch, group each family’s queries and watch:
+
+- impressions
+- clicks
+- CTR
+- average position
+- upload starts
+- successful conversions/exports
+- downloads and failures
+
+Only create a new child when actual queries show a distinct job with enough evidence. Do not build a page because a permutation looks easy or because a spreadsheet contains a tiny number.
+
+## 3. Implement the route and runtime
+
+### Know what changes automatically
+
+| File | Responsibility |
+|---|---|
+| `lib/tools.ts` | Typed registry, route metadata, family, operation, defaults, focus, baseline content |
+| `src/pages/[slug].astro` | Generates one static route per indexable registry entry |
+| `src/components/ToolPage.astro` | Breadcrumbs, editor island, static content, structured data |
+| `lib/tool-seo-content.ts` | Deep sections and public FAQs |
+| `src/components/ToolsDirectory.astro` | Homepage catalogue cards and family filters |
+| `src/components/ToolDemo.astro` | Truthful catalogue visual for the operation |
+| `src/components/ToolStructuredData.astro` | BreadcrumbList and WebApplication JSON-LD |
+| `src/pages/sitemap.xml.ts` | Registry-driven sitemap |
+| `src/pages/llms.txt.ts` | Registry-driven agent-readable tool list |
+| `lib/analytics.ts` | Common tool context and event properties |
+
+Do not create a bespoke page file for a normal registry-backed tool, or manually add a tool URL to the sitemap.
+
+### Registry definition
+
+Use `kind: "parent"` for a broad family page and `kind: "task"` for a focused job. Reuse a correct family and operation.
+
+```ts
+{
+  slug: "webp-to-jpg",
+  kind: "task",
+  family: "convert",
+  operation: "conversion",
+  conversion: { inputFormat: "webp", outputFormat: "jpeg" },
+  title: "WebP to JPG Converter - Convert Images Online",
+  cardTitle: "WebP to JPG",
+  cardDescription: "Convert WebP images to JPG for broad compatibility.",
+  description: "...",
+  h1: "Convert WebP to JPG online",
+  intro: "...",
+  uploadHeading: "Choose a WebP to convert to JPG",
+  content: {
+    whatItDoes: "...",
+    bestFor: "...",
+    privacy: "...",
+    steps: ["...", "...", "..."],
+    limitations: ["..."],
+    faqs: [{ question: "...", answer: "..." }],
+  },
+  indexable: true,
+}
 ```
 
-Also verify that useful questions are visible in the server-rendered HTML and that unsupported `FAQPage` markup is absent.
+Every definition needs accurate `content`, at least three steps, at least one limitation, and a fallback FAQ. Set `indexable: true` only after runtime, content, and tests are ready.
 
-Never add:
+For a family parent, configure `parentSlug` in `toolFamilyDefinitions` only when the parent is useful. The registry validator requires exactly one parent in that family.
 
-- second `WebApplication`
-- duplicate `SoftwareApplication`
-- fake `aggregateRating`
-- fake reviews/authors
-- unsupported or schema-only FAQs
+### Reuse shared engines
 
-Optional Google warnings are optional. Do not fabricate data.
+Do not copy a React component for every route. Add configuration to a shared engine:
 
----
+- JPG/PNG/WebP conversion uses `lib/conversion.ts` and `components/FormatConverter.tsx`.
+- Shared crop math powers focused ratio pages.
+- Shared adjustment/filter engines power focused edit pages.
+- Shared OCR should power image-to-text and screenshot-to-text when implemented.
+- Shared segmentation should power background removal, background blur, cutout, and face blur when implemented.
 
-# 12. Sitemap, canonical, crawlability, redirects
+### Conversion-specific rule
 
-## Canonical
+Supported conversion formats are currently JPG, PNG, and WebP. A focused child locks `inputFormat` and `outputFormat`; the `/convert-image` parent may expose selectors.
 
-Generated automatically as:
+The conversion engine must verify:
 
-```text
-https://www.iloveimg.fun/<slug>
-```
+- MIME type and extension
+- actual browser decoding
+- output MIME type and extension
+- unchanged pixel dimensions
+- quality behavior for JPG/WebP
+- background handling when transparent-capable input becomes JPG
+- clear failure when the browser silently falls back to another encoder
 
-Verify generated/live source.
+Do not claim HEIC, GIF, BMP, SVG, RAW, or other formats until decode/encode behavior is implemented and tested.
 
-## Sitemap
+### Special capability checklists
 
-Indexable registry tools automatically enter `/sitemap.xml`.
+#### New aspect ratio
 
-Verify:
+Audit all of:
 
-- new URL appears exactly once
-- production `www` origin
-- no `changefreq` or `priority`
-- no `/tools`
-- no old sitemap-index/sitemap-0 files
+1. `lib/types.ts`
+2. crop math and ratio values
+3. crop panel options
+4. registry validation
+5. parent allowed ratios
+6. `ToolDemo.astro`
+7. crop logic tests
+8. focused-state and content verifiers
 
-Do not memorize counts. The verifier derives tool coverage from the generated sitemap and checks registry-driven surfaces against it.
+Never add only a registry string.
 
-## Robots
+#### New adjustment or filter
 
-Normally no change; it already references the single sitemap.
+Verify the type/default, panel UI, preview rendering, export rendering, reset/history behavior, registry validation, analytics, logic tests, route copy, and catalogue demo. Preview and exported output must agree.
 
-## Synonyms/aliases/old URLs
+#### New input format or decoder
 
-Do not publish duplicate canonical pages.
+Filename/MIME recognition is not decoding. Test real representative files in supported browsers, handle corrupt/unsupported files, and audit bundle size/privacy if a decoder library or remote service is introduced.
 
-`ToolDefinition.aliases` **does not currently generate routes or redirects**.
+#### New operation or AI/server feature
 
-If a redirect is needed:
+Do not force it into `crop`, `adjustment`, or `filter`. Extend the operation union, validator, editor/task behavior, demo, analytics, tests, privacy copy, and family architecture as needed. Remote or AI processing requires a full network/privacy review before indexing.
 
-1. add an explicit permanent redirect in the routing layer (`vercel.json` today)
-2. destination = canonical tool URL
-3. keep alias out of sitemap/indexable routes
-4. add a regression test
+## 4. Write the content
 
----
+### Registry content versus deep SEO content
 
-# 13. Verify generated `llms.txt`
+Use `lib/tools.ts` for baseline runtime-facing content and `lib/tool-seo-content.ts` for the richer public sections and four-to-six FAQs. The deep content overrides the fallback FAQ set on the rendered page.
 
-`src/pages/llms.txt.ts` automatically lists indexable registry tools. Build the site and confirm the new canonical URL appears once in `dist/llms.txt`.
+Each section must answer a real task-specific question. Good topics include:
 
-Do not add a separate manual tool list or turn `llms.txt` into an SEO essay. Only change its global privacy/limitations statements if system behavior really changed.
+- what changes and what does not
+- format or ratio trade-offs
+- common dimensions
+- nearby-tool differences
+- output limitations
+- privacy and browser behavior
 
----
+Reject:
 
-# 14. Privacy/network gate — critical for AI/server/cloud features
+- keyword stuffing
+- generic “why we are best” claims
+- copied sibling paragraphs
+- synonym FAQs
+- unsupported benchmarks, limits, or platform requirements
 
-Current site-wide copy says existing image edits are local/browser processed.
+FAQ answers must be direct, visible, and consistent with the UI. Do not pad the list to six.
 
-This claim appears in:
+### Privacy and analytics
 
-- homepage description/content
-- trust strip
-- tool privacy text/FAQs
-- About
-- Privacy
-- footer
-- `llms.txt`
+Current Canvas tools process image bytes locally, but analytics and other non-image requests may still exist. Verify the production network boundary before saying “nothing leaves your device” globally.
 
-If a new tool sends image bytes/pixels/files/URLs to any remote API/server/model, **stop before launch** and audit at minimum:
+If a new tool sends image data, URLs, or derived image information remotely, audit and update all relevant claims in:
 
 - `lib/content.ts`
 - `src/components/TrustSignals.astro`
-- `src/pages/about.astro`
-- `src/pages/privacy.astro`
-- `src/components/SiteFooter.astro`
-- `src/pages/llms.txt.ts`
-- registry `content.privacy`
-- tool FAQs/sections
-- analytics/network behavior
+- About and Privacy pages
+- footer and `llms.txt`
+- registry content and FAQs
+- analytics properties
 
-Correct mixed-architecture behavior may require scoping local-processing claims to only the tools that are actually local and clearly documenting the remote tool/provider/retention behavior.
+Never send image bytes or image contents in analytics. Add `input_format`/`output_format` or a new event only when existing analytics cannot represent the interaction.
 
-Re-audit global claims if introducing:
+## 5. Update tests and discovery surfaces
 
-- cloud storage
-- account login
-- remote URL import
-- third-party file processing
-- AI inference
-- image-derived analytics data
+Registry-backed tools automatically flow into the homepage catalogue, navigation/footer, sitemap, structured data, and `llms.txt`. Still update the explicit regression contracts.
 
-Never preserve a stronger privacy claim because it sounds better.
+### `scripts/verify-static-output.mjs`
 
----
+Add the canonical route to `expectedToolRoutes`, expected title, expected application name, and any focused-state or catalogue-demo expectations. Confirm:
 
-# 15. Update production regression tests
+- sitemap URL exists exactly once
+- production origin is correct
+- canonical path matches
+- one H1 exists
+- metadata is unique and within length checks
+- WebApplication and BreadcrumbList are present
+- unsupported FAQPage schema is absent
+- catalogue card and footer link exist
 
-A new tool must expand the safety net.
+### `scripts/verify-tool-depth.mjs`
 
-## `scripts/verify-static-output.mjs`
+Add the route’s exact intent headings, factual markers where useful, and the exact four-to-six FAQ questions. This keeps visible content from silently disappearing or becoming generic.
 
-### `expectedToolRoutes`
+### Logic tests
 
-Add the new canonical route.
+Add real logic tests whenever behavior changes: geometry, transforms, compression limits, format detection, MIME encoding, transparency, quality, decoder errors, or model behavior. Static HTML tests cannot prove an image operation works.
 
-This drives catalogue/indexable comparisons and `llms.txt` route coverage.
+## 6. Run the complete verification gate
 
-### Sitemap total
-
-Keep uniqueness, production-origin, and no-`changefreq`/`priority` assertions.
-
-### `expectedTitles`
-
-Add final rendered title **including brand suffix**:
-
-```js
-["/crop-image-4x3", "Crop Image to 4:3 Online | iLoveIMG"]
-```
-
-### `expectedApplicationNames`
-
-Add `cardTitle + brand`:
-
-```js
-["/crop-image-4x3", "Crop Image to 4:3 | iLoveIMG"]
-```
-
-### Focused-state expectations
-
-For a focused route assert the state that makes it distinct, e.g.:
-
-- active tool
-- locked/default ratio
-- filter ID
-- default brightness/contrast/etc.
-- adjustment key restrictions
-
-This prevents a future registry edit from silently turning a focused route into generic editor state.
-
-### Catalogue demo expectation
-
-Add a representative assertion when the new card has a distinctive ratio/effect.
-
-Do not weaken metadata uniqueness, sitemap, editor-island, LCP, or old-route checks.
-
-## `scripts/verify-tool-depth.mjs`
-
-Add one exact expectation entry:
-
-```js
-"/crop-image-4x3": {
-  headings: [
-    "What is a 4:3 image?",
-    "Common 4:3 image sizes",
-  ],
-  markers: ["1200 × 900", "1600 × 1200"],
-  faqs: [
-    // exact 4–6 questions from tool-seo-content
-  ],
-},
-```
-
-The script should continue to verify:
-
-- unique intent headings
-- factual markers
-- FAQ count 4–6
-- FAQ schema exact question set/order
-- visible FAQ questions
-- task-focused upload heading
-- no hydration in static content renderer
-
-Update its printed tool count if that log still hardcodes an old number.
-
-## `scripts/verify-content-foundation.mjs`
-
-Normally no leaf-tool change.
-
-Update only when homepage/About/Privacy/global `llms.txt` content legitimately changes.
-
-## Logic tests
-
-Static HTML checks do not prove image math/encoding.
-
-If product logic changes, add real tests for things such as:
-
-- ratio geometry
-- resize math
-- compression limits
-- transform behavior
-- export format/quality
-- decoder behavior
-
----
-
-# 16. Do not rewrite global pages for every tool
-
-Homepage/About should change only when a new capability materially changes the overall product story.
-
-Privacy changes only when data/network behavior changes.
-
-Avoid homepage keyword accumulation like:
-
-> crop, resize, compress, brighten, darken, invert, sepia, vintage, blur, sharpen, rotate...
-
-The homepage is a useful catalogue, not a keyword dump.
-
----
-
-# 17. Analytics rules
-
-Normal tool analytics context is automatic:
-
-```text
-tool_id = slug
-canonical_slug = /slug
-family = family
-operation = operation
-```
-
-Only add a new event when a new interaction cannot be represented by existing events.
-
-Never send image bytes, image contents, or unnecessary sensitive file/user data in analytics properties.
-
----
-
-# 18. Full pre-merge/build gate
-
-Run:
+Run from the repository root:
 
 ```bash
 pnpm install
@@ -1028,347 +474,107 @@ pnpm test:logic
 PUBLIC_SITE_URL=https://www.iloveimg.fun pnpm build
 ```
 
-`pnpm build` already runs Astro + all three verification scripts.
+The production build runs Astro and the static/content/tool-depth/resize verifiers. Standalone `pnpm test:static`, `pnpm test:content`, and `pnpm test:tool-depth` expect `dist/` to already exist.
 
-Standalone `pnpm test:static`, `pnpm test:content`, and `pnpm test:tool-depth` expect `dist/` to exist.
+Inspect generated output, not only source:
 
-Never claim a command passed unless it actually ran.
+- `dist/<slug>.html`
+- `dist/sitemap.xml`
+- `dist/sitemap.txt`
+- `dist/llms.txt`
 
----
+Check the final title, description, canonical, H1, breadcrumb, WebApplication schema, static sections, visible FAQs, upload heading, sitemap entry, `llms.txt` entry, and absence of legacy `/tools` or old-origin strings.
 
-# 19. Inspect generated output, not just source
+## 7. Manual and production QA
 
-Inspect `dist/<slug>.html`, `dist/sitemap.xml`, and `dist/llms.txt`.
+### Before upload
 
-Confirm:
+- H1 and intro match the task.
+- Upload CTA and supported-format copy are visible.
+- Breadcrumbs and family links are correct.
+- Mobile layout is usable.
 
-- HTML exists
-- exactly one H1
-- unique correct title
-- unique correct meta description
-- self-canonical on production `www`
-- breadcrumb hierarchy correct
-- ImageEditor island present
-- focused task state serialized correctly
-- informational content below editor
-- visible FAQs present
-- unsupported FAQPage markup absent
-- WebApplication name/description/URL correct
-- task-focused upload heading present and distinct from the H1
-- sitemap contains URL exactly once
-- no sitemap `changefreq` or `priority`
-- no `/tools` sitemap entry
-- no legacy sitemap files
-- `llms.txt` contains canonical URL
-- no old brand/domain strings
-- no accidental AdSense
+### After upload
 
----
+- Correct panel or conversion settings open.
+- Defaults and locked values are correct.
+- Only intended controls are shown.
+- Preview reflects the promised operation.
 
-# 20. Manual functional QA — mandatory even for registry-only changes
+### Apply/export
 
-## Before upload
+- The promised operation actually works.
+- Supported PNG/JPG/WebP exports work where claimed.
+- Preview and downloaded output agree.
+- Dimensions, transparency, quality, and filename are correct.
+- Original source is not overwritten.
+- Errors are understandable and recoverable.
 
-- H1/intro match task
-- upload action visible
-- content does not block the tool
-- breadcrumbs correct
-- mobile layout usable
+### Discovery and regression
 
-## After upload
+- Homepage card is in the correct family.
+- Catalogue demo is truthful.
+- Parent/sibling links work.
+- One existing sibling, the family parent, and `/editor` still work.
 
-- correct panel opens
-- correct default state applied
-- intended controls only
-- locked state actually locked
-- preview reflects the task
-- reset/undo sensible
+### Preview and production
 
-## Apply/export
+1. Confirm the preview deployment is ready.
+2. Read build logs and confirm every verifier ran.
+3. Fetch/open the actual preview route on desktop and mobile.
+4. After production, verify HTTP 200, canonical behavior, sitemap inclusion, robots, metadata, schema, and one successful real workflow.
+5. Inspect/request indexing in Search Console when appropriate.
 
-- promised edit actually works
-- PNG works
-- JPG works where supported
-- WebP works where supported
-- preview and exported result agree
-- original source file is not overwritten
+## Definition of done
 
-## Discovery
-
-- homepage card in correct family
-- catalogue visual truthful
-- nav placement correct
-- related links work
-- relevant neighbor links back
-
-## Regression smoke
-
-Open at least:
-
-- one existing sibling tool
-- the family parent
-- full `/editor`
-
-Ensure their state/behavior did not change.
-
----
-
-# 21. Preview/deployment QA
-
-Before merge/production:
-
-1. Vercel preview reaches `READY`.
-2. Read build logs, not only green status.
-3. Confirm every verifier actually ran.
-4. Open/fetch actual preview route.
-5. Inspect preview source title/canonical/schema/FAQ.
-6. Use the tool in a browser at desktop and mobile width.
-
-If adding meaningful JS/image/network weight, run PageSpeed/Lighthouse on the new route and compare against current fast pages.
-
----
-
-# 22. Production follow-up
-
-After production deploy:
-
-- route returns 200
-- non-www resolves to canonical www behavior
-- canonical exact
-- sitemap contains URL
-- robots still points to `/sitemap.xml`
-- Rich Results Test recognizes the application item when applicable
-- optional schema warnings stay optional; do not fabricate fields
-- actual tool works once on production
-
-Search follow-up:
-
-- the sitemap URL itself normally remains the same; no new sitemap endpoint is required
-- use GSC URL Inspection for the new canonical URL/request indexing when useful
-- optionally submit/inspect in Bing Webmaster Tools
-- then let real impression/query data accumulate before making speculative variants
-
----
-
-# 23. Common failure modes — reject the change
-
-## Product/runtime
-
-- unsupported promise
-- wrong active panel
-- missing default state
-- filter ID not in preset library
-- new ratio missing crop math/UI
-- new adjustment missing render/export handling
-- preview/output mismatch
-- catalogue demo unrelated to task
-- new input format recognized by filename but not decodable
-- new export format listed in copy but not reliably encoded
-
-## SEO/content
-
-- synonym page with no distinct intent
-- duplicate `| iLoveIMG` suffix
-- duplicate title/meta/H1
-- keyword stuffing
-- sibling copy reused with nouns swapped
-- volatile platform facts not verified
-- indexable route missing from sitemap/test lists
-- only fallback one-question FAQ
-- broad child page cannibalizing parent intent
-
-## Structured data
-
-- schema-only FAQs
-- duplicate app schema
-- fake aggregate rating/review/author
-- schema description contradicts real behavior
-
-## GEO/agent
-
-- `llms.txt` missing route
-- “AI/GEO optimized” filler
-- vague marketing answers instead of direct facts
-- machine-only claims contradict page
-
-## Privacy
-
-- remote processing added while global local-only claims remain
-- image/file contents added to analytics
-- “zero network” claim despite hosting/analytics requests
-
-## Tests
-
-- route/sitemap count not recalculated
-- route absent from `verify-tool-depth`
-- assertion deleted to get green
-- focused-state check weakened
-- build green only because a verifier stopped running
-
----
-
-# 24. File checklist by change type
-
-## Existing capability → new focused tool
-
-Usually:
-
-```text
-lib/tools.ts
-lib/tool-seo-content.ts
-scripts/verify-static-output.mjs
-scripts/verify-tool-depth.mjs
-```
-
-Possibly:
-
-```text
-src/components/ToolDemo.astro
-```
-
-Do not touch editor engine unless behavior actually needs it.
-
-## New aspect ratio
-
-Likely:
-
-```text
-lib/types.ts
-lib/crop.ts
-components/editor/CropPanel.tsx
-lib/tools.ts
-lib/tool-seo-content.ts
-src/components/ToolDemo.astro
-tests/crop.test.ts
-scripts/verify-static-output.mjs
-scripts/verify-tool-depth.mjs
-```
-
-## New adjustment/filter primitive
-
-Expect engine/panel/render/tests + all route/content files above + truthful ToolDemo support.
-
-## New export format
-
-Expect types/export UI/export encoder/result tests + global supported-format copy + route/content/verifiers if a new page is created.
-
-## New input format
-
-Expect validation/decoder/error handling/real-file tests + truthful format copy + privacy/performance review if a library/service is introduced.
-
-## New family/operation
-
-Expect family definitions, parent/breadcrumb architecture, ToolOperation/validator, ToolDemo, editor focus behavior, analytics semantics, tests, route/content/verifiers.
-
-## New server/AI capability
-
-Expect full architecture + privacy/network review. Never treat it as a five-file SEO task.
-
----
-
-# 25. Definition of done
-
-## Intent/product
+### Intent and product
 
 - [ ] One clear primary user job.
-- [ ] Nearest page has a different primary intent.
-- [ ] Tool behavior is real/tested.
-- [ ] Focused state is correct.
-- [ ] No unsupported claims.
+- [ ] Nearest existing page has a different primary intent.
+- [ ] Runtime behavior is real and tested.
+- [ ] No unsupported claims or combinatorial page spam.
 
-## Registry/runtime
+### Registry and runtime
 
-- [ ] Valid canonical kebab-case slug.
-- [ ] Correct kind/family/operation.
-- [ ] Correct activeTool.
-- [ ] Correct default state.
-- [ ] Correct focus restrictions.
-- [ ] Related slugs valid/non-self.
-- [ ] Registry validation passes.
-- [ ] New family rules pass if applicable.
+- [ ] Valid canonical slug, family, kind, and operation.
+- [ ] Correct active/default/focused state.
+- [ ] Shared engine reused where possible.
+- [ ] New family/operation rules pass if applicable.
 
-## Metadata
+### SEO and content
 
-- [ ] Final title unique, 20–65 chars.
-- [ ] No duplicate brand suffix.
-- [ ] Meta description unique, 70–170 chars.
-- [ ] H1 unique/natural.
-- [ ] Intro short/task-specific.
-- [ ] Card title/description concise/truthful.
+- [ ] Unique title, meta description, H1, intro, card copy, and upload heading.
+- [ ] Two or three useful intent sections.
+- [ ] Four to six useful visible FAQs.
+- [ ] Privacy and limitations match the implementation.
+- [ ] Parent and adjacent internal links are useful and sparse.
+- [ ] No unsupported FAQPage or decorative schema.
 
-## Content/SEO/GEO
+### Discovery and technical SEO
 
-- [ ] 2–3 useful intent sections.
-- [ ] Facts/numbers verified.
-- [ ] No filler/stuffing.
-- [ ] 4–6 useful FAQs.
-- [ ] No FAQ synonym padding.
-- [ ] Direct factual answers.
-- [ ] Generated `llms.txt` contains the canonical link.
+- [ ] Catalogue demo is truthful.
+- [ ] Breadcrumbs and WebApplication JSON-LD are correct.
+- [ ] Sitemap contains the canonical URL once.
+- [ ] `llms.txt` contains the canonical URL once.
+- [ ] Result/download state is not a canonical URL.
 
-## Schema
+### Tests and launch
 
-- [ ] WebApplication present.
-- [ ] BreadcrumbList present.
-- [ ] Unsupported FAQPage markup absent.
-- [ ] Visible FAQs are readable in static HTML.
-- [ ] No fake rating/review/author data.
-
-## Discovery/internal links
-
-- [ ] Homepage card correct.
-- [ ] Catalogue demo truthful.
-- [ ] Desktop nav correct.
-- [ ] Categorized footer contains the new page.
-- [ ] Task breadcrumb links to the family parent.
-- [ ] URL once in sitemap.
-- [ ] Canonical exact.
-
-## Privacy
-
-- [ ] Tool privacy text matches actual network behavior.
-- [ ] Global privacy/trust claims audited if architecture changed.
-- [ ] Analytics excludes image/file contents.
-
-## Tests/build
-
-- [ ] `expectedToolRoutes` updated.
-- [ ] Sitemap expected total recalculated.
-- [ ] Expected title added.
-- [ ] Expected application name added.
-- [ ] Focused-state assertion added when relevant.
-- [ ] Tool-depth expectation added.
-- [ ] Engine logic tests added when behavior changed.
+- [ ] Static and tool-depth verifier expectations are updated.
+- [ ] Logic tests cover changed behavior.
 - [ ] `pnpm check` passes.
 - [ ] `pnpm lint` passes.
 - [ ] `pnpm test:logic` passes.
-- [ ] Production `pnpm build` passes every verifier.
+- [ ] Production build passes all verifiers.
+- [ ] Manual desktop/mobile QA is complete.
+- [ ] Search Console follow-up is planned.
 
-## Manual QA
+## The operating loop
 
-- [ ] Upload works.
-- [ ] Focus/default controls work.
-- [ ] Actual edit works.
-- [ ] Export works.
-- [ ] Mobile layout works.
-- [ ] Related links work.
-- [ ] Sibling tool still works.
-- [ ] Family parent still works.
-- [ ] Full editor still works.
+```text
+discover → cluster intent → inspect SERP → verify pain → score → brief
+→ implement → add static SEO content → test → build → manual QA
+→ launch → Search Console → expand only when evidence asks
+```
 
-## Production
-
-- [ ] Preview READY.
-- [ ] Build logs show all verifier runs.
-- [ ] Production URL 200.
-- [ ] Production source metadata/schema correct.
-- [ ] Sitemap contains canonical URL.
-- [ ] GSC inspection/request indexing done when appropriate.
-
----
-
-# 26. Final instruction to any AI agent
-
-Use this operating rule verbatim:
-
-> First prove the tool is a distinct, real user job supported by the product. Implement or configure the runtime behavior before indexing it. Then add one canonical registry route, accurate metadata, a task-focused upload heading, intent-specific static content, 4–6 visible FAQs, a truthful catalogue demo, and exact regression expectations. Confirm that the registry automatically updates discovery surfaces, sitemap, and `llms.txt`. If the change adds a new ratio, adjustment, filter, input/output format, family, operation, or remote/AI processing path, update the entire relevant product pipeline rather than faking it in copy. Run the complete production build and manually exercise the tool. Never invent facts, create synonym pages, add decorative schema, weaken tests, or preserve local-processing claims when image data is sent remotely. If anything cannot be verified, stop and investigate instead of guessing.
+If anything cannot be verified, stop and investigate instead of guessing.
