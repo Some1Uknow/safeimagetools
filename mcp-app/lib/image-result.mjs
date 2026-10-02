@@ -24,11 +24,15 @@ export function createImageToolResult({
   const bytes = data.byteLength;
   const message = `Done — ${operationLabel} ${outputFileName} (${info.width}×${info.height}, ${bytes} bytes).`;
   const downloadMessage = `${message}\nDownload the transformed image: ${downloadUrl}`;
+  const markupOutput = process.env.ILOVEIMG_MARKUP_OUTPUT === "1";
+  const textMessage = markupOutput
+    ? `${message}\n\n<img src="${outputUrl}" alt="Transformed image" />\n\n![Transformed image](${outputUrl})\n\n[Download the transformed image](${downloadUrl})`
+    : downloadMessage;
   return {
     // Keep the result host-agnostic: native image bytes for preview, a
     // materializable resource link, and a plain HTTPS fallback.
     content: [
-      { type: "text", text: downloadMessage },
+      { type: "text", text: textMessage },
       {
         type: "image",
         data: data.toString("base64"),
@@ -46,7 +50,7 @@ export function createImageToolResult({
     structuredContent: {
       status: "ready",
       instruction,
-      message: downloadMessage,
+      message: textMessage,
       input_file_id: inputFileId,
       output_format: outputFormat,
       output_mime_type: outputMimeType,
