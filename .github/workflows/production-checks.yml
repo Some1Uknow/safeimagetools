@@ -1,0 +1,76 @@
+name: Production checks
+
+on:
+  pull_request:
+    paths:
+      - "mcp-app/**"
+      - "src/pages/about.astro"
+      - "src/pages/privacy.astro"
+      - "src/pages/llms.txt.ts"
+      - "scripts/verify-content-foundation.mjs"
+      - "scripts/verify-static-output.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+  push:
+    branches:
+      - main
+      - experiment-official-sdk
+    paths:
+      - "mcp-app/**"
+      - "src/pages/about.astro"
+      - "src/pages/privacy.astro"
+      - "src/pages/llms.txt.ts"
+      - "scripts/verify-content-foundation.mjs"
+      - "scripts/verify-static-output.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+
+jobs:
+  mcp:
+    name: MCP smoke and HTTP checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: mcp-app/pnpm-lock.yaml
+      - name: Install MCP dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run tool smoke matrix
+        run: pnpm test
+      - name: Run HTTP integration checks
+        run: pnpm test:http
+
+  site:
+    name: Website production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install website dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build and verify website
+        env:
+          PUBLIC_SITE_URL: https://www.iloveimg.fun
+        run: pnpm build

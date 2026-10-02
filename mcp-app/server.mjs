@@ -1,20 +1,44 @@
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { OUTPUT_ROUTE, createOutputStore } from "./lib/output-store.mjs";
+import { createRequestGuard } from "./lib/request-guard.mjs";
 import { toolRegistry } from "./tools/index.mjs";
 
 const MCP_PATH = "/mcp";
 const MODERN_PROTOCOL_VERSION = "2026-07-28";
+const STANDARD_PROTOCOL_VERSION = "2025-06-18";
+const STANDARD_PROTOCOL_VERSIONS = new Set(["2025-06-18", "2024-11-05"]);
 
 const SERVER_INFO = {
   name: "iloveimg-image-transform",
   version: "0.3.0",
 };
 
+const isProduction = process.env.NODE_ENV === "production";
+const maxRequestBodyBytes = Number(process.env.MAX_REQUEST_BODY_BYTES ?? 1024 * 1024);
+if (!Number.isSafeInteger(maxRequestBodyBytes) || maxRequestBodyBytes <= 0) {
+  throw new Error("MAX_REQUEST_BODY_BYTES must be a positive integer.");
+}
+
+const configuredPublicBaseUrl = process.env.PUBLIC_BASE_URL?.trim() ?? "";
+if (isProduction && !configuredPublicBaseUrl) {
+  throw new Error("PUBLIC_BASE_URL is required in production.");
+}
+if (configuredPublicBaseUrl) {
+  const parsedPublicBaseUrl = new URL(configuredPublicBaseUrl);
+  if (!["http:", "https:"].includes(parsedPublicBaseUrl.protocol)) {
+    throw new Error("PUBLIC_BASE_URL must use http or https.");
+  }
+  if (isProduction && parsedPublicBaseUrl.protocol !== "https:") {
+    throw new Error("PUBLIC_BASE_URL must use HTTPS in production.");
+  }
+}
+
 const outputStore = createOutputStore();
+const requestGuard = createRequestGuard();
 
 function getPublicBaseUrl(request) {
-  const configuredBaseUrl = process.env.PUBLIC_BASE_URL?.trim();
-  if (configuredBaseUrl) return configuredBaseUrl.replace(/\/+$/, "");
+  if (configuredPublicBaseUrl) return configuredPublicBaseUrl.replace(/\/+$/, "");
 
   const forwardedHost = request.headers["x-forwarded-host"];
   const hostHeader = Array.isArray(forwardedHost)
@@ -40,30 +64,9 @@ function jsonRpcError(id, code, message, data) {
   };
 }
 
-async function handleModernRequest(message, request) {
+async function handleToolProtocolRequest(message, request) {
   const id = message.id ?? null;
   const publicBaseUrl = request ? getPublicBaseUrl(request) : "";
-
-  if (message.method === "server/discover") {
-    return {
-      jsonrpc: "2.0",
-      id,
-      result: {
-        resultType: "complete",
-        supportedVersions: [MODERN_PROTOCOL_VERSION],
-        capabilities: {
-          tools: {},
-          resources: {},
-        },
-        _meta: {
-          "io.modelcontextprotocol/serverInfo": SERVER_INFO,
-        },
-        instructions: "Use the appropriate image tool when the user attaches an image and requests a transformation.",
-        ttlMs: 0,
-        cacheScope: "public",
-      },
-    };
-  }
 
   if (message.method === "tools/list") {
     return {
@@ -136,7 +139,71 @@ async function handleModernRequest(message, request) {
     return { jsonrpc: "2.0", id, result: {} };
   }
 
-  return jsonRpcError(id, -32601, `Method not found: ${message.method ?? "(missing)"}`);
+  return undefined;
+}
+
+async function handleModernRequest(message, request) {
+  const id = message.id ?? null;
+
+  if (message.method === "server/discover") {
+    return {
+      jsonrpc: "2.0",
+      id,
+      result: {
+        resultType: "complete",
+        supportedVersions: [MODERN_PROTOCOL_VERSION],
+        capabilities: {
+          tools: {},
+          resources: {},
+        },
+        _meta: {
+          "io.modelcontextprotocol/serverInfo": SERVER_INFO,
+        },
+        instructions: "Use the appropriate image tool when the user attaches an image and requests a transformation.",
+        ttlMs: 0,
+        cacheScope: "public",
+      },
+    };
+  }
+
+  const common = await handleToolProtocolRequest(message, request);
+  return common ?? jsonRpcError(id, -32601, `Method not found: ${message.method ?? "(missing)"}`);
+}
+
+async function handleStandardRequest(message, request) {
+  const id = message.id ?? null;
+
+  if (message.method === "initialize") {
+    const requestedVersion = message.params?.protocolVersion;
+    const protocolVersion = STANDARD_PROTOCOL_VERSIONS.has(requestedVersion)
+      ? requestedVersion
+      : STANDARD_PROTOCOL_VERSION;
+
+    return {
+      jsonrpc: "2.0",
+      id,
+      result: {
+        protocolVersion,
+        capabilities: {
+          tools: { listChanged: false },
+          resources: { subscribe: false, listChanged: false },
+        },
+        serverInfo: SERVER_INFO,
+        instructions: "Use the appropriate image tool when the user attaches an image and requests a transformation.",
+      },
+    };
+  }
+
+  const common = await handleToolProtocolRequest(message, request);
+  return common ?? jsonRpcError(id, -32601, `Method not found: ${message.method ?? "(missing)"}`);
+}
+
+function writeJson(response, statusCode, payload, extraHeaders = {}) {
+  response.writeHead(statusCode, {
+    "content-type": "application/json; charset=utf-8",
+    ...extraHeaders,
+  });
+  response.end(JSON.stringify(payload));
 }
 
 function setCorsHeaders(response) {
@@ -147,10 +214,119 @@ function setCorsHeaders(response) {
 }
 
 async function readJsonBody(request) {
+  const contentLength = Number(request.headers["content-length"] ?? 0);
+  if (contentLength > maxRequestBodyBytes) {
+    const error = new Error("MCP request body is too large.");
+    error.statusCode = 413;
+    throw error;
+  }
+
   const chunks = [];
-  for await (const chunk of request) chunks.push(chunk);
+  let totalBytes = 0;
+  for await (const chunk of request) {
+    totalBytes += chunk.byteLength;
+    if (totalBytes > maxRequestBodyBytes) {
+      const error = new Error("MCP request body is too large.");
+      error.statusCode = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
   const body = Buffer.concat(chunks).toString("utf8");
   return body ? JSON.parse(body) : {};
+}
+
+async function handleMcpPost(request, response, protocolHandler) {
+  const requestId = randomUUID();
+  response.setHeader("x-request-id", requestId);
+
+  let message;
+  try {
+    message = await readJsonBody(request);
+  } catch (error) {
+    const statusCode = error?.statusCode ?? 400;
+    console.error(JSON.stringify({
+      level: "error",
+      message: "mcp_request_parse_failed",
+      requestId,
+      statusCode,
+      error: error instanceof Error ? error.message : String(error),
+    }));
+    writeJson(response, statusCode, jsonRpcError(null, -32600, statusCode === 413 ? "Request body too large" : "Invalid MCP request"));
+    return;
+  }
+
+  if (!message || typeof message !== "object" || Array.isArray(message)) {
+    console.error(JSON.stringify({
+      level: "error",
+      message: "mcp_request_shape_failed",
+      requestId,
+    }));
+    writeJson(response, 400, jsonRpcError(null, -32600, "Invalid MCP request"));
+    return;
+  }
+
+  const startedAt = Date.now();
+  const method = message.method ?? "unknown";
+  const toolName = message.params?.name ?? null;
+
+  // MCP notifications intentionally have no response body. A 202 keeps the
+  // Streamable HTTP transport happy while preserving the JSON-RPC contract.
+  if (message.id === undefined && typeof method === "string" && method.startsWith("notifications/")) {
+    response.writeHead(202, { "content-length": "0" });
+    response.end();
+    console.log(JSON.stringify({
+      level: "info",
+      message: "mcp_notification_accepted",
+      requestId,
+      method,
+    }));
+    return;
+  }
+
+  const lease = method === "tools/call" ? requestGuard.acquire(request) : null;
+  if (lease && !lease.ok) {
+    const retryAfter = String(lease.retryAfterSeconds);
+    console.warn(JSON.stringify({
+      level: "warn",
+      message: "mcp_request_rejected",
+      requestId,
+      method,
+      toolName,
+      reason: lease.reason,
+    }));
+    writeJson(response, 429, jsonRpcError(message.id ?? null, -32029, "The image service is busy. Please retry shortly."), {
+      "retry-after": retryAfter,
+    });
+    return;
+  }
+
+  try {
+    const result = await protocolHandler(message, request);
+    writeJson(response, 200, result);
+    console.log(JSON.stringify({
+      level: "info",
+      message: "mcp_request_completed",
+      requestId,
+      method,
+      toolName,
+      durationMs: Date.now() - startedAt,
+      isError: result?.result?.isError === true,
+    }));
+  } catch (error) {
+    console.error(JSON.stringify({
+      level: "error",
+      message: "mcp_request_failed",
+      requestId,
+      method,
+      toolName,
+      durationMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.message : String(error),
+    }));
+    writeJson(response, 500, jsonRpcError(message.id ?? null, -32603, "Internal MCP server error"));
+  } finally {
+    lease?.release();
+  }
 }
 
 const port = Number(process.env.PORT ?? 8787);
@@ -172,6 +348,15 @@ const httpServer = createServer(async (request, response) => {
   if (request.method === "GET" && url.pathname === "/") {
     response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
     response.end("iLoveIMG ChatGPT MCP image transform server");
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/health") {
+    writeJson(response, 200, {
+      status: "ok",
+      service: SERVER_INFO.name,
+      version: SERVER_INFO.version,
+    });
     return;
   }
 
@@ -206,32 +391,29 @@ const httpServer = createServer(async (request, response) => {
 
     // ChatGPT uses the modern 2026-07-28 MCP envelope for this app.
     if (request.method === "POST" && request.headers["mcp-method"] === "server/discover") {
-      try {
-        const message = await readJsonBody(request);
-        response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        response.end(JSON.stringify(await handleModernRequest(message, request)));
-      } catch (error) {
-        console.error("MCP discovery probe failed", error);
-        response.writeHead(400, { "content-type": "application/json; charset=utf-8" });
-        response.end(JSON.stringify({
-          jsonrpc: "2.0",
-          id: null,
-          error: { code: -32600, message: "Invalid discovery request" },
-        }));
-      }
+      await handleMcpPost(request, response, handleModernRequest);
       return;
     }
 
     if (request.method === "POST" && request.headers["mcp-protocol-version"] === MODERN_PROTOCOL_VERSION) {
-      try {
-        const message = await readJsonBody(request);
-        response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        response.end(JSON.stringify(await handleModernRequest(message, request)));
-      } catch (error) {
-        console.error("Modern MCP request failed", error);
-        response.writeHead(400, { "content-type": "application/json; charset=utf-8" });
-        response.end(JSON.stringify(jsonRpcError(null, -32600, "Invalid modern MCP request")));
-      }
+      await handleMcpPost(request, response, handleModernRequest);
+      return;
+    }
+
+    // Standard Streamable HTTP MCP clients (including the MCP Inspector) use
+    // initialize/tools/list/tools/call and negotiate through the request body.
+    // The modern ChatGPT envelope is handled above and remains unchanged.
+    if (request.method === "POST") {
+      await handleMcpPost(request, response, handleStandardRequest);
+      return;
+    }
+
+    if (request.method === "GET" || request.method === "DELETE") {
+      response.writeHead(405, {
+        allow: "POST",
+        "content-type": "application/json; charset=utf-8",
+      });
+      response.end(JSON.stringify(jsonRpcError(null, -32600, "This stateless MCP endpoint accepts POST requests only")));
       return;
     }
 
@@ -246,3 +428,12 @@ const httpServer = createServer(async (request, response) => {
 httpServer.listen(port, () => {
   console.log(`iLoveIMG MCP server listening on http://localhost:${port}${MCP_PATH}`);
 });
+
+function shutdown(signal) {
+  console.log(JSON.stringify({ level: "info", message: "mcp_server_shutdown", signal }));
+  httpServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10_000).unref?.();
+}
+
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));

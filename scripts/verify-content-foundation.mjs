@@ -97,6 +97,7 @@ assert.doesNotMatch(contact, /github\.com|GitHub/i, "contact page must not refer
 
 for (const heading of [
   "Image processing",
+  "ChatGPT MCP image tools",
   "Product analytics",
   "Hosting and request logs",
   "External links",

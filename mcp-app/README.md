@@ -27,6 +27,12 @@ pnpm start
 
 Run the full local tool smoke matrix with `pnpm test`. It exercises every registered MCP tool, all website filter presets, all resize modes, all output formats, rotation modes, annotation primitives, and batch output staging.
 
+Validate the standard Streamable HTTP handshake and tool schemas with the official Inspector before exposing a deployment:
+
+```bash
+npx -y @modelcontextprotocol/inspector@latest --cli http://localhost:8787/mcp --method tools/list --format json --strict
+```
+
 The server listens at `http://localhost:8787/mcp`.
 
 For ChatGPT Developer Mode, expose the server over HTTPS and use the public URL ending in `/mcp`. Each result includes native image content, a materializable resource link, and a plain download URL without opening a separate app iframe.
@@ -50,3 +56,11 @@ Example requests:
 - The tool result always contains a temporary download resource link as the fallback.
 
 The public tunnel used for local testing is temporary and should not be treated as a production deployment.
+
+## Railway production shape
+
+Deploy this package as its own Railway service with the repository root directory set to `/mcp-app`. Use `pnpm install --frozen-lockfile` as the build command and `pnpm start` as the start command. Railway injects `PORT`; the server must listen on it.
+
+Attach a persistent Railway volume at `/data` and set `OUTPUT_DIRECTORY=/data/outputs`. The output store is intentionally temporary: keep `OUTPUT_TTL_MS=86400000` and bound the number of staged results with `OUTPUT_MAX_ITEMS`. Set `PUBLIC_BASE_URL` to the stable HTTPS origin used by ChatGPT, for example `https://mcp.iloveimg.fun`.
+
+Configure `/health` as the Railway healthcheck before connecting ChatGPT. Run the MCP Inspector and the HTTP integration suite against the staging domain before promoting the same tested commit to production.

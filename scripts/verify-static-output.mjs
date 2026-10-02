@@ -840,7 +840,7 @@ assert.match(llms, /^## When to use iLoveIMG$/m);
 assert.match(llms, /local browser-side processing/);
 assert.match(llms, /^## Limitations$/m);
 assert.match(llms, /image that the user selects from their own device/);
-assert.match(llms, /does not provide a remote file-processing API/);
+assert.match(llms, /browser website does not provide a remote file-processing API/);
 assert.match(llms, /^## Policies$/m);
 for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.match(
