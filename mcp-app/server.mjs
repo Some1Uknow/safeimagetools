@@ -1,0 +1,248 @@
+import { createServer } from "node:http";
+import { OUTPUT_ROUTE, createOutputStore } from "./lib/output-store.mjs";
+import { toolRegistry } from "./tools/index.mjs";
+
+const MCP_PATH = "/mcp";
+const MODERN_PROTOCOL_VERSION = "2026-07-28";
+
+const SERVER_INFO = {
+  name: "iloveimg-image-transform",
+  version: "0.3.0",
+};
+
+const outputStore = createOutputStore();
+
+function getPublicBaseUrl(request) {
+  const configuredBaseUrl = process.env.PUBLIC_BASE_URL?.trim();
+  if (configuredBaseUrl) return configuredBaseUrl.replace(/\/+$/, "");
+
+  const forwardedHost = request.headers["x-forwarded-host"];
+  const hostHeader = Array.isArray(forwardedHost)
+    ? forwardedHost[0]
+    : forwardedHost ?? request.headers.host;
+  if (!hostHeader) return "";
+
+  const forwardedProto = request.headers["x-forwarded-proto"];
+  const protocol = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)
+    ?? (request.socket.encrypted ? "https" : "http");
+  return `${protocol}://${hostHeader}`.replace(/\/+$/, "");
+}
+
+function jsonRpcError(id, code, message, data) {
+  return {
+    jsonrpc: "2.0",
+    id: id ?? null,
+    error: {
+      code,
+      message,
+      ...(data ? { data } : {}),
+    },
+  };
+}
+
+async function handleModernRequest(message, request) {
+  const id = message.id ?? null;
+  const publicBaseUrl = request ? getPublicBaseUrl(request) : "";
+
+  if (message.method === "server/discover") {
+    return {
+      jsonrpc: "2.0",
+      id,
+      result: {
+        resultType: "complete",
+        supportedVersions: [MODERN_PROTOCOL_VERSION],
+        capabilities: {
+          tools: {},
+          resources: {},
+        },
+        _meta: {
+          "io.modelcontextprotocol/serverInfo": SERVER_INFO,
+        },
+        instructions: "Use the appropriate image tool when the user attaches an image and requests a transformation.",
+        ttlMs: 0,
+        cacheScope: "public",
+      },
+    };
+  }
+
+  if (message.method === "tools/list") {
+    return {
+      jsonrpc: "2.0",
+      id,
+      result: { tools: toolRegistry.list() },
+    };
+  }
+
+  if (message.method === "resources/read") {
+    const resourceUri = message.params?.uri;
+    const staged = outputStore.readByUri(resourceUri);
+
+    if (staged) {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          contents: [
+            {
+              uri: resourceUri,
+              mimeType: staged.mimeType,
+              blob: staged.buffer.toString("base64"),
+            },
+          ],
+        },
+      };
+    }
+
+    return jsonRpcError(id, -32602, `Resource ${resourceUri ?? "(missing)"} not found`);
+  }
+
+  if (message.method === "resources/list") {
+    return { jsonrpc: "2.0", id, result: { resources: [] } };
+  }
+
+  if (message.method === "resources/templates/list") {
+    return { jsonrpc: "2.0", id, result: { resourceTemplates: [] } };
+  }
+
+  if (message.method === "prompts/list") {
+    return { jsonrpc: "2.0", id, result: { prompts: [] } };
+  }
+
+  if (message.method === "tools/call") {
+    const toolName = message.params?.name;
+    const tool = toolRegistry.get(toolName);
+    if (!tool) return jsonRpcError(id, -32602, `Tool ${toolName ?? "(missing)"} not found`);
+
+    try {
+      const args = tool.inputSchema.parse(message.params?.arguments ?? {});
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: await tool.execute(args, { publicBaseUrl, outputStore }),
+      };
+    } catch (error) {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }],
+          isError: true,
+        },
+      };
+    }
+  }
+
+  if (message.method === "ping") {
+    return { jsonrpc: "2.0", id, result: {} };
+  }
+
+  return jsonRpcError(id, -32601, `Method not found: ${message.method ?? "(missing)"}`);
+}
+
+function setCorsHeaders(response) {
+  response.setHeader("Access-Control-Allow-Origin", "*");
+  response.setHeader("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS");
+  response.setHeader("Access-Control-Allow-Headers", "content-type, mcp-session-id, mcp-protocol-version, mcp-method");
+  response.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
+}
+
+async function readJsonBody(request) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const body = Buffer.concat(chunks).toString("utf8");
+  return body ? JSON.parse(body) : {};
+}
+
+const port = Number(process.env.PORT ?? 8787);
+
+const httpServer = createServer(async (request, response) => {
+  if (!request.url) {
+    response.writeHead(400).end("Missing URL");
+    return;
+  }
+
+  const url = new URL(request.url, `http://${request.headers.host ?? "localhost"}`);
+
+  if (request.method === "OPTIONS" && url.pathname === MCP_PATH) {
+    setCorsHeaders(response);
+    response.writeHead(204).end();
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/") {
+    response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+    response.end("iLoveIMG ChatGPT MCP image transform server");
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname.startsWith(`${OUTPUT_ROUTE}/`)) {
+    const outputPath = url.pathname.slice(`${OUTPUT_ROUTE}/`.length);
+    const downloadSuffix = "/download";
+    const isDownload = outputPath.endsWith(downloadSuffix);
+    const outputId = isDownload ? outputPath.slice(0, -downloadSuffix.length) : outputPath;
+    const staged = outputStore.readById(outputId);
+
+    if (!staged) {
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      response.end("This transformed image has expired or does not exist.");
+      return;
+    }
+
+    const safeFileName = staged.fileName.replace(/["\r\n]/g, "_");
+    response.writeHead(200, {
+      "content-type": staged.mimeType,
+      "content-disposition": `${isDownload ? "attachment" : "inline"}; filename="${safeFileName}"`,
+      "access-control-allow-origin": "*",
+      "cache-control": "private, no-store",
+      "content-length": staged.buffer.byteLength,
+      "x-content-type-options": "nosniff",
+    });
+    response.end(staged.buffer);
+    return;
+  }
+
+  if (url.pathname === MCP_PATH && ["POST", "GET", "DELETE"].includes(request.method ?? "")) {
+    setCorsHeaders(response);
+
+    // ChatGPT uses the modern 2026-07-28 MCP envelope for this app.
+    if (request.method === "POST" && request.headers["mcp-method"] === "server/discover") {
+      try {
+        const message = await readJsonBody(request);
+        response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        response.end(JSON.stringify(await handleModernRequest(message, request)));
+      } catch (error) {
+        console.error("MCP discovery probe failed", error);
+        response.writeHead(400, { "content-type": "application/json; charset=utf-8" });
+        response.end(JSON.stringify({
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32600, message: "Invalid discovery request" },
+        }));
+      }
+      return;
+    }
+
+    if (request.method === "POST" && request.headers["mcp-protocol-version"] === MODERN_PROTOCOL_VERSION) {
+      try {
+        const message = await readJsonBody(request);
+        response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        response.end(JSON.stringify(await handleModernRequest(message, request)));
+      } catch (error) {
+        console.error("Modern MCP request failed", error);
+        response.writeHead(400, { "content-type": "application/json; charset=utf-8" });
+        response.end(JSON.stringify(jsonRpcError(null, -32600, "Invalid modern MCP request")));
+      }
+      return;
+    }
+
+    response.writeHead(400, { "content-type": "application/json; charset=utf-8" });
+    response.end(JSON.stringify(jsonRpcError(null, -32600, "Modern MCP protocol headers required")));
+    return;
+  }
+
+  response.writeHead(404).end("Not Found");
+});
+
+httpServer.listen(port, () => {
+  console.log(`iLoveIMG MCP server listening on http://localhost:${port}${MCP_PATH}`);
+});

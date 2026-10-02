@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+/mcp-app/node_modules
+/mcp-app/.data
 /.pnp
 .pnp.*
 .yarn/*

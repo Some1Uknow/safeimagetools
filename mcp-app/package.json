@@ -1,0 +1,15 @@
+{
+  "name": "iloveimg-chatgpt-mcp",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node test-tools.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.35.5",
+    "zod": "^3.25.76"
+  }
+}
