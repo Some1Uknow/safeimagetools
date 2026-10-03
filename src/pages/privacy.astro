@@ -10,7 +10,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 >
   <InfoPage title="Privacy policy" path="/privacy" schemaType="WebPage">
     <section>
-      <p><strong>Effective date:</strong> September 6, 2026</p>
+      <p><strong>Effective date:</strong> October 3, 2026</p>
       <p class="mt-2">iLoveIMG is built and maintained by Sekora Studios, an independent software studio. Privacy questions can be sent to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
       <p class="mt-2">iLoveIMG is designed so the image you choose can be edited locally in your browser. The selected image is not uploaded to an iLoveIMG server for image processing, and the current tools do not require an account.</p>
     </section>
@@ -22,8 +22,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Product analytics</h2>
-      <p class="mt-2">When a PostHog key is configured, iLoveIMG may record limited product events such as which tool was opened, whether an export succeeded, the selected output format, the control that changed, and a broad mobile or desktop device category. The analytics event properties do not include image files or image contents.</p>
-      <p class="mt-2">The current analytics configuration disables automatic capture, automatic page-view capture, session recording, and persistent browser storage. Analytics is not initialized when no PostHog key is configured.</p>
+      <p class="mt-2">When a Mixpanel project token is configured, iLoveIMG may record limited product events such as which tool was opened, whether an export succeeded, the selected output format, the control that changed, and a broad mobile or desktop device category. The analytics event properties do not include image files or image contents.</p>
+      <p class="mt-2">The current analytics configuration disables automatic capture, automatic page-view capture, session recording, and persistent browser storage. Mixpanel may receive ordinary request metadata, including an IP address, when an event is sent; IP-based location enrichment is disabled. Analytics is not initialized when no Mixpanel token is configured.</p>
     </section>
 
     <section>

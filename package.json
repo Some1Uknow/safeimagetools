@@ -15,13 +15,14 @@
     "test:tool-depth": "node scripts/verify-tool-depth.mjs",
     "test:logic": "node --experimental-strip-types --test tests/crop.test.ts tests/compress.test.ts tests/resize.test.ts tests/transform.test.ts tests/conversion.test.ts",
     "test:seo": "node --test tests/seo/*.test.mjs",
-    "seo:report": "node scripts/seo/run-weekly.mjs"
+    "seo:report": "node scripts/seo/run-weekly.mjs",
+    "seo:indexnow": "node scripts/seo/submit-indexnow.mjs"
   },
   "dependencies": {
     "@astrojs/react": "6.0.4",
     "@astrojs/sitemap": "3.7.3",
     "astro": "7.2.7",
-    "posthog-js": "^1.419.4",
+    "mixpanel-browser": "^2.83.0",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },

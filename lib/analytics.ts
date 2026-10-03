@@ -2,7 +2,7 @@ import type { CompressionFormat, ExportFormat } from "./types";
 import type { ConversionFormat } from "./conversion";
 import type { ToolDefinition } from "./tools";
 
-type PostHogClient = typeof import("posthog-js").default;
+type MixpanelClient = typeof import("mixpanel-browser").default;
 
 export type AnalyticsEvent =
   | "tool_viewed"
@@ -47,8 +47,8 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
   resize_height?: number;
 }
 
-let analyticsClient: PostHogClient | null = null;
-let analyticsInitialization: Promise<PostHogClient | null> | null = null;
+let analyticsClient: MixpanelClient | null = null;
+let analyticsInitialization: Promise<MixpanelClient | null> | null = null;
 
 export function getToolAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsContext | undefined {
   if (!tool) return undefined;
@@ -61,26 +61,31 @@ export function getToolAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsCon
   };
 }
 
-export function initializeAnalytics(): Promise<PostHogClient | null> {
+export function initializeAnalytics(): Promise<MixpanelClient | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
   if (analyticsClient) return Promise.resolve(analyticsClient);
   if (analyticsInitialization) return analyticsInitialization;
 
-  const key = import.meta.env.PUBLIC_POSTHOG_KEY;
-  if (!key) return Promise.resolve(null);
+  const token = import.meta.env.PUBLIC_MIXPANEL_TOKEN?.trim();
+  if (!token) return Promise.resolve(null);
 
-  analyticsInitialization = import("posthog-js")
-    .then(({ default: posthog }) => {
-      posthog.init(key, {
-        api_host: import.meta.env.PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com",
+  analyticsInitialization = import("mixpanel-browser")
+    .then(({ default: mixpanel }) => {
+      mixpanel.init(token, {
         autocapture: false,
-        capture_pageview: false,
-        disable_session_recording: true,
-        persistence: "memory",
+        track_pageview: false,
+        record_sessions_percent: 0,
+        disable_persistence: true,
+        flags: false,
+        remote_settings_mode: "disabled",
+        ip: false,
+        save_referrer: false,
+        stop_utm_persistence: true,
+        skip_first_touch_marketing: true,
       });
 
-      analyticsClient = posthog;
-      return posthog;
+      analyticsClient = mixpanel;
+      return mixpanel;
     })
     .catch(() => null);
 
@@ -99,7 +104,7 @@ export function captureAnalyticsEvent(
         : "desktop",
   };
 
-  void initializeAnalytics().then((posthog) => {
-    posthog?.capture(event, safeProperties);
+  void initializeAnalytics().then((mixpanel) => {
+    mixpanel?.track(event, safeProperties);
   });
 }
