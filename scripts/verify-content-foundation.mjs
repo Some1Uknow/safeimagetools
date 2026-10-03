@@ -106,7 +106,7 @@ for (const heading of [
   assert.ok(privacy.includes(heading), `privacy page is missing section: ${heading}`);
 }
 assert.ok(
-  privacy.includes("Analytics is not initialized when no PostHog key is configured."),
+  privacy.includes("Analytics is not initialized when no Mixpanel token is configured."),
   "privacy page must describe the analytics initialization boundary",
 );
 assert.ok(
