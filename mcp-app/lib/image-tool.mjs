@@ -42,7 +42,7 @@ export async function executeBatchImageTool(
   return {
     content: [
       { type: "text", text: message },
-      ...results.flatMap((result) => result.content.filter((item) => item.type === "image" || item.type === "resource_link")),
+      ...results.flatMap((result) => result.content.filter((item) => item.type === "image")),
     ],
     structuredContent: {
       status: "ready",

@@ -108,7 +108,7 @@ async function runAndAssert(name, rawArgs) {
   assert.ok(result.structuredContent.output_url, `${name} should return an output URL`);
   assert.ok(result.structuredContent.download_url, `${name} should return a download URL`);
   assert.equal("file_uri" in result.structuredContent, false, `${name} must not fabricate a ChatGPT file reference`);
-  assert.ok(result.content.length >= 3, `${name} should always keep native image, text, and download fallbacks`);
+  assert.equal(result.content.length, 2, `${name} should return text and an inline image without output materialization`);
   const inlineImage = result.content.find((item) => item.type === "image");
   const expectedPreviewMime = result.structuredContent.output_mime_type === "image/webp"
     ? "image/jpeg"
@@ -119,11 +119,6 @@ async function runAndAssert(name, rawArgs) {
     result.content.find((item) => item.type === "text")?.text ?? "",
     new RegExp(result.structuredContent.download_url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
     `${name} text fallback should include the download URL`,
-  );
-  assert.equal(
-    result.content.find((item) => item.type === "resource_link")?.uri,
-    result.structuredContent.download_url,
-    `${name} resource link should use the download URL`,
   );
   const staged = outputStore.readByUri(result.structuredContent.output_url);
   assert.ok(staged, `${name} output should be staged`);

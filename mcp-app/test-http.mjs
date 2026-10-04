@@ -217,7 +217,7 @@ try {
   assert.match(serverLogs, /"fileShape":"path"/);
   assert.match(serverLogs, /"errorCode":"INVALID_FILE_REFERENCE"/);
   assert.match(serverLogs, /"message":"mcp_response_sent"/);
-  assert.match(serverLogs, /"contentTypes":\["text","image","resource_link"\]/);
+  assert.match(serverLogs, /"contentTypes":\["text","image"\]/);
   assert.doesNotMatch(serverLogs, /\/mnt\/data\/image\.png/);
 
   const outputUrl = called.body.result.structuredContent.output_url;

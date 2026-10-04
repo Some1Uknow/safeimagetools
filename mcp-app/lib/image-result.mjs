@@ -47,23 +47,14 @@ export async function createImageToolResult({
   const downloadMessage = `${message}\nDownload the transformed image: ${downloadUrl}`;
   const preview = await createPreviewContent(data, outputMimeType);
   return {
-    // Keep the result host-agnostic: a ChatGPT-safe native preview, a
-    // materializable resource link for the requested output, and a plain
-    // HTTPS fallback.
+    // Keep the preview inline and the download URL in text while testing
+    // whether resource_link triggers ChatGPT's materialization loop.
     content: [
       { type: "text", text: downloadMessage },
       {
         type: "image",
         data: preview.data.toString("base64"),
         mimeType: preview.mimeType,
-      },
-      {
-        type: "resource_link",
-        uri: downloadUrl,
-        name: outputFileName,
-        title: "Download transformed image",
-        description: `Temporary ${outputMimeType} result; available for about ${Math.round(outputStore.ttlMs / 60_000)} minutes.`,
-        mimeType: outputMimeType,
       },
     ],
     structuredContent: {
