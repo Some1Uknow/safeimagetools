@@ -34,6 +34,11 @@ if (configuredPublicBaseUrl) {
   }
 }
 
+// The OpenAI submission portal supplies this token when it asks us to verify
+// ownership of the MCP domain. Keep the route disabled until the token is
+// configured so we never publish a misleading or empty challenge response.
+const openaiAppsChallengeToken = process.env.OPENAI_APPS_CHALLENGE_TOKEN?.trim() ?? "";
+
 const outputStore = createOutputStore();
 const requestGuard = createRequestGuard();
 
@@ -348,6 +353,19 @@ const httpServer = createServer(async (request, response) => {
   if (request.method === "GET" && url.pathname === "/") {
     response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
     response.end("iLoveIMG ChatGPT MCP image transform server");
+    return;
+  }
+
+  if (
+    request.method === "GET" &&
+    url.pathname === "/.well-known/openai-apps-challenge" &&
+    openaiAppsChallengeToken
+  ) {
+    response.writeHead(200, {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+    });
+    response.end(openaiAppsChallengeToken);
     return;
   }
 

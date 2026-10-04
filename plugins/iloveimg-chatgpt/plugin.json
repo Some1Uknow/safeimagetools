@@ -1,0 +1,92 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "iloveimg-chatgpt",
+  "version": "1.0.0",
+  "description": "Transform attached images in ChatGPT and return preview and download links.",
+  "author": {
+    "name": "Sekora Studios",
+    "url": "https://www.iloveimg.fun"
+  },
+  "homepage": "https://www.iloveimg.fun",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "iLoveIMG Image Tools",
+        "shortDescription": "Edit images in ChatGPT",
+        "longDescription": "Use iLoveIMG's image tools in ChatGPT to resize, crop, convert, compress, rotate, filter, annotate, and batch-transform attached images. Results include an inline preview and a temporary download link.",
+        "developerName": "Sekora Studios",
+        "category": "Creativity",
+        "capabilities": [
+          "Resize and crop attached images",
+          "Convert and compress image files",
+          "Apply filters, adjustments, and annotations"
+        ],
+        "defaultPrompt": [
+          "Resize this attached image to 1200 by 628 pixels.",
+          "Convert this image to WebP and give me a download.",
+          "Compress these attached images and return the results."
+        ],
+        "websiteURL": "https://www.iloveimg.fun",
+        "supportURL": "https://www.iloveimg.fun/contact",
+        "privacyPolicyURL": "https://www.iloveimg.fun/privacy",
+        "termsOfServiceURL": "https://www.iloveimg.fun/terms",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/composer-icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "A user attaches one image and requests an exact fit resize without cropping.",
+              "prompt": "Resize this attached image to exactly 440 by 231 pixels without cropping, then show me the result.",
+              "tools_triggered": "resize_image with width=440, height=231, mode=fit, and the requested output format.",
+              "expected_behavior": "Return a ready 440x231 image with native inline image content or preview output plus a separate temporary download URL. The result must preserve the image without cropping."
+            },
+            {
+              "description": "A user changes an attached image's file format while preserving its dimensions.",
+              "prompt": "Convert this attached image to WebP while preserving its dimensions, then give me a download.",
+              "tools_triggered": "convert_image with output_format=webp.",
+              "expected_behavior": "Return a ready image/webp result whose dimensions match the input and include a preview URL and a separate temporary download URL."
+            },
+            {
+              "description": "A user requests bounded compression of an attached image.",
+              "prompt": "Compress this attached image to 50 KB or less and return the result.",
+              "tools_triggered": "compress_image with target_kb=50.",
+              "expected_behavior": "Return a ready compressed image no larger than 51200 bytes when the requested target is achievable, with inline preview output and a separate temporary download URL. If the target cannot be reached without making the image too small, explain the failure instead of claiming success."
+            },
+            {
+              "description": "A user creates a centered square PNG crop from an attached image.",
+              "prompt": "Crop this attached image to a centered 1:1 square and return a PNG.",
+              "tools_triggered": "crop_image with aspect_ratio=1:1, position=center, and format=png.",
+              "expected_behavior": "Return a ready image/png result with equal width and height, a centered crop, native inline image content or preview output, and a separate temporary download URL."
+            },
+            {
+              "description": "A user applies one deterministic conversion to three attached images.",
+              "prompt": "Convert all three attached images to WebP and return each result.",
+              "tools_triggered": "batch_transform with the three attached files and an instruction to convert them to WebP.",
+              "expected_behavior": "Return one ready image result per input, each with its own preview output and temporary download URL, without silently dropping an input."
+            }
+          ],
+          "negative": [
+            {
+              "description": "The user asks for an image transformation without attaching an image. Do not invoke an image tool; ask the user to attach the image first.",
+              "prompt": "Resize this image to 1200 by 628 pixels."
+            },
+            {
+              "description": "The request is unrelated to image transformation. Do not invoke an image tool; explain that this plugin handles attached-image workflows.",
+              "prompt": "Open this webpage and summarize it for me."
+            },
+            {
+              "description": "The user asks the plugin to publish an image to an external social network. Do not invoke an image tool or claim an upload; explain that external publishing is unsupported.",
+              "prompt": "Upload this image to Instagram for me."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "Initial public release of the iLoveIMG ChatGPT image tools."
+      }
+    }
+  }
+}

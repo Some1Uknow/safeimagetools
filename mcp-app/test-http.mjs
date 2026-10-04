@@ -73,6 +73,7 @@ const child = spawn(process.execPath, ["server.mjs"], {
     PORT: String(serverPort),
     PUBLIC_BASE_URL: "",
     OUTPUT_DIRECTORY: outputDirectory,
+    OPENAI_APPS_CHALLENGE_TOKEN: "test-openai-apps-challenge-token",
     MAX_CONCURRENT_JOBS: "2",
     RATE_LIMIT_MAX_REQUESTS: "20",
   },
@@ -92,6 +93,11 @@ try {
     service: "iloveimg-image-transform",
     version: "0.3.0",
   });
+
+  const challenge = await fetch(`${baseUrl}/.well-known/openai-apps-challenge`);
+  assert.equal(challenge.status, 200);
+  assert.equal(await challenge.text(), "test-openai-apps-challenge-token");
+  assert.equal(challenge.headers.get("cache-control"), "no-store");
 
   const preflight = await fetch(`${baseUrl}/mcp`, { method: "OPTIONS" });
   assert.equal(preflight.status, 204);

@@ -16,9 +16,9 @@ export const transformImageTool = {
       "Use when the user attaches an image and asks for a deterministic image transformation such as converting format, resizing, cropping, compressing to a target file size, making a square, rotating, flipping, applying a filter, or making a simple adjustment. Return the transformed image directly in the ChatGPT conversation.",
     inputSchema: imageInstructionInputSchemaJson,
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       destructiveHint: false,
-      openWorldHint: false,
+      openWorldHint: true,
       idempotentHint: true,
     },
     execution: { taskSupport: "forbidden" },

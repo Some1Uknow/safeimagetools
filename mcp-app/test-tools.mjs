@@ -41,6 +41,11 @@ const context = { publicBaseUrl: "https://test.invalid", outputStore };
 for (const definition of toolRegistry.list()) {
   assert.equal(definition._meta?.ui, undefined, `${definition.name} must not open an MCP App iframe`);
   assert.equal(definition._meta?.["openai/outputTemplate"], undefined, `${definition.name} must not declare a widget template`);
+  assert.deepEqual(
+    definition.annotations,
+    { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: true },
+    `${definition.name} must advertise annotations that match remote input fetching and temporary output staging`,
+  );
 }
 
 const cases = [
