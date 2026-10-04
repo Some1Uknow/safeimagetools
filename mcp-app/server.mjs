@@ -13,6 +13,8 @@ const SERVER_INFO = {
   name: "iloveimg-image-transform",
   version: "0.3.0",
 };
+const SERVER_INSTRUCTIONS =
+  "Use an image tool only when the user has attached an image file and requested a transformation. If no attached file object is present, ask the user to attach an image first; do not call a tool without a file.";
 
 const isProduction = process.env.NODE_ENV === "production";
 const maxRequestBodyBytes = Number(process.env.MAX_REQUEST_BODY_BYTES ?? 1024 * 1024);
@@ -164,7 +166,7 @@ async function handleModernRequest(message, request) {
         _meta: {
           "io.modelcontextprotocol/serverInfo": SERVER_INFO,
         },
-        instructions: "Use the appropriate image tool when the user attaches an image and requests a transformation.",
+        instructions: SERVER_INSTRUCTIONS,
         ttlMs: 0,
         cacheScope: "public",
       },
@@ -194,7 +196,7 @@ async function handleStandardRequest(message, request) {
           resources: { subscribe: false, listChanged: false },
         },
         serverInfo: SERVER_INFO,
-        instructions: "Use the appropriate image tool when the user attaches an image and requests a transformation.",
+        instructions: SERVER_INSTRUCTIONS,
       },
     };
   }
@@ -369,7 +371,7 @@ const httpServer = createServer(async (request, response) => {
     return;
   }
 
-  if (request.method === "GET" && url.pathname === "/health") {
+  if (["GET", "HEAD"].includes(request.method ?? "") && url.pathname === "/health") {
     writeJson(response, 200, {
       status: "ok",
       service: SERVER_INFO.name,
@@ -378,7 +380,7 @@ const httpServer = createServer(async (request, response) => {
     return;
   }
 
-  if (request.method === "GET" && url.pathname.startsWith(`${OUTPUT_ROUTE}/`)) {
+  if (["GET", "HEAD"].includes(request.method ?? "") && url.pathname.startsWith(`${OUTPUT_ROUTE}/`)) {
     const outputPath = url.pathname.slice(`${OUTPUT_ROUTE}/`.length);
     const downloadSuffix = "/download";
     const isDownload = outputPath.endsWith(downloadSuffix);
@@ -400,7 +402,11 @@ const httpServer = createServer(async (request, response) => {
       "content-length": staged.buffer.byteLength,
       "x-content-type-options": "nosniff",
     });
-    response.end(staged.buffer);
+    if (request.method === "HEAD") {
+      response.end();
+    } else {
+      response.end(staged.buffer);
+    }
     return;
   }
 

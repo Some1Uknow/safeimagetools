@@ -207,10 +207,21 @@ try {
   assert.match(preview.headers.get("content-disposition") ?? "", /^inline;/);
   assert.ok((await preview.arrayBuffer()).byteLength > 0);
 
+  const previewHead = await fetch(outputUrl, { method: "HEAD" });
+  assert.equal(previewHead.status, 200);
+  assert.match(previewHead.headers.get("content-type") ?? "", /^image\/png/);
+  assert.match(previewHead.headers.get("content-disposition") ?? "", /^inline;/);
+  assert.equal((await previewHead.arrayBuffer()).byteLength, 0);
+
   const download = await fetch(downloadUrl);
   assert.equal(download.status, 200);
   assert.match(download.headers.get("content-disposition") ?? "", /^attachment;/);
   assert.ok((await download.arrayBuffer()).byteLength > 0);
+
+  const downloadHead = await fetch(downloadUrl, { method: "HEAD" });
+  assert.equal(downloadHead.status, 200);
+  assert.match(downloadHead.headers.get("content-disposition") ?? "", /^attachment;/);
+  assert.equal((await downloadHead.arrayBuffer()).byteLength, 0);
 
   const oversized = await fetch(`${baseUrl}/mcp`, {
     method: "POST",

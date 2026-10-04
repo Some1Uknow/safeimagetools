@@ -23,7 +23,7 @@
         ],
         "defaultPrompt": [
           "Resize this attached image to 1200 by 628 pixels.",
-          "Convert this image to WebP and give me a download.",
+          "Convert this attached image to WebP and give me a download.",
           "Compress these attached images and return the results."
         ],
         "websiteURL": "https://www.iloveimg.fun",
