@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { OUTPUT_ROUTE, createOutputStore } from "./lib/output-store.mjs";
 import { createRequestGuard } from "./lib/request-guard.mjs";
 import { toolRegistry } from "./tools/index.mjs";
+import { RESULT_WIDGET_URI, RESULT_WIDGET_MIME, resultWidgetResource } from "./lib/result-widget.mjs";
 
 const MCP_PATH = "/mcp";
 const MODERN_PROTOCOL_VERSION = "2026-07-28";
@@ -15,7 +16,7 @@ const SERVER_INFO = {
   version: "0.3.0",
 };
 const SERVER_INSTRUCTIONS =
-  "Use an image tool only when the user has attached an image file and requested a transformation. If no attached file object is present, ask the user to attach an image first; do not call a tool without a file. Treat a successful result with status ready as complete and use its returned output/download URL for follow-up status questions; do not rerun the tool unless the user asks for a new transformation or attaches a new file. Pass the file object exactly as received, including download_url and file_id; never replace it with a path, string, or prior response reference.";
+  "Use an image tool only when the user has attached an image file and requested a transformation. If no attached file object is present, ask the user to attach an image first; do not call a tool without a file. Treat a successful result with status ready as complete; do not rerun the tool unless the user asks for a new transformation or attaches a new file. Pass the file object exactly as received, including download_url and file_id; never replace it with a path, string, or prior response reference.";
 
 const isProduction = process.env.NODE_ENV === "production";
 const maxRequestBodyBytes = Number(process.env.MAX_REQUEST_BODY_BYTES ?? 1024 * 1024);
@@ -109,6 +110,9 @@ async function handleToolProtocolRequest(message, request, requestId) {
 
   if (message.method === "resources/read") {
     const resourceUri = message.params?.uri;
+    if (resourceUri === RESULT_WIDGET_URI) {
+      return { jsonrpc: "2.0", id, result: { contents: [resultWidgetResource(publicBaseUrl)] } };
+    }
     const staged = outputStore.readByUri(resourceUri);
 
     if (staged) {
@@ -131,7 +135,7 @@ async function handleToolProtocolRequest(message, request, requestId) {
   }
 
   if (message.method === "resources/list") {
-    return { jsonrpc: "2.0", id, result: { resources: [] } };
+    return { jsonrpc: "2.0", id, result: { resources: [{ uri: RESULT_WIDGET_URI, name: "Image results", mimeType: RESULT_WIDGET_MIME }] } };
   }
 
   if (message.method === "resources/templates/list") {
@@ -207,6 +211,16 @@ async function handleModernRequest(message, request, requestId) {
   }
 
   const common = await handleToolProtocolRequest(message, request, requestId);
+  // MCP 2.0 completes/cache-controls results explicitly. Keep the legacy
+  // initialize transport unchanged rather than mixing protocol envelopes.
+  if (common?.result && message.method !== "ping") {
+    common.result.resultType = "complete";
+    if (message.method !== "tools/call") {
+      const isWidget = message.method === "resources/read" && message.params?.uri === RESULT_WIDGET_URI;
+      common.result.ttlMs = isWidget ? 3_600_000 : 0;
+      common.result.cacheScope = message.method === "resources/read" && !isWidget ? "private" : "public";
+    }
+  }
   return common ?? jsonRpcError(id, -32601, `Method not found: ${message.method ?? "(missing)"}`);
 }
 

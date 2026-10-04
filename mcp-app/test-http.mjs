@@ -114,7 +114,10 @@ try {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover" }),
   });
   assert.equal(discovery.status, 200);
-  assert.deepEqual((await discovery.json()).result.supportedVersions, ["2026-07-28"]);
+  const discovered = (await discovery.json()).result;
+  assert.deepEqual(discovered.supportedVersions, ["2026-07-28"]);
+  assert.match(discovered.instructions, /Treat a successful result with status ready as complete/);
+  assert.doesNotMatch(discovered.instructions, /use its returned output\/download URL/);
 
   const standardInitialize = await fetch(`${baseUrl}/mcp`, {
     method: "POST",
@@ -156,7 +159,9 @@ try {
     body: JSON.stringify({ jsonrpc: "2.0", id: 11, method: "tools/list" }),
   });
   assert.equal(standardListed.status, 200);
-  assert.equal((await standardListed.json()).result.tools.length, 11);
+  const standardCatalog = (await standardListed.json()).result;
+  assert.equal(standardCatalog.tools.length, 11);
+  assert.equal(standardCatalog.resultType, undefined);
 
   async function protocolCall(message) {
     const response = await fetch(`${baseUrl}/mcp`, {
@@ -173,6 +178,27 @@ try {
   const listed = await protocolCall({ jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.equal(listed.response.status, 200);
   assert.equal(listed.body.result.tools.length, 11);
+  assert.equal(listed.body.result.resultType, "complete");
+  assert.equal(listed.body.result.ttlMs, 0);
+  assert.equal(listed.body.result.cacheScope, "public");
+  for (const tool of listed.body.result.tools) {
+    assert.equal(tool._meta.ui.resourceUri, "ui://iloveimg/results-v5.html");
+    assert.equal(tool._meta["openai/outputTemplate"], tool._meta.ui.resourceUri);
+    assert.deepEqual(tool._meta.ui.visibility, ["model"]);
+    assert.ok(tool._meta["openai/fileParams"].length);
+  }
+  const widget = await protocolCall({ jsonrpc: "2.0", id: 20, method: "resources/read", params: { uri: "ui://iloveimg/results-v5.html" } });
+  assert.equal(widget.body.result.resultType, "complete");
+  assert.equal(widget.body.result.ttlMs, 3_600_000);
+  assert.equal(widget.body.result.cacheScope, "public");
+  const template = widget.body.result.contents[0];
+  assert.equal(template.mimeType, "text/html;profile=mcp-app");
+  assert.match(template.text, /Download file/);
+  assert.doesNotMatch(template.text, /<input|<select|<form/);
+  assert.deepEqual(template._meta.ui.csp.resourceDomains, [baseUrl]);
+  assert.deepEqual(template._meta.ui.csp.connectDomains, []);
+  assert.equal(template._meta["openai/widgetDomain"], baseUrl);
+  assert.deepEqual(template._meta["openai/widgetCSP"].resource_domains, [baseUrl]);
 
   const called = await protocolCall({
     jsonrpc: "2.0",
@@ -198,6 +224,8 @@ try {
     },
   });
   assert.equal(called.response.status, 200);
+  assert.equal(called.body.result.resultType, "complete");
+  assert.equal(called.body.result.ttlMs, undefined, "Tool executions must not be cacheable");
   assert.equal(called.body.result.structuredContent.status, "ready");
   assert.match(called.response.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/i);
   assert.equal(Number(called.response.headers.get("content-length")),
@@ -213,15 +241,19 @@ try {
     },
   });
   assert.equal(invalidFile.body.result.isError, true);
+  assert.equal(invalidFile.body.result.resultType, "complete");
   assert.match(invalidFile.body.result.content[0].text, /attach an image.*ChatGPT/i);
   assert.match(serverLogs, /"fileShape":"path"/);
   assert.match(serverLogs, /"errorCode":"INVALID_FILE_REFERENCE"/);
   assert.match(serverLogs, /"message":"mcp_response_sent"/);
-  assert.match(serverLogs, /"contentTypes":\["text","image"\]/);
+  assert.match(serverLogs, /"contentTypes":\["text","image","resource_link"\]/);
   assert.doesNotMatch(serverLogs, /\/mnt\/data\/image\.png/);
 
   const outputUrl = called.body.result.structuredContent.output_url;
   const downloadUrl = called.body.result.structuredContent.download_url;
+  const resource = called.body.result.content.find((item) => item.type === "resource_link");
+  assert.equal(resource?.uri, downloadUrl);
+  assert.equal(resource?.title, "Download transformed image");
   const preview = await fetch(outputUrl);
   assert.equal(preview.status, 200);
   assert.match(preview.headers.get("content-type") ?? "", /^image\/png/);
