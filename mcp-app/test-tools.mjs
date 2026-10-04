@@ -110,7 +110,10 @@ async function runAndAssert(name, rawArgs) {
   assert.equal("file_uri" in result.structuredContent, false, `${name} must not fabricate a ChatGPT file reference`);
   assert.ok(result.content.length >= 3, `${name} should always keep native image, text, and download fallbacks`);
   const inlineImage = result.content.find((item) => item.type === "image");
-  assert.equal(inlineImage?.mimeType, result.structuredContent.output_mime_type, `${name} inline image should use the output MIME type`);
+  const expectedPreviewMime = result.structuredContent.output_mime_type === "image/webp"
+    ? "image/jpeg"
+    : result.structuredContent.output_mime_type;
+  assert.equal(inlineImage?.mimeType, expectedPreviewMime, `${name} inline image should use a ChatGPT-safe preview MIME type`);
   assert.ok(Buffer.from(inlineImage?.data ?? "", "base64").byteLength > 0, `${name} should return inline image bytes`);
   assert.match(
     result.content.find((item) => item.type === "text")?.text ?? "",
@@ -132,6 +135,11 @@ async function runAndAssert(name, rawArgs) {
 }
 
 for (const [name, rawArgs] of cases) await runAndAssert(name, rawArgs);
+
+const defaultCompressTool = toolRegistry.get("compress_image");
+const defaultCompressArgs = defaultCompressTool.inputSchema.parse({ file, target_kb: 20 });
+assert.equal(defaultCompressArgs.format, "jpeg", "natural-language compression should default to a ChatGPT-safe JPEG");
+await runAndAssert("compress_image", { file, target_kb: 20 });
 
 for (const filterId of Object.keys(WEBSITE_FILTER_PRESETS)) {
   await runAndAssert("apply_filter", { file, filter_id: filterId, format: "webp", quality: 90 });

@@ -12,7 +12,7 @@ export async function executeSingleImageTool(
   const outputMimeType = FORMAT_INFO[outputFormat]?.mimeType ?? `image/${outputFormat}`;
   const outputFileName = getOutputFileName(file.file_name, outputFormat, outputSuffix);
 
-  return createImageToolResult({
+  return await createImageToolResult({
     outputStore,
     publicBaseUrl,
     instruction: instruction ?? operationLabel,

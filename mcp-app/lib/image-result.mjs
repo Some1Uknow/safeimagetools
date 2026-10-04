@@ -1,9 +1,30 @@
 import { imageOutputSchemaJson } from "./image-contracts.mjs";
 import { OUTPUT_ROUTE } from "./output-store.mjs";
+import sharp from "sharp";
 
 export { imageOutputSchemaJson };
 
-export function createImageToolResult({
+async function createPreviewContent(data, outputMimeType) {
+  if (outputMimeType !== "image/webp") {
+    return { data, mimeType: outputMimeType };
+  }
+
+  // ChatGPT hosts do not consistently materialize WebP image content even
+  // though WebP downloads are valid. Keep the requested WebP as the staged
+  // download, but provide a bounded JPEG preview so the tool result remains
+  // visible in hosts that only render PNG/JPEG image blocks.
+  try {
+    const preview = await sharp(data, { failOn: "none" })
+      .resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 75, mozjpeg: true })
+      .toBuffer();
+    return { data: preview, mimeType: "image/jpeg" };
+  } catch {
+    return { data, mimeType: outputMimeType };
+  }
+}
+
+export async function createImageToolResult({
   outputStore,
   publicBaseUrl,
   instruction,
@@ -24,15 +45,17 @@ export function createImageToolResult({
   const bytes = data.byteLength;
   const message = `Done — ${operationLabel} ${outputFileName} (${info.width}×${info.height}, ${bytes} bytes).`;
   const downloadMessage = `${message}\nDownload the transformed image: ${downloadUrl}`;
+  const preview = await createPreviewContent(data, outputMimeType);
   return {
-    // Keep the result host-agnostic: native image bytes for preview, a
-    // materializable resource link, and a plain HTTPS fallback.
+    // Keep the result host-agnostic: a ChatGPT-safe native preview, a
+    // materializable resource link for the requested output, and a plain
+    // HTTPS fallback.
     content: [
       { type: "text", text: downloadMessage },
       {
         type: "image",
-        data: data.toString("base64"),
-        mimeType: outputMimeType,
+        data: preview.data.toString("base64"),
+        mimeType: preview.mimeType,
       },
       {
         type: "resource_link",

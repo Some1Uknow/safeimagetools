@@ -14,7 +14,7 @@ const SERVER_INFO = {
   version: "0.3.0",
 };
 const SERVER_INSTRUCTIONS =
-  "Use an image tool only when the user has attached an image file and requested a transformation. If no attached file object is present, ask the user to attach an image first; do not call a tool without a file.";
+  "Use an image tool only when the user has attached an image file and requested a transformation. If no attached file object is present, ask the user to attach an image first; do not call a tool without a file. Treat a successful result with status ready as complete and use its returned output/download URL for follow-up status questions; do not rerun the tool unless the user asks for a new transformation or attaches a new file. Pass the file object exactly as received, including download_url and file_id; never replace it with a path, string, or prior response reference.";
 
 const isProduction = process.env.NODE_ENV === "production";
 const maxRequestBodyBytes = Number(process.env.MAX_REQUEST_BODY_BYTES ?? 1024 * 1024);
