@@ -80,7 +80,9 @@ const child = spawn(process.execPath, ["server.mjs"], {
   stdio: ["ignore", "pipe", "pipe"],
 });
 
-child.stderr.on("data", (chunk) => process.stderr.write(chunk));
+let serverLogs = "";
+child.stdout.on("data", (chunk) => { serverLogs += chunk.toString(); });
+child.stderr.on("data", (chunk) => { serverLogs += chunk.toString(); });
 const baseUrl = `http://127.0.0.1:${serverPort}`;
 
 try {
@@ -198,6 +200,25 @@ try {
   assert.equal(called.response.status, 200);
   assert.equal(called.body.result.structuredContent.status, "ready");
   assert.match(called.response.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/i);
+  assert.equal(Number(called.response.headers.get("content-length")),
+    Buffer.byteLength(JSON.stringify(called.body)));
+
+  const invalidFile = await protocolCall({
+    jsonrpc: "2.0",
+    id: 31,
+    method: "tools/call",
+    params: {
+      name: "compress_image",
+      arguments: { file: "/mnt/data/image.png", target_kb: 50 },
+    },
+  });
+  assert.equal(invalidFile.body.result.isError, true);
+  assert.match(invalidFile.body.result.content[0].text, /attach an image.*ChatGPT/i);
+  assert.match(serverLogs, /"fileShape":"path"/);
+  assert.match(serverLogs, /"errorCode":"INVALID_FILE_REFERENCE"/);
+  assert.match(serverLogs, /"message":"mcp_response_sent"/);
+  assert.match(serverLogs, /"contentTypes":\["text","image","resource_link"\]/);
+  assert.doesNotMatch(serverLogs, /\/mnt\/data\/image\.png/);
 
   const outputUrl = called.body.result.structuredContent.output_url;
   const downloadUrl = called.body.result.structuredContent.download_url;

@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { ZodError } from "zod";
 import { OUTPUT_ROUTE, createOutputStore } from "./lib/output-store.mjs";
 import { createRequestGuard } from "./lib/request-guard.mjs";
 import { toolRegistry } from "./tools/index.mjs";
@@ -71,7 +72,30 @@ function jsonRpcError(id, code, message, data) {
   };
 }
 
-async function handleToolProtocolRequest(message, request) {
+function fileArgumentShape(args, tool) {
+  const fileParam = tool?.definition._meta?.["openai/fileParams"]?.[0];
+  if (!fileParam) return "none";
+  const value = args?.[fileParam];
+  if (value === undefined) return "missing";
+  if (typeof value === "string") return value.startsWith("/") ? "path" : "string";
+  const files = Array.isArray(value) ? value : [value];
+  if (files.some((file) => !file || typeof file !== "object" || Array.isArray(file))) return "invalid";
+  return files.every((file) => typeof file.download_url === "string" && typeof file.file_id === "string")
+    ? "registered"
+    : "incomplete";
+}
+
+function toolError(error) {
+  if (error instanceof ZodError) {
+    const invalidFile = error.issues.some((issue) => issue.path[0] === "file" || issue.path[0] === "files");
+    return invalidFile
+      ? { code: "INVALID_FILE_REFERENCE", message: "Please attach an image in ChatGPT and retry. A local sandbox path is not a registered file reference." }
+      : { code: "INVALID_ARGUMENTS", message: "The image options are invalid. Check the requested dimensions, format, and values." };
+  }
+  return { code: "IMAGE_PROCESSING_FAILED", message: error instanceof Error ? error.message : "Image processing failed." };
+}
+
+async function handleToolProtocolRequest(message, request, requestId) {
   const id = message.id ?? null;
   const publicBaseUrl = request ? getPublicBaseUrl(request) : "";
 
@@ -131,11 +155,20 @@ async function handleToolProtocolRequest(message, request) {
         result: await tool.execute(args, { publicBaseUrl, outputStore }),
       };
     } catch (error) {
+      const { code, message: errorMessage } = toolError(error);
+      console.warn(JSON.stringify({
+        level: "warn",
+        message: "mcp_tool_failed",
+        requestId,
+        toolName,
+        errorCode: code,
+        errorName: error instanceof Error ? error.name : typeof error,
+      }));
       return {
         jsonrpc: "2.0",
         id,
         result: {
-          content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }],
+          content: [{ type: "text", text: errorMessage }],
           isError: true,
         },
       };
@@ -149,7 +182,7 @@ async function handleToolProtocolRequest(message, request) {
   return undefined;
 }
 
-async function handleModernRequest(message, request) {
+async function handleModernRequest(message, request, requestId) {
   const id = message.id ?? null;
 
   if (message.method === "server/discover") {
@@ -173,11 +206,11 @@ async function handleModernRequest(message, request) {
     };
   }
 
-  const common = await handleToolProtocolRequest(message, request);
+  const common = await handleToolProtocolRequest(message, request, requestId);
   return common ?? jsonRpcError(id, -32601, `Method not found: ${message.method ?? "(missing)"}`);
 }
 
-async function handleStandardRequest(message, request) {
+async function handleStandardRequest(message, request, requestId) {
   const id = message.id ?? null;
 
   if (message.method === "initialize") {
@@ -201,16 +234,18 @@ async function handleStandardRequest(message, request) {
     };
   }
 
-  const common = await handleToolProtocolRequest(message, request);
+  const common = await handleToolProtocolRequest(message, request, requestId);
   return common ?? jsonRpcError(id, -32601, `Method not found: ${message.method ?? "(missing)"}`);
 }
 
 function writeJson(response, statusCode, payload, extraHeaders = {}) {
+  const body = JSON.stringify(payload);
   response.writeHead(statusCode, {
     "content-type": "application/json; charset=utf-8",
+    "content-length": Buffer.byteLength(body),
     ...extraHeaders,
   });
-  response.end(JSON.stringify(payload));
+  response.end(body);
 }
 
 function setCorsHeaders(response) {
@@ -246,6 +281,28 @@ async function readJsonBody(request) {
 async function handleMcpPost(request, response, protocolHandler) {
   const requestId = randomUUID();
   response.setHeader("x-request-id", requestId);
+  const receivedAt = Date.now();
+  let method = "unknown";
+  let toolName = null;
+  response.once("finish", () => console.log(JSON.stringify({
+    level: "info",
+    message: "mcp_response_sent",
+    requestId,
+    method,
+    toolName,
+    statusCode: response.statusCode,
+    responseBytes: Number(response.getHeader("content-length") ?? 0),
+    durationMs: Date.now() - receivedAt,
+  })));
+  response.once("close", () => {
+    if (!response.writableFinished) console.warn(JSON.stringify({
+      level: "warn",
+      message: "mcp_response_aborted",
+      requestId,
+      method,
+      toolName,
+    }));
+  });
 
   let message;
   try {
@@ -274,8 +331,15 @@ async function handleMcpPost(request, response, protocolHandler) {
   }
 
   const startedAt = Date.now();
-  const method = message.method ?? "unknown";
-  const toolName = message.params?.name ?? null;
+  method = message.method ?? "unknown";
+  toolName = message.params?.name ?? null;
+  if (method === "tools/call") console.log(JSON.stringify({
+    level: "info",
+    message: "mcp_tool_received",
+    requestId,
+    toolName,
+    fileShape: fileArgumentShape(message.params?.arguments, toolRegistry.get(toolName)),
+  }));
 
   // MCP notifications intentionally have no response body. A 202 keeps the
   // Streamable HTTP transport happy while preserving the JSON-RPC contract.
@@ -309,7 +373,7 @@ async function handleMcpPost(request, response, protocolHandler) {
   }
 
   try {
-    const result = await protocolHandler(message, request);
+    const result = await protocolHandler(message, request, requestId);
     writeJson(response, 200, result);
     console.log(JSON.stringify({
       level: "info",
@@ -319,6 +383,10 @@ async function handleMcpPost(request, response, protocolHandler) {
       toolName,
       durationMs: Date.now() - startedAt,
       isError: result?.result?.isError === true,
+      resultStatus: result?.result?.structuredContent?.status ?? null,
+      outputFormat: result?.result?.structuredContent?.output_format ?? null,
+      outputBytes: result?.result?.structuredContent?.bytes ?? null,
+      contentTypes: result?.result?.content?.map((item) => item.type) ?? null,
     }));
   } catch (error) {
     console.error(JSON.stringify({
