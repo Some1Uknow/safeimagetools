@@ -1,0 +1,3 @@
+{"engine":"webkit","mobile":false,"filterSupported":false,"original":[200,40,60,255],"filtered":[70,70,70,255]}
+PASS webkit: selected filter changes preview AND downloaded pixels
+PASS webkit desktop: all 19 presets, reset, and 5 dedicated filter/adjustment routes alter preview and export pixels

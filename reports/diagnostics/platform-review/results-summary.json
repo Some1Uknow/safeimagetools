@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-06",
+  "stats": {
+    "startTime": "2026-10-06T17:46:34.532Z",
+    "duration": 132393.49599999998,
+    "expected": 336,
+    "skipped": 96,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "projects": {
+    "desktop-chrome": {
+      "passed": 48,
+      "skipped": 0,
+      "failed": 0
+    },
+    "desktop-firefox": {
+      "passed": 48,
+      "skipped": 0,
+      "failed": 0
+    },
+    "desktop-webkit": {
+      "passed": 48,
+      "skipped": 0,
+      "failed": 0
+    },
+    "mobile-chrome": {
+      "passed": 48,
+      "skipped": 0,
+      "failed": 0
+    },
+    "mobile-webkit": {
+      "passed": 48,
+      "skipped": 0,
+      "failed": 0
+    },
+    "small-chrome": {
+      "passed": 24,
+      "skipped": 24,
+      "failed": 0
+    },
+    "small-webkit": {
+      "passed": 24,
+      "skipped": 24,
+      "failed": 0
+    },
+    "landscape-chrome": {
+      "passed": 24,
+      "skipped": 24,
+      "failed": 0
+    },
+    "landscape-webkit": {
+      "passed": 24,
+      "skipped": 24,
+      "failed": 0
+    }
+  },
+  "logicTestsPassed": 53,
+  "seoTestsPassed": 12,
+  "automaticRetries": 0
+}

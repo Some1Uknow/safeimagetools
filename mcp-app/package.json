@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "test": "node test-tools.mjs",
+    "test": "node test-tools.mjs && node --test test-pixels.mjs",
+    "test:pixels": "node --test test-pixels.mjs",
     "test:http": "node test-http.mjs"
   },
   "dependencies": {

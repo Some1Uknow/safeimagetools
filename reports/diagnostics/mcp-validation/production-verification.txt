@@ -1,0 +1,44 @@
+health: HTTP 200
+MCP initialization/catalog: 11 tools
+Controlled color fixture: [ 100, 102, 120, 255 ]
+{ label: 'invert 25%', maxDelta: 0, meanDelta: 0, overOneFraction: 0 }
+invert 25%: PASS (1x1 png, max delta 0)
+{ label: 'invert 50%', maxDelta: 0, meanDelta: 0, overOneFraction: 0 }
+invert 50%: PASS (1x1 png, max delta 0)
+{ label: 'invert 75%', maxDelta: 0, meanDelta: 0, overOneFraction: 0 }
+invert 75%: PASS (1x1 png, max delta 0)
+{ label: 'invert 100%', maxDelta: 0, meanDelta: 0, overOneFraction: 0 }
+invert 100%: PASS (1x1 png, max delta 0)
+{ label: 'sepia 25%', maxDelta: 0, meanDelta: 0, overOneFraction: 0 }
+sepia 25%: PASS (1x1 png, max delta 0)
+{ label: 'sepia 100%', maxDelta: 0, meanDelta: 0, overOneFraction: 0 }
+sepia 100%: PASS (1x1 png, max delta 0)
+{
+  label: 'resize 120x80',
+  maxDelta: 0,
+  meanDelta: 0,
+  overOneFraction: 0
+}
+resize 120x80: PASS (120x80 png, max delta 0)
+{
+  label: 'compress <=50KB',
+  maxDelta: 0,
+  meanDelta: 0,
+  overOneFraction: 0
+}
+compress <=50KB: PASS (1x1 jpeg, max delta 0)
+{
+  label: 'public demo resize 320x240',
+  maxDelta: 41,
+  meanDelta: 1.284443359375,
+  overOneFraction: 0.31590169270833335
+}
+public demo resize 320x240: PASS (320x240 png, max delta 41)
+{
+  label: 'public demo compress <=50KB',
+  maxDelta: 3,
+  meanDelta: 0.0000734375,
+  overOneFraction: 0.000025
+}
+public demo compress <=50KB: PASS (1200x800 jpeg, max delta 3)
+All production MCP output checks passed

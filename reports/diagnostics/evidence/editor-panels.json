@@ -1,0 +1,2466 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "tool": "Crop (C)",
+    "aside": {
+      "height": 353,
+      "scroll": 353
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Free",
+        "y": 577,
+        "bottom": 609
+      },
+      {
+        "text": "1:1",
+        "y": 577,
+        "bottom": 609
+      },
+      {
+        "text": "4:5",
+        "y": 577,
+        "bottom": 609
+      },
+      {
+        "text": "3:4",
+        "y": 577,
+        "bottom": 609
+      },
+      {
+        "text": "4:3",
+        "y": 617,
+        "bottom": 649
+      },
+      {
+        "text": "16:9",
+        "y": 617,
+        "bottom": 649
+      },
+      {
+        "text": "3:2",
+        "y": 617,
+        "bottom": 649
+      },
+      {
+        "text": "2:3",
+        "y": 617,
+        "bottom": 649
+      },
+      {
+        "text": "9:16",
+        "y": 657,
+        "bottom": 689
+      },
+      {
+        "text": "Apply",
+        "y": 709,
+        "bottom": 745
+      },
+      {
+        "text": "Cancel",
+        "y": 753,
+        "bottom": 791
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tool": "Adjust (A)",
+    "aside": {
+      "height": 930,
+      "scroll": 930
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Reset all",
+        "y": 15,
+        "bottom": 31
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tool": "Filters (F)",
+    "aside": {
+      "height": 929,
+      "scroll": 929
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Original",
+        "y": 62,
+        "bottom": 173.34375
+      },
+      {
+        "text": "Vivid",
+        "y": 62,
+        "bottom": 173.34375
+      },
+      {
+        "text": "Dramatic",
+        "y": 62,
+        "bottom": 173.34375
+      },
+      {
+        "text": "Mono",
+        "y": 185.34375,
+        "bottom": 296.6875
+      },
+      {
+        "text": "Noir",
+        "y": 185.34375,
+        "bottom": 296.6875
+      },
+      {
+        "text": "Silvertone",
+        "y": 185.34375,
+        "bottom": 296.6875
+      },
+      {
+        "text": "Grayscale",
+        "y": 308.6875,
+        "bottom": 420.03125
+      },
+      {
+        "text": "Sepia",
+        "y": 308.6875,
+        "bottom": 420.03125
+      },
+      {
+        "text": "Vintage",
+        "y": 308.6875,
+        "bottom": 420.03125
+      },
+      {
+        "text": "Fade",
+        "y": 432.03125,
+        "bottom": 543.375
+      },
+      {
+        "text": "Cool",
+        "y": 432.03125,
+        "bottom": 543.375
+      },
+      {
+        "text": "Warm",
+        "y": 432.03125,
+        "bottom": 543.375
+      },
+      {
+        "text": "Golden",
+        "y": 555.375,
+        "bottom": 666.71875
+      },
+      {
+        "text": "Cinematic",
+        "y": 555.375,
+        "bottom": 666.71875
+      },
+      {
+        "text": "Matte",
+        "y": 555.375,
+        "bottom": 666.71875
+      },
+      {
+        "text": "Punch",
+        "y": 678.71875,
+        "bottom": 790.0625
+      },
+      {
+        "text": "Dreamy",
+        "y": 678.71875,
+        "bottom": 790.0625
+      },
+      {
+        "text": "Retro",
+        "y": 678.71875,
+        "bottom": 790.0625
+      },
+      {
+        "text": "Neon",
+        "y": 802.0625,
+        "bottom": 913.390625
+      },
+      {
+        "text": "Invert",
+        "y": 802.0625,
+        "bottom": 913.390625
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tool": "Draw (D)",
+    "aside": {
+      "height": 422,
+      "scroll": 422
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 384,
+        "scroll": 454
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Clear All",
+        "y": 433,
+        "bottom": 449
+      },
+      {
+        "text": "Brush",
+        "y": 500,
+        "bottom": 540
+      },
+      {
+        "text": "Eraser",
+        "y": 500,
+        "bottom": 540
+      },
+      {
+        "text": "",
+        "y": 580,
+        "bottom": 612
+      },
+      {
+        "text": "",
+        "y": 580,
+        "bottom": 612
+      },
+      {
+        "text": "",
+        "y": 580,
+        "bottom": 612
+      },
+      {
+        "text": "",
+        "y": 580,
+        "bottom": 612
+      },
+      {
+        "text": "",
+        "y": 580,
+        "bottom": 612
+      },
+      {
+        "text": "",
+        "y": 704,
+        "bottom": 770.796875
+      },
+      {
+        "text": "",
+        "y": 704,
+        "bottom": 770.796875
+      },
+      {
+        "text": "",
+        "y": 704,
+        "bottom": 770.796875
+      },
+      {
+        "text": "",
+        "y": 704,
+        "bottom": 770.796875
+      },
+      {
+        "text": "",
+        "y": 704,
+        "bottom": 770.8125
+      },
+      {
+        "text": "",
+        "y": 778.8125,
+        "bottom": 845.609375
+      },
+      {
+        "text": "",
+        "y": 778.8125,
+        "bottom": 845.609375
+      },
+      {
+        "text": "",
+        "y": 778.8125,
+        "bottom": 845.609375
+      },
+      {
+        "text": "",
+        "y": 778.8125,
+        "bottom": 845.609375
+      },
+      {
+        "text": "",
+        "y": 778.8125,
+        "bottom": 845.625
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tool": "Text (T)",
+    "aside": {
+      "height": 422,
+      "scroll": 422
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 380,
+        "scroll": 653
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Add Text",
+        "y": 431,
+        "bottom": 455
+      },
+      {
+        "text": "16",
+        "y": 739,
+        "bottom": 767
+      },
+      {
+        "text": "24",
+        "y": 739,
+        "bottom": 767
+      },
+      {
+        "text": "32",
+        "y": 739,
+        "bottom": 767
+      },
+      {
+        "text": "48",
+        "y": 739,
+        "bottom": 767
+      },
+      {
+        "text": "64",
+        "y": 739,
+        "bottom": 767
+      },
+      {
+        "text": "96",
+        "y": 739,
+        "bottom": 767
+      },
+      {
+        "text": "128",
+        "y": 739,
+        "bottom": 767
+      },
+      {
+        "text": "B",
+        "y": 819,
+        "bottom": 859
+      },
+      {
+        "text": "I",
+        "y": 819,
+        "bottom": 859
+      },
+      {
+        "text": "",
+        "y": 819,
+        "bottom": 859
+      },
+      {
+        "text": "",
+        "y": 819,
+        "bottom": 859
+      },
+      {
+        "text": "",
+        "y": 819,
+        "bottom": 859
+      },
+      {
+        "text": "",
+        "y": 907,
+        "bottom": 973.796875
+      },
+      {
+        "text": "",
+        "y": 907,
+        "bottom": 973.796875
+      },
+      {
+        "text": "",
+        "y": 907,
+        "bottom": 973.796875
+      },
+      {
+        "text": "",
+        "y": 907,
+        "bottom": 973.796875
+      },
+      {
+        "text": "",
+        "y": 907,
+        "bottom": 973.8125
+      },
+      {
+        "text": "",
+        "y": 981.8125,
+        "bottom": 1048.609375
+      },
+      {
+        "text": "",
+        "y": 981.8125,
+        "bottom": 1048.609375
+      },
+      {
+        "text": "",
+        "y": 981.8125,
+        "bottom": 1048.609375
+      },
+      {
+        "text": "",
+        "y": 981.8125,
+        "bottom": 1048.609375
+      },
+      {
+        "text": "",
+        "y": 981.8125,
+        "bottom": 1048.625
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tool": "Shapes (S)",
+    "aside": {
+      "height": 422,
+      "scroll": 422
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 384,
+        "scroll": 556
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Rectangle",
+        "y": 496,
+        "bottom": 563
+      },
+      {
+        "text": "Circle",
+        "y": 496,
+        "bottom": 563
+      },
+      {
+        "text": "Triangle",
+        "y": 496,
+        "bottom": 563
+      },
+      {
+        "text": "Line",
+        "y": 571,
+        "bottom": 638
+      },
+      {
+        "text": "Arrow",
+        "y": 571,
+        "bottom": 638
+      },
+      {
+        "text": "Star",
+        "y": 571,
+        "bottom": 638
+      },
+      {
+        "text": "Off",
+        "y": 654,
+        "bottom": 674
+      },
+      {
+        "text": "",
+        "y": 722,
+        "bottom": 788.796875
+      },
+      {
+        "text": "",
+        "y": 722,
+        "bottom": 788.796875
+      },
+      {
+        "text": "",
+        "y": 722,
+        "bottom": 788.796875
+      },
+      {
+        "text": "",
+        "y": 722,
+        "bottom": 788.796875
+      },
+      {
+        "text": "",
+        "y": 722,
+        "bottom": 788.8125
+      },
+      {
+        "text": "",
+        "y": 796.8125,
+        "bottom": 863.609375
+      },
+      {
+        "text": "",
+        "y": 796.8125,
+        "bottom": 863.609375
+      },
+      {
+        "text": "",
+        "y": 796.8125,
+        "bottom": 863.609375
+      },
+      {
+        "text": "",
+        "y": 796.8125,
+        "bottom": 863.609375
+      },
+      {
+        "text": "",
+        "y": 796.8125,
+        "bottom": 863.625
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tool": "Export (E)",
+    "aside": {
+      "height": 382,
+      "scroll": 382
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "PNGLossless, supports transparency",
+        "y": 552,
+        "bottom": 592
+      },
+      {
+        "text": "JPEGSmaller file size, no transparency",
+        "y": 552,
+        "bottom": 592
+      },
+      {
+        "text": "WebPModern format, best compression",
+        "y": 552,
+        "bottom": 592
+      },
+      {
+        "text": "0.5x",
+        "y": 636,
+        "bottom": 664
+      },
+      {
+        "text": "1x",
+        "y": 636,
+        "bottom": 664
+      },
+      {
+        "text": "2x",
+        "y": 636,
+        "bottom": 664
+      },
+      {
+        "text": "3x",
+        "y": 636,
+        "bottom": 664
+      },
+      {
+        "text": "Create result",
+        "y": 784,
+        "bottom": 828
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "tool": "Crop (C)",
+    "aside": {
+      "height": 353,
+      "scroll": 353
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Free",
+        "y": 400,
+        "bottom": 432
+      },
+      {
+        "text": "1:1",
+        "y": 400,
+        "bottom": 432
+      },
+      {
+        "text": "4:5",
+        "y": 400,
+        "bottom": 432
+      },
+      {
+        "text": "3:4",
+        "y": 400,
+        "bottom": 432
+      },
+      {
+        "text": "4:3",
+        "y": 440,
+        "bottom": 472
+      },
+      {
+        "text": "16:9",
+        "y": 440,
+        "bottom": 472
+      },
+      {
+        "text": "3:2",
+        "y": 440,
+        "bottom": 472
+      },
+      {
+        "text": "2:3",
+        "y": 440,
+        "bottom": 472
+      },
+      {
+        "text": "9:16",
+        "y": 480,
+        "bottom": 512
+      },
+      {
+        "text": "Apply",
+        "y": 532,
+        "bottom": 568
+      },
+      {
+        "text": "Cancel",
+        "y": 576,
+        "bottom": 614
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "tool": "Adjust (A)",
+    "aside": {
+      "height": 930,
+      "scroll": 930
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Reset all",
+        "y": 15,
+        "bottom": 31
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "tool": "Filters (F)",
+    "aside": {
+      "height": 894,
+      "scroll": 894
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Original",
+        "y": 62,
+        "bottom": 168.34375
+      },
+      {
+        "text": "Vivid",
+        "y": 62,
+        "bottom": 168.34375
+      },
+      {
+        "text": "Dramatic",
+        "y": 62,
+        "bottom": 168.34375
+      },
+      {
+        "text": "Mono",
+        "y": 180.34375,
+        "bottom": 286.6875
+      },
+      {
+        "text": "Noir",
+        "y": 180.34375,
+        "bottom": 286.6875
+      },
+      {
+        "text": "Silvertone",
+        "y": 180.34375,
+        "bottom": 286.6875
+      },
+      {
+        "text": "Grayscale",
+        "y": 298.6875,
+        "bottom": 405.03125
+      },
+      {
+        "text": "Sepia",
+        "y": 298.6875,
+        "bottom": 405.03125
+      },
+      {
+        "text": "Vintage",
+        "y": 298.6875,
+        "bottom": 405.03125
+      },
+      {
+        "text": "Fade",
+        "y": 417.03125,
+        "bottom": 523.375
+      },
+      {
+        "text": "Cool",
+        "y": 417.03125,
+        "bottom": 523.375
+      },
+      {
+        "text": "Warm",
+        "y": 417.03125,
+        "bottom": 523.375
+      },
+      {
+        "text": "Golden",
+        "y": 535.375,
+        "bottom": 641.71875
+      },
+      {
+        "text": "Cinematic",
+        "y": 535.375,
+        "bottom": 641.71875
+      },
+      {
+        "text": "Matte",
+        "y": 535.375,
+        "bottom": 641.71875
+      },
+      {
+        "text": "Punch",
+        "y": 653.71875,
+        "bottom": 760.0625
+      },
+      {
+        "text": "Dreamy",
+        "y": 653.71875,
+        "bottom": 760.0625
+      },
+      {
+        "text": "Retro",
+        "y": 653.71875,
+        "bottom": 760.0625
+      },
+      {
+        "text": "Neon",
+        "y": 772.0625,
+        "bottom": 878.390625
+      },
+      {
+        "text": "Invert",
+        "y": 772.0625,
+        "bottom": 878.390625
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "tool": "Draw (D)",
+    "aside": {
+      "height": 334,
+      "scroll": 334
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 296,
+        "scroll": 448
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Clear All",
+        "y": 344.5,
+        "bottom": 360.5
+      },
+      {
+        "text": "Brush",
+        "y": 411.5,
+        "bottom": 451.5
+      },
+      {
+        "text": "Eraser",
+        "y": 411.5,
+        "bottom": 451.5
+      },
+      {
+        "text": "",
+        "y": 491.5,
+        "bottom": 523.5
+      },
+      {
+        "text": "",
+        "y": 491.5,
+        "bottom": 523.5
+      },
+      {
+        "text": "",
+        "y": 491.5,
+        "bottom": 523.5
+      },
+      {
+        "text": "",
+        "y": 491.5,
+        "bottom": 523.5
+      },
+      {
+        "text": "",
+        "y": 491.5,
+        "bottom": 523.5
+      },
+      {
+        "text": "",
+        "y": 615.5,
+        "bottom": 679.296875
+      },
+      {
+        "text": "",
+        "y": 615.5,
+        "bottom": 679.296875
+      },
+      {
+        "text": "",
+        "y": 615.5,
+        "bottom": 679.296875
+      },
+      {
+        "text": "",
+        "y": 615.5,
+        "bottom": 679.296875
+      },
+      {
+        "text": "",
+        "y": 615.5,
+        "bottom": 679.296875
+      },
+      {
+        "text": "",
+        "y": 687.296875,
+        "bottom": 751.09375
+      },
+      {
+        "text": "",
+        "y": 687.296875,
+        "bottom": 751.09375
+      },
+      {
+        "text": "",
+        "y": 687.296875,
+        "bottom": 751.09375
+      },
+      {
+        "text": "",
+        "y": 687.296875,
+        "bottom": 751.09375
+      },
+      {
+        "text": "",
+        "y": 687.296875,
+        "bottom": 751.09375
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "tool": "Text (T)",
+    "aside": {
+      "height": 334,
+      "scroll": 334
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 292,
+        "scroll": 647
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Add Text",
+        "y": 342.5,
+        "bottom": 366.5
+      },
+      {
+        "text": "16",
+        "y": 650.5,
+        "bottom": 678.5
+      },
+      {
+        "text": "24",
+        "y": 650.5,
+        "bottom": 678.5
+      },
+      {
+        "text": "32",
+        "y": 650.5,
+        "bottom": 678.5
+      },
+      {
+        "text": "48",
+        "y": 650.5,
+        "bottom": 678.5
+      },
+      {
+        "text": "64",
+        "y": 650.5,
+        "bottom": 678.5
+      },
+      {
+        "text": "96",
+        "y": 650.5,
+        "bottom": 678.5
+      },
+      {
+        "text": "128",
+        "y": 650.5,
+        "bottom": 678.5
+      },
+      {
+        "text": "B",
+        "y": 730.5,
+        "bottom": 770.5
+      },
+      {
+        "text": "I",
+        "y": 730.5,
+        "bottom": 770.5
+      },
+      {
+        "text": "",
+        "y": 730.5,
+        "bottom": 770.5
+      },
+      {
+        "text": "",
+        "y": 730.5,
+        "bottom": 770.5
+      },
+      {
+        "text": "",
+        "y": 730.5,
+        "bottom": 770.5
+      },
+      {
+        "text": "",
+        "y": 818.5,
+        "bottom": 882.296875
+      },
+      {
+        "text": "",
+        "y": 818.5,
+        "bottom": 882.296875
+      },
+      {
+        "text": "",
+        "y": 818.5,
+        "bottom": 882.296875
+      },
+      {
+        "text": "",
+        "y": 818.5,
+        "bottom": 882.296875
+      },
+      {
+        "text": "",
+        "y": 818.5,
+        "bottom": 882.296875
+      },
+      {
+        "text": "",
+        "y": 890.296875,
+        "bottom": 954.09375
+      },
+      {
+        "text": "",
+        "y": 890.296875,
+        "bottom": 954.09375
+      },
+      {
+        "text": "",
+        "y": 890.296875,
+        "bottom": 954.09375
+      },
+      {
+        "text": "",
+        "y": 890.296875,
+        "bottom": 954.09375
+      },
+      {
+        "text": "",
+        "y": 890.296875,
+        "bottom": 954.09375
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "tool": "Shapes (S)",
+    "aside": {
+      "height": 334,
+      "scroll": 334
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 296,
+        "scroll": 550
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Rectangle",
+        "y": 407.5,
+        "bottom": 474.5
+      },
+      {
+        "text": "Circle",
+        "y": 407.5,
+        "bottom": 474.5
+      },
+      {
+        "text": "Triangle",
+        "y": 407.5,
+        "bottom": 474.5
+      },
+      {
+        "text": "Line",
+        "y": 482.5,
+        "bottom": 549.5
+      },
+      {
+        "text": "Arrow",
+        "y": 482.5,
+        "bottom": 549.5
+      },
+      {
+        "text": "Star",
+        "y": 482.5,
+        "bottom": 549.5
+      },
+      {
+        "text": "Off",
+        "y": 565.5,
+        "bottom": 585.5
+      },
+      {
+        "text": "",
+        "y": 633.5,
+        "bottom": 697.296875
+      },
+      {
+        "text": "",
+        "y": 633.5,
+        "bottom": 697.296875
+      },
+      {
+        "text": "",
+        "y": 633.5,
+        "bottom": 697.296875
+      },
+      {
+        "text": "",
+        "y": 633.5,
+        "bottom": 697.296875
+      },
+      {
+        "text": "",
+        "y": 633.5,
+        "bottom": 697.296875
+      },
+      {
+        "text": "",
+        "y": 705.296875,
+        "bottom": 769.09375
+      },
+      {
+        "text": "",
+        "y": 705.296875,
+        "bottom": 769.09375
+      },
+      {
+        "text": "",
+        "y": 705.296875,
+        "bottom": 769.09375
+      },
+      {
+        "text": "",
+        "y": 705.296875,
+        "bottom": 769.09375
+      },
+      {
+        "text": "",
+        "y": 705.296875,
+        "bottom": 769.09375
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "height": 667,
+    "tool": "Export (E)",
+    "aside": {
+      "height": 382,
+      "scroll": 382
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "PNGLossless, supports transparency",
+        "y": 375,
+        "bottom": 415
+      },
+      {
+        "text": "JPEGSmaller file size, no transparency",
+        "y": 375,
+        "bottom": 415
+      },
+      {
+        "text": "WebPModern format, best compression",
+        "y": 375,
+        "bottom": 415
+      },
+      {
+        "text": "0.5x",
+        "y": 459,
+        "bottom": 487
+      },
+      {
+        "text": "1x",
+        "y": 459,
+        "bottom": 487
+      },
+      {
+        "text": "2x",
+        "y": 459,
+        "bottom": 487
+      },
+      {
+        "text": "3x",
+        "y": 459,
+        "bottom": 487
+      },
+      {
+        "text": "Create result",
+        "y": 607,
+        "bottom": 651
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "tool": "Crop (C)",
+    "aside": {
+      "height": 353,
+      "scroll": 353
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Free",
+        "y": 301,
+        "bottom": 333
+      },
+      {
+        "text": "1:1",
+        "y": 301,
+        "bottom": 333
+      },
+      {
+        "text": "4:5",
+        "y": 301,
+        "bottom": 333
+      },
+      {
+        "text": "3:4",
+        "y": 301,
+        "bottom": 333
+      },
+      {
+        "text": "4:3",
+        "y": 341,
+        "bottom": 373
+      },
+      {
+        "text": "16:9",
+        "y": 341,
+        "bottom": 373
+      },
+      {
+        "text": "3:2",
+        "y": 341,
+        "bottom": 373
+      },
+      {
+        "text": "2:3",
+        "y": 341,
+        "bottom": 373
+      },
+      {
+        "text": "9:16",
+        "y": 381,
+        "bottom": 413
+      },
+      {
+        "text": "Apply",
+        "y": 433,
+        "bottom": 469
+      },
+      {
+        "text": "Cancel",
+        "y": 477,
+        "bottom": 515
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "tool": "Adjust (A)",
+    "aside": {
+      "height": 930,
+      "scroll": 930
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Reset all",
+        "y": 15,
+        "bottom": 31
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "tool": "Filters (F)",
+    "aside": {
+      "height": 766,
+      "scroll": 766
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Original",
+        "y": 62,
+        "bottom": 150
+      },
+      {
+        "text": "Vivid",
+        "y": 62,
+        "bottom": 150
+      },
+      {
+        "text": "Dramatic",
+        "y": 62,
+        "bottom": 150
+      },
+      {
+        "text": "Mono",
+        "y": 162,
+        "bottom": 250
+      },
+      {
+        "text": "Noir",
+        "y": 162,
+        "bottom": 250
+      },
+      {
+        "text": "Silvertone",
+        "y": 162,
+        "bottom": 250
+      },
+      {
+        "text": "Grayscale",
+        "y": 262,
+        "bottom": 350
+      },
+      {
+        "text": "Sepia",
+        "y": 262,
+        "bottom": 350
+      },
+      {
+        "text": "Vintage",
+        "y": 262,
+        "bottom": 350
+      },
+      {
+        "text": "Fade",
+        "y": 362,
+        "bottom": 450
+      },
+      {
+        "text": "Cool",
+        "y": 362,
+        "bottom": 450
+      },
+      {
+        "text": "Warm",
+        "y": 362,
+        "bottom": 450
+      },
+      {
+        "text": "Golden",
+        "y": 462,
+        "bottom": 550
+      },
+      {
+        "text": "Cinematic",
+        "y": 462,
+        "bottom": 550
+      },
+      {
+        "text": "Matte",
+        "y": 462,
+        "bottom": 550
+      },
+      {
+        "text": "Punch",
+        "y": 562,
+        "bottom": 650
+      },
+      {
+        "text": "Dreamy",
+        "y": 562,
+        "bottom": 650
+      },
+      {
+        "text": "Retro",
+        "y": 562,
+        "bottom": 650
+      },
+      {
+        "text": "Neon",
+        "y": 662,
+        "bottom": 750
+      },
+      {
+        "text": "Invert",
+        "y": 662,
+        "bottom": 750
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "tool": "Draw (D)",
+    "aside": {
+      "height": 284,
+      "scroll": 284
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 246,
+        "scroll": 426
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Clear All",
+        "y": 295,
+        "bottom": 311
+      },
+      {
+        "text": "Brush",
+        "y": 362,
+        "bottom": 402
+      },
+      {
+        "text": "Eraser",
+        "y": 362,
+        "bottom": 402
+      },
+      {
+        "text": "",
+        "y": 442,
+        "bottom": 474
+      },
+      {
+        "text": "",
+        "y": 442,
+        "bottom": 474
+      },
+      {
+        "text": "",
+        "y": 442,
+        "bottom": 474
+      },
+      {
+        "text": "",
+        "y": 442,
+        "bottom": 474
+      },
+      {
+        "text": "",
+        "y": 442,
+        "bottom": 474
+      },
+      {
+        "text": "",
+        "y": 566,
+        "bottom": 618.796875
+      },
+      {
+        "text": "",
+        "y": 566,
+        "bottom": 618.796875
+      },
+      {
+        "text": "",
+        "y": 566,
+        "bottom": 618.796875
+      },
+      {
+        "text": "",
+        "y": 566,
+        "bottom": 618.796875
+      },
+      {
+        "text": "",
+        "y": 566,
+        "bottom": 618.796875
+      },
+      {
+        "text": "",
+        "y": 626.796875,
+        "bottom": 679.59375
+      },
+      {
+        "text": "",
+        "y": 626.796875,
+        "bottom": 679.59375
+      },
+      {
+        "text": "",
+        "y": 626.796875,
+        "bottom": 679.59375
+      },
+      {
+        "text": "",
+        "y": 626.796875,
+        "bottom": 679.59375
+      },
+      {
+        "text": "",
+        "y": 626.796875,
+        "bottom": 679.59375
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "tool": "Text (T)",
+    "aside": {
+      "height": 284,
+      "scroll": 284
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 242,
+        "scroll": 661
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Add Text",
+        "y": 293,
+        "bottom": 317
+      },
+      {
+        "text": "16",
+        "y": 601,
+        "bottom": 629
+      },
+      {
+        "text": "24",
+        "y": 601,
+        "bottom": 629
+      },
+      {
+        "text": "32",
+        "y": 601,
+        "bottom": 629
+      },
+      {
+        "text": "48",
+        "y": 601,
+        "bottom": 629
+      },
+      {
+        "text": "64",
+        "y": 601,
+        "bottom": 629
+      },
+      {
+        "text": "96",
+        "y": 601,
+        "bottom": 629
+      },
+      {
+        "text": "128",
+        "y": 637,
+        "bottom": 665
+      },
+      {
+        "text": "B",
+        "y": 717,
+        "bottom": 757
+      },
+      {
+        "text": "I",
+        "y": 717,
+        "bottom": 757
+      },
+      {
+        "text": "",
+        "y": 717,
+        "bottom": 757
+      },
+      {
+        "text": "",
+        "y": 717,
+        "bottom": 757
+      },
+      {
+        "text": "",
+        "y": 717,
+        "bottom": 757
+      },
+      {
+        "text": "",
+        "y": 805,
+        "bottom": 857.796875
+      },
+      {
+        "text": "",
+        "y": 805,
+        "bottom": 857.796875
+      },
+      {
+        "text": "",
+        "y": 805,
+        "bottom": 857.796875
+      },
+      {
+        "text": "",
+        "y": 805,
+        "bottom": 857.796875
+      },
+      {
+        "text": "",
+        "y": 805,
+        "bottom": 857.796875
+      },
+      {
+        "text": "",
+        "y": 865.796875,
+        "bottom": 918.59375
+      },
+      {
+        "text": "",
+        "y": 865.796875,
+        "bottom": 918.59375
+      },
+      {
+        "text": "",
+        "y": 865.796875,
+        "bottom": 918.59375
+      },
+      {
+        "text": "",
+        "y": 865.796875,
+        "bottom": 918.59375
+      },
+      {
+        "text": "",
+        "y": 865.796875,
+        "bottom": 918.59375
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "tool": "Shapes (S)",
+    "aside": {
+      "height": 284,
+      "scroll": 284
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 246,
+        "scroll": 528
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Rectangle",
+        "y": 358,
+        "bottom": 425
+      },
+      {
+        "text": "Circle",
+        "y": 358,
+        "bottom": 425
+      },
+      {
+        "text": "Triangle",
+        "y": 358,
+        "bottom": 425
+      },
+      {
+        "text": "Line",
+        "y": 433,
+        "bottom": 500
+      },
+      {
+        "text": "Arrow",
+        "y": 433,
+        "bottom": 500
+      },
+      {
+        "text": "Star",
+        "y": 433,
+        "bottom": 500
+      },
+      {
+        "text": "Off",
+        "y": 516,
+        "bottom": 536
+      },
+      {
+        "text": "",
+        "y": 584,
+        "bottom": 636.796875
+      },
+      {
+        "text": "",
+        "y": 584,
+        "bottom": 636.796875
+      },
+      {
+        "text": "",
+        "y": 584,
+        "bottom": 636.796875
+      },
+      {
+        "text": "",
+        "y": 584,
+        "bottom": 636.796875
+      },
+      {
+        "text": "",
+        "y": 584,
+        "bottom": 636.796875
+      },
+      {
+        "text": "",
+        "y": 644.796875,
+        "bottom": 697.59375
+      },
+      {
+        "text": "",
+        "y": 644.796875,
+        "bottom": 697.59375
+      },
+      {
+        "text": "",
+        "y": 644.796875,
+        "bottom": 697.59375
+      },
+      {
+        "text": "",
+        "y": 644.796875,
+        "bottom": 697.59375
+      },
+      {
+        "text": "",
+        "y": 644.796875,
+        "bottom": 697.59375
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "tool": "Export (E)",
+    "aside": {
+      "height": 382,
+      "scroll": 382
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "PNGLossless, supports transparency",
+        "y": 276,
+        "bottom": 316
+      },
+      {
+        "text": "JPEGSmaller file size, no transparency",
+        "y": 276,
+        "bottom": 316
+      },
+      {
+        "text": "WebPModern format, best compression",
+        "y": 276,
+        "bottom": 316
+      },
+      {
+        "text": "0.5x",
+        "y": 360,
+        "bottom": 388
+      },
+      {
+        "text": "1x",
+        "y": 360,
+        "bottom": 388
+      },
+      {
+        "text": "2x",
+        "y": 360,
+        "bottom": 388
+      },
+      {
+        "text": "3x",
+        "y": 360,
+        "bottom": 388
+      },
+      {
+        "text": "Create result",
+        "y": 508,
+        "bottom": 552
+      }
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "tool": "Crop (C)",
+    "aside": {
+      "height": 353,
+      "scroll": 353
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Free",
+        "y": 108,
+        "bottom": 140
+      },
+      {
+        "text": "1:1",
+        "y": 108,
+        "bottom": 140
+      },
+      {
+        "text": "4:5",
+        "y": 108,
+        "bottom": 140
+      },
+      {
+        "text": "3:4",
+        "y": 108,
+        "bottom": 140
+      },
+      {
+        "text": "4:3",
+        "y": 148,
+        "bottom": 180
+      },
+      {
+        "text": "16:9",
+        "y": 148,
+        "bottom": 180
+      },
+      {
+        "text": "3:2",
+        "y": 148,
+        "bottom": 180
+      },
+      {
+        "text": "2:3",
+        "y": 148,
+        "bottom": 180
+      },
+      {
+        "text": "9:16",
+        "y": 188,
+        "bottom": 220
+      },
+      {
+        "text": "Apply",
+        "y": 240,
+        "bottom": 276
+      },
+      {
+        "text": "Cancel",
+        "y": 284,
+        "bottom": 322
+      }
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "tool": "Adjust (A)",
+    "aside": {
+      "height": 930,
+      "scroll": 930
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Reset all",
+        "y": 15,
+        "bottom": 31
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "",
+        "y": 90,
+        "bottom": 130
+      }
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "tool": "Filters (F)",
+    "aside": {
+      "height": 1576,
+      "scroll": 1576
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "Original",
+        "y": 62,
+        "bottom": 265.671875
+      },
+      {
+        "text": "Vivid",
+        "y": 62,
+        "bottom": 265.671875
+      },
+      {
+        "text": "Dramatic",
+        "y": 62,
+        "bottom": 265.671875
+      },
+      {
+        "text": "Mono",
+        "y": 277.671875,
+        "bottom": 481.34375
+      },
+      {
+        "text": "Noir",
+        "y": 277.671875,
+        "bottom": 481.34375
+      },
+      {
+        "text": "Silvertone",
+        "y": 277.671875,
+        "bottom": 481.34375
+      },
+      {
+        "text": "Grayscale",
+        "y": 493.34375,
+        "bottom": 697.015625
+      },
+      {
+        "text": "Sepia",
+        "y": 493.34375,
+        "bottom": 697.015625
+      },
+      {
+        "text": "Vintage",
+        "y": 493.34375,
+        "bottom": 697.015625
+      },
+      {
+        "text": "Fade",
+        "y": 709.015625,
+        "bottom": 912.6875
+      },
+      {
+        "text": "Cool",
+        "y": 709.015625,
+        "bottom": 912.6875
+      },
+      {
+        "text": "Warm",
+        "y": 709.015625,
+        "bottom": 912.6875
+      },
+      {
+        "text": "Golden",
+        "y": 924.6875,
+        "bottom": 1128.359375
+      },
+      {
+        "text": "Cinematic",
+        "y": 924.6875,
+        "bottom": 1128.359375
+      },
+      {
+        "text": "Matte",
+        "y": 924.6875,
+        "bottom": 1128.359375
+      },
+      {
+        "text": "Punch",
+        "y": 1140.359375,
+        "bottom": 1344.03125
+      },
+      {
+        "text": "Dreamy",
+        "y": 1140.359375,
+        "bottom": 1344.03125
+      },
+      {
+        "text": "Retro",
+        "y": 1140.359375,
+        "bottom": 1344.03125
+      },
+      {
+        "text": "Neon",
+        "y": 1356.03125,
+        "bottom": 1559.703125
+      },
+      {
+        "text": "Invert",
+        "y": 1356.03125,
+        "bottom": 1559.703125
+      }
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "tool": "Draw (D)",
+    "aside": {
+      "height": 188,
+      "scroll": 188
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 150,
+        "scroll": 564
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Clear All",
+        "y": 198.5,
+        "bottom": 214.5
+      },
+      {
+        "text": "Brush",
+        "y": 265.5,
+        "bottom": 305.5
+      },
+      {
+        "text": "Eraser",
+        "y": 265.5,
+        "bottom": 305.5
+      },
+      {
+        "text": "",
+        "y": 345.5,
+        "bottom": 377.5
+      },
+      {
+        "text": "",
+        "y": 345.5,
+        "bottom": 377.5
+      },
+      {
+        "text": "",
+        "y": 345.5,
+        "bottom": 377.5
+      },
+      {
+        "text": "",
+        "y": 345.5,
+        "bottom": 377.5
+      },
+      {
+        "text": "",
+        "y": 345.5,
+        "bottom": 377.5
+      },
+      {
+        "text": "",
+        "y": 469.5,
+        "bottom": 591.6875
+      },
+      {
+        "text": "",
+        "y": 469.5,
+        "bottom": 591.703125
+      },
+      {
+        "text": "",
+        "y": 469.5,
+        "bottom": 591.703125
+      },
+      {
+        "text": "",
+        "y": 469.5,
+        "bottom": 591.703125
+      },
+      {
+        "text": "",
+        "y": 469.5,
+        "bottom": 591.6875
+      },
+      {
+        "text": "",
+        "y": 599.703125,
+        "bottom": 721.890625
+      },
+      {
+        "text": "",
+        "y": 599.703125,
+        "bottom": 721.90625
+      },
+      {
+        "text": "",
+        "y": 599.703125,
+        "bottom": 721.90625
+      },
+      {
+        "text": "",
+        "y": 599.703125,
+        "bottom": 721.90625
+      },
+      {
+        "text": "",
+        "y": 599.703125,
+        "bottom": 721.890625
+      }
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "tool": "Text (T)",
+    "aside": {
+      "height": 188,
+      "scroll": 188
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 146,
+        "scroll": 763
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Add Text",
+        "y": 196.5,
+        "bottom": 220.5
+      },
+      {
+        "text": "16",
+        "y": 504.5,
+        "bottom": 532.5
+      },
+      {
+        "text": "24",
+        "y": 504.5,
+        "bottom": 532.5
+      },
+      {
+        "text": "32",
+        "y": 504.5,
+        "bottom": 532.5
+      },
+      {
+        "text": "48",
+        "y": 504.5,
+        "bottom": 532.5
+      },
+      {
+        "text": "64",
+        "y": 504.5,
+        "bottom": 532.5
+      },
+      {
+        "text": "96",
+        "y": 504.5,
+        "bottom": 532.5
+      },
+      {
+        "text": "128",
+        "y": 504.5,
+        "bottom": 532.5
+      },
+      {
+        "text": "B",
+        "y": 584.5,
+        "bottom": 624.5
+      },
+      {
+        "text": "I",
+        "y": 584.5,
+        "bottom": 624.5
+      },
+      {
+        "text": "",
+        "y": 584.5,
+        "bottom": 624.5
+      },
+      {
+        "text": "",
+        "y": 584.5,
+        "bottom": 624.5
+      },
+      {
+        "text": "",
+        "y": 584.5,
+        "bottom": 624.5
+      },
+      {
+        "text": "",
+        "y": 672.5,
+        "bottom": 794.6875
+      },
+      {
+        "text": "",
+        "y": 672.5,
+        "bottom": 794.703125
+      },
+      {
+        "text": "",
+        "y": 672.5,
+        "bottom": 794.703125
+      },
+      {
+        "text": "",
+        "y": 672.5,
+        "bottom": 794.703125
+      },
+      {
+        "text": "",
+        "y": 672.5,
+        "bottom": 794.6875
+      },
+      {
+        "text": "",
+        "y": 802.703125,
+        "bottom": 924.890625
+      },
+      {
+        "text": "",
+        "y": 802.703125,
+        "bottom": 924.90625
+      },
+      {
+        "text": "",
+        "y": 802.703125,
+        "bottom": 924.90625
+      },
+      {
+        "text": "",
+        "y": 802.703125,
+        "bottom": 924.90625
+      },
+      {
+        "text": "",
+        "y": 802.703125,
+        "bottom": 924.890625
+      }
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "tool": "Shapes (S)",
+    "aside": {
+      "height": 188,
+      "scroll": 188
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [
+      {
+        "h": 150,
+        "scroll": 666
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Rectangle",
+        "y": 261.5,
+        "bottom": 328.5
+      },
+      {
+        "text": "Circle",
+        "y": 261.5,
+        "bottom": 328.5
+      },
+      {
+        "text": "Triangle",
+        "y": 261.5,
+        "bottom": 328.5
+      },
+      {
+        "text": "Line",
+        "y": 336.5,
+        "bottom": 403.5
+      },
+      {
+        "text": "Arrow",
+        "y": 336.5,
+        "bottom": 403.5
+      },
+      {
+        "text": "Star",
+        "y": 336.5,
+        "bottom": 403.5
+      },
+      {
+        "text": "Off",
+        "y": 419.5,
+        "bottom": 439.5
+      },
+      {
+        "text": "",
+        "y": 487.5,
+        "bottom": 609.6875
+      },
+      {
+        "text": "",
+        "y": 487.5,
+        "bottom": 609.703125
+      },
+      {
+        "text": "",
+        "y": 487.5,
+        "bottom": 609.703125
+      },
+      {
+        "text": "",
+        "y": 487.5,
+        "bottom": 609.703125
+      },
+      {
+        "text": "",
+        "y": 487.5,
+        "bottom": 609.6875
+      },
+      {
+        "text": "",
+        "y": 617.703125,
+        "bottom": 739.890625
+      },
+      {
+        "text": "",
+        "y": 617.703125,
+        "bottom": 739.90625
+      },
+      {
+        "text": "",
+        "y": 617.703125,
+        "bottom": 739.90625
+      },
+      {
+        "text": "",
+        "y": 617.703125,
+        "bottom": 739.90625
+      },
+      {
+        "text": "",
+        "y": 617.703125,
+        "bottom": 739.890625
+      }
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "tool": "Export (E)",
+    "aside": {
+      "height": 382,
+      "scroll": 382
+    },
+    "canvasHeight": 630,
+    "scrollAreas": [],
+    "buttons": [
+      {
+        "text": "PNGLossless, supports transparency",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "JPEGSmaller file size, no transparency",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "WebPModern format, best compression",
+        "y": 90,
+        "bottom": 130
+      },
+      {
+        "text": "0.5x",
+        "y": 174,
+        "bottom": 202
+      },
+      {
+        "text": "1x",
+        "y": 174,
+        "bottom": 202
+      },
+      {
+        "text": "2x",
+        "y": 174,
+        "bottom": 202
+      },
+      {
+        "text": "3x",
+        "y": 174,
+        "bottom": 202
+      },
+      {
+        "text": "Create result",
+        "y": 322,
+        "bottom": 366
+      }
+    ]
+  }
+]

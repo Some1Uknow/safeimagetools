@@ -1,0 +1,132 @@
+✔ filter none: actual pixels (4.16125ms)
+✔ filter vivid: actual pixels (1.792834ms)
+✔ filter dramatic: actual pixels (1.501458ms)
+✔ filter mono: actual pixels (2.2675ms)
+✔ filter noir: actual pixels (2.181042ms)
+✔ filter silvertone: actual pixels (2.24825ms)
+✔ filter grayscale: actual pixels (1.952959ms)
+✔ filter sepia: actual pixels (2.66ms)
+✔ filter vintage: actual pixels (9.886042ms)
+✔ filter fade: actual pixels (1.716125ms)
+✔ filter cool: actual pixels (1.422167ms)
+✔ filter warm: actual pixels (1.343833ms)
+✔ filter golden: actual pixels (2.934125ms)
+✔ filter cinematic: actual pixels (2.606292ms)
+✔ filter matte: actual pixels (1.54825ms)
+✔ filter punch: actual pixels (4.516125ms)
+✔ filter dreamy: actual pixels (2.143125ms)
+✔ filter retro: actual pixels (3.514667ms)
+✔ filter neon: actual pixels (1.649167ms)
+✔ filter invert: actual pixels (1.712875ms)
+✖ invert 25% has correct intensity (1.454875ms)
+✖ invert 50% has correct intensity (1.440417ms)
+✖ invert 75% has correct intensity (1.187584ms)
+✖ invert 100% has correct intensity (1.263458ms)
+✖ sepia intensity is proportional rather than an on/off tint (4.708041ms)
+✔ encode png: actual format and dimensions (1.1345ms)
+✔ encode jpeg: actual format and dimensions (2.420917ms)
+✔ encode webp: actual format and dimensions (2.067083ms)
+✔ transparent PNG alpha survives (1.033791ms)
+✔ resize has requested dimensions (1.4335ms)
+✔ square crop has expected source pixels (0.925583ms)
+✔ 90 degree rotation maps actual pixels (1.040459ms)
+✔ horizontal flip maps actual pixels (1.221125ms)
+✔ compression respects requested byte limit (2.335417ms)
+✔ damaged input is rejected (0.34ms)
+✔ unknown filter is rejected (0.183375ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 31
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 184.963833
+
+✖ failing tests:
+
+test at test-pixels.mjs:21:37
+✖ invert 25% has correct intensity (1.454875ms)
+  AssertionError [ERR_ASSERTION]: channel 0: got 200
+      at file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:36
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:14)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test-pixels.mjs:21:37
+✖ invert 50% has correct intensity (1.440417ms)
+  AssertionError [ERR_ASSERTION]: channel 0: got 76
+      at file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:36
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:14)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test-pixels.mjs:21:37
+✖ invert 75% has correct intensity (1.187584ms)
+  AssertionError [ERR_ASSERTION]: channel 0: got 76
+      at file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:36
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:14)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test-pixels.mjs:21:37
+✖ invert 100% has correct intensity (1.263458ms)
+  AssertionError [ERR_ASSERTION]: channel 0: got 76
+      at file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:36
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:23:14)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test-pixels.mjs:26:1
+✖ sepia intensity is proportional rather than an on/off tint (4.708041ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" not to be strictly deep-equal to:
+  
+  [
+    144,
+    94,
+    48,
+    255
+  ]
+  
+      at TestContext.<anonymous> (file:///Users/raghavsharma/Documents/iluvimg/mcp-app/test-pixels.mjs:28:9)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 144, 94, 48, 255 ],
+    expected: [ 144, 94, 48, 255 ],
+    operator: 'notDeepStrictEqual',
+    diff: 'simple'
+  }

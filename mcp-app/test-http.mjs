@@ -258,7 +258,9 @@ try {
   assert.equal(preview.status, 200);
   assert.match(preview.headers.get("content-type") ?? "", /^image\/png/);
   assert.match(preview.headers.get("content-disposition") ?? "", /^inline;/);
-  assert.ok((await preview.arrayBuffer()).byteLength > 0);
+  const previewBytes = Buffer.from(await preview.arrayBuffer());
+  const previewMetadata = await sharp(previewBytes).metadata();
+  assert.deepEqual([previewMetadata.width, previewMetadata.height, previewMetadata.format], [320, 240, "png"]);
 
   const previewHead = await fetch(outputUrl, { method: "HEAD" });
   assert.equal(previewHead.status, 200);
@@ -269,7 +271,10 @@ try {
   const download = await fetch(downloadUrl);
   assert.equal(download.status, 200);
   assert.match(download.headers.get("content-disposition") ?? "", /^attachment;/);
-  assert.ok((await download.arrayBuffer()).byteLength > 0);
+  const downloadBytes = Buffer.from(await download.arrayBuffer());
+  assert.deepEqual(downloadBytes, previewBytes, "download must contain the exact previewed image");
+  const inlineImage = called.body.result.content.find((item) => item.type === "image");
+  assert.deepEqual(Buffer.from(inlineImage.data, "base64"), downloadBytes, "inline image and download must agree");
 
   const downloadHead = await fetch(downloadUrl, { method: "HEAD" });
   assert.equal(downloadHead.status, 200);

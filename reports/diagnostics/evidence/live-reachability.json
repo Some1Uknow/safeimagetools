@@ -1,0 +1,498 @@
+[
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "resize-image",
+    "width": 390,
+    "height": 844,
+    "before": {
+      "x": 12,
+      "y": 1179,
+      "width": 366,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 1179,
+      "width": 366,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 1179,
+      "width": 366,
+      "height": 44
+    },
+    "canvas": {
+      "x": 24,
+      "y": -89.7750015258789,
+      "width": 342,
+      "height": 179.5500030517578
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "square-image",
+    "width": 390,
+    "height": 844,
+    "before": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "canvas": {
+      "x": 135,
+      "y": -25,
+      "width": 120,
+      "height": 63
+    },
+    "reachable": true
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "compress-image",
+    "width": 390,
+    "height": 844,
+    "before": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "canvas": {
+      "x": 24,
+      "y": 52.974998474121094,
+      "width": 342,
+      "height": 179.54999542236328
+    },
+    "reachable": true
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "crop-image-1x1",
+    "width": 390,
+    "height": 844,
+    "before": {
+      "x": 12,
+      "y": 750,
+      "width": 366,
+      "height": 36
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 750,
+      "width": 366,
+      "height": 36
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 750,
+      "width": 366,
+      "height": 36
+    },
+    "canvas": {
+      "x": 24,
+      "y": 201.22500610351562,
+      "width": 342,
+      "height": 179.55001831054688
+    },
+    "reachable": true
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "resize-image",
+    "width": 375,
+    "height": 667,
+    "before": {
+      "x": 12,
+      "y": 1179,
+      "width": 351,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 1179,
+      "width": 351,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 1179,
+      "width": 351,
+      "height": 44
+    },
+    "canvas": {
+      "x": 24,
+      "y": -85.8375015258789,
+      "width": 327,
+      "height": 171.6750030517578
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "square-image",
+    "width": 375,
+    "height": 667,
+    "before": {
+      "x": 12,
+      "y": 775,
+      "width": 351,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 775,
+      "width": 351,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 775,
+      "width": 351,
+      "height": 44
+    },
+    "canvas": {
+      "x": 24,
+      "y": -85.8375015258789,
+      "width": 327,
+      "height": 171.6750030517578
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "compress-image",
+    "width": 375,
+    "height": 667,
+    "before": {
+      "x": 12,
+      "y": 611,
+      "width": 351,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 611,
+      "width": 351,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 611,
+      "width": 351,
+      "height": 44
+    },
+    "canvas": {
+      "x": 127.5,
+      "y": 22.75,
+      "width": 120,
+      "height": 63
+    },
+    "reachable": true
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "crop-image-1x1",
+    "width": 375,
+    "height": 667,
+    "before": {
+      "x": 12,
+      "y": 573,
+      "width": 351,
+      "height": 36
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 573,
+      "width": 351,
+      "height": 36
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 573,
+      "width": 351,
+      "height": 36
+    },
+    "canvas": {
+      "x": 24,
+      "y": 116.6624984741211,
+      "width": 327,
+      "height": 171.67499542236328
+    },
+    "reachable": true
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "resize-image",
+    "width": 320,
+    "height": 568,
+    "before": {
+      "x": 12,
+      "y": 1195,
+      "width": 296,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 1195,
+      "width": 296,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 1195,
+      "width": 296,
+      "height": 44
+    },
+    "canvas": {
+      "x": 24,
+      "y": -71.4000015258789,
+      "width": 272,
+      "height": 142.8000030517578
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "square-image",
+    "width": 320,
+    "height": 568,
+    "before": {
+      "x": 12,
+      "y": 775,
+      "width": 296,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 775,
+      "width": 296,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 775,
+      "width": 296,
+      "height": 44
+    },
+    "canvas": {
+      "x": 24,
+      "y": -71.4000015258789,
+      "width": 272,
+      "height": 142.8000030517578
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "compress-image",
+    "width": 320,
+    "height": 568,
+    "before": {
+      "x": 12,
+      "y": 512,
+      "width": 296,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 512,
+      "width": 296,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 512,
+      "width": 296,
+      "height": 44
+    },
+    "canvas": {
+      "x": 100,
+      "y": -26.75,
+      "width": 120,
+      "height": 63
+    },
+    "reachable": true
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "crop-image-1x1",
+    "width": 320,
+    "height": 568,
+    "before": {
+      "x": 12,
+      "y": 474,
+      "width": 296,
+      "height": 36
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 474,
+      "width": 296,
+      "height": 36
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 474,
+      "width": 296,
+      "height": 36
+    },
+    "canvas": {
+      "x": 24,
+      "y": 81.5999984741211,
+      "width": 272,
+      "height": 142.79999542236328
+    },
+    "reachable": true
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "resize-image",
+    "width": 667,
+    "height": 375,
+    "before": {
+      "x": 12,
+      "y": 1163,
+      "width": 643,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 1163,
+      "width": 643,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 1163,
+      "width": 643,
+      "height": 44
+    },
+    "canvas": {
+      "x": 67.78570556640625,
+      "y": -139.5,
+      "width": 531.4285888671875,
+      "height": 279
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "square-image",
+    "width": 667,
+    "height": 375,
+    "before": {
+      "x": 12,
+      "y": 759,
+      "width": 643,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 759,
+      "width": 643,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 759,
+      "width": 643,
+      "height": 44
+    },
+    "canvas": {
+      "x": 67.78570556640625,
+      "y": -139.5,
+      "width": 531.4285888671875,
+      "height": 279
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "compress-image",
+    "width": 667,
+    "height": 375,
+    "before": {
+      "x": 12,
+      "y": 486.5,
+      "width": 643,
+      "height": 44
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 486.5,
+      "width": 643,
+      "height": 44
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 486.5,
+      "width": 643,
+      "height": 44
+    },
+    "canvas": {
+      "x": 67.78570556640625,
+      "y": -139.5,
+      "width": 531.4285888671875,
+      "height": 279
+    },
+    "reachable": false
+  },
+  {
+    "origin": "https://www.iloveimg.fun",
+    "slug": "crop-image-1x1",
+    "width": 667,
+    "height": 375,
+    "before": {
+      "x": 12,
+      "y": 281,
+      "width": 643,
+      "height": 36
+    },
+    "afterWheel": {
+      "x": 12,
+      "y": 281,
+      "width": 643,
+      "height": 36
+    },
+    "afterTouch": {
+      "x": 12,
+      "y": 281,
+      "width": 643,
+      "height": 36
+    },
+    "canvas": {
+      "x": 273.5,
+      "y": 25,
+      "width": 120,
+      "height": 63
+    },
+    "reachable": true
+  }
+]

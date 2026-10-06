@@ -2169,6 +2169,7 @@ export function getTaskInitialState(tool?: ToolDefinition) {
     aspectRatio: tool?.defaultState?.aspectRatio ?? "free",
     adjustments: {
       ...DEFAULT_ADJUSTMENTS,
+      ...(FILTER_PRESETS.find(filter => filter.id === tool?.defaultState?.filterId)?.adjustments ?? {}),
       ...(tool?.defaultState?.adjustments ?? {}),
     },
     activeFilter: tool?.defaultState?.filterId ?? null,

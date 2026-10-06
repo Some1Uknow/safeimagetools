@@ -1,0 +1,17 @@
+PASS editor 390x844: compact controls → touch → result → valid download
+PASS compress-image 390x844: compact controls → touch → result → valid download
+PASS compress-image-to-50kb 390x844: compact controls → touch → result → valid download
+PASS resize-image 390x844: compact controls → touch → result → valid download
+PASS square-image 390x844: compact controls → touch → result → valid download
+PASS passport-size-photo 390x844: compact controls → touch → result → valid download
+PASS resize-image-1080x1080 390x844: compact controls → touch → result → valid download
+PASS crop-image-9x16 390x844: compact controls → touch → result → valid download
+PASS adjust-image 390x844: compact controls → touch → result → valid download
+PASS brighten-image 390x844: compact controls → touch → result → valid download
+PASS image-filters 390x844: compact controls → touch → result → valid download
+PASS grayscale-image 390x844: compact controls → touch → result → valid download
+PASS convert-image 390x844: compact controls → touch → result → valid download
+PASS png-to-jpg 390x844: compact controls → touch → result → valid download
+PASS jpg-to-png 390x844: compact controls → touch → result → valid download
+PASS rotate-image 390x844: compact controls → touch → result → valid download
+PASS flip-image 390x844: compact controls → touch → result → valid download

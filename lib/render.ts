@@ -6,11 +6,13 @@ import type {
   TextOverlay,
   Transform,
 } from "./types";
+import { getCanvasTextFont } from "./text-font";
 import { getFilterString } from "./filters";
+import { supportsCanvasFilters, applySoftwareCanvasFilters } from "./canvas-filters";
 import { applyPostProcessingEffects } from "./image-effects";
 
 export interface RenderOptions {
-  image: HTMLImageElement;
+  image: HTMLImageElement | HTMLCanvasElement;
   adjustments: Adjustments;
   transform: Transform;
   drawingPaths: DrawingPath[];
@@ -114,14 +116,14 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: ShapeOverlay) {
   ctx.restore();
 }
 
-function getImageSize(image: HTMLImageElement) {
+function getImageSize(image: HTMLImageElement | HTMLCanvasElement) {
   return {
-    width: image.naturalWidth || image.width,
-    height: image.naturalHeight || image.height,
+    width: "naturalWidth" in image ? image.naturalWidth || image.width : image.width,
+    height: "naturalHeight" in image ? image.naturalHeight || image.height : image.height,
   };
 }
 
-function getCropSource(image: HTMLImageElement, cropRect?: CropRect | null) {
+function getCropSource(image: HTMLImageElement | HTMLCanvasElement, cropRect?: CropRect | null) {
   const { width: imageWidth, height: imageHeight } = getImageSize(image);
   const x = Math.max(0, Math.min(imageWidth - 1, cropRect?.x ?? 0));
   const y = Math.max(0, Math.min(imageHeight - 1, cropRect?.y ?? 0));
@@ -145,7 +147,7 @@ function getRotation(rotation: number) {
 
 function drawTransformedImage(
   ctx: CanvasRenderingContext2D,
-  image: HTMLImageElement,
+  image: HTMLImageElement | HTMLCanvasElement,
   source: ReturnType<typeof getCropSource>,
   transform: Transform,
   adjustments: Adjustments,
@@ -157,7 +159,7 @@ function drawTransformedImage(
   ctx.rotate((getRotation(transform.rotation) * Math.PI) / 180);
   ctx.scale(transform.flipX ? -1 : 1, transform.flipY ? -1 : 1);
   ctx.translate(-source.width / 2, -source.height / 2);
-  ctx.filter = getFilterString(adjustments);
+  ctx.filter = supportsCanvasFilters() ? getFilterString(adjustments) : "none";
   ctx.drawImage(
     image,
     source.x,
@@ -203,15 +205,27 @@ function drawOverlays(
   }
   ctx.globalCompositeOperation = "source-over";
 
-  for (const text of options.texts) {
+  // Text metrics/rasterization can differ between attached and detached canvases
+  // (notably WebKit's top baseline). Use the same detached layer in both paths.
+  if (options.texts.length) {
+    const layer = document.createElement("canvas");
+    layer.width = ctx.canvas.width;
+    layer.height = ctx.canvas.height;
+    const textContext = layer.getContext("2d");
+    if (!textContext) throw new Error("Could not get text canvas context");
+    textContext.setTransform(ctx.getTransform());
+    for (const text of options.texts) {
+      textContext.font = getCanvasTextFont(text);
+      textContext.fillStyle = text.color;
+      textContext.textAlign = text.align;
+      textContext.textBaseline = "top";
+      text.text.split("\n").forEach((line, index) => {
+        textContext.fillText(line, text.x, text.y + index * text.fontSize * 1.2);
+      });
+    }
     ctx.save();
-    ctx.font = `${text.italic ? "italic " : ""}${text.bold ? "bold " : ""}${text.fontSize}px ${text.fontFamily}`;
-    ctx.fillStyle = text.color;
-    ctx.textAlign = text.align;
-    ctx.textBaseline = "top";
-    text.text.split("\n").forEach((line, index) => {
-      ctx.fillText(line, text.x, text.y + index * text.fontSize * 1.2);
-    });
+    ctx.resetTransform();
+    ctx.drawImage(layer, 0, 0);
     ctx.restore();
   }
 
@@ -251,6 +265,7 @@ export function renderCompositeToCanvas(
   );
   ctx.restore();
 
+  if (!supportsCanvasFilters()) applySoftwareCanvasFilters(ctx, options.adjustments, scale);
   applyPostProcessingEffects(ctx, options.adjustments);
 
   ctx.save();

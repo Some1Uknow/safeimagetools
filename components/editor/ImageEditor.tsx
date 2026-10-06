@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { supportedCanvasFormat } from "@/lib/browser-capabilities";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
 import type {
   Tool,
@@ -77,7 +78,7 @@ function getCompressionErrorMessage(error: unknown) {
     case "impossible-target":
       return "We couldn't reach this file size without making the image too small. Try a higher target.";
     case "unsupported-format":
-      return "Your browser couldn't create that output format. Try WebP or JPEG instead.";
+      return "Your browser couldn't create that output format. Choose JPEG in More options.";
     case "invalid-image":
       return "This image doesn't have usable dimensions for compression. Try another image.";
     default:
@@ -133,6 +134,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const [stage, setStage] = useState<WorkflowStage>("upload");
   const [result, setResult] = useState<ExportResult | CompressionResult | ResizeResult | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -330,8 +332,11 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     const availableWidth = Math.max(1, containerWidth - 48);
     const availableHeight = Math.max(1, containerHeight - 96);
     const fitZoom = Math.min(availableWidth / imgWidth, availableHeight / imgHeight);
-    return Math.max(fitZoom, 0.1);
-  }, []);
+    const ratio = task?.focus?.lockedAspectRatio;
+    const frame = ratio ? createInitialCropRect({ width: imgWidth, height: imgHeight, naturalWidth: imgWidth, naturalHeight: imgHeight }, ratio) : null;
+    const cropZoom = frame ? Math.min(140 / Math.min(frame.width, frame.height), availableWidth / frame.width, availableHeight / frame.height) : fitZoom;
+    return Math.min(5, Math.max(fitZoom, cropZoom, 0.1));
+  }, [task]);
 
   useEffect(() => {
     if (!image || !canvasContainerRef.current) return;
@@ -374,6 +379,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const loadImageToEditor = useCallback((img: HTMLImageElement, file: File) => {
     setIsLoading(true);
     setUploadError(null);
+    setExportError(null);
     setResult(null);
     setSourceFile(file);
     setCompressionSettings({
@@ -381,7 +387,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         file,
         task?.focus?.compressionTargetKb,
       ),
-      format: getDefaultCompressionFormat(file),
+      format: supportedCanvasFormat(getDefaultCompressionFormat(file), "jpeg"),
     });
     setCompressionError(null);
     setIsCompressing(false);
@@ -396,7 +402,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       width: lockedResizeDimensions?.width ?? squareResizeSize ?? sourceWidth,
       height: lockedResizeDimensions?.height ?? squareResizeSize ?? sourceHeight,
       lockAspectRatio: !lockedResizeDimensions && !task?.focus?.squareOutput,
-      format: task?.focus?.resizeFormat ?? getDefaultResizeFormat(file),
+      format: task?.focus?.resizeFormat ?? supportedCanvasFormat(getDefaultResizeFormat(file), "png"),
       mode:
         task?.focus?.lockedResizeMode ??
         task?.focus?.resizeMode ??
@@ -410,7 +416,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setStage("edit");
     autoFitZoomRef.current = true;
     const initialState = getTaskInitialState(task);
-    const initialCropRect = createInitialCropRect(img, initialState.aspectRatio);
+    const initialCropRect = createInitialCropRect(img, initialState.aspectRatio) ?? (initialState.activeTool === "crop" ? { x: sourceWidth * 0.08, y: sourceHeight * 0.08, width: sourceWidth * 0.84, height: sourceHeight * 0.84 } : null);
     const initialTransform = { rotation: 0, flipX: false, flipY: false };
 
     setImage(img);
@@ -455,6 +461,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
       setIsLoading(true);
       setUploadError(null);
+      setExportError(null);
       if (toolContext) {
         captureAnalyticsEvent("upload_started", toolContext);
       }
@@ -556,6 +563,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       if (!image) return;
 
       setIsExporting(true);
+      setExportError(null);
       captureAnalyticsEvent("export_started", {
         ...toolContext,
         output_format: exportSettings.format,
@@ -585,6 +593,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         });
       } catch (error) {
         console.error("Export failed:", error);
+        setExportError("The image could not be created. Try a smaller image or selection and try again.");
         captureAnalyticsEvent("export_failed", {
           ...toolContext,
           output_format: exportSettings.format,
@@ -612,9 +621,14 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     (nextTool: Tool) => {
       const allowedTools = task?.focus?.allowedTools;
       if (allowedTools && !allowedTools.includes(nextTool)) return;
+      if (nextTool === "crop" && image && !cropRect) {
+        const width = image.naturalWidth || image.width;
+        const height = image.naturalHeight || image.height;
+        setCropRect(createInitialCropRect(image, aspectRatio) ?? { x: width * 0.08, y: height * 0.08, width: width * 0.84, height: height * 0.84 });
+      }
       setActiveTool(nextTool);
     },
-    [task],
+    [task, image, cropRect, aspectRatio],
   );
 
   // Handle transform
@@ -640,7 +654,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const handleApplyCrop = useCallback(async () => {
     if (!image || !cropRect) return;
 
-    if (task && task.kind !== "editor" && !task.focus?.continueAfterCrop) {
+    if (task && task.kind !== "editor" && (!task.focus?.continueAfterCrop || task.slug === "square-image")) {
       await completeProcessing(cropRect);
       return;
     }
@@ -712,8 +726,24 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     transform,
   ]);
 
-  const handleCancelCrop = useCallback(() => {
-    setCropRect(null);
+  const handleAspectRatioChange = useCallback((ratio: AspectRatio) => {
+    setAspectRatio(ratio);
+    setExportError(null);
+    if (!image) return;
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+    const frame = createInitialCropRect(image, ratio) ?? { x: width * 0.08, y: height * 0.08, width: width * 0.84, height: height * 0.84 };
+    setCropRect(frame);
+    const availableWidth = Math.max(1, (canvasContainerRef.current?.clientWidth ?? window.innerWidth) - 48);
+    const availableHeight = Math.max(1, (canvasContainerRef.current?.clientHeight ?? window.innerHeight) - 96);
+    const minFrameZoom = Math.min(140 / Math.min(frame.width, frame.height), availableWidth / frame.width, availableHeight / frame.height);
+    autoFitZoomRef.current = false;
+    setZoom(previous => Math.min(5, Math.max(previous, minFrameZoom)));
+  }, [image]);
+
+  const handleGestureZoom = useCallback((nextZoom: number) => {
+    autoFitZoomRef.current = false;
+    setZoom(nextZoom);
   }, []);
 
   // Handle drawing
@@ -985,6 +1015,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setStage("upload");
     setIsLoading(false);
     setUploadError(null);
+    setExportError(null);
     setCompressionSettings({ targetKb: 100, format: "jpeg" });
     setCompressionError(null);
     setIsCompressing(false);
@@ -1140,6 +1171,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             onFlipY={handleFlipY}
             visibleAdjustmentKeys={task?.focus?.adjustmentKeys}
             showTransform={!task?.focus?.hideTransform}
+            onComplete={task && task.kind !== "editor" ? () => void completeProcessing(null) : undefined}
+            isExporting={isExporting}
           />
         );
       case "filters":
@@ -1149,6 +1182,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             onApplyFilter={handleApplyFilter}
             previewImage={originalImage}
             visibleFilterIds={task?.focus?.filterIds}
+            onComplete={task && task.kind !== "editor" ? () => void completeProcessing(null) : undefined}
+            isExporting={isExporting}
           />
         );
       case "draw":
@@ -1194,9 +1229,10 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         return (
           <CropPanel
             aspectRatio={aspectRatio}
-            onAspectRatioChange={setAspectRatio}
+            onAspectRatioChange={handleAspectRatioChange}
             onApplyCrop={handleApplyCrop}
-            onCancelCrop={handleCancelCrop}
+            completeLabel={task?.kind === "editor" ? "Apply crop" : "Crop image"}
+            errorMessage={exportError}
             isCropActive={activeTool === "crop"}
             hasCropRect={!!cropRect}
             cropRect={cropRect}
@@ -1209,6 +1245,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         return (
           <ExportPanel
             settings={exportSettings}
+            errorMessage={exportError}
             onSettingsChange={handleExportSettingsChange}
             onExport={handleExport}
             isExporting={isExporting}
@@ -1302,6 +1339,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                           : { crop: "Crop photo", resize: "Resize output" }
                       }
                       onComplete={
+                        activeTool === "adjustments" || activeTool === "filters" ||
                         task.operation === "crop" ||
                         task.operation === "compression" ||
                         task.operation === "resize"
@@ -1338,6 +1376,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                     onZoomIn={handleZoomIn}
                     onZoomOut={handleZoomOut}
                     onZoomReset={handleZoomReset}
+                    onZoomChange={handleGestureZoom}
                     pan={pan}
                     onPanChange={setPan}
                     cropRect={cropRect}
@@ -1376,7 +1415,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
             {/* Side panel - bottom on mobile, side on desktop */}
             {image && activeTool !== "select" && (
-              <aside className="w-full shrink-0 md:w-[20vw] md:min-w-[280px] md:max-w-[360px]">
+              <aside className="h-auto max-h-[min(34dvh,260px)] min-h-0 w-full shrink-0 md:h-full md:max-h-none md:w-[20vw] md:min-w-[280px] md:max-w-[360px]">
                 {renderPanel()}
               </aside>
             )}

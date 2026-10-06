@@ -1,0 +1,299 @@
+v22.23.3
+transform_image: ok (1024x1024, image/png, 3696 bytes)
+compress_image: ok (640x480, image/webp, 632 bytes)
+resize_image: ok (320x240, image/png, 191 bytes)
+crop_image: ok (480x480, image/webp, 494 bytes)
+convert_image: ok (640x480, image/jpeg, 1226 bytes)
+rotate_flip_image: ok (480x640, image/webp, 632 bytes)
+adjust_image: ok (640x480, image/png, 14004 bytes)
+apply_filter: ok (640x480, image/webp, 2848 bytes)
+annotate_image: ok (640x480, image/png, 3413 bytes)
+edit_image: ok (150x150, image/webp, 1658 bytes)
+compress_image: ok (640x480, image/jpeg, 1228 bytes)
+apply_filter: ok (640x480, image/webp, 632 bytes)
+apply_filter: ok (640x480, image/webp, 634 bytes)
+apply_filter: ok (640x480, image/webp, 636 bytes)
+apply_filter: ok (640x480, image/webp, 606 bytes)
+apply_filter: ok (640x480, image/webp, 608 bytes)
+apply_filter: ok (640x480, image/webp, 606 bytes)
+apply_filter: ok (640x480, image/webp, 606 bytes)
+apply_filter: ok (640x480, image/webp, 606 bytes)
+apply_filter: ok (640x480, image/webp, 2386 bytes)
+apply_filter: ok (640x480, image/webp, 630 bytes)
+apply_filter: ok (640x480, image/webp, 634 bytes)
+apply_filter: ok (640x480, image/webp, 624 bytes)
+apply_filter: ok (640x480, image/webp, 632 bytes)
+apply_filter: ok (640x480, image/webp, 2848 bytes)
+apply_filter: ok (640x480, image/webp, 626 bytes)
+apply_filter: ok (640x480, image/webp, 634 bytes)
+apply_filter: ok (640x480, image/webp, 628 bytes)
+apply_filter: ok (640x480, image/webp, 2030 bytes)
+apply_filter: ok (640x480, image/webp, 630 bytes)
+apply_filter: ok (640x480, image/webp, 632 bytes)
+resize_image: ok (300x200, image/png, 174 bytes)
+resize_image: ok (300x200, image/png, 389 bytes)
+resize_image: ok (300x200, image/png, 174 bytes)
+rotate_flip_image: ok (640x480, image/webp, 632 bytes)
+rotate_flip_image: ok (480x640, image/webp, 632 bytes)
+rotate_flip_image: ok (640x480, image/webp, 632 bytes)
+rotate_flip_image: ok (480x640, image/webp, 632 bytes)
+convert_image: ok (640x480, image/png, 414 bytes)
+convert_image: ok (640x480, image/jpeg, 1226 bytes)
+convert_image: ok (640x480, image/webp, 630 bytes)
+crop_image: ok (480x480, image/webp, 494 bytes)
+crop_image: ok (384x480, image/webp, 412 bytes)
+crop_image: ok (640x360, image/webp, 504 bytes)
+crop_image: ok (270x480, image/webp, 316 bytes)
+crop_image: ok (640x480, image/webp, 632 bytes)
+crop_image: ok (360x480, image/webp, 400 bytes)
+crop_image: ok (640x427, image/webp, 576 bytes)
+crop_image: ok (320x480, image/webp, 358 bytes)
+compress_image: ok (640x480, image/webp, 632 bytes)
+compress_image: ok (640x480, image/webp, 632 bytes)
+compress_image: ok (640x480, image/webp, 632 bytes)
+compress_image: ok (640x480, image/webp, 632 bytes)
+compress_image: ok (640x480, image/webp, 632 bytes)
+compress_image: ok (640x480, image/webp, 632 bytes)
+batch_transform: ok (2 outputs)
+persistent output store: ok (survives restart)
+persistent output store: ok (expiry enforced)
+all MCP tool smoke tests passed
+TAP version 13
+# Subtest: filter none: actual pixels
+ok 1 - filter none: actual pixels
+  ---
+  duration_ms: 3.968125
+  type: 'test'
+  ...
+# Subtest: filter vivid: actual pixels
+ok 2 - filter vivid: actual pixels
+  ---
+  duration_ms: 2.046833
+  type: 'test'
+  ...
+# Subtest: filter dramatic: actual pixels
+ok 3 - filter dramatic: actual pixels
+  ---
+  duration_ms: 1.636
+  type: 'test'
+  ...
+# Subtest: filter mono: actual pixels
+ok 4 - filter mono: actual pixels
+  ---
+  duration_ms: 2.596959
+  type: 'test'
+  ...
+# Subtest: filter noir: actual pixels
+ok 5 - filter noir: actual pixels
+  ---
+  duration_ms: 2.356041
+  type: 'test'
+  ...
+# Subtest: filter silvertone: actual pixels
+ok 6 - filter silvertone: actual pixels
+  ---
+  duration_ms: 2.30175
+  type: 'test'
+  ...
+# Subtest: filter grayscale: actual pixels
+ok 7 - filter grayscale: actual pixels
+  ---
+  duration_ms: 1.966792
+  type: 'test'
+  ...
+# Subtest: filter sepia: actual pixels
+ok 8 - filter sepia: actual pixels
+  ---
+  duration_ms: 3.951042
+  type: 'test'
+  ...
+# Subtest: filter vintage: actual pixels
+ok 9 - filter vintage: actual pixels
+  ---
+  duration_ms: 4.087584
+  type: 'test'
+  ...
+# Subtest: filter fade: actual pixels
+ok 10 - filter fade: actual pixels
+  ---
+  duration_ms: 1.898708
+  type: 'test'
+  ...
+# Subtest: filter cool: actual pixels
+ok 11 - filter cool: actual pixels
+  ---
+  duration_ms: 1.775125
+  type: 'test'
+  ...
+# Subtest: filter warm: actual pixels
+ok 12 - filter warm: actual pixels
+  ---
+  duration_ms: 1.441459
+  type: 'test'
+  ...
+# Subtest: filter golden: actual pixels
+ok 13 - filter golden: actual pixels
+  ---
+  duration_ms: 1.878792
+  type: 'test'
+  ...
+# Subtest: filter cinematic: actual pixels
+ok 14 - filter cinematic: actual pixels
+  ---
+  duration_ms: 2.8815
+  type: 'test'
+  ...
+# Subtest: filter matte: actual pixels
+ok 15 - filter matte: actual pixels
+  ---
+  duration_ms: 1.713583
+  type: 'test'
+  ...
+# Subtest: filter punch: actual pixels
+ok 16 - filter punch: actual pixels
+  ---
+  duration_ms: 4.741459
+  type: 'test'
+  ...
+# Subtest: filter dreamy: actual pixels
+ok 17 - filter dreamy: actual pixels
+  ---
+  duration_ms: 2.26175
+  type: 'test'
+  ...
+# Subtest: filter retro: actual pixels
+ok 18 - filter retro: actual pixels
+  ---
+  duration_ms: 2.518959
+  type: 'test'
+  ...
+# Subtest: filter neon: actual pixels
+ok 19 - filter neon: actual pixels
+  ---
+  duration_ms: 2.062959
+  type: 'test'
+  ...
+# Subtest: filter invert: actual pixels
+ok 20 - filter invert: actual pixels
+  ---
+  duration_ms: 1.212458
+  type: 'test'
+  ...
+# Subtest: invert 25% has correct intensity
+ok 21 - invert 25% has correct intensity
+  ---
+  duration_ms: 3.373875
+  type: 'test'
+  ...
+# Subtest: invert 50% has correct intensity
+ok 22 - invert 50% has correct intensity
+  ---
+  duration_ms: 1.430458
+  type: 'test'
+  ...
+# Subtest: invert 75% has correct intensity
+ok 23 - invert 75% has correct intensity
+  ---
+  duration_ms: 1.46025
+  type: 'test'
+  ...
+# Subtest: invert 100% has correct intensity
+ok 24 - invert 100% has correct intensity
+  ---
+  duration_ms: 1.342167
+  type: 'test'
+  ...
+# Subtest: sepia intensity is proportional rather than an on/off tint
+ok 25 - sepia intensity is proportional rather than an on/off tint
+  ---
+  duration_ms: 2.881834
+  type: 'test'
+  ...
+# Subtest: encode png: actual format and dimensions
+ok 26 - encode png: actual format and dimensions
+  ---
+  duration_ms: 1.146125
+  type: 'test'
+  ...
+# Subtest: encode jpeg: actual format and dimensions
+ok 27 - encode jpeg: actual format and dimensions
+  ---
+  duration_ms: 2.877542
+  type: 'test'
+  ...
+# Subtest: encode webp: actual format and dimensions
+ok 28 - encode webp: actual format and dimensions
+  ---
+  duration_ms: 1.495916
+  type: 'test'
+  ...
+# Subtest: transparent PNG alpha survives
+ok 29 - transparent PNG alpha survives
+  ---
+  duration_ms: 1.164125
+  type: 'test'
+  ...
+# Subtest: resize has requested dimensions
+ok 30 - resize has requested dimensions
+  ---
+  duration_ms: 1.500708
+  type: 'test'
+  ...
+# Subtest: square crop has expected source pixels
+ok 31 - square crop has expected source pixels
+  ---
+  duration_ms: 1.955584
+  type: 'test'
+  ...
+# Subtest: 90 degree rotation maps actual pixels
+ok 32 - 90 degree rotation maps actual pixels
+  ---
+  duration_ms: 1.35325
+  type: 'test'
+  ...
+# Subtest: horizontal flip maps actual pixels
+ok 33 - horizontal flip maps actual pixels
+  ---
+  duration_ms: 1.209792
+  type: 'test'
+  ...
+# Subtest: compression respects requested byte limit
+ok 34 - compression respects requested byte limit
+  ---
+  duration_ms: 1.18475
+  type: 'test'
+  ...
+# Subtest: damaged input is rejected
+ok 35 - damaged input is rejected
+  ---
+  duration_ms: 0.554125
+  type: 'test'
+  ...
+# Subtest: unknown filter is rejected
+ok 36 - unknown filter is rejected
+  ---
+  duration_ms: 0.509083
+  type: 'test'
+  ...
+# Subtest: invert and sepia preserve translucent alpha
+ok 37 - invert and sepia preserve translucent alpha
+  ---
+  duration_ms: 3.883083
+  type: 'test'
+  ...
+# Subtest: 12 megapixel input produces a filtered, correctly sized output
+ok 38 - 12 megapixel input produces a filtered, correctly sized output
+  ---
+  duration_ms: 168.848583
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 312.138583
+HTTP MCP integration checks passed

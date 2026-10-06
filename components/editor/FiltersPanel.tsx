@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { FILTER_PRESETS, getFilterString } from "@/lib/filters";
+import { FILTER_PRESETS } from "@/lib/filters";
+import { renderCompositeToCanvas } from "@/lib/render";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
 
 interface FiltersPanelProps {
@@ -9,6 +10,8 @@ interface FiltersPanelProps {
   onApplyFilter: (filterId: string) => void;
   previewImage: HTMLImageElement | null;
   visibleFilterIds?: string[];
+  onComplete?: () => void;
+  isExporting?: boolean;
 }
 
 export function FiltersPanel({
@@ -16,6 +19,8 @@ export function FiltersPanel({
   onApplyFilter,
   previewImage,
   visibleFilterIds,
+  onComplete,
+  isExporting,
 }: FiltersPanelProps) {
   const visibleFilters = FILTER_PRESETS.filter(
     (filter) => !visibleFilterIds || visibleFilterIds.includes(filter.id),
@@ -31,42 +36,30 @@ export function FiltersPanel({
     if (!ctx) return previews;
 
     const size = 80;
-    canvas.width = size;
-    canvas.height = size;
-
-    // Calculate crop to make square thumbnail
-    const imgAspect = previewImage.width / previewImage.height;
-    let sx = 0,
-      sy = 0,
-      sw = previewImage.width,
-      sh = previewImage.height;
-
-    if (imgAspect > 1) {
-      sw = previewImage.height;
-      sx = (previewImage.width - sw) / 2;
-    } else {
-      sh = previewImage.width;
-      sy = (previewImage.height - sh) / 2;
+    const side = Math.min(previewImage.naturalWidth || previewImage.width, previewImage.naturalHeight || previewImage.height);
+    const cropRect = { x: ((previewImage.naturalWidth || previewImage.width) - side)/2, y: ((previewImage.naturalHeight || previewImage.height) - side)/2, width: side, height: side };
+    const thumbnail = document.createElement("canvas");
+    thumbnail.width = thumbnail.height = size;
+    const thumbnailCtx = thumbnail.getContext("2d");
+    if (!thumbnailCtx) return previews;
+    thumbnailCtx.drawImage(previewImage, cropRect.x, cropRect.y, side, side, 0, 0, size, size);
+    for (const filter of FILTER_PRESETS.filter(filter => !visibleFilterIds || visibleFilterIds.includes(filter.id))) {
+      renderCompositeToCanvas(canvas, {
+        image: thumbnail,
+        adjustments: { ...DEFAULT_ADJUSTMENTS, ...filter.adjustments },
+        transform: { rotation: 0, flipX: false, flipY: false },
+        drawingPaths: [], texts: [], shapes: [],
+      });
+      previews[filter.id] = canvas.toDataURL("image/jpeg", 0.7);
     }
 
-    FILTER_PRESETS.forEach((filter) => {
-      ctx.clearRect(0, 0, size, size);
-
-      // Apply filter adjustments
-      const adjustments = { ...DEFAULT_ADJUSTMENTS, ...filter.adjustments };
-      ctx.filter = getFilterString(adjustments);
-
-      ctx.drawImage(previewImage, sx, sy, sw, sh, 0, 0, size, size);
-      previews[filter.id] = canvas.toDataURL("image/jpeg", 0.7);
-    });
-
     return previews;
-  }, [previewImage]);
+  }, [previewImage, visibleFilterIds]);
 
   return (
-    <div className="flex h-auto w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
+    <div className="filter-panel flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
+      <div className="filter-panel-header flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
         <h2 className="text-sm font-semibold text-[#252925]">Filters</h2>
         {activeFilter && activeFilter !== "none" && (
           <button
@@ -79,14 +72,16 @@ export function FiltersPanel({
       </div>
 
       {/* Filter grid */}
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className={`grid gap-3 ${visibleFilters.length === 1 ? "grid-cols-1" : "grid-cols-3 md:grid-cols-2"}`}>
+      <div className="filter-strip min-h-0 overflow-x-auto overscroll-contain p-3 md:flex-1 md:overflow-y-auto md:p-4">
+        <div className="flex gap-3 md:grid md:grid-cols-2">
           {visibleFilters.map((filter) => (
             <button
               key={filter.id}
+              aria-label={filter.name}
+              aria-pressed={activeFilter === filter.id}
               onClick={() => onApplyFilter(filter.id)}
               className={`
-                group relative overflow-hidden rounded-xl transition-all duration-200
+                filter-tile group relative w-20 shrink-0 md:w-auto overflow-hidden rounded-xl transition-all duration-200
                 ${
                   activeFilter === filter.id ||
                   (filter.id === "none" && !activeFilter)
@@ -98,7 +93,7 @@ export function FiltersPanel({
               {/* Preview image */}
               <div
                 className={`${
-                  visibleFilters.length === 1 ? "aspect-[16/9] md:aspect-square" : "aspect-square"
+                  "aspect-square"
                 } w-full overflow-hidden bg-gray-100`}
               >
                 {filterPreviews[filter.id] ? (
@@ -118,7 +113,7 @@ export function FiltersPanel({
               </div>
 
               {/* Label */}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 py-2">
+              <div className="filter-label absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 py-2">
                 <span className="text-xs font-medium text-white">
                   {filter.name}
                 </span>
@@ -127,7 +122,7 @@ export function FiltersPanel({
               {/* Active indicator */}
               {(activeFilter === filter.id ||
                 (filter.id === "none" && !activeFilter)) && (
-                <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900">
+                <div className="filter-indicator absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900">
                   <svg
                     className="h-3 w-3 text-white"
                     fill="none"
@@ -147,6 +142,7 @@ export function FiltersPanel({
           ))}
         </div>
       </div>
+      {onComplete && <div className="filter-action shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
     </div>
   );
 }

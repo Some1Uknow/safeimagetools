@@ -1,0 +1,1048 @@
+[
+  {
+    "slug": "crop-image-1x1",
+    "action": "Apply",
+    "width": 390,
+    "height": 844,
+    "actionBounds": {
+      "x": 12,
+      "y": 750,
+      "width": 366,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n529 × 529px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 736,
+      "width": 358,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "crop-image",
+    "action": "Apply",
+    "width": 390,
+    "height": 844,
+    "actionBounds": {
+      "x": 12,
+      "y": 709,
+      "width": 366,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n386 × 351px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 736,
+      "width": 358,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "square-image",
+    "action": "Apply",
+    "width": 390,
+    "height": 844,
+    "actionBounds": {
+      "x": 12,
+      "y": 750,
+      "width": 366,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n529 × 529px→529 × 529px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 736,
+      "width": 358,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-529x529.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto",
+        "clientH": 29,
+        "scrollH": 29,
+        "clientW": 82,
+        "scrollW": 223,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "square-image",
+    "action": "Resize image",
+    "width": 390,
+    "height": 844,
+    "actionBounds": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→630 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 736,
+      "width": 358,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-630x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "relative flex flex-1 flex-col min-h-0",
+        "clientH": 13,
+        "scrollH": 60,
+        "clientW": 390,
+        "scrollW": 390,
+        "overflow": "visible",
+        "overflowY": "visible",
+        "overflowX": "visible"
+      },
+      {
+        "tag": "DIV",
+        "cls": "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto",
+        "clientH": 29,
+        "scrollH": 29,
+        "clientW": 82,
+        "scrollW": 223,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      },
+      {
+        "tag": "DIV",
+        "cls": "relative min-h-0 flex-1 w-full overflow-hidden bg-[#e9eae5] touch-none",
+        "clientH": 13,
+        "scrollH": 96,
+        "clientW": 390,
+        "scrollW": 390,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      }
+    ]
+  },
+  {
+    "slug": "resize-image",
+    "action": "Resize image",
+    "width": 390,
+    "height": 844,
+    "actionBounds": {
+      "x": 12,
+      "y": 1179,
+      "width": 366,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→1200 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 736,
+      "width": 358,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-1200x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex flex-1 flex-col md:flex-row overflow-hidden",
+        "clientH": 844,
+        "scrollH": 1235,
+        "clientW": 390,
+        "scrollW": 390,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      },
+      {
+        "tag": "DIV",
+        "cls": "relative flex flex-1 flex-col min-h-0",
+        "clientH": 0,
+        "scrollH": 60,
+        "clientW": 390,
+        "scrollW": 390,
+        "overflow": "visible",
+        "overflowY": "visible",
+        "overflowX": "visible"
+      },
+      {
+        "tag": "DIV",
+        "cls": "relative min-h-0 flex-1 w-full overflow-hidden bg-[#e9eae5] touch-none",
+        "clientH": 0,
+        "scrollH": 90,
+        "clientW": 390,
+        "scrollW": 390,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      }
+    ]
+  },
+  {
+    "slug": "compress-image",
+    "action": "Compress image",
+    "width": 390,
+    "height": 844,
+    "actionBounds": {
+      "x": 12,
+      "y": 788,
+      "width": 366,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n239 KB → 91 KB\n\nTarget: ≤100 KB • WEBP\n\n1200 × 630px\n\nOriginal dimensions preserved.\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 736,
+      "width": 358,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-compressed.webp",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "editor",
+    "action": "Create result",
+    "width": 390,
+    "height": 844,
+    "actionBounds": {
+      "x": 16,
+      "y": 784,
+      "width": 358,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n1200 × 630px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 736,
+      "width": 358,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto border border-[#d7d8d2] bg-white px-1.5 py-1.5 shadow-[0_8px_20px_rgba(25,28,24,0.08)] scrollbar-hide sm:gap-1 sm:px-2",
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 356,
+        "scrollW": 567,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "crop-image-1x1",
+    "action": "Apply",
+    "width": 375,
+    "height": 667,
+    "actionBounds": {
+      "x": 12,
+      "y": 573,
+      "width": 351,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n529 × 529px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 559,
+      "width": 343,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "crop-image",
+    "action": "Apply",
+    "width": 375,
+    "height": 667,
+    "actionBounds": {
+      "x": 12,
+      "y": 532,
+      "width": 351,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n404 × 367px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 559,
+      "width": 343,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "square-image",
+    "action": "Apply",
+    "width": 375,
+    "height": 667,
+    "actionBounds": {
+      "x": 12,
+      "y": 573,
+      "width": 351,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n529 × 529px→529 × 529px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 559,
+      "width": 343,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-529x529.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto",
+        "clientH": 29,
+        "scrollH": 29,
+        "clientW": 67,
+        "scrollW": 223,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "square-image",
+    "action": "Resize image",
+    "width": 375,
+    "height": 667,
+    "actionBounds": {
+      "x": 12,
+      "y": 775,
+      "width": 351,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→630 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 559,
+      "width": 343,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-630x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex flex-1 flex-col md:flex-row overflow-hidden",
+        "clientH": 667,
+        "scrollH": 831,
+        "clientW": 375,
+        "scrollW": 375,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      },
+      {
+        "tag": "DIV",
+        "cls": "relative flex flex-1 flex-col min-h-0",
+        "clientH": 0,
+        "scrollH": 60,
+        "clientW": 375,
+        "scrollW": 375,
+        "overflow": "visible",
+        "overflowY": "visible",
+        "overflowX": "visible"
+      },
+      {
+        "tag": "DIV",
+        "cls": "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto",
+        "clientH": 29,
+        "scrollH": 29,
+        "clientW": 67,
+        "scrollW": 223,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      },
+      {
+        "tag": "DIV",
+        "cls": "relative min-h-0 flex-1 w-full overflow-hidden bg-[#e9eae5] touch-none",
+        "clientH": 0,
+        "scrollH": 86,
+        "clientW": 375,
+        "scrollW": 375,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      }
+    ]
+  },
+  {
+    "slug": "resize-image",
+    "action": "Resize image",
+    "width": 375,
+    "height": 667,
+    "actionBounds": {
+      "x": 12,
+      "y": 1179,
+      "width": 351,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→1200 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 559,
+      "width": 343,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-1200x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex flex-1 flex-col md:flex-row overflow-hidden",
+        "clientH": 667,
+        "scrollH": 1235,
+        "clientW": 375,
+        "scrollW": 375,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      },
+      {
+        "tag": "DIV",
+        "cls": "relative flex flex-1 flex-col min-h-0",
+        "clientH": 0,
+        "scrollH": 60,
+        "clientW": 375,
+        "scrollW": 375,
+        "overflow": "visible",
+        "overflowY": "visible",
+        "overflowX": "visible"
+      },
+      {
+        "tag": "DIV",
+        "cls": "relative min-h-0 flex-1 w-full overflow-hidden bg-[#e9eae5] touch-none",
+        "clientH": 0,
+        "scrollH": 86,
+        "clientW": 375,
+        "scrollW": 375,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      }
+    ]
+  },
+  {
+    "slug": "compress-image",
+    "action": "Compress image",
+    "width": 375,
+    "height": 667,
+    "actionBounds": {
+      "x": 12,
+      "y": 611,
+      "width": 351,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n239 KB → 91 KB\n\nTarget: ≤100 KB • WEBP\n\n1200 × 630px\n\nOriginal dimensions preserved.\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 559,
+      "width": 343,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-compressed.webp",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "editor",
+    "action": "Create result",
+    "width": 375,
+    "height": 667,
+    "actionBounds": {
+      "x": 16,
+      "y": 607,
+      "width": 343,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n1200 × 630px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 16,
+      "y": 559,
+      "width": 343,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto border border-[#d7d8d2] bg-white px-1.5 py-1.5 shadow-[0_8px_20px_rgba(25,28,24,0.08)] scrollbar-hide sm:gap-1 sm:px-2",
+        "clientH": 44,
+        "scrollH": 44,
+        "clientW": 341,
+        "scrollW": 567,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "crop-image-1x1",
+    "action": "Apply",
+    "width": 844,
+    "height": 390,
+    "actionBounds": {
+      "x": 581,
+      "y": 191,
+      "width": 247,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n529 × 529px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 212,
+      "y": 282,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "crop-image",
+    "action": "Apply",
+    "width": 844,
+    "height": 390,
+    "actionBounds": {
+      "x": 581,
+      "y": 341,
+      "width": 247,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n256 × 233px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 212,
+      "y": 282,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex-1 overflow-y-auto p-3 md:p-4",
+        "clientH": 304,
+        "scrollH": 394,
+        "clientW": 279,
+        "scrollW": 279,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "square-image",
+    "action": "Apply",
+    "width": 844,
+    "height": 390,
+    "actionBounds": {
+      "x": 581,
+      "y": 191,
+      "width": 247,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n529 × 529px→529 × 529px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 212,
+      "y": 282,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-529x529.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "square-image",
+    "action": "Resize image",
+    "width": 844,
+    "height": 390,
+    "actionBounds": {
+      "x": 581,
+      "y": 778,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→630 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 212,
+      "y": 282,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-630x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex-1 overflow-y-auto p-3 md:p-4",
+        "clientH": 345,
+        "scrollH": 793,
+        "clientW": 279,
+        "scrollW": 279,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "resize-image",
+    "action": "Resize image",
+    "width": 844,
+    "height": 390,
+    "actionBounds": {
+      "x": 581,
+      "y": 1250,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→1200 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 212,
+      "y": 282,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-1200x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex-1 overflow-y-auto p-3 md:p-4",
+        "clientH": 345,
+        "scrollH": 1265,
+        "clientW": 279,
+        "scrollW": 279,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "compress-image",
+    "action": "Compress image",
+    "width": 844,
+    "height": 390,
+    "actionBounds": {
+      "x": 581,
+      "y": 553.5,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n239 KB → 91 KB\n\nTarget: ≤100 KB • WEBP\n\n1200 × 630px\n\nOriginal dimensions preserved.\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 212,
+      "y": 282,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-compressed.webp",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex-1 overflow-y-auto p-3 md:p-4",
+        "clientH": 345,
+        "scrollH": 569,
+        "clientW": 279,
+        "scrollW": 279,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "editor",
+    "action": "Create result",
+    "width": 844,
+    "height": 390,
+    "actionBounds": {
+      "x": 581,
+      "y": 559,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n1200 × 630px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 212,
+      "y": 282,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "relative flex flex-1 flex-col min-h-0",
+        "clientH": 390,
+        "scrollH": 390,
+        "clientW": 564,
+        "scrollW": 655,
+        "overflow": "visible",
+        "overflowY": "visible",
+        "overflowX": "visible"
+      },
+      {
+        "tag": "DIV",
+        "cls": "flex-1 overflow-y-auto p-4",
+        "clientH": 345,
+        "scrollH": 574,
+        "clientW": 279,
+        "scrollW": 279,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "crop-image-1x1",
+    "action": "Apply",
+    "width": 1280,
+    "height": 844,
+    "actionBounds": {
+      "x": 1017,
+      "y": 191,
+      "width": 247,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n529 × 529px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 430,
+      "y": 736,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "crop-image",
+    "action": "Apply",
+    "width": 1280,
+    "height": 844,
+    "actionBounds": {
+      "x": 1017,
+      "y": 341,
+      "width": 247,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n139 × 126px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 430,
+      "y": 736,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "square-image",
+    "action": "Apply",
+    "width": 1280,
+    "height": 844,
+    "actionBounds": {
+      "x": 1017,
+      "y": 191,
+      "width": 247,
+      "height": 36
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n529 × 529px→529 × 529px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 430,
+      "y": 736,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-529x529.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "square-image",
+    "action": "Resize image",
+    "width": 1280,
+    "height": 844,
+    "actionBounds": {
+      "x": 1017,
+      "y": 778,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→630 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 430,
+      "y": 736,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-630x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "resize-image",
+    "action": "Resize image",
+    "width": 1280,
+    "height": 844,
+    "actionBounds": {
+      "x": 1017,
+      "y": 1250,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n1200 × 630px→1200 × 630px\n\nPNG • Exact output dimensions\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 430,
+      "y": 736,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-1200x630.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "flex-1 overflow-y-auto p-3 md:p-4",
+        "clientH": 799,
+        "scrollH": 1265,
+        "clientW": 279,
+        "scrollW": 279,
+        "overflow": "auto",
+        "overflowY": "auto",
+        "overflowX": "auto"
+      }
+    ]
+  },
+  {
+    "slug": "compress-image",
+    "action": "Compress image",
+    "width": 1280,
+    "height": 844,
+    "actionBounds": {
+      "x": 1017,
+      "y": 553.5,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n\n239 KB → 91 KB\n\nTarget: ≤100 KB • WEBP\n\n1200 × 630px\n\nOriginal dimensions preserved.\n\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 430,
+      "y": 736,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "og-image-compressed.webp",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": []
+  },
+  {
+    "slug": "editor",
+    "action": "Create result",
+    "width": 1280,
+    "height": 844,
+    "actionBounds": {
+      "x": 1017,
+      "y": 559,
+      "width": 247,
+      "height": 44
+    },
+    "selectionError": null,
+    "clickError": null,
+    "resultText": "READY TO DOWNLOAD\n\nYour image is ready\nStart over\n1200 × 630px\nPNG\nDownload image\nBack to home\nEdit again\nUse another image",
+    "resultBounds": {
+      "x": 430,
+      "y": 736,
+      "width": 420,
+      "height": 44
+    },
+    "download": {
+      "name": "edited-image.png",
+      "failure": null
+    },
+    "errors": [],
+    "scrolls": [
+      {
+        "tag": "DIV",
+        "cls": "relative min-h-0 flex-1 w-full overflow-hidden bg-[#e9eae5] touch-none",
+        "clientH": 844,
+        "scrollH": 844,
+        "clientW": 1000,
+        "scrollW": 1116,
+        "overflow": "hidden",
+        "overflowY": "hidden",
+        "overflowX": "hidden"
+      }
+    ]
+  }
+]

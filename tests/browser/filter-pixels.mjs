@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const engine=process.env.BROWSER_ENGINE ?? 'webkit';
+const browser=await (engine==='webkit'?webkit:chromium).launch();
+const fixture=await sharp({create:{width:80,height:60,channels:4,background:{r:200,g:40,b:60,alpha:1}}}).png().toBuffer();
+const mobile=process.env.DEVICE !== 'desktop';
+const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:844},isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
+const activate=locator=>mobile?locator.tap():locator.click();
+await page.goto(`${process.env.BASE_URL ?? 'http://127.0.0.1:4321'}/image-filters`);
+await page.locator('astro-island:not([ssr])').waitFor();
+await page.locator('input[type=file]').setInputFiles({name:'color.png',mimeType:'image/png',buffer:fixture});
+await page.locator('canvas').first().waitFor();
+const pixel=()=>page.locator('canvas').first().evaluate(canvas=>Array.from(canvas.getContext('2d').getImageData(40,30,1,1).data));
+const original=await pixel();
+const monoThumbnail=await page.getByRole('button',{name:'Mono',exact:true}).locator('img').evaluate(async image=>{
+ await image.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data);
+});
+assert.ok(Math.abs(monoThumbnail[0]-monoThumbnail[1])<=2&&Math.abs(monoThumbnail[1]-monoThumbnail[2])<=2,'Mono thumbnail must also contain grayscale pixels');
+await activate(page.getByRole('button',{name:'Mono',exact:true}));
+await page.waitForTimeout(50);
+const filtered=await pixel();
+console.log(JSON.stringify({engine,mobile,filterSupported:await page.evaluate(()=> 'filter' in document.createElement('canvas').getContext('2d')),original,filtered}));
+assert.notDeepEqual(filtered,original,'Selecting Mono must change preview pixels');
+assert.ok(Math.abs(filtered[0]-filtered[1])<=1&&Math.abs(filtered[1]-filtered[2])<=1,'Mono preview must be grayscale');
+await activate(page.getByRole('button',{name:'Create result',exact:true}));
+const downloaded=page.waitForEvent('download');await activate(page.getByRole('button',{name:'Download image',exact:true}));
+const output=await sharp(await (await downloaded).path()).ensureAlpha().raw().toBuffer();
+assert.ok(Math.abs(output[0]-output[1])<=1&&Math.abs(output[1]-output[2])<=1,'Downloaded Mono image must contain grayscale pixels');
+console.log(`PASS ${engine}: selected filter changes preview AND downloaded pixels`);
+await activate(page.getByRole('button',{name:'Edit again',exact:true}));
+for (const name of ['Vivid','Dramatic','Mono','Noir','Silvertone','Grayscale','Sepia','Vintage','Fade','Cool','Warm','Golden','Cinematic','Matte','Punch','Dreamy','Retro','Neon','Invert']) {
+  await activate(page.getByRole('button',{name,exact:true}));
+  await page.waitForTimeout(30);
+  assert.notDeepEqual(await pixel(),original,`${name} must change actual preview pixels`);
+  await activate(page.getByRole('button',{name:'Create result',exact:true}));
+  const nextDownload=page.waitForEvent('download');await activate(page.getByRole('button',{name:'Download image',exact:true}));
+  const bytes=await sharp(await (await nextDownload).path()).ensureAlpha().raw().toBuffer();
+  assert.notDeepEqual(Array.from(bytes.subarray((30*80+40)*4,(30*80+40)*4+4)),original,`${name} must change downloaded pixels`);
+  await activate(page.getByRole('button',{name:'Edit again',exact:true}));
+}
+await activate(page.getByRole('button',{name:'Original',exact:true}));
+await page.waitForTimeout(30);
+assert.deepEqual(await pixel(),original,'Original must restore the uploaded pixels');
+for(const route of ['grayscale-image','invert-image','sepia-filter','brighten-image','darken-image']) {
+  await page.goto(`${process.env.BASE_URL ?? 'http://127.0.0.1:4321'}/${route}`);
+  await page.locator('astro-island:not([ssr])').waitFor();
+  await page.locator('input[type=file]').setInputFiles({name:'color.png',mimeType:'image/png',buffer:fixture});
+  await page.locator('canvas').first().waitFor();
+  await page.waitForTimeout(30);
+  const adjusted=await pixel();
+  assert.notDeepEqual(adjusted,original,`${route} default must change pixels`);
+  if(route==='grayscale-image') assert.equal(adjusted[0],adjusted[1]);
+  if(route==='invert-image') assert.deepEqual(adjusted,[55,215,195,255]);
+  await activate(page.getByRole('button',{name:'Create result',exact:true}));
+  const nextDownload=page.waitForEvent('download');await activate(page.getByRole('button',{name:'Download image',exact:true}));
+  const bytes=await sharp(await (await nextDownload).path()).ensureAlpha().raw().toBuffer();
+  assert.notDeepEqual(Array.from(bytes.subarray(0,4)),original,`${route} export must change pixels`);
+}
+console.log(`PASS ${engine} ${mobile?'mobile':'desktop'}: all 19 presets, reset, and 5 dedicated filter/adjustment routes alter preview and export pixels`);
+await browser.close();

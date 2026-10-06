@@ -65,7 +65,7 @@ function ToolButton({ active, onClick, label, shortcut, children }: ToolButtonPr
       onFocus={(event) => showTooltipForFocus(event.currentTarget)}
       onBlur={() => setTooltipPosition(null)}
       className={`
-        relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10
+        relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10
         ${
           active
             ? "bg-[#1e211e] text-white"
@@ -195,14 +195,14 @@ export function Toolbar({
   ];
 
   return (
-    <div className="flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto border border-[#d7d8d2] bg-white px-1.5 py-1.5 shadow-[0_8px_20px_rgba(25,28,24,0.08)] scrollbar-hide sm:gap-1 sm:px-2">
+    <div className="flex w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] flex-wrap justify-center items-center gap-0.5 md:w-auto md:flex-nowrap border border-[#d7d8d2] bg-white px-1.5 py-1.5 shadow-[0_8px_20px_rgba(25,28,24,0.08)] scrollbar-hide sm:gap-1 sm:px-2">
       {/* Navigation and file controls */}
       <div className="flex items-center gap-1.5 sm:gap-2 pr-1 shrink-0">
         <a
           href="/"
           aria-label="Go back to home"
           title="Home"
-          className="flex h-8 shrink-0 items-center gap-1.5 border border-[#d4d5cf] px-2 text-[10px] font-medium text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:px-3 sm:text-xs"
+          className="flex h-11 shrink-0 items-center gap-1.5 border border-[#d4d5cf] px-2 text-[10px] font-medium text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:px-3 sm:text-xs"
         >
           <svg
             className="h-3.5 w-3.5 sm:h-4 sm:w-4"
@@ -223,7 +223,7 @@ export function Toolbar({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           title="Open another image"
-          className="flex h-8 shrink-0 items-center gap-1.5 border border-[#d4d5cf] px-2 text-[10px] font-medium text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:px-3 sm:text-xs"
+          className="flex h-11 shrink-0 items-center gap-1.5 border border-[#d4d5cf] px-2 text-[10px] font-medium text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:px-3 sm:text-xs"
         >
           <svg
             className="h-3.5 w-3.5 sm:h-4 sm:w-4"
@@ -249,7 +249,7 @@ export function Toolbar({
         onClick={onUndo}
         disabled={!canUndo}
         title="Undo (Ctrl+Z)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-30 sm:h-10 sm:w-10"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-30 sm:h-10 sm:w-10"
       >
         <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
@@ -259,7 +259,7 @@ export function Toolbar({
         onClick={onRedo}
         disabled={!canRedo}
         title="Redo (Ctrl+Shift+Z)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-30 sm:h-10 sm:w-10"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-30 sm:h-10 sm:w-10"
       >
         <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3" />
@@ -283,11 +283,12 @@ export function Toolbar({
 
       <Divider />
 
+      <div className="hidden md:contents">
       {/* Zoom controls */}
       <button
         onClick={onZoomOut}
         title="Zoom Out (-)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10"
       >
         <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM13.5 10.5h-6" />
@@ -303,12 +304,13 @@ export function Toolbar({
       <button
         onClick={onZoomIn}
         title="Zoom In (+)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10"
       >
         <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />
         </svg>
       </button>
+      </div>
     </div>
   );
 }

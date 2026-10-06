@@ -16,7 +16,10 @@
     "test:logic": "node --experimental-strip-types --test tests/crop.test.ts tests/compress.test.ts tests/resize.test.ts tests/transform.test.ts tests/conversion.test.ts",
     "test:seo": "node --test tests/seo/*.test.mjs",
     "seo:report": "node scripts/seo/run-weekly.mjs",
-    "seo:indexnow": "node scripts/seo/submit-indexnow.mjs"
+    "seo:indexnow": "node scripts/seo/submit-indexnow.mjs",
+    "test:e2e": "pnpm build && playwright test",
+    "test:e2e:built": "playwright test",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@astrojs/react": "6.0.4",
@@ -28,6 +31,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@playwright/test": "1.51.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

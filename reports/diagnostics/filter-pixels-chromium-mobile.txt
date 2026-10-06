@@ -1,0 +1,3 @@
+{"engine":"chromium","mobile":true,"filterSupported":true,"original":[200,40,60,255],"filtered":[70,70,70,255]}
+PASS chromium: selected filter changes preview AND downloaded pixels
+PASS chromium mobile: all 19 presets, reset, and 5 dedicated filter/adjustment routes alter preview and export pixels

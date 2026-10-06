@@ -1,0 +1,111 @@
+{
+  "origin": "https://mcp.iloveimg.fun",
+  "sourceImage": "https://www.iloveimg.fun/_astro/editor-preview.CfrBsaOI_1ChLSH.webp",
+  "sourceDimensions": [
+    1200,
+    800
+  ],
+  "testFixture": {
+    "type": "single-color average of public demo",
+    "rgba": [
+      100,
+      102,
+      120,
+      255
+    ]
+  },
+  "health": 200,
+  "registeredTools": 11,
+  "checks": [
+    {
+      "label": "invert 25%",
+      "format": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 103,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "invert 50%",
+      "format": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 103,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "invert 75%",
+      "format": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 103,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "invert 100%",
+      "format": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 103,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "sepia 25%",
+      "format": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 103,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "sepia 100%",
+      "format": "png",
+      "width": 1,
+      "height": 1,
+      "bytes": 103,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "resize 120x80",
+      "format": "png",
+      "width": 120,
+      "height": 80,
+      "bytes": 125,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "compress <=50KB",
+      "format": "jpeg",
+      "width": 1,
+      "height": 1,
+      "bytes": 323,
+      "maxChannelDelta": 0,
+      "referencePixelsChecked": true
+    },
+    {
+      "label": "public demo resize 320x240",
+      "format": "png",
+      "width": 320,
+      "height": 240,
+      "bytes": 38674,
+      "maxChannelDelta": 41,
+      "referencePixelsChecked": false
+    },
+    {
+      "label": "public demo compress <=50KB",
+      "format": "jpeg",
+      "width": 1200,
+      "height": 800,
+      "bytes": 43376,
+      "maxChannelDelta": 3,
+      "referencePixelsChecked": false
+    }
+  ]
+}

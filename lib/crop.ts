@@ -12,6 +12,29 @@ export interface CropBounds {
   height: number;
 }
 
+export function hitTestCropHandle(rect: CropRect, point: CropPoint, imagePerCssPixel: number): CropHandle | null {
+  const inside = point.x >= rect.x && point.x <= rect.x + rect.width &&
+    point.y >= rect.y && point.y <= rect.y + rect.height;
+  // Leave a move region inside even a very small frame. Touch targets outside
+  // the frame remain generous, and the nearest handle wins when they overlap.
+  const radius = inside
+    ? Math.min(24 * imagePerCssPixel, Math.min(rect.width, rect.height) / 4)
+    : 24 * imagePerCssPixel;
+  const handles: Array<{ x: number; y: number; name: Exclude<CropHandle, "move"> }> = [
+    { x: rect.x, y: rect.y, name: "nw" },
+    { x: rect.x + rect.width / 2, y: rect.y, name: "n" },
+    { x: rect.x + rect.width, y: rect.y, name: "ne" },
+    { x: rect.x + rect.width, y: rect.y + rect.height / 2, name: "e" },
+    { x: rect.x + rect.width, y: rect.y + rect.height, name: "se" },
+    { x: rect.x + rect.width / 2, y: rect.y + rect.height, name: "s" },
+    { x: rect.x, y: rect.y + rect.height, name: "sw" },
+    { x: rect.x, y: rect.y + rect.height / 2, name: "w" },
+  ];
+  const nearest = handles.map(handle => ({ ...handle, distance: Math.hypot(point.x - handle.x, point.y - handle.y) }))
+    .sort((a, b) => a.distance - b.distance)[0];
+  return nearest.distance <= radius ? nearest.name : inside ? "move" : null;
+}
+
 const RATIO_VALUES: Record<Exclude<AspectRatio, "free">, number> = {
   "1:1": 1,
   "4:5": 4 / 5,

@@ -25,7 +25,9 @@ pnpm install --ignore-workspace
 pnpm start
 ```
 
-Run the full local tool smoke matrix with `pnpm test`. It exercises every registered MCP tool, all website filter presets, all resize modes, all output formats, rotation modes, annotation primitives, and batch output staging.
+Run the local tool smoke matrix and pixel regression suite with `pnpm test`. It exercises every registered MCP tool, all website filter presets, all resize modes, all output formats, rotation modes, annotation primitives, and batch output staging.
+
+Run `pnpm test:http` to launch an isolated real server and verify discovery, initialization, tool calls, resource delivery, and matching inline/preview/download image bytes. `pnpm test:pixels` runs the 38 output regressions separately, including partial inversion/sepia, alpha preservation, crop/rotation/flip coordinates, exact dimensions, file formats, compression size, invalid inputs, and a 12-megapixel input.
 
 Validate the standard Streamable HTTP handshake and tool schemas with the official Inspector before exposing a deployment:
 
