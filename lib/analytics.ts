@@ -1,5 +1,4 @@
-import type { CompressionFormat, ExportFormat } from "./types";
-import type { ConversionFormat } from "./conversion";
+import type { CompressionFormat, ExportFormat, Tool } from "./types";
 import type { ToolDefinition } from "./tools";
 
 type MixpanelClient = typeof import("mixpanel-browser").default;
@@ -7,10 +6,15 @@ type MixpanelClient = typeof import("mixpanel-browser").default;
 export type AnalyticsEvent =
   | "page_viewed"
   | "tool_viewed"
+  | "editor_opened"
+  | "editor_tool_selected"
+  | "editor_action_applied"
   | "upload_started"
+  | "upload_failed"
   | "image_loaded"
   | "task_state_applied"
   | "control_changed"
+  | "validation_failed"
   | "export_started"
   | "export_completed"
   | "export_failed"
@@ -18,6 +22,35 @@ export type AnalyticsEvent =
   | "download_clicked"
   | "related_tool_clicked"
   | "format_selected";
+
+export type EditorActionType =
+  | "adjustment_changed"
+  | "compression_target_changed"
+  | "crop_applied"
+  | "crop_aspect_ratio_selected"
+  | "drawing_added"
+  | "drawings_cleared"
+  | "edit_after_export"
+  | "export_quality_changed"
+  | "export_scale_changed"
+  | "export_format_selected"
+  | "filter_applied"
+  | "flip_horizontal"
+  | "flip_vertical"
+  | "redo"
+  | "resize_dimensions_changed"
+  | "resize_mode_changed"
+  | "rotate_left"
+  | "rotate_right"
+  | "shape_added"
+  | "shape_removed"
+  | "start_over"
+  | "text_added"
+  | "text_removed"
+  | "undo";
+
+type AttributionMethod = "utm" | "referrer" | "direct_or_unknown";
+type AnalyticsEnvironment = "development" | "preview" | "production" | "other";
 
 export interface ToolAnalyticsContext {
   tool_id: string;
@@ -27,9 +60,51 @@ export interface ToolAnalyticsContext {
 }
 
 export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
+  site_id?: string;
+  hostname?: string;
   page_path?: string;
+  landing_path?: string;
+  acquisition_source?: string;
+  attribution_method?: AttributionMethod;
+  referrer_domain?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  environment?: AnalyticsEnvironment;
+  is_internal?: boolean;
+  analytics_schema_version?: number;
+  session_id?: string;
   device_class?: "mobile" | "desktop";
-  input_format?: ConversionFormat;
+  editor_mode?: "standalone" | "tool_page";
+  editor_tool?: Tool;
+  previous_editor_tool?: Tool;
+  action_type?: EditorActionType;
+  task_attempt_id?: string;
+  export_id?: string;
+  attempt_number?: number;
+  upload_method?: "file_picker" | "drag_drop";
+  input_size_bucket?: string;
+  input_pixel_bucket?: string;
+  output_size_bucket?: string;
+  output_pixel_bucket?: string;
+  upload_duration_ms?: number;
+  duration_ms?: number;
+  reduction_percent?: number;
+  target_met?: boolean;
+  actions_used?: EditorActionType[];
+  edit_action_count?: number;
+  download_click_index?: number;
+  ms_since_result?: number;
+  stage?: "file_selection" | "file_read" | "image_decode" | "settings" | "export";
+  format_scope?: "export" | "compression" | "resize";
+  reason_code?: string;
+  field?: string;
+  shape_type?: string;
+  rotation_degrees?: number;
+  output_bytes?: number;
+  output_width?: number;
+  output_height?: number;
+  input_format?: string;
   output_format?: ExportFormat;
   result?: "success" | "failure";
   failure_category?:
@@ -40,17 +115,161 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
     | "impossible_target"
     | "invalid_dimensions"
     | "invalid_image"
+    | "file_read_error"
+    | "image_decode_error"
+    | "encoding_failure"
     | "unknown";
   control_key?: string;
   control_value?: number | string;
   target_kb?: number;
   compression_format?: CompressionFormat;
+  export_scale?: number;
+  export_quality?: number;
   resize_width?: number;
   resize_height?: number;
+  resize_mode?: "crop" | "fit" | "stretch";
 }
 
 let analyticsClient: MixpanelClient | null = null;
 let analyticsInitialization: Promise<MixpanelClient | null> | null = null;
+const ANALYTICS_SCHEMA_VERSION = 3;
+const ANALYTICS_SESSION_KEY = "iloveimg.analytics.session.v1";
+let volatileSessionContext: SessionAnalyticsContext | null = null;
+
+interface SessionAnalyticsContext {
+  session_id: string;
+  landing_path: string;
+  acquisition_source: string;
+  attribution_method: AttributionMethod;
+  referrer_domain?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+}
+
+export function createAnalyticsId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+}
+
+function sanitizeUtmValue(value: string | null): string | undefined {
+  if (!value) return undefined;
+  const normalized = value.trim().replace(/\s+/g, "-");
+  return /^[a-zA-Z0-9._-]{1,80}$/.test(normalized) ? normalized : undefined;
+}
+
+function getAnalyticsEnvironment(hostname: string): AnalyticsEnvironment {
+  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".localhost")) {
+    return "development";
+  }
+  if (hostname.endsWith(".vercel.app")) return "preview";
+  if (hostname === "iloveimg.fun" || hostname === "www.iloveimg.fun") return "production";
+  return "other";
+}
+
+function getExternalReferrerDomain(hostname: string): string | undefined {
+  if (typeof document === "undefined" || !document.referrer) return undefined;
+
+  try {
+    const referrerHostname = new URL(document.referrer).hostname.toLowerCase();
+    if (
+      referrerHostname === hostname ||
+      referrerHostname === "iloveimg.fun" ||
+      referrerHostname === "www.iloveimg.fun" ||
+      referrerHostname.endsWith(".iloveimg.fun")
+    ) {
+      return undefined;
+    }
+    return referrerHostname;
+  } catch {
+    return undefined;
+  }
+}
+
+function getSessionAnalyticsContext(): SessionAnalyticsContext {
+  const url = new URL(window.location.href);
+
+  if (volatileSessionContext) return volatileSessionContext;
+
+  try {
+    const stored = sessionStorage.getItem(ANALYTICS_SESSION_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored) as Partial<SessionAnalyticsContext>;
+      if (
+        typeof parsed.session_id === "string" &&
+        typeof parsed.landing_path === "string" &&
+        typeof parsed.acquisition_source === "string" &&
+        (parsed.attribution_method === "utm" ||
+          parsed.attribution_method === "referrer" ||
+          parsed.attribution_method === "direct_or_unknown")
+      ) {
+        return {
+          session_id: parsed.session_id,
+          landing_path: parsed.landing_path,
+          acquisition_source: parsed.acquisition_source,
+          attribution_method: parsed.attribution_method,
+          referrer_domain: parsed.referrer_domain,
+          utm_source: parsed.utm_source,
+          utm_medium: parsed.utm_medium,
+          utm_campaign: parsed.utm_campaign,
+        };
+      }
+    }
+  } catch {
+    // Tracking continues with an in-memory session if browser storage is unavailable.
+  }
+
+  const hostname = window.location.hostname.toLowerCase();
+  const referrerDomain = getExternalReferrerDomain(hostname);
+  const utmSource = sanitizeUtmValue(url.searchParams.get("utm_source"));
+  const utmMedium = sanitizeUtmValue(url.searchParams.get("utm_medium"));
+  const utmCampaign = sanitizeUtmValue(url.searchParams.get("utm_campaign"));
+  const hasUtm = Boolean(utmSource || utmMedium || utmCampaign);
+  const attributionMethod: AttributionMethod = hasUtm
+    ? "utm"
+    : referrerDomain
+      ? "referrer"
+      : "direct_or_unknown";
+  const sessionContext: SessionAnalyticsContext = {
+    session_id: createAnalyticsId(),
+    landing_path: url.pathname,
+    acquisition_source: utmSource ?? referrerDomain ?? "direct_or_unknown",
+    attribution_method: attributionMethod,
+    ...(referrerDomain ? { referrer_domain: referrerDomain } : {}),
+    ...(utmSource ? { utm_source: utmSource } : {}),
+    ...(utmMedium ? { utm_medium: utmMedium } : {}),
+    ...(utmCampaign ? { utm_campaign: utmCampaign } : {}),
+  };
+
+  try {
+    sessionStorage.setItem(ANALYTICS_SESSION_KEY, JSON.stringify(sessionContext));
+  } catch {
+    volatileSessionContext = sessionContext;
+  }
+
+  return sessionContext;
+}
+
+function getCommonAnalyticsProperties(): Partial<AnalyticsProperties> {
+  if (typeof window === "undefined") return {};
+
+  const hostname = window.location.hostname.toLowerCase();
+  const environment = getAnalyticsEnvironment(hostname);
+  const isMarkedInternal = new URL(window.location.href).searchParams.get("analytics_internal") === "1";
+
+  return {
+    site_id: "iloveimg.fun",
+    hostname,
+    page_path: window.location.pathname,
+    ...getSessionAnalyticsContext(),
+    environment,
+    is_internal: environment !== "production" || isMarkedInternal,
+    analytics_schema_version: ANALYTICS_SCHEMA_VERSION,
+  };
+}
 
 export function getToolAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsContext | undefined {
   if (!tool) return undefined;
@@ -61,6 +280,17 @@ export function getToolAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsCon
     family: tool.family,
     operation: tool.operation,
   };
+}
+
+export function getEditorAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsContext {
+  return (
+    getToolAnalyticsContext(tool) ?? {
+      tool_id: "image-editor",
+      canonical_slug: "/editor",
+      family: "editor",
+      operation: "image-editing",
+    }
+  );
 }
 
 export function initializeAnalytics(): Promise<MixpanelClient | null> {
@@ -76,7 +306,20 @@ export function initializeAnalytics(): Promise<MixpanelClient | null> {
       mixpanel.init(token, {
         autocapture: false,
         track_pageview: false,
+        track_marketing: false,
         record_sessions_percent: 0,
+        // Keep explicit, sanitized attribution fields; block full URLs and precise display size.
+        property_blacklist: [
+          "$current_url",
+          "$referrer",
+          "$referring_domain",
+          "$initial_referrer",
+          "$initial_referring_domain",
+          "$screen_height",
+          "$screen_width",
+          "$device",
+          "current_url_search",
+        ],
         // Keep the SDK's anonymous distinct_id across visits without requiring login.
         disable_persistence: false,
         persistence: "cookie",
@@ -102,7 +345,10 @@ export function captureAnalyticsEvent(
   event: AnalyticsEvent,
   properties: AnalyticsProperties = {},
 ) {
+  if (!import.meta.env.PUBLIC_MIXPANEL_TOKEN?.trim()) return;
+
   const safeProperties: AnalyticsProperties = {
+    ...getCommonAnalyticsProperties(),
     ...properties,
     device_class:
       typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
