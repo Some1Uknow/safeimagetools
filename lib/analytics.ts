@@ -5,6 +5,7 @@ import type { ToolDefinition } from "./tools";
 type MixpanelClient = typeof import("mixpanel-browser").default;
 
 export type AnalyticsEvent =
+  | "page_viewed"
   | "tool_viewed"
   | "upload_started"
   | "image_loaded"
@@ -26,6 +27,7 @@ export interface ToolAnalyticsContext {
 }
 
 export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
+  page_path?: string;
   device_class?: "mobile" | "desktop";
   input_format?: ConversionFormat;
   output_format?: ExportFormat;
@@ -75,10 +77,14 @@ export function initializeAnalytics(): Promise<MixpanelClient | null> {
         autocapture: false,
         track_pageview: false,
         record_sessions_percent: 0,
-        disable_persistence: true,
+        // Keep the SDK's anonymous distinct_id across visits without requiring login.
+        disable_persistence: false,
+        persistence: "cookie",
+        cookie_expiration: 365,
         flags: false,
         remote_settings_mode: "disabled",
-        ip: false,
+        // Let Mixpanel infer approximate city, region, and country from request IP.
+        ip: true,
         save_referrer: false,
         stop_utm_persistence: true,
         skip_first_touch_marketing: true,

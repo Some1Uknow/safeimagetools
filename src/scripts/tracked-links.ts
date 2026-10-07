@@ -1,5 +1,7 @@
 import { captureAnalyticsEvent, type ToolAnalyticsContext } from "../../lib/analytics";
 
+captureAnalyticsEvent("page_viewed", { page_path: window.location.pathname });
+
 function bindTrackedLinks() {
   document.querySelectorAll<HTMLAnchorElement>("[data-related-tool='true']").forEach((link) => {
     if (link.dataset.analyticsBound === "true") return;
