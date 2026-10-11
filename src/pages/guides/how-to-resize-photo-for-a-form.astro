@@ -37,7 +37,8 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
         <li>Resize it to the exact width and height if those are specified.</li>
         <li>Compress the finished image if the form also gives a maximum KB or MB.</li>
       </ol>
-      <p class="mt-3">Resizing and cropping change the image itself. Compression changes the file size, so it is usually easier to check the final file-size limit after the dimensions are correct.</p>
+      <p class="mt-3">Resizing and cropping change the image itself. Compression changes the file size, so it is usually easier to check the final file-size limit after the dimensions are correct. A very small compression target can reduce dimensions again: check both requirements on the final download before submitting it.</p>
+      <p class="mt-3">For a 50 KB limit, use the <a href="/compress-image-to-50kb" class="underline underline-offset-4">50 KB compressor</a>. Its target is 51,200 bytes. If the form specifies 50,000 bytes, choose 48 KB in the <a href="/compress-image" class="underline underline-offset-4">general compressor</a> for a result below that ceiling.</p>
     </section>
 
     <section>

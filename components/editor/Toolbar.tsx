@@ -1,112 +1,12 @@
 "use client";
-
 import React from "react";
-import { createPortal } from "react-dom";
 import type { Tool } from "@/lib/types";
-
 interface ToolbarProps {
-  activeTool: Tool;
-  onToolChange: (tool: Tool) => void;
-  onUndo: () => void;
-  onRedo: () => void;
-  canUndo: boolean;
-  canRedo: boolean;
-  zoom: number;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onZoomReset: () => void;
-  fileInputRef: React.RefObject<HTMLInputElement | null>;
-  visibleTools?: Tool[];
+ activeTool: Tool; onToolChange: (tool: Tool) => void;
+ onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean;
+ fileInputRef: React.RefObject<HTMLInputElement | null>; visibleTools?: Tool[];
 }
-
-interface ToolButtonProps {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  shortcut: string;
-  children: React.ReactNode;
-}
-
-function ToolButton({ active, onClick, label, shortcut, children }: ToolButtonProps) {
-  const [tooltipPosition, setTooltipPosition] = React.useState<{ left: number; top: number } | null>(null);
-  const [tooltipContainer, setTooltipContainer] = React.useState<HTMLElement | null>(null);
-  const tooltipId = React.useId();
-
-  React.useEffect(() => {
-    setTooltipContainer(document.body);
-  }, []);
-
-  const setClampedTooltipPosition = (left: number, top: number) => {
-    const tooltipWidth = label.length * 7 + 16;
-    setTooltipPosition({
-      left: Math.max(8, Math.min(left, window.innerWidth - tooltipWidth - 8)),
-      top: Math.max(8, Math.min(top, window.innerHeight - 28)),
-    });
-  };
-
-  const showTooltipAtPointer = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setClampedTooltipPosition(event.clientX + 12, event.clientY + 14);
-  };
-
-  const showTooltipForFocus = (button: HTMLButtonElement) => {
-    const bounds = button.getBoundingClientRect();
-    setClampedTooltipPosition(bounds.left + bounds.width / 2 - 24, bounds.bottom + 6);
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`${label} (${shortcut})`}
-      aria-pressed={active}
-      aria-describedby={tooltipPosition ? tooltipId : undefined}
-      onMouseEnter={showTooltipAtPointer}
-      onMouseLeave={() => setTooltipPosition(null)}
-      onFocus={(event) => showTooltipForFocus(event.currentTarget)}
-      onBlur={() => setTooltipPosition(null)}
-      className={`
-        relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10
-        ${
-          active
-            ? "bg-[#1e211e] text-white"
-            : "text-[#626760] hover:bg-[#f0f1ed] hover:text-[#1e211e]"
-        }
-      `}
-    >
-      <span className="[&>svg]:h-4 [&>svg]:w-4 sm:[&>svg]:h-5 sm:[&>svg]:w-5">{children}</span>
-      {tooltipPosition && tooltipContainer && createPortal(
-        <span
-          id={tooltipId}
-          role="tooltip"
-          className="pointer-events-none fixed z-[100] hidden whitespace-nowrap rounded bg-[#1e211e] px-2 py-1 text-[11px] font-medium leading-none text-white shadow-md sm:block"
-          style={{ left: tooltipPosition.left, top: tooltipPosition.top }}
-        >
-          {label}
-        </span>,
-        tooltipContainer,
-      )}
-    </button>
-  );
-}
-
-function Divider() {
-  return <div className="mx-0.5 h-6 w-px shrink-0 bg-[#e0e1db] sm:mx-1" />;
-}
-
-export function Toolbar({
-  activeTool,
-  onToolChange,
-  onUndo,
-  onRedo,
-  canUndo,
-  canRedo,
-  zoom,
-  onZoomIn,
-  onZoomOut,
-  onZoomReset,
-  fileInputRef,
-  visibleTools,
-}: ToolbarProps) {
+export function Toolbar({activeTool,onToolChange,onUndo,onRedo,canUndo,canRedo,fileInputRef,visibleTools}: ToolbarProps) {
   const tools: { id: Tool; icon: React.ReactNode; label: string; shortcut: string }[] = [
     {
       id: "select",
@@ -182,133 +82,18 @@ export function Toolbar({
         </svg>
       ),
     },
-    {
-      id: "export",
-      label: "Export",
-      shortcut: "E",
-      icon: (
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-        </svg>
-      ),
-    },
+    {id: "resize", label: "Resize", shortcut: "", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="5" width="14" height="14" rx="1"/><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg>},
   ];
-
-  return (
-    <div className="flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto border border-[#d7d8d2] bg-white px-1.5 py-1.5 shadow-[0_8px_20px_rgba(25,28,24,0.08)] scrollbar-hide sm:gap-1 sm:px-2">
-      {/* Navigation and file controls */}
-      <div className="flex items-center gap-1.5 sm:gap-2 pr-1 shrink-0">
-        <a
-          href="/"
-          aria-label="Go back to home"
-          title="Home"
-          className="flex h-8 shrink-0 items-center gap-1.5 border border-[#d4d5cf] px-2 text-[10px] font-medium text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:px-3 sm:text-xs"
-        >
-          <svg
-            className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M3 11.5L12 4l9 7.5M5.5 10v9.5h13V10M9.5 19.5v-6h5v6"
-            />
-          </svg>
-          <span className="hidden xs:inline">Home</span>
-        </a>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          title="Open another image"
-          className="flex h-8 shrink-0 items-center gap-1.5 border border-[#d4d5cf] px-2 text-[10px] font-medium text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:px-3 sm:text-xs"
-        >
-          <svg
-            className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
-            />
-          </svg>
-          <span className="hidden xs:inline">Open</span>
-        </button>
-      </div>
-
-      <Divider />
-
-      {/* Undo/Redo */}
-      <button
-        onClick={onUndo}
-        disabled={!canUndo}
-        title="Undo (Ctrl+Z)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-30 sm:h-10 sm:w-10"
-      >
-        <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-        </svg>
-      </button>
-      <button
-        onClick={onRedo}
-        disabled={!canRedo}
-        title="Redo (Ctrl+Shift+Z)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-30 sm:h-10 sm:w-10"
-      >
-        <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3" />
-        </svg>
-      </button>
-
-      <Divider />
-
-      {/* Tools */}
-      {tools.filter((tool) => !visibleTools || visibleTools.includes(tool.id)).map((tool) => (
-        <ToolButton
-          key={tool.id}
-          active={activeTool === tool.id}
-          onClick={() => onToolChange(tool.id)}
-          label={tool.label}
-          shortcut={tool.shortcut}
-        >
-          {tool.icon}
-        </ToolButton>
-      ))}
-
-      <Divider />
-
-      {/* Zoom controls */}
-      <button
-        onClick={onZoomOut}
-        title="Zoom Out (-)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10"
-      >
-        <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM13.5 10.5h-6" />
-        </svg>
-      </button>
-      <button
-        onClick={onZoomReset}
-        title="Reset Zoom (0)"
-        className="flex h-8 min-w-[50px] shrink-0 items-center justify-center rounded-md text-xs font-medium text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:min-w-[60px] sm:text-sm"
-      >
-        {Math.round(zoom * 100)}%
-      </button>
-      <button
-        onClick={onZoomIn}
-        title="Zoom In (+)"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:h-10 sm:w-10"
-      >
-        <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />
-        </svg>
-      </button>
-    </div>
-  );
+ const order: Tool[] = ["select","crop","resize","adjustments","filters","draw","text","shapes"];
+ return <div data-editor-toolbar className="flex shrink-0 flex-col border-b border-[#ded8e4] bg-white lg:flex-row lg:items-center lg:justify-between">
+   <div role="group" aria-label="Editing tools" className="flex min-w-0 items-center gap-1 overflow-x-auto px-3 py-2 lg:gap-2">
+    {order.flatMap(id => tools.find(tool => tool.id === id) ?? []).filter(tool => !visibleTools || visibleTools.includes(tool.id)).map(tool => <button key={tool.id} type="button" aria-label={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ""}`} aria-pressed={activeTool === tool.id} onClick={()=>onToolChange(tool.id)} title={tool.shortcut ? `${tool.label} (${tool.shortcut})` : tool.label} className={`flex min-h-16 w-[68px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1] ${activeTool===tool.id ? "bg-[#f5edf8] text-[#604295]" : "text-[#514b58] hover:bg-[#f6f3f8]"}`}><span className="[&>svg]:h-7 [&>svg]:w-7">{tool.icon}</span><span>{tool.label}</span></button>)}
+   </div>
+   <div className="flex shrink-0 items-center justify-end gap-1 border-t border-[#eeeaf2] px-3 py-2 lg:border-t-0">
+    <button type="button" onClick={()=>fileInputRef.current?.click()} className="min-h-11 rounded-lg px-3 text-sm font-medium text-[#514b58] hover:bg-[#f6f3f8] focus-visible:outline-2 focus-visible:outline-[#6451a1]">Open image</button>
+    <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" className="flex h-11 w-11 items-center justify-center rounded-lg text-[#514b58] hover:bg-[#f6f3f8] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 15-6-6 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="flex h-11 w-11 items-center justify-center rounded-lg text-[#514b58] hover:bg-[#f6f3f8] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m15 15 6-6-6-6M21 9H9a6 6 0 0 0 0 12h3"/></svg></button>
+    <button type="button" aria-label="Download (E)" aria-pressed={activeTool==="export"} onClick={()=>onToolChange("export")} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#c84834] px-4 text-sm font-semibold text-white hover:bg-[#ae3b2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>Download</button>
+   </div>
+ </div>;
 }

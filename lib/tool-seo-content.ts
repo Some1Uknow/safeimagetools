@@ -40,7 +40,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Is my image uploaded for editing?",
-        answer: "No. The selected image is read and processed locally in your browser for the supported editing operations.",
+        answer: "No. Your browser reads the selected image and makes the edits on your device.",
       },
       {
         question: "When should I use the full editor instead of a focused tool?",
@@ -482,7 +482,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Brightness vs exposure",
         paragraphs: [
-          "Brightness is useful for a direct overall lightness change. Exposure produces a stronger multiplier-style light adjustment in this browser editor. If a simple brighten or darken tool is too limited, the full adjustment page gives you both controls plus highlights and shadows.",
+          "Brightness changes the overall lightness. Exposure multiplies the light values for a stronger adjustment. Adjust Image has both controls, plus highlights and shadows, when brightening or darkening alone is not enough.",
         ],
       },
     ],
@@ -493,7 +493,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "What is the difference between brightness and exposure?",
-        answer: "Brightness makes a direct overall lightness change. Exposure uses a stronger multiplier-style light adjustment in this editor.",
+        answer: "Brightness changes the overall lightness. Exposure multiplies the light values for a stronger adjustment in this editor.",
       },
       {
         question: "What is the difference between saturation and vibrance?",
@@ -505,7 +505,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Are image adjustments processed locally?",
-        answer: "Yes. The selected image and supported adjustments are processed in your browser rather than being uploaded to an iLoveIMG image-processing server.",
+        answer: "Yes. Adjustments run in your browser. Your image is not uploaded to iLoveIMG.",
       },
       {
         question: "Which formats can I export after adjusting an image?",
@@ -651,7 +651,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What does grayscale do to an image?",
         paragraphs: [
-          "Grayscale removes the visible color information and represents the image using shades from black through gray to white. Shapes, contrast, and light-dark relationships remain important because color is no longer separating objects visually.",
+          "Grayscale removes the visible color information and uses shades from black through gray to white. Shapes, contrast, and light-dark relationships remain important because color is no longer separating objects visually.",
         ],
       },
       {
@@ -700,7 +700,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Inverting is different from recoloring",
         paragraphs: [
-          "The invert filter affects the entire image. It is not a selective color-replacement tool, so you cannot choose one object or one color and change only that part from this focused page.",
+          "Invert changes the entire image. You cannot select one object or color to change on its own.",
         ],
       },
     ],
@@ -737,7 +737,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What is a sepia filter?",
         paragraphs: [
-          "A sepia filter gives an image a warm brown-toned appearance associated with older photographic prints. It changes the visual style of the image without trying to reconstruct missing detail or restore a damaged photograph.",
+          "Sepia gives an image the warm brown tones of older photographic prints. It changes the look, but does not restore missing detail or repair damage.",
         ],
       },
       {
@@ -778,6 +778,16 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "compress-image": {
     sections: [
       {
+        heading: "Reduce an image for an upload limit",
+        paragraphs: [
+          "Read the destination's accepted file type, pixel dimensions, and maximum file size before compressing. If it requires an exact width and height, resize first, then compress the exported image. Check both the downloaded dimensions and file size: a difficult compression target can reduce dimensions again.",
+        ],
+        links: [
+          { href: "/guides/how-to-resize-photo-for-a-form", label: "Fix a rejected photo upload" },
+          { href: "/resize-image", label: "Set the required pixel dimensions first" },
+        ],
+      },
+      {
         heading: "How target-size image compression works",
         paragraphs: [
           "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB preset, or enter a custom limit of at least 5 KB.",
@@ -792,7 +802,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "JPEG and WebP compression",
         paragraphs: [
-          "JPEG is widely supported and works well for photographs, but it does not preserve transparency; transparent areas receive a white background. WebP can produce a smaller modern image and can preserve transparency when your browser supports WebP encoding. PNG files can be used as input, while exact-target PNG output is not part of this version.",
+          "JPEG is widely supported and works well for photographs, but it does not preserve transparency; transparent areas receive a white background. WebP can produce a smaller modern image and can preserve transparency when your browser supports WebP encoding. You can open PNG files, but cannot export a PNG to a target file size.",
         ],
         links: [
           { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
@@ -823,7 +833,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Which output formats can I use?",
         answer:
-          "The target-size compressor can create JPEG or WebP output. PNG files can be used as input, but exact-target PNG output is not claimed in this version.",
+          "The target-size compressor can create JPEG or WebP output. You can open PNG files, but cannot export a PNG to a target file size.",
       },
       {
         question: "Is my image uploaded to a server?",
@@ -836,9 +846,20 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "compress-image-to-50kb": {
     sections: [
       {
+        heading: "Check a 50 KB upload before submitting it",
+        paragraphs: [
+          "This tool treats 50 KB as 51,200 bytes. If your destination uses a strict 50,000-byte limit, use the general compressor with a 48 KB target instead. Check the downloaded file's actual bytes rather than relying on a rounded size label.",
+          "A form may also require exact pixel dimensions or JPG output. Resize to those dimensions first, choose an accepted output format, then inspect the compressed download. If compression changed the dimensions, the file may fit the size limit but still fail the form's dimension check.",
+        ],
+        links: [
+          { href: "/resize-image", label: "Resize to the form's required dimensions" },
+          { href: "/guides/how-to-resize-photo-for-a-form", label: "Resolve dimensions, format, and size requirements together" },
+        ],
+      },
+      {
         heading: "A target-size compressor differs from a quality slider",
         paragraphs: [
-          "A quality slider lets you choose an encoding setting, but that setting does not promise a particular file size. This workflow starts with a 50 KB limit and searches JPEG or WebP output settings for a result that fits. The result screen reports the achieved size.",
+          "A quality slider lets you choose an encoding setting, but that setting does not promise a particular file size. This tool starts with a 50 KB limit and searches JPEG or WebP quality settings for a file that fits. The result screen reports the achieved size.",
         ],
       },
       {
@@ -851,7 +872,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "JPEG and WebP output behavior",
         paragraphs: [
-          "The target-size workflow exports JPEG or WebP; exact-target PNG output is not available. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
+          "The target-size compressor exports JPEG or WebP, not PNG. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
         ],
         links: [
           { href: "/compress-image", label: "Choose another target in the general image compressor" },
@@ -873,7 +894,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Can I create a 50 KB PNG?",
-        answer: "No. This focused target workflow exports JPEG or WebP. PNG can be selected as an input image, but exact-target PNG output is not supported here.",
+        answer: "No. You can open a PNG, but this tool exports JPEG or WebP to meet the target size.",
       },
       {
         question: "What if my image is already below 50 KB?",
@@ -888,6 +909,16 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
 
   "resize-image": {
     sections: [
+      {
+        heading: "When an upload also has a file-size limit",
+        paragraphs: [
+          "Correct pixel dimensions do not guarantee a small enough file. Resize and download first, then compress the result if the destination also sets a KB limit. Inspect the final dimensions after compression because a very small target can reduce them.",
+        ],
+        links: [
+          { href: "/compress-image", label: "Compress the resized image to a file-size limit" },
+          { href: "/compress-image-to-50kb", label: "Use a 50 KB compression target" },
+        ],
+      },
       {
         heading: "Resize an image by width and height",
         paragraphs: [
@@ -997,7 +1028,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will a square image be stretched?",
-        answer: "The main square choices use crop or fit, so the image is not silently stretched. Stretch is hidden from this focused workflow.",
+        answer: "The square tool uses crop or fit to preserve proportions. It does not have a Stretch option.",
       },
       {
         question: "Can I add transparent padding?",
@@ -1013,7 +1044,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "passport-size-photo": {
     sections: [
       {
-        heading: "Use the crop for composition, not compliance checking",
+        heading: "Crop and resize a passport photo",
         paragraphs: [
           "The square frame lets you reposition the visible part of a photo before the fixed 600 × 600 JPEG export. The tool does not inspect facial dimensions, lighting, expression, pose, or background, and it cannot promise acceptance.",
         ],
@@ -1030,7 +1061,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What this page does and does not do",
         bullets: [
-          "It crops a photo to a 1:1 square and exports a convenient 600 × 600 JPEG preset.",
+          "It crops a photo to a 1:1 square and exports a 600 × 600 JPEG preset.",
           "It does not replace a background, validate a face, check lighting, or score compliance.",
           "600 × 600 is this tool's digital output preset, not a universal passport-photo requirement.",
         ],
@@ -1089,7 +1120,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will the result always be exactly 1080 × 1080 pixels?",
-        answer: "Yes. The width and height are fixed to exactly 1080 pixels on this focused page.",
+        answer: "Yes. The width and height are fixed to exactly 1080 pixels on this page.",
       },
       {
         question: "Is 1080 × 1080 a square image?",
@@ -1175,7 +1206,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will the result always be exactly 1920 × 1080 pixels?",
-        answer: "Yes. This focused page fixes the output width at 1920 pixels and height at 1080 pixels.",
+        answer: "Yes. This page fixes the output width at 1920 pixels and height at 1080 pixels.",
       },
       {
         question: "Is 1920 × 1080 a 16:9 image?",
@@ -1218,7 +1249,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will the output always be 512 × 512 pixels?",
-        answer: "Yes. Both dimensions are fixed to 512 pixels on this focused page.",
+        answer: "Yes. Both dimensions are fixed to 512 pixels on this page.",
       },
       {
         question: "Is 512 × 512 a square image?",
@@ -1354,7 +1385,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "JPG vs PNG",
         paragraphs: [
-          "PNG is useful for editing, screenshots, line art, and graphics workflows that prefer a lossless output. JPG is usually better for photographs and smaller attachments.",
+          "PNG is useful for editing, screenshots, line art, and graphics that need lossless output. JPG is usually better for photographs and smaller attachments.",
           "This converter changes the encoding while keeping the JPG's original width and height. It does not recreate detail that was already lost in the JPG.",
         ],
       },
@@ -1396,7 +1427,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Can JPG to PNG make the file smaller?",
-        answer: "Usually not for photographs. PNG often creates a larger file because it uses lossless-style compression instead of JPEG compression.",
+        answer: "Usually not for photographs. PNG often creates a larger file because it uses lossless compression instead of JPEG compression.",
       },
       {
         question: "Is my JPG uploaded to convert it?",
@@ -1463,13 +1494,13 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "PNG to WebP can keep transparency",
         paragraphs: [
-          "WebP supports transparent pixels, so transparent areas in a browser-readable PNG can remain transparent in the output. Check the preview before using the file in a production workflow.",
+          "WebP supports transparent pixels, so transparent areas in a browser-readable PNG can remain transparent in the output. Check the preview before publishing or sharing the file.",
         ],
       },
       {
         heading: "Choose between file size and detail",
         paragraphs: [
-          "WebP quality controls the balance between a compact file and visible detail. Keep the original PNG when you need the source's exact pixels or a dependable editing master.",
+          "WebP quality controls the balance between a compact file and visible detail. Keep the original PNG when you need the source's exact pixels or a copy for further edits.",
         ],
       },
       {
@@ -1516,9 +1547,19 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "webp-to-jpg": {
     sections: [
       {
+        heading: "If the converted JPG is still rejected",
+        paragraphs: [
+          "Changing the format does not guarantee the destination's dimensions or byte limit. Check the converted JPG's properties, resize if necessary, then compress if the destination requires a smaller file. Keep the original WebP so you can restart without repeatedly encoding a lossy JPG.",
+        ],
+        links: [
+          { href: "/resize-image", label: "Set the JPG's required dimensions" },
+          { href: "/compress-image", label: "Reduce the JPG to an upload limit" },
+        ],
+      },
+      {
         heading: "Why convert WebP to JPG?",
         paragraphs: [
-          "JPG is still required by some upload forms, older applications, email workflows, and image tools. Converting WebP to JPG creates a file for those destinations while keeping the source dimensions.",
+          "JPG is still required by some upload forms, older applications, email attachments, and image tools. Converting WebP to JPG creates a file for those destinations while keeping the source dimensions.",
         ],
       },
       {
@@ -1571,7 +1612,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Why convert WebP to PNG?",
         paragraphs: [
-          "PNG is widely supported by design and editing tools and is useful when you need transparent graphics or a lossless-style output. This converter keeps the WebP's original dimensions.",
+          "PNG is widely supported by design and editing tools and is useful when you need transparent graphics or lossless output. This converter keeps the WebP's original dimensions.",
         ],
       },
       {
@@ -1722,6 +1763,8 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
     ],
   },
+
+
 };
 
 export function getToolSeoContent(slug: string): ToolSeoContent | undefined {

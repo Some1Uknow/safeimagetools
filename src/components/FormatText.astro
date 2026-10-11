@@ -7,7 +7,7 @@ interface Props {
 const { text, class: className } = Astro.props;
 const formattedText = text.replace(
   /\b(?:PNG|JPG|JPEG|WEBP|GIFs?|SVG|BMP|AVIF|TIF|PSD|HEIC|RAW)\b/gi,
-  (format) => `<strong>${format}</strong>`,
+  (format) => `<strong class="font-semibold">${format}</strong>`,
 );
 ---
 

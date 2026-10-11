@@ -16,7 +16,8 @@
     "test:logic": "node --experimental-strip-types --test tests/crop.test.ts tests/compress.test.ts tests/resize.test.ts tests/transform.test.ts tests/conversion.test.ts",
     "test:seo": "node --test tests/seo/*.test.mjs",
     "seo:report": "node scripts/seo/run-weekly.mjs",
-    "seo:indexnow": "node scripts/seo/submit-indexnow.mjs"
+    "seo:indexnow": "node scripts/seo/submit-indexnow.mjs",
+    "test:e2e:built": "playwright test"
   },
   "dependencies": {
     "@astrojs/react": "6.0.4",
@@ -36,6 +37,7 @@
     "sharp": "0.34.5",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "typescript-eslint": "^8.68.0"
+    "typescript-eslint": "^8.68.0",
+    "@playwright/test": "1.51.1"
   }
 }

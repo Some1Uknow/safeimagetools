@@ -1,3 +1,5 @@
+import guideArticles from "./guide-articles.json";
+
 export interface GuideDefinition {
   slug: string;
   title: string;
@@ -50,9 +52,13 @@ const guideDefinitions = [
 ] as const satisfies readonly GuideDefinition[];
 
 export function getGuideDefinitions(): readonly GuideDefinition[] {
-  return guideDefinitions;
+  return [...guideDefinitions, ...guideArticles];
 }
 
 export function getGuideDefinition(slug: string): GuideDefinition | undefined {
-  return guideDefinitions.find((guide) => guide.slug === slug);
+  return getGuideDefinitions().find((guide) => guide.slug === slug);
+}
+
+export function getGuidesForTool(slug: string): readonly GuideDefinition[] {
+  return guideArticles.filter((guide) => guide.relatedTools.includes(slug)).slice(0, 3);
 }

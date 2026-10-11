@@ -46,3 +46,6 @@ yarn-error.log*
 
 # generated SEO control-room reports
 .seo-output/
+
+/test-results/
+/playwright-report/

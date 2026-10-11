@@ -1,5 +1,8 @@
 "use client";
 
+import { canEncodeWebp } from "@/lib/browser-capabilities";
+import { GesturePreview } from "./GesturePreview";
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
 import { captureAnalyticsEvent, getToolAnalyticsContext } from "@/lib/analytics";
@@ -298,13 +301,13 @@ export function TransformTool({ task }: TransformToolProps) {
 
   if (stage === "result" && result) {
     return (
-      <section className="flex min-h-[520px] flex-col bg-[#f5f5f2]" aria-labelledby="transform-result-title" data-transform-mode={transformMode}>
+      <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto lg:min-h-[520px]" aria-labelledby="transform-result-title" data-transform-mode={transformMode}>
         <header className="flex items-center justify-between border-b border-[#d9dad4] bg-white px-4 py-4 sm:px-6">
           <div><p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#555a54]">Ready to download</p><h2 id="transform-result-title" className="mt-0.5 text-sm font-semibold text-[#252925]">Your image is ready</h2></div>
           <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Start over</button>
         </header>
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-8 sm:px-8">
-          <img src={result.url} alt={isFlipMode ? "Flipped image preview" : "Rotated image preview"} width={result.width} height={result.height} decoding="async" className="max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
+          <img src={result.url} alt={isFlipMode ? "Flipped image preview" : "Rotated image preview"} width={result.width} height={result.height} decoding="async" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
           <div className="text-center text-xs tabular-nums text-[#555a54]"><p className="text-base font-semibold text-[#252925]">{result.width} × {result.height}px</p><p className="mt-1">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p></div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <a href={result.url} download={result.filename} onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download image</a>
@@ -316,10 +319,10 @@ export function TransformTool({ task }: TransformToolProps) {
   }
 
   return (
-    <section className="bg-[#f5f5f2]" aria-labelledby="transform-editor-title" data-transform-mode={transformMode}>
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
-        <div className="flex min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-5 sm:p-8 lg:border-b-0 lg:border-r">
-          <div className="flex max-h-[min(62dvh,620px)] min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4">
+    <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto" aria-labelledby="transform-editor-title" data-transform-mode={transformMode}>
+      <div className="flex min-h-0 flex-1 flex-col gap-0 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
+        <div className="flex min-h-[120px] flex-1 lg:min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-3 lg:p-8 lg:border-b-0 lg:border-r">
+          <GesturePreview className="flex h-[min(32dvh,260px)] lg:h-auto lg:max-h-[min(62dvh,620px)] lg:min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4">
             {source && (
               <canvas
                 ref={previewCanvasRef}
@@ -328,24 +331,24 @@ export function TransformTool({ task }: TransformToolProps) {
                 height={transformedDimensions?.height}
                 role="img"
                 aria-label={isFlipMode ? "Flipped image preview" : "Rotated image preview"}
-                className="max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]"
+                className="max-h-[min(28dvh,230px)] lg:max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]"
               >
                 {isFlipMode ? "Flipped image preview" : "Rotated image preview"}
               </canvas>
             )}
-          </div>
+          </GesturePreview>
         </div>
-        <div className="bg-white p-5 sm:p-7">
-          <h2 id="transform-editor-title" className="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{isFlipMode ? "Flip image" : "Rotate image"}</h2>
-          <p className="mt-2 text-sm leading-6 text-[#626760]">{isFlipMode ? "Mirror the image horizontally or vertically before downloading." : "Correct the image orientation before downloading."}</p>
-          {source && <p className="mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px{transformedDimensions && (transformedDimensions.width !== source.width || transformedDimensions.height !== source.height) && <><span aria-hidden="true" className="px-1 text-[#a5a8a1]">→</span>{transformedDimensions.width} × {transformedDimensions.height}px</>}</p>}
+        <div className="bg-white p-3 lg:p-7">
+          <h2 id="transform-editor-title" className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{isFlipMode ? "Flip image" : "Rotate image"}</h2>
+          <p className="hidden lg:block mt-2 text-sm leading-6 text-[#626760]">{isFlipMode ? "Mirror the image horizontally or vertically before downloading." : "Correct the image orientation before downloading."}</p>
+          {source && <p className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px{transformedDimensions && (transformedDimensions.width !== source.width || transformedDimensions.height !== source.height) && <><span aria-hidden="true" className="px-1 text-[#a5a8a1]">→</span>{transformedDimensions.width} × {transformedDimensions.height}px</>}</p>}
           {isFlipMode ? (
-            <div className="mt-6 grid grid-cols-2 gap-2">
+            <div className="mt-2 lg:mt-6 grid grid-cols-2 gap-2">
               <button type="button" data-transform-action="flip-horizontal" onClick={() => setFlipX((value) => !value)} aria-pressed={flipX} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] aria-pressed:border-[#1e211e] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↔ Flip horizontal</button>
               <button type="button" data-transform-action="flip-vertical" onClick={() => setFlipY((value) => !value)} aria-pressed={flipY} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] aria-pressed:border-[#1e211e] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↕ Flip vertical</button>
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-3 gap-2">
+            <div className="mt-2 lg:mt-6 grid grid-cols-3 gap-2">
               <button type="button" data-transform-action="rotate-left" onClick={() => setRotation((value) => (value + 270) % 360)} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate left 90 degrees">↶ Rotate left</button>
               <button type="button" data-transform-action="rotate-right" onClick={() => setRotation((value) => (value + 90) % 360)} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate right 90 degrees">↷ Rotate right</button>
               <button type="button" data-transform-action="rotate-180" onClick={() => setRotation((value) => (value + 180) % 360)} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate 180 degrees">180°</button>
@@ -355,19 +358,20 @@ export function TransformTool({ task }: TransformToolProps) {
             <p className="text-xs text-[#626760]" aria-live="polite" data-transform-status>{statusText}</p>
             <button type="button" onClick={resetTransforms} className="text-xs font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Reset</button>
           </div>
-          <div className="mt-7 border-t border-[#e4e5df] pt-5">
+          <details className="mt-2 text-xs text-[#555a54]"><summary className="min-h-9 cursor-pointer py-2">More options</summary><div className="space-y-2 pb-2">
             <label htmlFor="transform-format" className="block text-sm font-medium text-[#343934]">Download format</label>
-            <select id="transform-format" value={format} onChange={(event) => setFormat(event.target.value as OutputFormat)} className="mt-2 w-full border border-[#d4d5cf] bg-white px-3 py-2.5 text-sm text-[#343934] focus:border-[#4264d8] focus:outline-none focus:ring-1 focus:ring-[#4264d8]">
+            <select id="transform-format" value={format} onChange={(event) => setFormat(event.target.value as OutputFormat)} className="mt-2 w-full border border-[#d4d5cf] bg-white px-3 py-2.5 text-base text-[#343934] focus:border-[#4264d8] focus:outline-none focus:ring-1 focus:ring-[#4264d8]">
               <option value="png">PNG (lossless)</option>
               <option value="jpeg">JPG (smaller photos)</option>
-              <option value="webp">WebP</option>
+              <option value="webp" disabled={!canEncodeWebp()}>WebP</option>
             </select>
             {format !== "png" && <label className="mt-5 block text-sm font-medium text-[#343934]" htmlFor="transform-quality">Quality <span className="float-right font-mono text-xs font-normal text-[#626760]">{quality}%</span><input id="transform-quality" type="range" min="50" max="100" step="1" value={quality} onChange={(event) => setQuality(Number(event.target.value))} className="mt-3 w-full accent-[#4264d8]" /></label>}
           </div>
+          </details>
           {error && <p role="alert" className="mt-5 text-xs font-medium text-[#a33b33]">{error}</p>}
-          <button type="button" onClick={() => void exportImage()} disabled={!source || isExporting || !transformSelected} className="mt-7 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isExporting ? "Preparing download…" : isFlipMode ? "Export flipped image" : "Export rotated image"}</button>
+          <button type="button" onClick={() => void exportImage()} disabled={!source || isExporting || !transformSelected} className="mt-3 lg:mt-7 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isExporting ? "Preparing download…" : isFlipMode ? "Flip image" : "Rotate image"}</button>
           <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
-          <p className="mt-6 border-t border-[#e4e5df] pt-4 text-xs leading-5 text-[#777b74]" role="status">Nothing leaves your device. Transformations happen locally in this browser.</p>
+          <p className="hidden lg:block mt-6 border-t border-[#e4e5df] pt-4 text-xs leading-5 text-[#777b74]" role="status">Nothing leaves your device. Transformations happen locally in this browser.</p>
         </div>
       </div>
     </section>

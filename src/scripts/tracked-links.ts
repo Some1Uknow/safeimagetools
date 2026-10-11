@@ -1,6 +1,18 @@
 import { captureAnalyticsEvent, type ToolAnalyticsContext } from "../../lib/analytics";
 
+captureAnalyticsEvent("page_viewed", { page_path: window.location.pathname });
+
 function bindTrackedLinks() {
+  document.querySelectorAll<HTMLAnchorElement>("[data-guide-tool]").forEach((link) => {
+    if (link.dataset.analyticsBound === "true") return;
+    link.dataset.analyticsBound = "true";
+    link.addEventListener("click", () => captureAnalyticsEvent("related_tool_clicked", {
+      guide_slug: link.dataset.guideTool,
+      page_path: window.location.pathname,
+      canonical_slug: link.getAttribute("href")?.replace(/^\//, ""),
+      link_source: "guide",
+    }));
+  });
   document.querySelectorAll<HTMLAnchorElement>("[data-related-tool='true']").forEach((link) => {
     if (link.dataset.analyticsBound === "true") return;
 

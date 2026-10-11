@@ -22,6 +22,7 @@ const familyIcons: Record<string, string> = {
 };
 
 const iconName =
+  (slug === "background-remover" ? "remove-background" : slug === "blur-background" ? "blur-background" : undefined) ??
   (name ? familyIcons[name] ?? name : undefined) ??
   (slug === "editor"
     ? "editor"
@@ -88,13 +89,19 @@ const colors: Record<string, string> = {
   flip: "#0e7490",
   tools: "#475569",
   image: "#64748b",
+  "remove-background": "#0f766e",
+  "blur-background": "#6366f1",
 };
 
 const color = colors[iconName] ?? "#475569";
 ---
 
 <span class={className} style={`color: ${color}`} aria-hidden="true">
-  {iconName === "editor" ? (
+  {iconName === "remove-background" ? (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H4a1 1 0 0 0-1 1v5M15 3h5a1 1 0 0 1 1 1v5M3 15v5a1 1 0 0 0 1 1h5M21 15v5a1 1 0 0 1-1 1h-5"/><circle cx="12" cy="9" r="3"/><path d="M7 18v-1a5 5 0 0 1 10 0v1M2 2l20 20"/></svg>
+  ) : iconName === "blur-background" ? (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="9" r="3"/><path d="M7 19v-2a5 5 0 0 1 10 0v2M3 5h1M20 5h1M2 10h1M21 10h1M3 15h1M20 15h1M4 20h1M19 20h1"/></svg>
+  ) : iconName === "editor" ? (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
       <rect x="3" y="4" width="14" height="14" rx="2" />
       <circle cx="7.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />

@@ -57,20 +57,20 @@ export function ResultStage({
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-auto px-4 py-8 sm:px-8">
-        <div className="flex min-h-0 max-w-[min(82vw,980px)] flex-1 items-center justify-center">
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-auto px-4 py-3 md:gap-6 md:py-8 md:px-8">
+        <div className="flex min-h-[120px] w-full max-w-[min(82vw,980px)] flex-1 items-center justify-center overflow-hidden">
           {previewUrl ? (
             <img
               src={previewUrl}
               alt="Processed image preview"
-              className="max-h-[min(68dvh,720px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]"
+              className="max-h-full max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]"
             />
           ) : (
             <div className="h-48 w-72 animate-pulse bg-[#dedfd9]" aria-label="Preparing preview" />
           )}
         </div>
 
-        <div className="flex w-full max-w-[420px] flex-col gap-3">
+        <div className="flex w-full max-w-[420px] shrink-0 flex-col gap-3">
           {compression ? (
             <div className="space-y-2 text-center text-xs text-[#555a54]">
               <p className="text-base font-semibold tabular-nums text-[#252925]">
@@ -105,6 +105,9 @@ export function ResultStage({
               <span>{result.format.toUpperCase()}</span>
             </div>
           )}
+        </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-[452px] shrink-0 flex-col gap-3 px-4 pb-3">
           <button
             type="button"
             onClick={handleDownload}
@@ -137,7 +140,6 @@ export function ResultStage({
               Use another image
             </button>
           </div>
-        </div>
       </div>
     </section>
   );

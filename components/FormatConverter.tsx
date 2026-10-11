@@ -1,5 +1,8 @@
 "use client";
 
+import { supportedCanvasFormat, canEncodeWebp } from "@/lib/browser-capabilities";
+import { GesturePreview } from "./GesturePreview";
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
 import { captureAnalyticsEvent, getToolAnalyticsContext } from "@/lib/analytics";
@@ -133,7 +136,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
       const height = image.naturalHeight || image.height;
       if (!width || !height) throw new Error(`The ${getConversionLabel(detectedFormat)} has no usable dimensions.`);
       setSource({ file, format: detectedFormat, url, width, height });
-      setOutputFormat(lockedOutputFormat ?? getDefaultOutputFormat(detectedFormat));
+      setOutputFormat(lockedOutputFormat ?? supportedCanvasFormat(getDefaultOutputFormat(detectedFormat), "jpeg"));
       setStage("settings");
       if (toolContext) captureAnalyticsEvent("image_loaded", { ...toolContext, input_format: detectedFormat });
     } catch {
@@ -285,7 +288,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
   if (stage === "result" && result) {
     const resultLabel = getConversionLabel(result.format);
     return (
-      <section className="flex min-h-[520px] flex-col bg-[#f5f5f2]" aria-labelledby={`${idPrefix}-result-title`}>
+      <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto lg:min-h-[520px]" aria-labelledby={`${idPrefix}-result-title`}>
         <header className="flex items-center justify-between border-b border-[#d9dad4] bg-white px-4 py-4 sm:px-6">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#555a54]">Ready to download</p>
@@ -293,8 +296,8 @@ export function FormatConverter({ task }: FormatConverterProps) {
           </div>
           <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Start over</button>
         </header>
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-8 sm:px-8">
-          <img src={result.url} alt={`Converted ${resultLabel} preview`} width={result.width} height={result.height} decoding="async" className="max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
+          <img src={result.url} alt={`Converted ${resultLabel} preview`} width={result.width} height={result.height} decoding="async" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
           <div className="text-center text-xs tabular-nums text-[#555a54]">
             <p className="text-base font-semibold text-[#252925]">{result.width} × {result.height}px</p>
             <p className="mt-1">{resultLabel} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p>
@@ -311,28 +314,28 @@ export function FormatConverter({ task }: FormatConverterProps) {
   if (!source) return null;
 
   return (
-    <section className="bg-[#f5f5f2]" aria-labelledby={`${idPrefix}-settings-title`}>
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
-        <div className="flex min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-5 sm:p-8 lg:border-b-0 lg:border-r">
-          <div className="flex max-h-[min(62dvh,620px)] min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4" style={{ backgroundImage: "linear-gradient(45deg, #c9cbc5 25%, transparent 25%), linear-gradient(-45deg, #c9cbc5 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c9cbc5 75%), linear-gradient(-45deg, transparent 75%, #c9cbc5 75%)", backgroundSize: "24px 24px", backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0" }}>
-            <img src={source.url} alt={`${getConversionLabel(source.format)} preview`} width={source.width} height={source.height} decoding="async" className="max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]" />
-          </div>
+    <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto" aria-labelledby={`${idPrefix}-settings-title`}>
+      <div className="flex min-h-0 flex-1 flex-col gap-0 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
+        <div className="flex min-h-[120px] flex-1 lg:min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-3 lg:p-8 lg:border-b-0 lg:border-r">
+          <GesturePreview className="flex h-[min(32dvh,260px)] lg:h-auto lg:max-h-[min(62dvh,620px)] lg:min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4" style={{ backgroundImage: "linear-gradient(45deg, #c9cbc5 25%, transparent 25%), linear-gradient(-45deg, #c9cbc5 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c9cbc5 75%), linear-gradient(-45deg, transparent 75%, #c9cbc5 75%)", backgroundSize: "24px 24px", backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0" }}>
+            <img src={source.url} alt={`${getConversionLabel(source.format)} preview`} width={source.width} height={source.height} decoding="async" className="max-h-[min(28dvh,230px)] lg:max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]" />
+          </GesturePreview>
         </div>
-        <div className="bg-white p-5 sm:p-7">
-          <h2 id={`${idPrefix}-settings-title`} className="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{getConversionLabel(source.format)} to {targetLabel} settings</h2>
-          <p className="mt-2 text-sm leading-6 text-[#626760]">{showBackground ? "Choose what should replace transparent pixels and how much compression to use." : showQuality ? `Choose the ${targetLabel} quality before downloading the converted image.` : `Convert this image to ${targetLabel} without changing its pixel dimensions.`}</p>
-          <p className="mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px</p>
+        <div className="bg-white p-3 lg:p-7">
+          <h2 id={`${idPrefix}-settings-title`} className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{getConversionLabel(source.format)} to {targetLabel} settings</h2>
+          <p className="hidden lg:block mt-2 text-sm leading-6 text-[#626760]">{showBackground ? "Choose what should replace transparent pixels and how much compression to use." : showQuality ? `Choose the ${targetLabel} quality before downloading the converted image.` : `Convert this image to ${targetLabel} without changing its pixel dimensions.`}</p>
+          <p className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px</p>
 
           {isFlexibleConverter && (
-            <label className="mt-6 block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-output-format`}>
+            <label className="mt-2 lg:mt-6 block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-output-format`}>
               Output format
-              <select id={`${idPrefix}-output-format`} value={targetFormat} onChange={(event) => setOutputFormat(event.target.value as ConversionFormat)} className="mt-2 block w-full rounded border border-[#d4d5cf] bg-white px-3 py-2.5 text-sm text-[#252925] focus:border-[#4264d8] focus:outline-none focus:ring-2 focus:ring-[#4264d8]">
-                {outputOptions.map((format) => <option key={format} value={format}>{getConversionLabel(format)}</option>)}
+              <select id={`${idPrefix}-output-format`} value={targetFormat} onChange={(event) => setOutputFormat(event.target.value as ConversionFormat)} className="mt-2 block w-full rounded border border-[#d4d5cf] bg-white px-3 py-2.5 text-base text-[#252925] focus:border-[#4264d8] focus:outline-none focus:ring-2 focus:ring-[#4264d8]">
+                {outputOptions.map((format) => <option key={format} value={format} disabled={format === "webp" && !canEncodeWebp()}>{getConversionLabel(format)}</option>)}
               </select>
             </label>
           )}
 
-          <div className="mt-7 space-y-6">
+          <details className="mt-2 text-xs text-[#555a54]"><summary className="min-h-9 cursor-pointer py-2">More options</summary><div className="space-y-3 pb-2">
             {showBackground && (
               <label className="block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-background`}>Background for transparent pixels
                 <span className="mt-2 flex items-center gap-3"><input id={`${idPrefix}-background`} type="color" value={background} onChange={(event) => setBackground(event.target.value)} className="h-10 w-14 cursor-pointer rounded border border-[#d4d5cf] bg-white p-1" /><span className="font-mono text-xs text-[#626760]">{background.toUpperCase()}</span></span>
@@ -345,10 +348,12 @@ export function FormatConverter({ task }: FormatConverterProps) {
               </label>
             )}
           </div>
+          </details>
+          {targetFormat === "webp" && !canEncodeWebp() && <p role="alert" className="mt-2 text-xs text-[#a33b33]">This browser cannot create WebP files. <a href="/convert-image" className="underline">Choose PNG or JPG</a>.</p>}
           {error && <p role="alert" className="mt-5 text-xs font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
-          <button type="button" onClick={() => void convert()} disabled={isConverting} className="mt-8 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isConverting ? "Converting…" : `Convert to ${targetLabel}`}</button>
+          <button type="button" onClick={() => void convert()} disabled={isConverting || (targetFormat === "webp" && !canEncodeWebp())} className="mt-3 lg:mt-8 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isConverting ? "Converting…" : `Convert to ${targetLabel}`}</button>
           <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another {inputLabel}</button>
-          <p className="mt-6 border-t border-[#e4e5df] pt-4 text-xs leading-5 text-[#777b74]" role="status">Nothing leaves your device. Conversion happens locally in this browser.</p>
+          <p className="hidden lg:block mt-6 border-t border-[#e4e5df] pt-4 text-xs leading-5 text-[#777b74]" role="status">Nothing leaves your device. Conversion happens locally in this browser.</p>
         </div>
       </div>
     </section>

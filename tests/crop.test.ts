@@ -4,10 +4,22 @@ import {
   createInitialCropRect,
   createCropRectFromDrag,
   getAspectRatioValue,
+  hitTestCropHandle,
   resizeCropRect,
 } from "../lib/crop.ts";
 
 const bounds = { width: 1000, height: 800 };
+
+test("small mobile crop frames retain a center move target", () => {
+  const rect = { x: 1116, y: 16, width: 168, height: 168 };
+  assert.equal(hitTestCropHandle(rect, { x: 1200, y: 100 }, 2400 / 342), "move");
+});
+
+test("overlapping mobile resize targets choose the nearest corner", () => {
+  const rect = { x: 1116, y: 16, width: 168, height: 168 };
+  assert.equal(hitTestCropHandle(rect, { x: 1285, y: 185 }, 2400 / 342), "se");
+  assert.equal(hitTestCropHandle(rect, { x: 1115, y: 15 }, 2400 / 342), "nw");
+});
 
 test("creates a freeform crop inside the image bounds", () => {
   const rect = createCropRectFromDrag({ x: 900, y: 700 }, { x: 200, y: 100 }, null, bounds);

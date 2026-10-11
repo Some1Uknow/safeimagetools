@@ -110,7 +110,7 @@ const toolDefinitions: ToolDefinition[] = [
       "Edit images online for free without uploading them. Crop, adjust, filter, draw, add text, and download as PNG, JPG, or WebP.",
     h1: "Edit images online for free",
     intro:
-      "Crop, adjust, filter, and annotate an image in one simple editor.",
+      "Crop, adjust, filter, draw, and add text in one editor.",
     uploadHeading: "Choose an image to start editing",
     activeTool: "select",
     content: {
@@ -126,7 +126,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Download the finished image as PNG, JPG, or WebP.",
       ],
       limitations: [
-        "The editor is designed for browser-sized, everyday image work rather than layered PSD-style projects.",
+        "The editor handles everyday image edits in your browser. It does not support layered PSD-style projects.",
         "The original image stays in the browser while the editing session is open; exporting downloads a new file.",
       ],
       faqs: [
@@ -172,7 +172,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Compress the image, review the before-and-after size, and download it.",
       ],
       limitations: [
-        "Exact target-size output is currently available for JPEG and WebP. PNG exact-target output is not claimed in this version.",
+        "You can set a file-size target for JPEG and WebP output. PNG output does not support a target size.",
         "Very small limits can require reducing pixel dimensions, and lossy compression can reduce visual quality.",
       ],
       faqs: [
@@ -199,7 +199,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Which output formats can I use?",
           answer:
-            "V1 supports JPEG and WebP output. PNG files can be selected as input, but PNG exact-target output is not claimed. Transparent pixels become white in JPEG output.",
+            "Choose JPEG or WebP output. You can open a PNG, but cannot export a PNG to a target file size. Transparent pixels become white in JPEG output.",
         },
         {
           question: "Is my image uploaded to a server?",
@@ -239,7 +239,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Compress the image, review its achieved size and dimensions, then download it.",
       ],
       limitations: [
-        "This focused workflow creates JPEG or WebP output; it does not provide exact-target PNG output.",
+        "Choose JPEG or WebP output. PNG output does not support a target file size.",
         "A small target can reduce visual quality and, when needed, pixel dimensions. Some images may not fit the limit at the compressor's minimum dimensions.",
       ],
       faqs: [
@@ -259,9 +259,9 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Resize Image Online for Free",
     cardTitle: "Resize Image",
-    cardDescription: "Resize JPG, PNG, and WebP images to exact pixels with crop, fit, or explicit stretch behavior.",
+    cardDescription: "Resize JPG, PNG, and WebP images to exact dimensions. Choose crop, fit, or stretch.",
     description:
-      "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or explicitly stretch the image, then download PNG, JPG, or WebP.",
+      "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or choose to stretch the image, then download PNG, JPG, or WebP.",
     h1: "Resize an image online for free",
     intro:
       "Set the exact width and height you need, or keep the original proportions.",
@@ -328,7 +328,7 @@ const toolDefinitions: ToolDefinition[] = [
     },
     content: {
       whatItDoes:
-        "Creates a true square image by either selecting a square crop or fitting the complete source image inside a square canvas with padding.",
+        "Make a square image by cropping it or keeping the whole photo with padding.",
       bestFor:
         "Profile photos, square posts, avatars, thumbnails, and upload fields that need a 1:1 image without accidental stretching.",
       privacy:
@@ -361,7 +361,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Will making a photo square stretch it?",
           answer:
-            "No. The square workflow uses either a square crop or Fit without cropping, so it never stretches the image.",
+            "No. The square tool uses either a square crop or Fit without cropping, so it never stretches the image.",
         },
         {
           question: "Can I use a transparent background?",
@@ -384,12 +384,12 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "resize",
     title: "Crop and Resize a Passport-Size Photo",
     cardTitle: "Passport-Size Photo",
-    cardDescription: "Crop a photo to a square and export a convenient 600 × 600 JPEG preset.",
+    cardDescription: "Crop a photo to a square and export a 600 × 600 JPEG preset.",
     description:
-      "Crop and resize a passport-size photo in your browser. Use a 1:1 square crop, reposition it, and export a convenient 600 × 600 JPEG preset.",
+      "Crop and resize a passport-size photo in your browser. Use a 1:1 square crop, reposition it, and export a 600 × 600 JPEG preset.",
     h1: "Crop and resize a passport-size photo",
     intro:
-      "Use a square crop and a convenient 600 × 600 JPEG output preset. Requirements vary by country and application.",
+      "Use a square crop and a 600 × 600 JPEG output preset. Requirements vary by country and application.",
     uploadHeading: "Choose a photo to crop and resize",
     activeTool: "crop",
     defaultState: { aspectRatio: "1:1" },
@@ -408,9 +408,9 @@ const toolDefinitions: ToolDefinition[] = [
     },
     content: {
       whatItDoes:
-        "Lets you reposition a 1:1 crop and then export the selected photo at a convenient 600 × 600 pixel JPEG preset.",
+        "Lets you reposition a 1:1 crop and then export the selected photo at a 600 × 600 pixel JPEG preset.",
       bestFor:
-        "A quick crop-and-size workflow when the source photo already meets the receiving authority's photo requirements.",
+        "Cropping and resizing a photo that already meets the receiving authority's requirements.",
       privacy:
         "The photo is decoded, cropped, resized, and exported locally in your browser; it is not uploaded for image processing.",
       steps: [
@@ -419,7 +419,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Review the 600 × 600 JPEG result, then download it.",
       ],
       limitations: [
-        "Passport-size requirements are not universal worldwide. This page provides one convenient square crop-and-size workflow, not a country-specific validator.",
+        "Passport photo requirements vary by country. This tool crops and resizes a square photo; it does not check a country’s rules.",
         "The tool does not verify pose, facial dimensions, lighting, expression, background compliance, edits, or acceptance by an issuing authority.",
       ],
       faqs: [
@@ -480,7 +480,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Creates a new image whose output canvas is exactly 1080 pixels wide and 1080 pixels high.",
       bestFor:
-        "Any form, upload field, design slot, or workflow that specifically asks for a 1080 × 1080 pixel square image.",
+        "Forms, upload fields, or designs that need a 1080 × 1080 pixel square image.",
       privacy:
         "The 1080 × 1080 resize runs locally in your browser without uploading the source image to an iLoveIMG server.",
       steps: [
@@ -523,7 +523,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Creates a new vertical image that is exactly 1080 pixels wide and 1920 pixels high.",
       bestFor:
-        "Any vertical image slot, upload requirement, or design workflow that explicitly requests 1080 × 1920 pixels.",
+        "Vertical designs or uploads that need exactly 1080 × 1920 pixels.",
       privacy:
         "The exact-size resize runs in your browser and the selected image is not uploaded to an iLoveIMG server.",
       steps: [
@@ -566,7 +566,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Creates a new widescreen image that is exactly 1920 pixels wide and 1080 pixels high.",
       bestFor:
-        "Any display, upload field, presentation, thumbnail workflow, or other requirement that explicitly asks for 1920 × 1080 pixels.",
+        "Displays, upload fields, presentations, or thumbnails that need exactly 1920 × 1080 pixels.",
       privacy:
         "The selected image is resized locally in your browser and is not uploaded to an iLoveIMG server.",
       steps: [
@@ -609,7 +609,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Creates a new square image whose output dimensions are exactly 512 pixels by 512 pixels.",
       bestFor:
-        "Icons, avatars, upload fields, and other workflows that specifically require a 512 × 512 pixel image.",
+        "Icons, avatars, or upload fields that need exactly 512 × 512 pixels.",
       privacy:
         "The 512 × 512 resize is processed locally in your browser without uploading the image to an iLoveIMG server.",
       steps: [
@@ -760,13 +760,13 @@ const toolDefinitions: ToolDefinition[] = [
         "Download the edited image as PNG, JPG, or WebP.",
       ],
       limitations: [
-        "Some controls are visual approximations implemented with browser canvas filters rather than a full raw-photo development pipeline.",
+        "Some controls approximate the effect with browser filters. The editor does not develop RAW photos.",
       ],
       faqs: [
         {
           question: "What is the difference between brightness and exposure?",
           answer:
-            "Brightness makes a direct overall lightness change, while exposure uses a stronger multiplier-style adjustment. Both can be previewed before export.",
+            "Brightness changes the overall lightness. Exposure multiplies the light values for a stronger adjustment. Preview either change before exporting.",
         },
       ],
     },
@@ -851,7 +851,7 @@ const toolDefinitions: ToolDefinition[] = [
       faqs: [
         {
           question: "Will the output always be square?",
-          answer: "Yes. The crop frame and exported canvas use the same 1:1 geometry.",
+          answer: "Yes. The crop frame and downloaded image both have equal width and height.",
         },
       ],
     },
@@ -928,7 +928,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Starts with a locked portrait frame that is three units wide for every four units high, so the visible area can be repositioned without changing its proportions.",
       bestFor:
-        "Portrait compositions that need a moderate vertical frame rather than a square or a taller 4:5 crop.",
+        "Portrait compositions that need a 3:4 frame, which is taller in proportion than 4:5.",
       privacy:
         "The crop preview and exported image are processed locally in your browser without sending the image file to an image-processing server.",
       steps: [
@@ -956,7 +956,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "crop",
     title: "Crop Image to 4:3 Online",
     cardTitle: "Crop Image to 4:3",
-    cardDescription: "Create a landscape 4:3 crop by choosing the visible area, not by stretching the image.",
+    cardDescription: "Choose the area to keep in a landscape 4:3 crop without stretching the image.",
     description:
       "Crop an image to a landscape 4:3 ratio in your browser. Place the locked frame over the area to keep, then export as PNG, JPG, or WebP.",
     h1: "Crop an image to 4:3",
@@ -983,7 +983,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Apply the crop and download the resulting image.",
       ],
       limitations: [
-        "A portrait or square source may lose content outside the 4:3 frame; crop changes composition rather than adding pixels or stretching the image.",
+        "A portrait or square photo may lose content outside the 4:3 frame. Cropping removes edges; it does not add pixels or stretch the image.",
       ],
       faqs: [
         {
@@ -1182,7 +1182,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "filter",
     title: "Make an Image Grayscale Online",
     cardTitle: "Grayscale Image",
-    cardDescription: "Remove color from JPG, PNG, or WebP images and create a clean grayscale result.",
+    cardDescription: "Remove color from JPG, PNG, or WebP images to make them grayscale.",
     description:
       "Turn an image grayscale online for free. Preview the color-free result in your browser and download it as PNG, JPG, or WebP.",
     h1: "Turn an image grayscale for free",
@@ -1324,7 +1324,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Choose a JPG, PNG, or WebP image, select a different output format, and download a new file with the same pixel dimensions.",
       bestFor:
-        "Changing image formats for websites, upload forms, editing workflows, and apps that require a specific file type.",
+        "Changing formats for websites, upload forms, editors, or apps that require a specific file type.",
       privacy:
         "Your image is decoded, converted, and encoded locally in your browser and is not uploaded to iLoveIMG.",
       steps: [
@@ -1343,11 +1343,11 @@ const toolDefinitions: ToolDefinition[] = [
         },
         {
           question: "Will conversion change my image dimensions?",
-          answer: "No. The converter keeps the source width and height while changing the encoded format.",
+          answer: "No. The converter changes the file format and keeps the original width and height.",
         },
         {
           question: "Can I choose the output quality?",
-          answer: "Yes. JPG and WebP output provide a quality control. PNG output keeps its lossless encoding behavior.",
+          answer: "Yes. JPG and WebP output provide a quality control. PNG output is lossless.",
         },
         {
           question: "Will transparency be preserved?",
@@ -1379,7 +1379,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Converts a JPG into a PNG file locally and keeps the source width and height unchanged.",
       bestFor:
-        "Editing workflows, screenshots, graphics tools, and destinations that require PNG files.",
+        "Editors, screenshots, graphics tools, or upload forms that require PNG files.",
       privacy:
         "Your JPG is decoded, converted, and encoded locally in your browser without uploading the source file.",
       steps: [
@@ -1389,7 +1389,7 @@ const toolDefinitions: ToolDefinition[] = [
       ],
       limitations: [
         "Converting JPG to PNG does not restore JPEG detail that was already discarded by compression.",
-        "PNG output can be larger than the original JPG because PNG uses a different encoding model.",
+        "PNG output can be larger than the original JPG because PNG uses a different compression method.",
       ],
       faqs: [
         {
@@ -1486,7 +1486,7 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "JPG to WebP",
     cardDescription: "Convert JPG images to compact WebP files for modern websites.",
     description:
-      "Convert JPG to WebP online for free. Choose WebP quality, keep the original dimensions, and download a compact web image created in your browser.",
+      "Convert JPG to WebP online for free. Choose WebP quality, keep the original dimensions, and download a WebP image created in your browser.",
     h1: "Convert JPG to WebP online",
     intro: "Create a WebP version of a JPG without changing its pixel dimensions.",
     uploadHeading: "Choose a JPG to convert to WebP",
@@ -1543,7 +1543,7 @@ const toolDefinitions: ToolDefinition[] = [
     description:
       "Convert PNG to WebP online for free. Keep transparent pixels, choose WebP quality, and download the result without uploading your image.",
     h1: "Convert PNG to WebP online",
-    intro: "Create a compact WebP version of a PNG while keeping its dimensions.",
+    intro: "Create a WebP version of a PNG while keeping its dimensions.",
     uploadHeading: "Choose a PNG to convert to WebP",
     content: {
       whatItDoes:
@@ -1604,7 +1604,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Converts a WebP into a JPG locally, keeps the source dimensions, and lets you choose how transparent pixels are filled.",
       bestFor:
-        "Apps, forms, email attachments, and older workflows that accept JPG but do not accept WebP.",
+        "Apps, forms, email attachments, or older software that accepts JPG but not WebP.",
       privacy:
         "Your WebP is processed locally in your browser and is not uploaded to iLoveIMG.",
       steps: [
@@ -1659,7 +1659,7 @@ const toolDefinitions: ToolDefinition[] = [
       whatItDoes:
         "Converts a WebP into a PNG locally while preserving transparent pixels supported by the source and browser decoder.",
       bestFor:
-        "Editing workflows, design tools, transparent graphics, and destinations that require PNG files.",
+        "Editors, design tools, transparent graphics, or upload forms that require PNG files.",
       privacy:
         "Your WebP is decoded and encoded locally in your browser; the source image is not uploaded.",
       steps: [
@@ -1828,6 +1828,7 @@ const toolDefinitions: ToolDefinition[] = [
     },
     indexable: true,
   },
+
 ];
 
 const supportedTools: Tool[] = [
@@ -2169,6 +2170,7 @@ export function getTaskInitialState(tool?: ToolDefinition) {
     aspectRatio: tool?.defaultState?.aspectRatio ?? "free",
     adjustments: {
       ...DEFAULT_ADJUSTMENTS,
+      ...(FILTER_PRESETS.find(filter => filter.id === tool?.defaultState?.filterId)?.adjustments ?? {}),
       ...(tool?.defaultState?.adjustments ?? {}),
     },
     activeFilter: tool?.defaultState?.filterId ?? null,

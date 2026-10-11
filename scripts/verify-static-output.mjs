@@ -7,12 +7,14 @@ const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
 const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms"];
+const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
 const guideRoutes = [
   "/guides",
   "/guides/image-aspect-ratios",
   "/guides/crop-vs-resize",
   "/guides/how-to-make-passport-size-photo",
   "/guides/how-to-resize-photo-for-a-form",
+  ...guideArticles.map((guide) => `/guides/${guide.slug}`),
 ];
 const expectedToolRoutes = [
   "/editor",
@@ -565,7 +567,7 @@ const expectedCoreDescriptions = new Map([
   ],
   [
     "/resize-image",
-    "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or explicitly stretch the image, then download PNG, JPG, or WebP.",
+    "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or choose to stretch the image, then download PNG, JPG, or WebP.",
   ],
   [
     "/crop-image",
@@ -691,7 +693,7 @@ for (const [route, h1, requiredCopy] of [
   ["/terms", "Terms &amp; Conditions", "Effective date:"],
 ]) {
   const html = read(route.slice(1) + ".html");
-  assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), route + " has the wrong H1");
+  assert.match(html, new RegExp(`<h1\\b[^>]*>${h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/h1>`), route + " has the wrong H1");
   assert.ok(html.includes(requiredCopy), route + " is missing factual trust copy");
   assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing breadcrumb schema");
 }
@@ -703,13 +705,26 @@ const guidePageExpectations = new Map([
   ["/guides/how-to-make-passport-size-photo", ["How to Make a Passport-Size Photo | iLoveIMG", "How to make a passport-size photo"]],
   ["/guides/how-to-resize-photo-for-a-form", ["How to Resize a Photo for an Online Form | iLoveIMG", "How to resize a photo for an online form"]],
 ]);
+for (const guide of guideArticles) {
+  guidePageExpectations.set(`/guides/${guide.slug}`, [guide.seoTitle, guide.title]);
+  const html = read(`guides/${guide.slug}.html`);
+  assert.match(html, /"@type":"Article"/, `${guide.slug} needs Article schema`);
+  assert.ok(html.includes('datetime="2026-10-10"'), `${guide.slug} needs its visible update date`);
+  assert.ok(read("llms.txt").includes(`/guides/${guide.slug}`), `${guide.slug} is absent from llms.txt`);
+  for (const [, href] of html.matchAll(/href="(\/[a-z0-9/-]+)"/g)) {
+    assert.ok(href === "/" || exists(`${href.slice(1)}.html`), `${guide.slug} links to missing route ${href}`);
+  }
+}
 for (const [route, [title, h1]] of guidePageExpectations) {
   const html = read(`${route.slice(1)}.html`);
   assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1], title, `${route} has the wrong title`);
-  assert.match(html, new RegExp(`<h1\\b[^>]*>${h1}<\\/h1>`), `${route} has the wrong H1`);
+  assert.match(html, new RegExp(`<h1\\b[^>]*>${h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/h1>`), `${route} has the wrong H1`);
   assert.match(html, /"@type":"WebPage"/, `${route} is missing WebPage schema`);
   assert.match(html, /"@type":"BreadcrumbList"/, `${route} is missing breadcrumb schema`);
-  assert.doesNotMatch(html, /<astro-island\b|ImageEditor/, `${route} must remain static without editor hydration`);
+  assert.doesNotMatch(html, /ImageEditor/, `${route} must remain static without editor hydration`);
+  for (const [, component] of html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)) {
+    assert.match(component, /\/NavAccount\.[^/]+\.js$/, `${route} may hydrate account navigation only`);
+  }
 }
 
 const guidesIndexBody = read("guides.html").match(/<article\b[\s\S]*?<\/article>/)?.[0];
@@ -722,7 +737,8 @@ assert.deepEqual(
     "/guides/how-to-make-passport-size-photo",
     "/guides/how-to-resize-photo-for-a-form",
     "/guides/image-aspect-ratios",
-  ],
+    ...guideArticles.map((guide) => `/guides/${guide.slug}`),
+  ].sort(),
   "/guides must list every static guide exactly once",
 );
 
@@ -810,6 +826,10 @@ for (const href of ["/", "/sitemap.xml", "/llms.txt"]) {
 }
 
 const robots = read("robots.txt");
+if (process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging") {
+  assert.match(robots, /^User-agent: \*\s*\nDisallow: \/\s*$/);
+  assert.match(read("index.html"), /<meta name="robots" content="noindex,nofollow"/);
+} else {
 assert.match(robots, /User-agent:\s*\*\s*\nAllow:\s*\//s);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
@@ -817,6 +837,7 @@ assert.equal(new URL(robotsSitemap).origin, expectedProductionOrigin, "robots.tx
 assert.match(robotsSitemap, /sitemap\.xml$/);
 assert.doesNotMatch(robots, /sitemap-index\.xml|sitemap-0\.xml/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
+}
 
 const manifest = JSON.parse(read("site.webmanifest"));
 assert.equal(manifest.name, "iLoveIMG");
@@ -834,13 +855,13 @@ assert.deepEqual(
 const llms = read("llms.txt");
 assert.equal([...llms.matchAll(/^# /gm)].length, 1, "llms.txt must contain exactly one H1 heading");
 assert.match(llms, /^# iLoveIMG$/m);
-assert.match(llms, /^iLoveIMG provides free, local-first online image editing tools\./m);
+assert.match(llms, /^iLoveIMG has free online image editing tools\./m);
 assert.match(llms, /^## Tools$/m);
 assert.match(llms, /^## When to use iLoveIMG$/m);
 assert.match(llms, /local browser-side processing/);
 assert.match(llms, /^## Limitations$/m);
 assert.match(llms, /image that the user selects from their own device/);
-assert.match(llms, /does not provide a remote file-processing API/);
+assert.match(llms, /browser website does not provide a remote file-processing API/);
 assert.match(llms, /^## Policies$/m);
 for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.match(
@@ -851,7 +872,7 @@ for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]
 }
 assert.doesNotMatch(llms, /iLuvImage/);
 assert.doesNotMatch(llms, /raghav\.codes/i);
-assert.doesNotMatch(llms, /\b(?:AI|ranking|optimization|GEO|AEO)\b/i);
+assert.doesNotMatch(llms, /\b(?:ranking|optimization|GEO|AEO)\b/i);
 
 const astroAssets = fs.readdirSync(path.join(dist, "_astro"));
 assert.ok(

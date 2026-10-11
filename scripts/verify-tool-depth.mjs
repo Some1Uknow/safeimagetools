@@ -68,7 +68,7 @@ const expectations = {
     ],
   },
   "/passport-size-photo": {
-    headings: ["Use the crop for composition, not compliance checking", "Passport-size requirements vary", "What this page does and does not do"],
+    headings: ["Crop and resize a passport photo", "Passport-size requirements vary", "What this page does and does not do"],
     markers: ["600 × 600", "1:1", "JPEG", "not a universal passport-photo requirement"],
     faqs: [
       "Is this a passport photo validator?",

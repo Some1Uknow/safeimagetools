@@ -24,3 +24,15 @@ body {
 *::after {
   box-sizing: border-box;
 }
+
+
+/* Keep filter names visible above the action on short landscape phone screens. */
+@media (max-width: 767px) and (max-height: 450px) {
+  .filter-panel-header { height: 20px; min-height: 20px; padding-block: 0; flex-shrink: 0; }
+  .filter-strip { padding-block: 4px; }
+  .filter-tile { height: 44px; }
+  .filter-tile > div:first-child { height: 44px; aspect-ratio: auto; }
+  .filter-label { padding-block: 3px; }
+  .filter-indicator { width: 16px; height: 16px; top: 2px; right: 2px; }
+  .filter-action { padding-bottom: 4px; }
+}

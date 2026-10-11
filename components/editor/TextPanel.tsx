@@ -52,7 +52,7 @@ export function TextPanel({
   const selectedText = texts.find((t) => t.id === selectedTextId);
 
   return (
-    <div className="flex h-full w-full md:w-full flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white max-h-[50vh] md:max-h-full">
+    <div className="flex min-h-0 max-h-[inherit] w-full md:w-full flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white md:h-full md:max-h-full">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
         <h2 className="text-sm font-semibold text-gray-900">Text</h2>
@@ -78,7 +78,7 @@ export function TextPanel({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-3 md:p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 md:p-4">
         {/* Text input */}
         <div className="mb-4 md:mb-6">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">

@@ -48,7 +48,7 @@ function canvasToBlob(
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (blob) resolve(blob);
+        if (blob && blob.size > 0 && blob.type.toLowerCase() === mimeType) resolve(blob);
         else reject(new Error("The browser could not create an image export."));
       },
       mimeType,

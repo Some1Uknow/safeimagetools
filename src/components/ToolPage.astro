@@ -12,8 +12,11 @@ import SiteNav from "./SiteNav.astro";
 import SiteFooter from "./SiteFooter.astro";
 import ToolStructuredData from "./ToolStructuredData.astro";
 import ToolContent from "./ToolContent.astro";
+import FormatText from "./FormatText.astro";
 import ToolsDirectory from "./ToolsDirectory.astro";
 import TrustSignals from "./TrustSignals.astro";
+import CompressionExamples from "./CompressionExamples.astro";
+import { getGuidesForTool } from "../../lib/guides";
 
 interface Props {
   tool: ToolDefinition;
@@ -23,6 +26,7 @@ interface Props {
 const { tool, homepage = false } = Astro.props;
 
 const family = getToolFamilyDefinition(tool.family);
+const relatedGuides = getGuidesForTool(tool.slug);
 const breadcrumbItems = homepage
   ? [{ label: "Home" }]
   : family?.parentSlug && tool.slug !== family.parentSlug
@@ -42,7 +46,7 @@ const intentEnhancements: Record<string, ContentSection[]> = {
     {
       heading: "Need to reverse every color?",
       paragraphs: [
-        "If you want the opposite-color effect rather than a preset photo look, use the dedicated image inverter.",
+        "Use Invert Image to reverse light, dark, and color values.",
       ],
       links: [{ href: "/invert-image", label: "Invert image colors" }],
     },
@@ -61,7 +65,7 @@ const intentEnhancements: Record<string, ContentSection[]> = {
       heading: "Invert a photo, picture, or image online",
       paragraphs: [
         "The same invert tool works for photos, pictures, screenshots, and other supported images. Choose a JPG, PNG, or WebP file, preview the reversed colors, and download the result.",
-        "Color inversion changes colors across the entire image rather than replacing one selected color or object.",
+        "Inversion affects the entire image. You cannot select one color or object to change.",
       ],
       links: [{ href: "/image-filters", label: "Browse other image filters" }],
     },
@@ -84,10 +88,10 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
 
   {tool.kind === "directory" ? (
     <>
-      <header class="mx-auto max-w-7xl border-b border-[#dedfd9] px-4 py-6 sm:px-6 sm:py-8">
+      <header class:list={["mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8", homepage ? "text-center" : "border-b border-[#dedfd9]"]}>
         {!homepage && <Breadcrumbs items={breadcrumbItems} />}
         <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{renderedH1}</h1>
-        <p class="mt-1.5 max-w-xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
+        <p class:list={["mt-1.5 max-w-xl text-sm leading-6 text-[#6c706a]", homepage && "mx-auto"]}><FormatText text={tool.intro} /></p>
       </header>
       <ToolsDirectory />
       {homepage && <TrustSignals />}
@@ -104,7 +108,7 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
       <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
         <Breadcrumbs items={breadcrumbItems} />
         <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{renderedH1}</h1>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]">{tool.intro}</p>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]"><FormatText text={tool.intro} /></p>
       </header>
 
       <section class="mx-auto max-w-7xl px-3 pb-10 sm:px-6">
@@ -125,6 +129,11 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
           faqs={toolSeoContent?.faqs}
           sections={renderedSections}
         />
+        {tool.operation === "compression" && <CompressionExamples />}
+        {relatedGuides.length > 0 && <section class="mt-10 border-t border-[#dedfd9] pt-6">
+          <h2 class="text-xl font-semibold">Useful guides</h2>
+          <ul class="mt-3 space-y-3">{relatedGuides.map((guide) => <li><a href={`/guides/${guide.slug}`} class="underline underline-offset-4">{guide.title}</a><p class="mt-1 text-sm leading-6 text-[#555a54]">{guide.summary}</p></li>)}</ul>
+        </section>}
       </section>
     </>
   )}

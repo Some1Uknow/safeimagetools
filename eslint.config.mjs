@@ -5,6 +5,8 @@ export default tseslint.config(
     ignores: [
       ".astro/**",
       "dist/**",
+      "test-results/**",
+      "playwright-report/**",
       "node_modules/**",
       "public/**",
       "videos/**",

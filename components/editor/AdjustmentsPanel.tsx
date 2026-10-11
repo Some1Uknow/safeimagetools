@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useCallback, useEffect } from "react";
+import React, { useRef, useCallback, useEffect, useState } from "react";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
 import type { Adjustments } from "@/lib/types";
 
@@ -12,6 +12,8 @@ interface AdjustmentsPanelProps {
   onFlipY: () => void;
   visibleAdjustmentKeys?: Array<keyof Adjustments>;
   showTransform?: boolean;
+  onComplete?: () => void;
+  isExporting?: boolean;
 }
 
 interface SliderProps {
@@ -67,10 +69,11 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
         <span className="text-xs font-medium text-gray-600">{label}</span>
         <span className="text-xs tabular-nums text-gray-400">{value}</span>
       </div>
-      <div className="relative h-1.5 w-full rounded-full bg-gray-200">
+      <div className="relative h-11 w-full">
+        <div className="pointer-events-none absolute top-1/2 h-1.5 w-full rounded-full bg-gray-200" />
         {/* Track fill */}
         <div
-          className="absolute h-full rounded-full bg-gray-900"
+          className="absolute top-1/2 h-1.5 rounded-full bg-gray-900"
           style={{
             left: isCenter ? "50%" : "0%",
             width: isCenter
@@ -81,15 +84,16 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
         />
         {/* Input */}
         <input
-        aria-label="range"
+        aria-label={label}
           type="range"
           min={min}
           max={max}
           value={value}
           onChange={handleChange}
-          className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gray-900 [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
+          className="absolute inset-0 h-11 w-full cursor-pointer appearance-none bg-transparent [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gray-900 [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
         />
       </div>
+
     </div>
   );
 }
@@ -126,7 +130,10 @@ export function AdjustmentsPanel({
   onFlipY,
   visibleAdjustmentKeys,
   showTransform = true,
+  onComplete,
+  isExporting,
 }: AdjustmentsPanelProps) {
+  const [selectedAdjustment, setSelectedAdjustment] = useState<keyof Adjustments>("brightness");
   const handleAdjustmentChange = (key: keyof Adjustments, value: number) => {
     onAdjustmentsChange({ [key]: value });
   };
@@ -179,7 +186,7 @@ export function AdjustmentsPanel({
     if (sliders.length === 0) return null;
 
     return (
-      <div className="mb-4 md:mb-6">
+      <div className="mb-1 md:mb-6">
         {title && <SectionTitle>{title}</SectionTitle>}
         <div className="space-y-3 md:space-y-4">
           {sliders.map((slider) => (
@@ -198,9 +205,9 @@ export function AdjustmentsPanel({
   };
 
   return (
-    <div className="flex h-auto w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
+    <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#e4e5df] px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
         <h2 className="text-sm font-semibold text-[#252925]">Adjustments</h2>
         <button
           onClick={handleResetAdjustments}
@@ -211,10 +218,17 @@ export function AdjustmentsPanel({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="min-h-0 overflow-y-auto overscroll-contain p-3 md:flex-1 md:p-4">
+        <div className="md:hidden">
+          {visibleSliders.length > 1 && <select aria-label="Adjustment" className="mb-2 min-h-11 w-full rounded border border-[#cfd1ca] bg-white px-2 text-base" value={visibleSliders.some(slider => slider.key === selectedAdjustment) ? selectedAdjustment : visibleSliders[0]?.key} onChange={event => setSelectedAdjustment(event.target.value as keyof Adjustments)}>
+            {visibleSliders.map(slider => <option key={slider.key} value={slider.key}>{slider.label}</option>)}
+          </select>}
+          {renderSliderSection(null, [visibleSliders.find(slider => slider.key === selectedAdjustment) ?? visibleSliders[0]].filter(Boolean))}
+        </div>
+        <div>
         {/* Transform section */}
         {showTransform && (
-          <div className="mb-4 md:mb-6">
+          <div className="mb-1 md:mb-6">
             <SectionTitle>Transform</SectionTitle>
             <div className="flex items-center gap-2">
               <ActionButton onClick={() => onRotate(-90)} title="Rotate Left">
@@ -281,6 +295,8 @@ export function AdjustmentsPanel({
           </div>
         )}
 
+        </div>
+        <div className="hidden md:block">
         {/* Light section */}
         {renderSliderSection(visibleSliders.length === 1 ? null : "Light", lightSliders)}
 
@@ -289,7 +305,9 @@ export function AdjustmentsPanel({
 
         {/* Effects section */}
         {renderSliderSection("Effects", effectSliders)}
+        </div>
       </div>
+      {onComplete && <div className="shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
     </div>
   );
 }

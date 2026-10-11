@@ -10,9 +10,15 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 >
   <InfoPage title="Privacy policy" path="/privacy" schemaType="WebPage">
     <section>
-      <p><strong>Effective date:</strong> October 3, 2026</p>
+      <p><strong>Effective date:</strong> October 7, 2026</p>
       <p class="mt-2">iLoveIMG is built and maintained by Sekora Studios, an independent software studio. Privacy questions can be sent to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
-      <p class="mt-2">iLoveIMG is designed so the image you choose can be edited locally in your browser. The selected image is not uploaded to an iLoveIMG server for image processing, and the current tools do not require an account.</p>
+      <p class="mt-2">The browser-based iLoveIMG tools process the image you choose locally on your device. Those tools do not upload the selected image to an iLoveIMG image-processing server, and they do not require an account.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">ChatGPT MCP image tools</h2>
+      <p class="mt-2">The optional iLoveIMG connection for ChatGPT is a separate server-backed workflow. When you select that connection and attach an image, ChatGPT provides a temporary attachment URL to the MCP server so it can perform the requested transformation. The source attachment is read for that request and is not intentionally retained by iLoveIMG.</p>
+      <p class="mt-2">The transformed result is staged on the MCP service for up to 24 hours so ChatGPT can display a preview and provide a download link. Anyone who receives the temporary, unguessable result URL may request it until it expires. The MCP host may process ordinary request and security logs, such as timestamps, IP addresses, tool names, durations, and response status.</p>
     </section>
 
     <section>
@@ -22,8 +28,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Product analytics</h2>
-      <p class="mt-2">When a Mixpanel project token is configured, iLoveIMG may record limited product events such as which tool was opened, whether an export succeeded, the selected output format, the control that changed, and a broad mobile or desktop device category. The analytics event properties do not include image files or image contents.</p>
-      <p class="mt-2">The current analytics configuration disables automatic capture, automatic page-view capture, session recording, and persistent browser storage. Mixpanel may receive ordinary request metadata, including an IP address, when an event is sent; IP-based location enrichment is disabled. Analytics is not initialized when no Mixpanel token is configured.</p>
+      <p class="mt-2">When a Mixpanel project token is configured, iLoveIMG may record explicit page-view and product events such as which page or tool was opened, whether an export succeeded, the selected output format, the control that changed, guide-to-tool clicks, and a broad mobile or desktop device category. Guide click events include the guide slug and tool link, without image contents. The analytics event properties do not include image files or image contents.</p>
+      <p class="mt-2">The current analytics configuration disables automatic capture, automatic page-view capture, and session recording. Mixpanel stores a random, pseudonymous browser identifier in a first-party cookie for up to 365 days so visits from the same browser can be counted together. This does not require an account or Google sign-in and does not identify a visitor by name or email. Mixpanel may use the IP address received with an event to infer an approximate city, region, and country; this is network-based location, not GPS, and may be affected by VPNs or proxies. Analytics is not initialized when no Mixpanel token is configured.</p>
     </section>
 
     <section>
