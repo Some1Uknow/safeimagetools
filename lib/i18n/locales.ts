@@ -18,7 +18,7 @@ export function getPublishedLocales(): LocaleDefinition[] {
   return localeDefinitions.filter((item) => item.status === "published");
 }
 export function getLocaleFromPath(pathname: string): string {
-  const prefix = pathname.split("/")[1];
+  const prefix = pathname.split("/")[1]?.replace(/\.html$/, "");
   return localeDefinitions.some((item) => item.code === prefix) ? prefix : defaultLocale;
 }
 export function stripLocale(pathname: string): string {
