@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { link } = getPageTranslator(Astro.url);
+
 import type { ToolDefinition } from "../../lib/tools";
 
 interface Props {
@@ -21,7 +24,7 @@ const {
 ---
 
 <a
-  href={href}
+  href={link(href)}
   class={className}
   hidden={hidden}
   data-catalogue-primary={cataloguePrimary}

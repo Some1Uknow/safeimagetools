@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import React, { useCallback, useState } from "react";
 import { FormatText } from "../FormatText";
@@ -20,6 +22,8 @@ export function UploadZone({
   taskDescription,
   errorMessage,
 }: UploadZoneProps) {
+  const { t, tx } = useI18n();
+
   const [isDragging, setIsDragging] = useState(false);
 
   const handleDragOver = useCallback((event: React.DragEvent) => {
@@ -58,15 +62,15 @@ export function UploadZone({
         {isLoading ? (
           <div className="py-4">
             <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-[#d4d5cf] border-t-[#1e211e]" />
-            <p className="mt-4 text-sm font-medium text-[#343934]">Opening image...</p>
+            <p className="mt-4 text-sm font-medium text-[#343934]">{t("m_90741598091a1753")}</p>
           </div>
         ) : (
           <>
             <h2 data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[#252925] sm:text-2xl">
-              <FormatText>{taskTitle ?? "Select an image"}</FormatText>
+              <FormatText>{tx(taskTitle ?? "Select an image")}</FormatText>
             </h2>
             <p className="mt-3 text-base leading-7 text-[#555a54]">
-              <FormatText>{taskDescription ?? "Drop an image here, or choose one from your device."}</FormatText>
+              <FormatText>{tx(taskDescription ?? "Drop an image here, or choose one from your device.")}</FormatText>
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
               <button
@@ -85,18 +89,14 @@ export function UploadZone({
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 14.5v3A2.5 2.5 0 007.5 20h9a2.5 2.5 0 002.5-2.5v-3" />
-                </svg>
-                Select image
-              </button>
+                </svg>{t("m_6a8027c451f5eed5")}</button>
             </div>
             <p className="mt-6 text-sm leading-6 text-[#555a54]">
-              <FormatText>Supports PNG, JPG, JPEG, WebP, GIF, SVG, BMP, and AVIF when your browser can read them.</FormatText>
-              <br />
-              Runs in your browser. Your image is not uploaded to a server.
-            </p>
+              <FormatText>{t("m_cc02d1113d3a17b4")}</FormatText>
+              <br />{t("m_c8783764b0b193f2")}</p>
             {errorMessage && (
               <p role="alert" className="mt-4 text-xs font-medium text-[#a33b33]">
-                {errorMessage}
+                {tx(errorMessage)}
               </p>
             )}
           </>

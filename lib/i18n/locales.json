@@ -1,0 +1,23 @@
+[
+  {
+    "code": "en",
+    "name": "English",
+    "direction": "ltr",
+    "ogLocale": "en_US",
+    "status": "published"
+  },
+  {
+    "code": "fr",
+    "name": "Français",
+    "direction": "ltr",
+    "ogLocale": "fr_FR",
+    "status": "draft"
+  },
+  {
+    "code": "de",
+    "name": "Deutsch",
+    "direction": "ltr",
+    "ogLocale": "de_DE",
+    "status": "draft"
+  }
+]

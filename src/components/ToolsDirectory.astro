@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, tx, link } = getPageTranslator(Astro.url);
+
 import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
 import TrackedLink from "./TrackedLink.astro";
 import ToolDemo from "./ToolDemo.astro";
@@ -17,7 +20,7 @@ const catalogueEntries = families.flatMap((family) =>
   })),
 );
 const formatCardDescription = (description: string) =>
-  description.replace(
+  tx(description).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(
     /\b(PNG|JPG|JPEG|WEBP|GIFs?|SVG|BMP|AVIF|TIF|PSD|HEIC|RAW)\b/gi,
     "<strong>$1</strong>",
   );
@@ -25,17 +28,15 @@ const formatCardDescription = (description: string) =>
 
 <section class="w-full px-6 py-5 sm:px-8 sm:py-6 lg:px-8 xl:px-12">
   <div data-tool-catalogue>
-    <h2 class="sr-only">Browse image tools by category</h2>
-    <div class="mb-8 flex flex-wrap justify-center gap-4" role="group" aria-label="Filter image tools by category">
+    <h2 class="sr-only">{t("m_fa67a7a8c02edb10")}</h2>
+    <div class="mb-8 flex flex-wrap justify-center gap-4" role="group" aria-label={t("m_821a75cbfd7dd0dc")}>
       <button
         type="button"
         data-tool-filter="all"
         data-active="true"
         aria-pressed="true"
         class="rounded-full border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
-      >
-        All
-      </button>
+      > {t("m_a52ace420f2175d0")} </button>
       {families.map((family) => (
         <button
           type="button"
@@ -44,7 +45,7 @@ const formatCardDescription = (description: string) =>
           aria-pressed="false"
           class="rounded-full border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          {family.label}
+          {tx(family.label)}
         </button>
       ))}
     </div>
@@ -52,7 +53,7 @@ const formatCardDescription = (description: string) =>
     <div class="grid items-stretch gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
       {catalogueEntries.map(({ tool, primary }, index) => (
         <TrackedLink
-          href={`/${tool.slug}`}
+          href={link(`/${tool.slug}`)}
           tool={tool}
           catalogueSlug={`/${tool.slug}`}
           hidden={!primary}
@@ -75,7 +76,7 @@ const formatCardDescription = (description: string) =>
             />
           </div>
           <div class="min-h-0 flex-1 overflow-hidden">
-            <h3 class="text-xl font-medium leading-7 tracking-[-0.02em] text-[#33333b]">{tool.cardTitle}</h3>
+            <h3 class="text-xl font-medium leading-7 tracking-[-0.02em] text-[#33333b]">{tx(tool.cardTitle)}</h3>
             <p class="mt-2 text-[13px] leading-[18px] tracking-[0.3px] text-[#707078]" set:html={formatCardDescription(tool.cardDescription)}></p>
           </div>
         </TrackedLink>

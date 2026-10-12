@@ -1,50 +1,53 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, link } = getPageTranslator(Astro.url);
+
 import InfoPage from "../components/InfoPage.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
-  title="Privacy Policy | iLoveIMG"
+  title={t("m_813cabfae2df240f")}
   description="Read how iLoveIMG handles selected images, browser-side processing, limited product analytics, hosting logs, and external links."
   canonicalPath="/privacy"
 >
-  <InfoPage title="Privacy policy" path="/privacy" schemaType="WebPage">
+  <InfoPage title={t("m_ba445cff3898a3f2")} path="/privacy" schemaType="WebPage">
     <section>
-      <p><strong>Effective date:</strong> October 7, 2026</p>
-      <p class="mt-2">iLoveIMG is built and maintained by Sekora Studios, an independent software studio. Privacy questions can be sent to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
-      <p class="mt-2">The browser-based iLoveIMG tools process the image you choose locally on your device. Those tools do not upload the selected image to an iLoveIMG image-processing server, and they do not require an account.</p>
+      <p><strong>{t("m_725c1fb44b060dad")}</strong> {t("m_e7331bb7790ffaf5")}</p>
+      <p class="mt-2">{t("m_fb5091ad466eff13")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
+      <p class="mt-2">{t("m_0ed079d954199705")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">ChatGPT MCP image tools</h2>
-      <p class="mt-2">The optional iLoveIMG connection for ChatGPT is a separate server-backed workflow. When you select that connection and attach an image, ChatGPT provides a temporary attachment URL to the MCP server so it can perform the requested transformation. The source attachment is read for that request and is not intentionally retained by iLoveIMG.</p>
-      <p class="mt-2">The transformed result is staged on the MCP service for up to 24 hours so ChatGPT can display a preview and provide a download link. Anyone who receives the temporary, unguessable result URL may request it until it expires. The MCP host may process ordinary request and security logs, such as timestamps, IP addresses, tool names, durations, and response status.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_dbf98035ff7fdd5c")}</h2>
+      <p class="mt-2">{t("m_54d9839a4d8d8fb9")}</p>
+      <p class="mt-2">{t("m_8c21987da02e77d1")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Image processing</h2>
-      <p class="mt-2">Cropping, adjustments, filters, previews, and exports run in the browser on your device. Downloading creates a new local file. Closing or reloading the editing session clears the in-browser working state; iLoveIMG does not provide cloud storage for your images.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_29a9a12061ea0be4")}</h2>
+      <p class="mt-2">{t("m_52517edf7e3aaeeb")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Product analytics</h2>
-      <p class="mt-2">When a Mixpanel project token is configured, iLoveIMG may record explicit page-view and product events such as which page or tool was opened, whether an export succeeded, the selected output format, the control that changed, guide-to-tool clicks, and a broad mobile or desktop device category. Guide click events include the guide slug and tool link, without image contents. The analytics event properties do not include image files or image contents.</p>
-      <p class="mt-2">The current analytics configuration disables automatic capture, automatic page-view capture, and session recording. Mixpanel stores a random, pseudonymous browser identifier in a first-party cookie for up to 365 days so visits from the same browser can be counted together. This does not require an account or Google sign-in and does not identify a visitor by name or email. Mixpanel may use the IP address received with an event to infer an approximate city, region, and country; this is network-based location, not GPS, and may be affected by VPNs or proxies. Analytics is not initialized when no Mixpanel token is configured.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_2f050a07553c0a0b")}</h2>
+      <p class="mt-2">{t("m_881e671f98194154")}</p>
+      <p class="mt-2">{t("m_3566921513aa5458")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Hosting and request logs</h2>
-      <p class="mt-2">The hosting provider may process standard request information such as IP address, requested URL, browser details, timestamps, and security diagnostics. These normal website requests are separate from the browser-side image-processing flow.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_f48e8d97a6e8964c")}</h2>
+      <p class="mt-2">{t("m_9611da359be5d1fc")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">External links</h2>
-      <p class="mt-2">Links to GitHub or other external services are governed by those services’ own privacy policies.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_2cedb069633746f4")}</h2>
+      <p class="mt-2">{t("m_5969fc7ca8b44a42")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Questions and updates</h2>
-      <p class="mt-2">Privacy questions can be emailed to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a> or raised through the <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/contact">contact page</a>. You can also read <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/about">how iLoveIMG works</a>. This policy may be updated when the site’s processing, analytics, or hosting setup changes.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_a893ad51045687f2")}</h2>
+      <p class="mt-2">{t("m_edaac83f495880e1")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a> {t("m_0a97a91565989f71")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={link("/contact")}>{t("m_5d1fabafc7eb451a")}</a>{t("m_a94c34c72ad3169b")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={link("/about")}>{t("m_43cdceb2c6d4a8ea")}</a>{t("m_0dd40ce606d4184c")}</p>
     </section>
   </InfoPage>
 </SiteLayout>

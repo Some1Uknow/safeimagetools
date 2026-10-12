@@ -1,48 +1,51 @@
 ---
+import { getPageTranslator } from "../../../lib/i18n/server";
+const { t, link } = getPageTranslator(Astro.url);
+
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
-  title="Cropping vs Resizing Images | iLoveIMG"
+  title={t("m_89a028f0808e1d65")}
   description="Understand how cropping changes the visible frame and resizing changes pixel dimensions, then choose the right order for exact image sizes."
   canonicalPath="/guides/crop-vs-resize"
 >
   <InfoPage
-    title="Cropping vs resizing an image"
+    title={t("m_70898da171e14046")}
     path="/guides/crop-vs-resize"
     parentBreadcrumb={{ label: "Guides", href: "/guides" }}
   >
-    <p>Use a crop when you want to change what remains visible. Use a resize when you want to change the output pixel width and height. They solve different problems and can be used in sequence.</p>
+    <p>{t("m_d0710a130e04056d")}</p>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What each action changes</h2>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_7872e494e56e294b")}</h2>
       <div class="mt-4 overflow-x-auto border border-[#dedfd9] bg-white">
         <table class="w-full min-w-[32rem] border-collapse text-left text-sm text-[#555a54]">
-          <thead class="bg-[#f1f1ed] text-[#343934]"><tr><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Action</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">What changes</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Use it when</th></tr></thead>
+          <thead class="bg-[#f1f1ed] text-[#343934]"><tr><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{t("m_64cff1319d2fd2cb")}</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{t("m_9f036d41436122c9")}</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{t("m_f6c41c3c4583a6fb")}</th></tr></thead>
           <tbody>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Crop</th><td class="px-3 py-2">The visible frame; pixels outside it are removed.</td><td class="px-3 py-2">You need a different composition or aspect ratio.</td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Fit</th><td class="px-3 py-2">The output canvas; the full image stays visible with padding.</td><td class="px-3 py-2">You need exact dimensions without cutting off the source.</td></tr>
-            <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Resize</th><td class="px-3 py-2">The output width and height in pixels.</td><td class="px-3 py-2">You need specific dimensions and the proportions already match.</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">{t("m_98caf7c43c6f2c35")}</th><td class="px-3 py-2">{t("m_6dc88f06c051f8c6")}</td><td class="px-3 py-2">{t("m_bc5a3b87a1377f5f")}</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">{t("m_9f872ed43d00d8bd")}</th><td class="px-3 py-2">{t("m_22a6d06bf0b00c2f")}</td><td class="px-3 py-2">{t("m_85b9b737795fba3d")}</td></tr>
+            <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">{t("m_2956e06ac0651084")}</th><td class="px-3 py-2">{t("m_d0cbf6d1ce15dc67")}</td><td class="px-3 py-2">{t("m_63ceb7d126364761")}</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="mt-3">The resize tool defaults to fitting the complete image inside the requested canvas. Stretching happens only when you explicitly choose it. Crop first when you want to remove edges, or fit when no part of the source should be lost.</p>
+      <p class="mt-3">{t("m_fbabae2ea6bfb36b")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">When to crop first, then resize</h2>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_063900a3a718dff2")}</h2>
       <ul class="mt-3 list-disc space-y-2 pl-5">
-        <li>Change the composition by removing edges or centering a subject: crop the area you want to keep.</li>
-        <li>Match a frame ratio such as <a href="/crop-image-4x5" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">4:5 portrait</a>, <a href="/crop-image-3x4" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">3:4 portrait</a>, <a href="/crop-image-4x3" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">4:3 landscape</a>, or <a href="/crop-image-16x9" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">16:9 landscape</a>: crop to that ratio before choosing final pixel dimensions. For a square output, use <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make a Photo Square</a>.</li>
-        <li>Meet an exact pixel size: resize after composition is set, for example with <a href="/resize-image-1080x1080" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">1080 × 1080</a> or <a href="/resize-image-1920x1080" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">1920 × 1080</a>.</li>
-        <li>Keep the full image when its proportions already match the destination: resize with the aspect ratio linked and skip cropping.</li>
+        <li>{t("m_129b8344e31abd3b")}</li>
+        <li>{t("m_c883bffce89da0f2")} <a href={link("/crop-image-4x5")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_b12c2edb7f560c12")}</a>, <a href={link("/crop-image-3x4")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_263bc5b5570b21e9")}</a>, <a href={link("/crop-image-4x3")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_26978749a8eeb2fa")}</a>{t("m_3d30020b1863441a")} <a href={link("/crop-image-16x9")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_6b4780864f5b968d")}</a>{t("m_7e12bfd4b93b6a86")} <a href={link("/square-image")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_606a0cde6ff904e1")}</a>.</li>
+        <li>{t("m_b365a3933bb06db3")} <a href={link("/resize-image-1080x1080")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">1080 × 1080</a> {t("site.or")} <a href={link("/resize-image-1920x1080")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">1920 × 1080</a>.</li>
+        <li>{t("m_7c87ee2cc64b3e2c")}</li>
       </ul>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Choose the tool for the job</h2>
-      <p class="mt-2">Open <a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Crop Image</a> to set a new frame, or use <a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a> to set pixel dimensions. The <a href="/guides/image-aspect-ratios" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">aspect-ratio guide</a> lists common shapes. For a guided square workflow, use <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make a Photo Square</a>; for an application upload, read <a href="/guides/how-to-resize-photo-for-a-form" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">how to resize a photo for an online form</a>.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_062872de93252216")}</h2>
+      <p class="mt-2">{t("m_ed077f3d8125d60d")} <a href={link("/crop-image")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_fb3dabcf0d02affb")}</a> {t("m_80d258354627aa4c")} <a href={link("/resize-image")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_6cc5dc48975be6c9")}</a> {t("m_498770c4d055785c")} <a href={link("/guides/image-aspect-ratios")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_9f022da68629168c")}</a> {t("m_2ef5cecb169be701")} <a href={link("/square-image")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_606a0cde6ff904e1")}</a>{t("m_f9fe680bb5aac1a7")} <a href={link("/guides/how-to-resize-photo-for-a-form")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_89542e738b300775")}</a>.</p>
     </section>
   </InfoPage>
 </SiteLayout>

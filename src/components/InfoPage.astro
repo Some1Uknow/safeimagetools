@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { tx, link, locale } = getPageTranslator(Astro.url);
+
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteFooter from "./SiteFooter.astro";
 import SiteNav from "./SiteNav.astro";
@@ -21,7 +24,7 @@ if (!Astro.site) {
   throw new Error("Astro.site is required to generate structured data URLs.");
 }
 
-const canonicalUrl = new URL(path, Astro.site).toString();
+const canonicalUrl = new URL(link(path), Astro.site).toString();
 const homepageUrl = new URL("/", Astro.site).toString();
 const organizationId = `${homepageUrl}#organization`;
 const breadcrumbItems: BreadcrumbItem[] = [
@@ -38,15 +41,16 @@ const structuredData = {
       itemListElement: breadcrumbItems.map((item, index) => ({
         "@type": "ListItem",
         position: index + 1,
-        name: item.label,
-        item: item.href ? new URL(item.href, Astro.site).toString() : canonicalUrl,
+        name: tx(item.label),
+        item: item.href ? new URL(link(item.href), Astro.site).toString() : canonicalUrl,
       })),
     },
     {
       "@type": schemaType,
       "@id": `${canonicalUrl}#webpage`,
       url: canonicalUrl,
-      name: title,
+      name: tx(title),
+      inLanguage: locale,
       isPartOf: { "@id": `${homepageUrl}#website` },
       about: { "@id": organizationId },
       publisher: { "@id": organizationId },
@@ -56,11 +60,11 @@ const structuredData = {
 ---
 
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
-  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, "\\u003c")}></script>
   <SiteNav />
   <article class:list={["mx-auto px-4 pb-16 pt-8 sm:px-6 sm:pt-10", wide ? "max-w-7xl" : "max-w-3xl"]}>
     <Breadcrumbs items={breadcrumbItems} />
-    <h1 class:list={["font-semibold tracking-[-0.045em]", wide ? "mt-6 text-center text-5xl sm:text-6xl" : "text-3xl sm:text-4xl"]}>{title}</h1>
+    <h1 class:list={["font-semibold tracking-[-0.045em]", wide ? "mt-6 text-center text-5xl sm:text-6xl" : "text-3xl sm:text-4xl"]}>{tx(title)}</h1>
     <div class="mt-8 space-y-8 text-sm leading-7 text-[#555a54]">
       <slot />
     </div>

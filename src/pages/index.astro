@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, tx } = getPageTranslator(Astro.url);
+
 import { homepageDescription } from "../../lib/content";
 import { getToolDefinition } from "../../lib/tools";
 import SiteLayout from "../layouts/SiteLayout.astro";
@@ -13,12 +16,12 @@ if (!catalogueTool) {
 ---
 
 <SiteLayout
-  title="iLoveIMG | Free Online Image Tools"
-  description={homepageDescription}
+  title={t("m_3b28fbfbec1ae52c")}
+  description={tx(homepageDescription)}
   canonicalPath="/"
 >
   <HomepageStructuredData
-    description={homepageDescription}
+    description={tx(homepageDescription)}
   />
   <ToolPage tool={catalogueTool} homepage />
 </SiteLayout>

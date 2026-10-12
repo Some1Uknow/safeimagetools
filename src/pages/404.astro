@@ -1,21 +1,24 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, link } = getPageTranslator(Astro.url);
+
 import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
-  title="Page not found | iLoveIMG"
+  title={t("m_164bd3adc8c8910a")}
   description="The iLoveIMG page you requested could not be found."
   noindex
 >
   <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
     <section class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
       <p class="text-xs font-medium uppercase tracking-[0.16em] text-[#555a54]">404</p>
-      <h1 class="mt-3 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">Page not found</h1>
-      <p class="mt-3 max-w-xl text-sm leading-6 text-[#6c706a]">That URL is not available. Use one of these public indexes to find the page you need.</p>
+      <h1 class="mt-3 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{t("m_a469ab4ca4e55bf5")}</h1>
+      <p class="mt-3 max-w-xl text-sm leading-6 text-[#6c706a]">{t("m_f0b09993d26eaff4")}</p>
       <ul class="mt-6 space-y-3 text-sm">
-        <li><a href="/" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#555a54]">Homepage</a></li>
-        <li><a href="/sitemap.xml" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#555a54]">Sitemap</a></li>
-        <li><a href="/llms.txt" class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#555a54]">llms.txt</a></li>
+        <li><a href={link("/")} class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#555a54]">{t("m_9e3391e9bf072ad3")}</a></li>
+        <li><a href={link("/sitemap.xml")} class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#555a54]">{t("m_4db550cd984016b9")}</a></li>
+        <li><a href={link("/llms.txt")} class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#555a54]">llms.txt</a></li>
       </ul>
     </section>
   </main>

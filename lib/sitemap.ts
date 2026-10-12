@@ -1,22 +1,12 @@
-import { getIndexableToolDefinitions } from "./tools";
-import { getGuideDefinitions } from "./guides";
+import { getPageRecords } from "./i18n/routes";
+import { getPublishedLocales, localePath } from "./i18n/locales";
 
-const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"] as const;
-const guidePaths = [
-  "/guides",
-  ...getGuideDefinitions().map((guide) => `/guides/${guide.slug}`),
-];
 
 /**
  * Return the canonical absolute URL inventory shared by both sitemap formats.
  */
 export function getSitemapUrls(site: URL): string[] {
-  const paths = [
-    "/",
-    ...getIndexableToolDefinitions().map((tool) => `/${tool.slug}`),
-    ...guidePaths,
-    ...trustPaths,
-  ];
+  const paths = getPublishedLocales().flatMap(locale => getPageRecords().map(page => localePath(page.path, locale.code)));
 
   return paths.map((path) => new URL(path, site).toString());
 }

@@ -1,3 +1,4 @@
+import { getLocaleFromPath } from "./i18n/locales";
 import type { CompressionFormat, ExportFormat } from "./types";
 import type { ConversionFormat } from "./conversion";
 import type { ToolDefinition } from "./tools";
@@ -29,6 +30,7 @@ export interface ToolAnalyticsContext {
 }
 
 export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
+  locale?: string;
   page_path?: string;
   guide_slug?: string;
   link_source?: "guide";
@@ -109,6 +111,7 @@ export function captureAnalyticsEvent(
 ) {
   const safeProperties: AnalyticsProperties = {
     ...properties,
+    locale: typeof window !== "undefined" ? getLocaleFromPath(window.location.pathname) : "en",
     device_class:
       typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
         ? "mobile"

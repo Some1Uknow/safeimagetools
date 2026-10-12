@@ -1,53 +1,56 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, link } = getPageTranslator(Astro.url);
+
 import InfoPage from "../components/InfoPage.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
-  title="Terms & Conditions | iLoveIMG"
+  title={t("m_c6f76eb66f9eb7bc")}
   description="Read the terms and conditions for using iLoveIMG's free browser-based image editing tools."
   canonicalPath="/terms"
 >
-  <InfoPage title="Terms & Conditions" path="/terms" schemaType="WebPage">
+  <InfoPage title={t("m_173f5f9f26b45592")} path="/terms" schemaType="WebPage">
     <section>
-      <p><strong>Effective date:</strong> September 6, 2026</p>
-      <p class="mt-2">These Terms &amp; Conditions explain the rules for using iLoveIMG at <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://www.iloveimg.fun">www.iloveimg.fun</a>. iLoveIMG is built and maintained by Sekora Studios, an independent software studio. Questions about these terms can be sent to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
+      <p><strong>{t("m_725c1fb44b060dad")}</strong> {t("m_9f6b74b5abdc9659")}</p>
+      <p class="mt-2">{t("m_045a709b9bf71a8f")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://www.iloveimg.fun">www.iloveimg.fun</a>{t("m_0db4a4ac4adbbf88")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Using iLoveIMG</h2>
-      <p class="mt-2">You may use the current image tools for lawful personal or business purposes. You are responsible for the files you choose, the edits you make, and the way you use any exported result. You must have the rights or permission needed to edit and use the images you select.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_6ccc800c6e40d6b9")}</h2>
+      <p class="mt-2">{t("m_cb18ef70b45452d0")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Acceptable use</h2>
-      <p class="mt-2">Do not use iLoveIMG to break the law, infringe another person's rights, distribute harmful or abusive material, interfere with the service, probe or bypass security controls, or attempt to disrupt the website or another user's access. We may restrict access when necessary to protect users, the service, or third parties.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_9b41b2884b0e979d")}</h2>
+      <p class="mt-2">{t("m_95a496cefa240509")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Images and processing</h2>
-      <p class="mt-2">The current editing tools process selected images locally in your browser and do not require an account. iLoveIMG does not provide cloud storage for your source files or exported images. You should keep your own copies of important files and check an exported result before relying on it.</p>
-      <p class="mt-2">More details about browser-side processing, analytics, hosting logs, and external services are available in the <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/privacy">privacy policy</a>.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_ca217ef2cfc06738")}</h2>
+      <p class="mt-2">{t("m_8f9a922643927ccb")}</p>
+      <p class="mt-2">{t("m_c1ec82cbdf2973c5")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={link("/privacy")}>{t("m_2b72811d5f06762f")}</a>.</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Availability and changes</h2>
-      <p class="mt-2">iLoveIMG is currently provided free of charge, without an account for the current tools. Features, supported formats, limits, and availability may change as the product develops. We may suspend or discontinue a tool, or restrict access, when needed for maintenance, security, legal reasons, or product changes.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_4a855686acf23c6f")}</h2>
+      <p class="mt-2">{t("m_9a34d1c98dfb9852")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Intellectual property</h2>
-      <p class="mt-2">The iLoveIMG name, website design, brand assets, software, and original site content belong to their respective owners or licensors. These terms do not transfer ownership of your images to iLoveIMG. You may not copy, resell, or represent the iLoveIMG service or brand as your own without permission.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_eaf8981d9906f28c")}</h2>
+      <p class="mt-2">{t("m_eb1314bc3ad6f30d")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">No warranty</h2>
-      <p class="mt-2">The service is provided on an “as available” basis. We work to keep the tools useful and reliable, but we do not promise that every tool will always be available, error-free, or suitable for a particular purpose. To the extent allowed by applicable law, you use the service at your own risk.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_703e5c7ddb7fccd2")}</h2>
+      <p class="mt-2">{t("m_b2305b3e8bc0ba9e")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Updates to these terms</h2>
-      <p class="mt-2">We may update these terms when the service, processing model, or legal requirements change. The effective date at the top of this page indicates when the current version took effect. Continuing to use iLoveIMG after an update means you accept the revised terms.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_501d89784e9978a9")}</h2>
+      <p class="mt-2">{t("m_b50788f8fbf8601a")}</p>
     </section>
   </InfoPage>
 </SiteLayout>

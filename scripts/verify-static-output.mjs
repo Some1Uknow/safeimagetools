@@ -6,6 +6,9 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
+const localeRegistry = JSON.parse(fs.readFileSync("lib/i18n/locales.json", "utf8"));
+const publishedLocales = localeRegistry.filter(locale => locale.status === "published");
+const localizedPrefixes = publishedLocales.filter(locale => locale.code !== "en").map(locale => `/${locale.code}`);
 const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"];
 const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
 const guideRoutes = [
@@ -103,13 +106,15 @@ const sitemap = read("sitemap.xml");
 assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
-const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
+const allRoutes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
+// Preserve the existing English copy checks when more locales are published.
+const routes = allRoutes.filter(route => !localizedPrefixes.some(prefix => route === prefix || route.startsWith(`${prefix}/`)));
 const sitemapToolRoutes = routes.filter(
   (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route),
 );
 assert.equal(
-  routes.length,
-  1 + sitemapToolRoutes.length + trustRoutes.length + guideRoutes.length,
+  allRoutes.length,
+  publishedLocales.length * (1 + sitemapToolRoutes.length + trustRoutes.length + guideRoutes.length),
   "the sitemap route count must match the homepage, tool, guide, and trust route sets",
 );
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");

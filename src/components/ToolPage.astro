@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, tx, link, locale } = getPageTranslator(Astro.url);
+
 import type { ContentSection } from "../../lib/content";
 import type { ToolDefinition } from "../../lib/tools";
 import { homepageFaqs, homepageSections } from "../../lib/content";
@@ -7,6 +10,8 @@ import { getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import { FormatConverter } from "../../components/FormatConverter";
 import { TransformTool } from "../../components/TransformTool";
+import { getMessageBundle } from "../../lib/i18n/server";
+import { getPageRecords } from "../../lib/i18n/routes";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteNav from "./SiteNav.astro";
 import SiteFooter from "./SiteFooter.astro";
@@ -25,6 +30,8 @@ interface Props {
 
 const { tool, homepage = false } = Astro.props;
 
+const localizedTask = {...tool, title: tx(tool.title), cardTitle: tx(tool.cardTitle), intro: tx(tool.intro), uploadHeading: tx(tool.uploadHeading)};
+const islandPaths = getPageRecords().map(page => page.path);
 const family = getToolFamilyDefinition(tool.family);
 const relatedGuides = getGuidesForTool(tool.slug);
 const breadcrumbItems = homepage
@@ -90,8 +97,8 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
     <>
       <header class:list={["mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8", homepage ? "text-center" : "border-b border-[#dedfd9]"]}>
         {!homepage && <Breadcrumbs items={breadcrumbItems} />}
-        <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{renderedH1}</h1>
-        <p class:list={["mt-1.5 max-w-xl text-sm leading-6 text-[#6c706a]", homepage && "mx-auto"]}><FormatText text={tool.intro} /></p>
+        <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{tx(renderedH1)}</h1>
+        <p class:list={["mt-1.5 max-w-xl text-sm leading-6 text-[#6c706a]", homepage && "mx-auto"]}><FormatText text={tx(tool.intro)} /></p>
       </header>
       <ToolsDirectory />
       {homepage && <TrustSignals />}
@@ -107,19 +114,13 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
     <>
       <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
         <Breadcrumbs items={breadcrumbItems} />
-        <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{renderedH1}</h1>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]"><FormatText text={tool.intro} /></p>
+        <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{tx(renderedH1)}</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]"><FormatText text={tx(tool.intro)} /></p>
       </header>
 
       <section class="mx-auto max-w-7xl px-3 pb-10 sm:px-6">
         <div class="overflow-hidden border border-[#d9dad4] bg-white">
-          {tool.operation === "conversion" ? (
-            <FormatConverter task={tool} embedded client:load />
-          ) : tool.operation === "transform" ? (
-            <TransformTool task={tool} embedded client:load />
-          ) : (
-            <ImageEditor task={tool} embedded client:load />
-          )}
+          {tool.operation === "conversion" ? <FormatConverter task={localizedTask} bundle={getMessageBundle(locale, "ui.converter")} paths={islandPaths} embedded client:load /> : tool.operation === "transform" ? <TransformTool task={localizedTask} bundle={getMessageBundle(locale, "ui.transform")} paths={islandPaths} embedded client:load /> : <ImageEditor task={localizedTask} bundle={getMessageBundle(locale, "ui.editor")} paths={islandPaths} embedded client:load />}
         </div>
       </section>
 
@@ -131,8 +132,8 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
         />
         {tool.operation === "compression" && <CompressionExamples />}
         {relatedGuides.length > 0 && <section class="mt-10 border-t border-[#dedfd9] pt-6">
-          <h2 class="text-xl font-semibold">Useful guides</h2>
-          <ul class="mt-3 space-y-3">{relatedGuides.map((guide) => <li><a href={`/guides/${guide.slug}`} class="underline underline-offset-4">{guide.title}</a><p class="mt-1 text-sm leading-6 text-[#555a54]">{guide.summary}</p></li>)}</ul>
+          <h2 class="text-xl font-semibold">{t("m_0a154fe8d1590e10")}</h2>
+          <ul class="mt-3 space-y-3">{relatedGuides.map((guide) => <li><a href={link(`/guides/${guide.slug}`)} class="underline underline-offset-4">{tx(guide.title)}</a><p class="mt-1 text-sm leading-6 text-[#555a54]">{tx(guide.summary)}</p></li>)}</ul>
         </section>}
       </section>
     </>

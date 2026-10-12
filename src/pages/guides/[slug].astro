@@ -1,4 +1,8 @@
 ---
+import { getPageTranslator } from "../../../lib/i18n/server";
+const { t, tx, link, locale } = getPageTranslator(Astro.url);
+
+import { getToolDefinition } from "../../../lib/tools";
 import articles from "../../../lib/guide-articles.json";
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
@@ -8,7 +12,7 @@ export function getStaticPaths() {
 }
 const { guide } = Astro.props;
 const path = `/guides/${guide.slug}`;
-const url = new URL(path, Astro.site).href;
+const url = new URL(link(path), Astro.site).href;
 const organizationId = new URL("/#organization", Astro.site).href;
 const example = [
   { slug: "how-to-flip-an-image", image: "flip-image.jpg", label: "Flipped horizontally" },
@@ -20,46 +24,46 @@ const schema = {
   "@context": "https://schema.org",
   "@type": "Article",
   "@id": `${url}#article`,
-  headline: guide.title,
-  description: guide.description,
+  headline: tx(guide.title),
+  description: tx(guide.description),
   dateModified: "2026-10-10",
-  inLanguage: "en",
+  inLanguage: locale,
   mainEntityOfPage: { "@id": `${url}#webpage` },
-  author: { "@type": "Organization", "@id": organizationId, name: "Sekora Studios", url: new URL("/about", Astro.site).href },
+  author: { "@type": "Organization", "@id": organizationId, name: "Sekora Studios", url: new URL(link("/about"), Astro.site).href },
   publisher: { "@id": organizationId },
 };
 ---
-<SiteLayout title={guide.seoTitle} description={guide.description} canonicalPath={path}>
-  <InfoPage title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)}></script>
-    <p class="text-xs">By <a href="/about" class="underline underline-offset-4">Sekora Studios</a> · Updated <time datetime="2026-10-10">October 10, 2026</time></p>
-    <p class="text-base leading-7 text-[#343934]">{guide.answer}</p>
-    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={guide.tool.href}>{guide.tool.label}</a></p>
+<SiteLayout title={tx(guide.seoTitle)} description={tx(guide.description)} canonicalPath={path}>
+  <InfoPage title={tx(guide.title)} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, "\\u003c")}></script>
+    <p class="text-xs">{t("m_125466b821c6448a")} <a href={link("/about")} class="underline underline-offset-4">{t("m_538c76d1b1117964")}</a> {t("m_525dce7521c592f3")} <time datetime="2026-10-10">{t("m_d3844395d2898073")}</time></p>
+    <p class="text-base leading-7 text-[#343934]">{tx(guide.answer)}</p>
+    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={link(guide.tool.href)}>{tx(guide.tool.label)}</a></p>
     <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Steps</h2>
-      <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{step}</li>)}</ol>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{t("m_1de3df70ddf4faab")}</h2>
+      <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{tx(step)}</li>)}</ol>
     </section>
     {example && <figure>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div><img src="/examples/compression/landscape-original.jpg" alt="Original landscape photo with mountains and a lake" width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">Original</p></div>
-        <div><img src={`/examples/guides/${example.image}`} alt={`${example.label} landscape photo exported from the tool`} width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">{example.label}</p></div>
+        <div><img src="/examples/compression/landscape-original.jpg" alt={t("m_8dc4faa4fa029658")} width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">{t("m_88d759ea02cef4b8")}</p></div>
+        <div><img src={`/examples/guides/${example.image}`} alt={t("guide.exampleAlt", { effect: tx(example.label) })} width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">{tx(example.label)}</p></div>
       </div>
-      <figcaption class="mt-3 text-xs">The same photo before and after an edit in this tool. Source photo: <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline">Unsplash</a>.</figcaption>
+      <figcaption class="mt-3 text-xs">{t("m_d080368b807d0967")} <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline">{t("m_99f9d2b80653f585")}</a>.</figcaption>
     </figure>}
     {guide.sections.map((section) => <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">{section.heading}</h2>
-      {section.paragraphs.map((paragraph) => <p class="mt-3">{paragraph}</p>)}
+      <h2 class="text-xl font-semibold text-[#1e211e]">{tx(section.heading)}</h2>
+      {section.paragraphs.map((paragraph) => <p class="mt-3">{tx(paragraph)}</p>)}
     </section>)}
     <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">More questions</h2>
-      {guide.questions.map((item) => <div class="mt-5"><h3 class="font-semibold text-[#343934]">{item.question}</h3><p class="mt-2">{item.answer}</p></div>)}
+      <h2 class="text-xl font-semibold text-[#1e211e]">{t("m_6d68215740825f9b")}</h2>
+      {guide.questions.map((item) => <div class="mt-5"><h3 class="font-semibold text-[#343934]">{tx(item.question)}</h3><p class="mt-2">{tx(item.answer)}</p></div>)}
     </section>
     <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Related tools and guides</h2>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{t("m_9d0fba7766c13c7d")}</h2>
       <ul class="mt-3 list-disc space-y-2 pl-5">
-        {guide.relatedTools.map((tool) => <li><a class="underline underline-offset-4" href={`/${tool}`}>{tool.replaceAll("-", " ")}</a></li>)}
-        {relatedGuides.map((other) => <li><a class="underline underline-offset-4" href={`/guides/${other.slug}`}>{other.title}</a></li>)}
-        <li><a class="underline underline-offset-4" href="/guides/crop-vs-resize">Cropping vs resizing images</a></li>
+        {guide.relatedTools.map((tool) => <li><a class="underline underline-offset-4" href={link(`/${tool}`)}>{tx(getToolDefinition(tool)?.cardTitle ?? tool)}</a></li>)}
+        {relatedGuides.map((other) => <li><a class="underline underline-offset-4" href={link(`/guides/${other.slug}`)}>{tx(other.title)}</a></li>)}
+        <li><a class="underline underline-offset-4" href={link("/guides/crop-vs-resize")}>{t("m_8ab11f9134a8d868")}</a></li>
       </ul>
     </section>
   </InfoPage>

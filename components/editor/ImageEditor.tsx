@@ -1,4 +1,7 @@
 "use client";
+import type { MessageBundle } from "../../lib/i18n/messages";
+import { I18nProvider, useI18n } from "../i18n/I18nProvider";
+
 
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { supportedCanvasFormat } from "@/lib/browser-capabilities";
@@ -67,14 +70,14 @@ function isImageFile(file: File) {
   return file.type.startsWith("image/") || IMAGE_FILE_NAME_PATTERN.test(file.name);
 }
 
-function getCompressionErrorMessage(error: unknown) {
+function getCompressionErrorMessage(error: unknown, t: ReturnType<typeof useI18n>["t"]) {
   if (!(error instanceof CompressionError)) {
     return "Your browser couldn't create the compressed image. Try WebP/JPEG or another image.";
   }
 
   switch (error.code) {
     case "invalid-target":
-      return `Choose a target of at least ${MIN_COMPRESSION_TARGET_KB} KB.`;
+      return t("error.minimumTarget", { minimum: MIN_COMPRESSION_TARGET_KB });
     case "impossible-target":
       return "We couldn't reach this file size without making the image too small. Try a higher target.";
     case "unsupported-format":
@@ -95,14 +98,14 @@ function getCompressionFailureCategory(error: unknown) {
   return "canvas_error" as const;
 }
 
-function getResizeErrorMessage(error: unknown) {
+function getResizeErrorMessage(error: unknown, t: ReturnType<typeof useI18n>["t"]) {
   if (!(error instanceof ResizeError)) {
     return "Your browser couldn't create the resized image. Try another image or smaller dimensions.";
   }
 
   switch (error.code) {
     case "invalid-dimensions":
-      return error.message;
+      return t("error.dimensions", { minimum: 1, maximum: 16384 });
     case "unsupported-format":
       return "Your browser couldn't create that output format. Try PNG, JPEG, or WebP instead.";
     case "invalid-image":
@@ -126,9 +129,15 @@ interface ImageEditorProps {
   embedded?: boolean;
 }
 
-export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
+function ImageEditorContent({ task, embedded = false }: ImageEditorProps) {
+  const { t, tx } = useI18n();
+
   // Image state
   const [image, setImage] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    document.documentElement.dataset.imageSessionDirty = image ? "true" : "false";
+    return () => { delete document.documentElement.dataset.imageSessionDirty; };
+  }, [image]);
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [stage, setStage] = useState<WorkflowStage>("upload");
@@ -951,7 +960,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       });
       captureAnalyticsEvent("result_viewed", analyticsContext);
     } catch (error) {
-      setCompressionError(getCompressionErrorMessage(error));
+      setCompressionError(getCompressionErrorMessage(error, t));
       captureAnalyticsEvent("export_failed", {
         ...analyticsContext,
         result: "failure",
@@ -1006,7 +1015,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       });
       captureAnalyticsEvent("result_viewed", analyticsContext);
     } catch (error) {
-      setResizeError(getResizeErrorMessage(error));
+      setResizeError(getResizeErrorMessage(error, t));
       captureAnalyticsEvent("export_failed", {
         ...analyticsContext,
         result: "failure",
@@ -1186,6 +1195,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
   // Render panel based on active tool
   const renderPanel = () => {
+
     switch (activeTool) {
       case "adjustments":
         return (
@@ -1257,7 +1267,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             aspectRatio={aspectRatio}
             onAspectRatioChange={handleAspectRatioChange}
             onApplyCrop={handleApplyCrop}
-            completeLabel={task?.kind === "editor" ? "Apply crop" : "Crop image"}
+            completeLabel={tx(task?.kind === "editor" ? "Apply crop" : "Crop image")}
             errorMessage={exportError}
             isCropActive={activeTool === "crop"}
             hasCropRect={!!cropRect}
@@ -1367,7 +1377,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                   {/* Focused task controls replace the generic editor toolbar on task pages. */}
                   {task && task.kind !== "editor" ? (
                     <TaskToolbar
-                      title={task.title}
+                      title={tx(task.title)}
                       fileInputRef={fileInputRef}
                       returnHref={`/${task.slug}`}
                       activeTool={activeTool}
@@ -1425,7 +1435,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                     shapeSettings={shapeSettings}
                     onDragEnd={saveToHistory}
                   />
-                  {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-center gap-1 border-t border-[#ded8e4] bg-white py-1"><button type="button" title="Zoom Out (-)" aria-label="Zoom out" onClick={handleZoomOut} className="h-11 w-11 rounded-lg text-xl hover:bg-[#f6f3f8]">−</button><button type="button" title="Reset Zoom (0)" onClick={handleZoomReset} className="min-h-11 rounded-lg px-3 text-xs font-medium tabular-nums hover:bg-[#f6f3f8]">Fit · {Math.round(zoom*100)}%</button><button type="button" title="Zoom In (+)" aria-label="Zoom in" onClick={handleZoomIn} className="h-11 w-11 rounded-lg text-xl hover:bg-[#f6f3f8]">+</button></div>}
+                  {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-center gap-1 border-t border-[#ded8e4] bg-white py-1"><button type="button" title={t("m_d88d3254a8e2ac0e")} aria-label={t("m_bc7b631a689b45ca")} onClick={handleZoomOut} className="h-11 w-11 rounded-lg text-xl hover:bg-[#f6f3f8]">−</button><button type="button" title={t("m_c385d71052e5bf82")} onClick={handleZoomReset} className="min-h-11 rounded-lg px-3 text-xs font-medium tabular-nums hover:bg-[#f6f3f8]">{t("m_0f416e3f565a8f35") + " "}{tx(Math.round(zoom*100))}%</button><button type="button" title={t("m_b3504ca6983de3ca")} aria-label={t("m_0e47f09a748fa132")} onClick={handleZoomIn} className="h-11 w-11 rounded-lg text-xl hover:bg-[#f6f3f8]">+</button></div>}
                 </>
               ) : (
                 /* Upload prompt */
@@ -1443,8 +1453,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             {/* Side panel - bottom on mobile, side on desktop */}
             {image && activeTool !== "select" && (
               <aside className={`flex flex-col h-auto ${task?.kind === "editor" ? "max-h-[42dvh]" : "max-h-[min(34dvh,260px)]"} min-h-0 w-full shrink-0 md:h-full md:max-h-none md:w-[300px]`}>
-                {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-between border-t border-[#ded8e4] bg-white px-4 py-2 md:border-l md:border-t-0"><h2 className="text-sm font-semibold text-[#292039]">{({crop:"Crop",resize:"Resize",adjustments:"Adjust",filters:"Filters",draw:"Draw",text:"Text",shapes:"Shapes",export:"Download",select:"",compress:"Compress"})[activeTool]}</h2><button type="button" aria-label="Close settings" onClick={()=>handleToolChange("select")} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f6f3f8] focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{renderPanel()}</div>
+                {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-between border-t border-[#ded8e4] bg-white px-4 py-2 md:border-l md:border-t-0"><h2 className="text-sm font-semibold text-[#292039]">{tx(({crop:"Crop",resize:"Resize",adjustments:"Adjust",filters:"Filters",draw:"Draw",text:"Text",shapes:"Shapes",export:"Download",select:"",compress:"Compress"})[activeTool])}</h2><button type="button" aria-label={t("m_0ccfef82895026e2")} onClick={()=>handleToolChange("select")} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f6f3f8] focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{tx(renderPanel())}</div>
               </aside>
             )}
           </div>
@@ -1452,4 +1462,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       )}
     </div>
   );
+}
+
+export function ImageEditor({ bundle, paths, ...props }: ImageEditorProps & { bundle: MessageBundle; paths: string[] }) {
+  return <I18nProvider bundle={bundle} paths={paths}><ImageEditorContent {...props} /></I18nProvider>;
 }

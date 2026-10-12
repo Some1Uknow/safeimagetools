@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, tx, link } = getPageTranslator(Astro.url);
+
 import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
 
 const catalogueTools = getCatalogueToolDefinitions();
@@ -14,10 +17,10 @@ const families = getToolFamilyDefinitions()
   <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
     <div class="grid gap-12 lg:grid-cols-[minmax(220px,0.85fr)_minmax(0,2.15fr)] lg:gap-16">
       <section>
-        <a href="/" class="inline-flex items-center" aria-label="iLoveIMG home">
+        <a href={link("/")} class="inline-flex items-center" aria-label={t("m_90511defa94bb22c")}>
           <img
             src="/brand/iluvimage-wordmark.png"
-            alt="iLoveIMG"
+            alt={t("m_ca941f935e6dd182")}
             width="320"
             height="101"
             class="h-9 w-auto"
@@ -25,32 +28,28 @@ const families = getToolFamilyDefinitions()
             decoding="async"
           />
         </a>
-        <p class="mt-5 max-w-xs text-sm leading-6 text-[#626760]">
-          Free browser-based tools for converting, rotating, cropping, resizing, compressing, adjusting, and filtering images.
-        </p>
+        <p class="mt-5 max-w-xs text-sm leading-6 text-[#626760]"> {t("m_79cc698206aa4480")} </p>
         <a
-          href="/editor"
+          href={link("/editor")}
           class="mt-6 inline-flex items-center gap-2 bg-[#1e211e] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#ecece8]"
-        >
-          Open image editor
-          <span aria-hidden="true">→</span>
+        > {t("m_1828dbd933e8205a")} <span aria-hidden="true">→</span>
         </a>
       </section>
 
-      <nav aria-label="All image tools">
-        <h2 class="sr-only">All image tools</h2>
+      <nav aria-label={t("m_826a699a41a3810f")}>
+        <h2 class="sr-only">{t("m_826a699a41a3810f")}</h2>
         <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
           {families.map((family) => (
             <section aria-labelledby={`footer-family-${family.id}`}>
-              <h3 id={`footer-family-${family.id}`} class="text-sm font-semibold text-[#1e211e]">{family.label}</h3>
+              <h3 id={`footer-family-${family.id}`} class="text-sm font-semibold text-[#1e211e]">{tx(family.label)}</h3>
               <ul class="mt-3 space-y-2.5">
                 {family.tools.map((tool) => (
                   <li>
                     <a
-                      href={`/${tool.slug}`}
+                      href={link(`/${tool.slug}`)}
                       class="text-sm leading-5 transition-colors hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
                     >
-                      {tool.cardTitle}
+                      {tx(tool.cardTitle)}
                     </a>
                   </li>
                 ))}
@@ -62,20 +61,20 @@ const families = getToolFamilyDefinitions()
     </div>
 
     <div class="mt-14 flex flex-col gap-5 border-t border-[#d9dad4] pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap gap-x-4 gap-y-2" aria-label="Site information">
-        <a href="/about" class="transition-colors hover:text-[#1e211e]">About</a>
-        <a href="/brand" class="transition-colors hover:text-[#1e211e]">Brand &amp; assets</a>
-        <a href="/privacy" class="transition-colors hover:text-[#1e211e]">Privacy</a>
-        <a href="/terms" class="transition-colors hover:text-[#1e211e]">Terms</a>
-        <a href="/contact" class="transition-colors hover:text-[#1e211e]">Contact</a>
-        <a href="/faq" class="transition-colors hover:text-[#1e211e]">FAQ</a>
-        <a href="/guides" class="transition-colors hover:text-[#1e211e]">Guides</a>
-        <a href="https://x.com/iloveimgdotfun" rel="me noopener noreferrer" class="transition-colors hover:text-[#1e211e]">X</a>
-        <a href="/llms.txt" class="transition-colors hover:text-[#1e211e]">llms.txt</a>
+      <div class="flex flex-wrap gap-x-4 gap-y-2" aria-label={t("m_ed2d8fa9ab6fe324")}>
+        <a href={link("/about")} class="transition-colors hover:text-[#1e211e]">{t("m_4efca0d10c5feb8e")}</a>
+        <a href={link("/brand")} class="transition-colors hover:text-[#1e211e]">{t("m_d353bca7e91be7ee")}</a>
+        <a href={link("/privacy")} class="transition-colors hover:text-[#1e211e]">{t("m_54a57c3147c49f33")}</a>
+        <a href={link("/terms")} class="transition-colors hover:text-[#1e211e]">{t("m_ede5489964834a51")}</a>
+        <a href={link("/contact")} class="transition-colors hover:text-[#1e211e]">{t("m_2b5c3d26721ae9c3")}</a>
+        <a href={link("/faq")} class="transition-colors hover:text-[#1e211e]">{t("m_dbc468a14b601d5d")}</a>
+        <a href={link("/guides")} class="transition-colors hover:text-[#1e211e]">{t("m_572cd72feb9a84e0")}</a>
+        <a href="https://x.com/iloveimgdotfun" rel="me noopener noreferrer" class="transition-colors hover:text-[#1e211e]">{t("m_4b68ab3847feda7d")}</a>
+        <a href={link("/llms.txt")} class="transition-colors hover:text-[#1e211e]">llms.txt</a>
       </div>
       <div class="flex flex-col gap-1 sm:items-end">
-        <span>iLoveIMG, free online image tools.</span>
-        <span>Built by Sekora Studios · Local image processing.</span>
+        <span>{t("m_565a054ef145818e")}</span>
+        <span>{t("m_054fe9d8fb08f757")}</span>
       </div>
     </div>
   </div>

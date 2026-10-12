@@ -1,24 +1,27 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t } = getPageTranslator(Astro.url);
+
 import FormatText from "./FormatText.astro";
 ---
 
-<section class="mx-auto max-w-7xl px-4 pb-10 sm:px-6" aria-label="Why use iLoveIMG">
+<section class="mx-auto max-w-7xl px-4 pb-10 sm:px-6" aria-label={t("m_899931fdbbcffe32")}>
   <div class="grid gap-px overflow-hidden border border-[#dedfd9] bg-[#dedfd9] sm:grid-cols-2 lg:grid-cols-4">
     <div class="bg-[#f6f6f3] px-4 py-4">
-      <p class="text-sm font-medium text-[#343934]">Processed in your browser</p>
-      <p class="mt-1 text-xs leading-5 text-[#626760]">Image editing happens locally on your device.</p>
+      <p class="text-sm font-medium text-[#343934]">{t("m_fe6cb01c2b638d4a")}</p>
+      <p class="mt-1 text-xs leading-5 text-[#626760]">{t("m_0490973bdb51f449")}</p>
     </div>
     <div class="bg-[#f6f6f3] px-4 py-4">
-      <p class="text-sm font-medium text-[#343934]">No account required</p>
-      <p class="mt-1 text-xs leading-5 text-[#626760]">Open a tool and start editing without signing in.</p>
+      <p class="text-sm font-medium text-[#343934]">{t("m_24cbadc3216b9721")}</p>
+      <p class="mt-1 text-xs leading-5 text-[#626760]">{t("m_4b8751b5c4234fbf")}</p>
     </div>
     <div class="bg-[#f6f6f3] px-4 py-4">
-      <p class="text-sm font-medium text-[#343934]">Free to use</p>
-      <p class="mt-1 text-xs leading-5 text-[#626760]">The current image tools do not require payment.</p>
+      <p class="text-sm font-medium text-[#343934]">{t("m_ebf40440a07f9279")}</p>
+      <p class="mt-1 text-xs leading-5 text-[#626760]">{t("m_ee90a425f3c93bf3")}</p>
     </div>
     <div class="bg-[#f6f6f3] px-4 py-4">
       <p class="text-sm font-medium text-[#343934]"><FormatText text="PNG · JPG · WebP" /></p>
-      <p class="mt-1 text-xs leading-5 text-[#626760]">Export your finished image in common web formats.</p>
+      <p class="mt-1 text-xs leading-5 text-[#626760]">{t("m_e03ce6f7d9b8b773")}</p>
     </div>
   </div>
 </section>

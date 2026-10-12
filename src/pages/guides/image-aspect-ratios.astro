@@ -1,60 +1,63 @@
 ---
+import { getPageTranslator } from "../../../lib/i18n/server";
+const { t, link } = getPageTranslator(Astro.url);
+
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
-  title="Image Aspect Ratios Explained | iLoveIMG"
+  title={t("m_90142d919142463b")}
   description="Learn how width-to-height ratios work, compare common portrait and landscape formats, and see pixel dimensions that preserve each image ratio."
   canonicalPath="/guides/image-aspect-ratios"
 >
   <InfoPage
-    title="Image aspect ratios explained"
+    title={t("m_b4601eb809995b88")}
     path="/guides/image-aspect-ratios"
     parentBreadcrumb={{ label: "Guides", href: "/guides" }}
   >
-    <p>An aspect ratio is width : height. A ratio below 1 is taller than it is wide, a ratio above 1 is wider than it is tall, and 1:1 is square. The same ratio can describe many pixel sizes.</p>
+    <p>{t("m_be0dd83c2dd767e6")}</p>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Common image aspect ratios</h2>
-      <p class="mt-2">Multiply or divide both dimensions by the same number to keep the shape at a different size.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_6d3e756a9cb083b0")}</h2>
+      <p class="mt-2">{t("m_ddb77a5d2cd81cfd")}</p>
       <div class="mt-4 overflow-x-auto border border-[#dedfd9] bg-white">
         <table class="w-full min-w-[38rem] border-collapse text-left text-sm text-[#555a54]">
           <thead class="bg-[#f1f1ed] text-[#343934]">
             <tr>
-              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Ratio</th>
-              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Orientation</th>
-              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Matching pixel dimensions</th>
-              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Crop tool</th>
+              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{t("m_1348beb03ed9067b")}</th>
+              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{t("m_e3d11242200fe8f2")}</th>
+              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{t("m_5bbd4e7e55b93ebe")}</th>
+              <th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{t("m_4a4fe77ee53094e3")}</th>
             </tr>
           </thead>
           <tbody>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">1:1</th><td class="px-3 py-2">Square</td><td class="px-3 py-2 tabular-nums">1080 × 1080, 1200 × 1200</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image-1x1">Crop to 1:1</a> or <a class="underline decoration-[#b9bcb6] underline-offset-4" href="/square-image">make a photo square</a></td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">4:5</th><td class="px-3 py-2">Portrait</td><td class="px-3 py-2 tabular-nums">800 × 1000, 1080 × 1350</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image-4x5">Crop to 4:5</a></td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">3:4</th><td class="px-3 py-2">Portrait</td><td class="px-3 py-2 tabular-nums">600 × 800, 1200 × 1600</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image-3x4">Crop to 3:4</a></td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">4:3</th><td class="px-3 py-2">Landscape</td><td class="px-3 py-2 tabular-nums">800 × 600, 1200 × 900</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image-4x3">Crop to 4:3</a></td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">9:16</th><td class="px-3 py-2">Portrait</td><td class="px-3 py-2 tabular-nums">720 × 1280, 1080 × 1920</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image-9x16">Crop to 9:16</a></td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">16:9</th><td class="px-3 py-2">Landscape</td><td class="px-3 py-2 tabular-nums">1280 × 720, 1920 × 1080</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image-16x9">Crop to 16:9</a></td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">3:2</th><td class="px-3 py-2">Landscape</td><td class="px-3 py-2 tabular-nums">1200 × 800, 1800 × 1200</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image">Choose in crop tool</a></td></tr>
-            <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">2:3</th><td class="px-3 py-2">Portrait</td><td class="px-3 py-2 tabular-nums">800 × 1200, 1200 × 1800</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href="/crop-image">Choose in crop tool</a></td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">1:1</th><td class="px-3 py-2">{t("m_c11092bc0861591e")}</td><td class="px-3 py-2 tabular-nums">1080 × 1080, 1200 × 1200</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image-1x1")}>{t("m_d128181336529144")}</a> {t("site.or")} <a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/square-image")}>{t("m_c1eeb9d8933b6c66")}</a></td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">4:5</th><td class="px-3 py-2">{t("m_f71094c30160d155")}</td><td class="px-3 py-2 tabular-nums">800 × 1000, 1080 × 1350</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image-4x5")}>{t("m_a66d200456f50e1e")}</a></td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">3:4</th><td class="px-3 py-2">{t("m_f71094c30160d155")}</td><td class="px-3 py-2 tabular-nums">600 × 800, 1200 × 1600</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image-3x4")}>{t("m_ed91cec84069c444")}</a></td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">4:3</th><td class="px-3 py-2">{t("m_e658d3ae034a3dcf")}</td><td class="px-3 py-2 tabular-nums">800 × 600, 1200 × 900</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image-4x3")}>{t("m_189a6a89ef06b838")}</a></td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">9:16</th><td class="px-3 py-2">{t("m_f71094c30160d155")}</td><td class="px-3 py-2 tabular-nums">720 × 1280, 1080 × 1920</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image-9x16")}>{t("m_2019010c07e07567")}</a></td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">16:9</th><td class="px-3 py-2">{t("m_e658d3ae034a3dcf")}</td><td class="px-3 py-2 tabular-nums">1280 × 720, 1920 × 1080</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image-16x9")}>{t("m_f6cecbb1432f639a")}</a></td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">3:2</th><td class="px-3 py-2">{t("m_e658d3ae034a3dcf")}</td><td class="px-3 py-2 tabular-nums">1200 × 800, 1800 × 1200</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image")}>{t("m_1b4043bb94219c43")}</a></td></tr>
+            <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">2:3</th><td class="px-3 py-2">{t("m_f71094c30160d155")}</td><td class="px-3 py-2 tabular-nums">800 × 1200, 1200 × 1800</td><td class="px-3 py-2"><a class="underline decoration-[#b9bcb6] underline-offset-4" href={link("/crop-image")}>{t("m_1b4043bb94219c43")}</a></td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Cropping changes the frame; resizing changes pixel dimensions</h2>
-      <p class="mt-2">Cropping selects a new visible area and discards what sits outside its frame. Resizing changes the number of output pixels. A crop can therefore change the result dimensions, but it does not promise a chosen width and height.</p>
-      <p class="mt-2">If you need both a new composition and an exact pixel size, crop to the desired ratio first, then resize. If the source already has the proportions you need, resize it without cropping. See the <a href="/guides/crop-vs-resize" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">crop vs resize guide</a>, use the <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">square-image tool</a>, or open the <a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">image crop tool</a> and <a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">image resize tool</a>. If the image is for an application, start with the <a href="/guides/how-to-resize-photo-for-a-form" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">form-upload guide</a>.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_16d82ef799fbb425")}</h2>
+      <p class="mt-2">{t("m_589a52d0cf182375")}</p>
+      <p class="mt-2">{t("m_e967252b5a374e12")} <a href={link("/guides/crop-vs-resize")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_9a6f980a414288eb")}</a>{t("m_a7bb170e9cff5c32")} <a href={link("/square-image")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_c43f56a6c67abd29")}</a>{t("m_489ebf205976f306")} <a href={link("/crop-image")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_9c565e4fe25eab7c")}</a> {t("site.and")} <a href={link("/resize-image")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_2c30c2700a4ce3c2")}</a>{t("m_a6a79cf55420a937")} <a href={link("/guides/how-to-resize-photo-for-a-form")} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{t("m_d82147f379e7d1a5")}</a>.</p>
     </section>
     <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Is 1080 × 1920 the same shape as 1920 × 1080?</h2>
-      <p class="mt-3">No. Width comes first: 1080 × 1920 is a tall 9:16 portrait canvas, while 1920 × 1080 is a wide 16:9 landscape canvas. Turning a picture by 90 degrees swaps those dimensions, but changing the canvas shape alone does not rotate its contents.</p>
-      <p class="mt-3">Use <a class="underline underline-offset-4" href="/resize-image-1080x1920">1080 × 1920</a> for the portrait canvas or <a class="underline underline-offset-4" href="/resize-image-1920x1080">1920 × 1080</a> for landscape. Fit keeps the complete picture with padding. Crop to fill covers the destination by removing edges.</p>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{t("m_f90812f8ed435594")}</h2>
+      <p class="mt-3">{t("m_f83ac4f312e9d57d")}</p>
+      <p class="mt-3">{t("m_c36d819e7bc6d2b7")} <a class="underline underline-offset-4" href={link("/resize-image-1080x1920")}>1080 × 1920</a> {t("m_39af8926ed4dc7d6")} <a class="underline underline-offset-4" href={link("/resize-image-1920x1080")}>1920 × 1080</a> {t("m_2c8c2928bdcad2af")}</p>
     </section>
     <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Does a ratio specify the number of pixels?</h2>
-      <p class="mt-3">A ratio specifies shape. Both 1080 × 1080 and 512 × 512 are 1:1, but they have different pixel dimensions. Check the destination's exact requirements before exporting. To keep the complete picture inside a square, follow <a class="underline underline-offset-4" href="/guides/how-to-make-a-photo-square-without-cropping">the square-photo guide</a>.</p>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{t("m_c2802b30082b3bbc")}</h2>
+      <p class="mt-3">{t("m_9b5482be67150d39")} <a class="underline underline-offset-4" href={link("/guides/how-to-make-a-photo-square-without-cropping")}>{t("m_10a15dbe49bc43c0")}</a>.</p>
     </section>
   </InfoPage>
 </SiteLayout>

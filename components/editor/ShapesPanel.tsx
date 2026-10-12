@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import React from "react";
 import type { ShapeSettings, ShapeOverlay, ShapeType } from "@/lib/types";
@@ -92,6 +94,8 @@ export function ShapesPanel({
   onRemoveShape,
   onUpdateShape,
 }: ShapesPanelProps) {
+  const { t, tx } = useI18n();
+
   // Get the selected shape for displaying its current values
   const selectedShape = selectedShapeId
     ? shapes.find((s) => s.id === selectedShapeId)
@@ -125,16 +129,14 @@ export function ShapesPanel({
     <div className="flex min-h-0 max-h-[inherit] w-full md:w-full flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white md:h-full md:max-h-full">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Shapes</h2>
+        <h2 className="text-sm font-semibold text-gray-900">{t("m_75e8028a7913992e")}</h2>
       </div>
 
       {/* Content */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 md:p-4">
         {/* Shape selection */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Shape
-          </h3>
+          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_e0e492707f85ff1f")}</h3>
           <div className="grid grid-cols-3 gap-2">
             {SHAPES.map((shape) => (
               <button
@@ -149,8 +151,8 @@ export function ShapesPanel({
                   }
                 `}
               >
-                {shape.icon}
-                <span className="text-[10px]">{shape.label}</span>
+                {tx(shape.icon)}
+                <span className="text-[10px]">{tx(shape.label)}</span>
               </button>
             ))}
           </div>
@@ -159,8 +161,7 @@ export function ShapesPanel({
         {/* Fill color */}
         <div className="mb-6">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Fill {selectedShape && <span className="text-blue-500">(editing)</span>}
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_033955d469b620d6") + " "}{selectedShape && <span className="text-blue-500">{t("ui.editing")}</span>}
             </h3>
             <button
               onClick={() => handleSettingsChange({ fill: !displayFill })}
@@ -173,7 +174,7 @@ export function ShapesPanel({
                 }
               `}
             >
-              {displayFill ? "On" : "Off"}
+              {tx(displayFill ? "On" : "Off")}
             </button>
           </div>
           {displayFill && (
@@ -196,7 +197,7 @@ export function ShapesPanel({
                 ))}
               </div>
               <div className="mt-3 flex items-center gap-2">
-                <label className="text-xs text-gray-500">Custom:</label>
+                <label className="text-xs text-gray-500">{t("m_4d8289c7d2b6c456")}</label>
                 <input
                   type="color"
                   value={displayFillColor}
@@ -212,8 +213,7 @@ export function ShapesPanel({
 
         {/* Stroke color */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Stroke {selectedShape && <span className="text-blue-500">(editing)</span>}
+          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_1582a13fefaa6db2") + " "}{selectedShape && <span className="text-blue-500">{t("ui.editing")}</span>}
           </h3>
           <div className="grid grid-cols-5 gap-2">
             {COLORS.map((color) => (
@@ -233,7 +233,7 @@ export function ShapesPanel({
             ))}
           </div>
           <div className="mt-2 md:mt-3 flex items-center gap-2">
-            <label className="text-xs text-gray-500">Custom:</label>
+            <label className="text-xs text-gray-500">{t("m_4d8289c7d2b6c456")}</label>
             <input
               type="color"
               value={displayStrokeColor}
@@ -247,8 +247,7 @@ export function ShapesPanel({
 
         {/* Stroke width */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Stroke Width {selectedShape && <span className="text-blue-500">(editing)</span>}
+          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_32ec2476b15c35a3") + " "}{selectedShape && <span className="text-blue-500">{t("ui.editing")}</span>}
           </h3>
           <input
             type="range"
@@ -262,7 +261,7 @@ export function ShapesPanel({
           />
           <div className="mt-1 flex justify-between text-xs text-gray-400">
             <span>1px</span>
-            <span>{displayStrokeWidth}px</span>
+            <span>{tx(displayStrokeWidth)}px</span>
             <span>20px</span>
           </div>
         </div>
@@ -270,9 +269,7 @@ export function ShapesPanel({
         {/* Shape layers */}
         {shapes.length > 0 && (
           <div className="mb-4 md:mb-6">
-            <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Shape Layers
-            </h3>
+            <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_63bdcf93d8fcd2b2")}</h3>
             <div className="space-y-2">
               {shapes.map((shape) => (
                 <div
@@ -298,7 +295,7 @@ export function ShapesPanel({
                       }}
                     />
                     <span className="text-xs capitalize text-gray-600">
-                      {shape.type}
+                      {tx(shape.type)}
                     </span>
                   </div>
                   <button
@@ -330,11 +327,11 @@ export function ShapesPanel({
 
         {/* Tips */}
         <div className="rounded-lg bg-gray-50 p-3 hidden md:block">
-          <h4 className="mb-2 text-xs font-medium text-gray-700">Tips</h4>
+          <h4 className="mb-2 text-xs font-medium text-gray-700">{t("m_3838a4d8cb8c5ccc")}</h4>
           <ul className="space-y-1 text-xs text-gray-500">
-            <li>• Click and drag to draw shapes</li>
-            <li>• Hold Shift for perfect squares/circles</li>
-            <li>• Select shape layer to delete</li>
+            <li>{t("m_6c56b78855f5fbd3")}</li>
+            <li>{t("m_578b4038c912e50f")}</li>
+            <li>{t("m_202c075b537ebb65")}</li>
           </ul>
         </div>
       </div>

@@ -1,36 +1,39 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t, link } = getPageTranslator(Astro.url);
+
 import InfoPage from "../components/InfoPage.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
 <SiteLayout
-  title="About iLoveIMG | Free Browser-Based Image Tools"
+  title={t("m_2d0bfc5c4f9a3da9")}
   description="Learn about iLoveIMG and Sekora Studios, the independent software studio behind these free browser-based image tools."
   canonicalPath="/about"
 >
-  <InfoPage title="About iLoveIMG" path="/about" schemaType="AboutPage">
+  <InfoPage title={t("m_da929750a4c5e710")} path="/about" schemaType="AboutPage">
     <section>
-      <p>iLoveIMG is built and maintained by Sekora Studios, an independent software studio building useful software for the internet. We make everyday image editing quick and simple: choose the task you need, edit directly in your browser, and download the result without creating an account.</p>
+      <p>{t("m_8dfc680b72aa2740")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Simple tools for everyday image edits</h2>
-      <p class="mt-2">Use focused tools for common jobs such as cropping, changing brightness, applying filters, or preparing fixed aspect ratios. When you need several changes in one session, the full image editor brings the available controls together in one place.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_3a772941b5c0cf3a")}</h2>
+      <p class="mt-2">{t("m_5403cd2b09d7baa1")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Built to get the job done quickly</h2>
-      <p class="mt-2">Focused tool pages open with the relevant crop ratio, filter, or adjustment ready to use, so you can get straight to the edit instead of working through a larger design workflow.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_be0beb33c4348f26")}</h2>
+      <p class="mt-2">{t("m_9c77a8d768060452")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Private by design</h2>
-      <p class="mt-2">The image you choose is processed locally by the editor in your browser for the website’s supported edits and export. An optional ChatGPT MCP connection is a separate server-backed workflow that reads a temporary ChatGPT attachment and stages the transformed result briefly for preview and download. Read the <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/privacy">privacy policy</a> for the exact details.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_485ca594ccc9003b")}</h2>
+      <p class="mt-2">{t("m_6f69105fff5e66a6")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={link("/privacy")}>{t("m_2b72811d5f06762f")}</a> {t("m_58bfdfd5646ed28e")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Feedback and support</h2>
-      <p class="mt-2">Found a problem, have an idea, or have a privacy question? Email <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>. You can also visit the official <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://x.com/iloveimgdotfun" rel="noopener noreferrer">iLoveIMG account on X</a> for public updates.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("m_3a8652a4713e3cf5")}</h2>
+      <p class="mt-2">{t("m_6ac183944393d975")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>{t("m_a23fa82bc924ab89")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://x.com/iloveimgdotfun" rel="noopener noreferrer">{t("m_25fe8a3a6201dd45")}</a> {t("m_e65089eab77d0a05")}</p>
     </section>
   </InfoPage>
 </SiteLayout>

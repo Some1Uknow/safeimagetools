@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import type { AspectRatio, CropRect } from "@/lib/types";
 
@@ -34,6 +36,8 @@ export function CropPanel({
   lockedAspectRatio,
   isExporting = false,
 }: CropPanelProps) {
+  const { t, tx } = useI18n();
+
   const visibleAspectRatios = ASPECT_RATIOS.filter(
     (ratio) => !allowedAspectRatios || allowedAspectRatios.includes(ratio.value),
   );
@@ -45,25 +49,23 @@ export function CropPanel({
     <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       <div className="flex items-center gap-3 px-3 pt-2 text-xs text-[#555a54]">
         {lockedAspectRatio ? (
-          <span>{lockedAspectRatio} · {cropDimensions}</span>
+          <span>{tx(lockedAspectRatio)} · {tx(cropDimensions)}</span>
         ) : (
-          <label className="flex items-center gap-2">
-            Ratio
-            <select aria-label="Aspect ratio" value={aspectRatio} onChange={(event) => onAspectRatioChange(event.target.value as AspectRatio)} className="min-h-9 rounded border border-[#d9dad4] bg-white px-2 text-sm">
-              {visibleAspectRatios.map((ratio) => <option key={ratio.value} value={ratio.value}>{ratio.label}</option>)}
+          <label className="flex items-center gap-2">{t("m_1348beb03ed9067b")}<select aria-label={t("m_d7ad336f35e1e685")} value={aspectRatio} onChange={(event) => onAspectRatioChange(event.target.value as AspectRatio)} className="min-h-9 rounded border border-[#d9dad4] bg-white px-2 text-sm">
+              {visibleAspectRatios.map((ratio) => <option key={ratio.value} value={ratio.value}>{tx(ratio.label)}</option>)}
             </select>
           </label>
         )}
       </div>
       <div className="shrink-0 bg-white p-3 pt-2">
-        {errorMessage && <p role="alert" className="mb-3 text-sm text-red-700">{errorMessage}</p>}
+        {errorMessage && <p role="alert" className="mb-3 text-sm text-red-700">{tx(errorMessage)}</p>}
         <button
           type="button"
           onClick={onApplyCrop}
           disabled={!isCropActive || !hasCropRect || isExporting}
           className="flex min-h-11 w-full items-center justify-center rounded-md bg-[#1e211e] px-4 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
         >
-          {isExporting ? "Preparing result" : completeLabel}
+          {tx(isExporting ? "Preparing result" : completeLabel)}
         </button>
       </div>
     </div>

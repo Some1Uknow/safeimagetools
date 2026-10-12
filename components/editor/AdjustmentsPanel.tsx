@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import React, { useRef, useCallback, useEffect, useState } from "react";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
@@ -25,6 +27,8 @@ interface SliderProps {
 }
 
 function Slider({ label, value, min, max, onChange }: SliderProps) {
+  const { tx } = useI18n();
+
   const rafRef = useRef<number | null>(null);
   const lastCommittedValue = useRef(value);
 
@@ -66,8 +70,8 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
   return (
     <div className="group">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium text-gray-600">{label}</span>
-        <span className="text-xs tabular-nums text-gray-400">{value}</span>
+        <span className="text-xs font-medium text-gray-600">{tx(label)}</span>
+        <span className="text-xs tabular-nums text-gray-400">{tx(value)}</span>
       </div>
       <div className="relative h-11 w-full">
         <div className="pointer-events-none absolute top-1/2 h-1.5 w-full rounded-full bg-gray-200" />
@@ -84,7 +88,7 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
         />
         {/* Input */}
         <input
-        aria-label={label}
+        aria-label={tx(label)}
           type="range"
           min={min}
           max={max}
@@ -99,7 +103,9 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 text-xs font-medium text-[#555a54]">{children}</h3>;
+  const { tx } = useI18n();
+
+  return <h3 className="mb-3 text-xs font-medium text-[#555a54]">{tx(children)}</h3>;
 }
 
 function ActionButton({
@@ -111,13 +117,15 @@ function ActionButton({
   children: React.ReactNode;
   title: string;
 }) {
+  const { tx } = useI18n();
+
   return (
     <button
       onClick={onClick}
-      title={title}
+      title={tx(title)}
       className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-all hover:bg-gray-200 hover:text-gray-900"
     >
-      {children}
+      {tx(children)}
     </button>
   );
 }
@@ -133,6 +141,8 @@ export function AdjustmentsPanel({
   onComplete,
   isExporting,
 }: AdjustmentsPanelProps) {
+  const { t, tx } = useI18n();
+
   const [selectedAdjustment, setSelectedAdjustment] = useState<keyof Adjustments>("brightness");
   const handleAdjustmentChange = (key: keyof Adjustments, value: number) => {
     onAdjustmentsChange({ [key]: value });
@@ -183,11 +193,12 @@ export function AdjustmentsPanel({
     title: string | null,
     sliders: typeof adjustmentSliders,
   ) => {
+
     if (sliders.length === 0) return null;
 
     return (
       <div className="mb-1 md:mb-6">
-        {title && <SectionTitle>{title}</SectionTitle>}
+        {title && <SectionTitle>{tx(title)}</SectionTitle>}
         <div className="space-y-3 md:space-y-4">
           {sliders.map((slider) => (
             <Slider
@@ -208,30 +219,30 @@ export function AdjustmentsPanel({
     <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
-        <h2 className="text-sm font-semibold text-[#252925]">Adjustments</h2>
+        <h2 className="text-sm font-semibold text-[#252925]">{t("m_d4c74ac02d25210f")}</h2>
         <button
           onClick={handleResetAdjustments}
           className="text-xs text-[#555a54] transition-colors hover:text-[#252925]"
         >
-          {visibleSliders.length === 1 ? "Reset" : "Reset all"}
+          {tx(visibleSliders.length === 1 ? "Reset" : "Reset all")}
         </button>
       </div>
 
       {/* Content */}
       <div className="min-h-0 overflow-y-auto overscroll-contain p-3 md:flex-1 md:p-4">
         <div className="md:hidden">
-          {visibleSliders.length > 1 && <select aria-label="Adjustment" className="mb-2 min-h-11 w-full rounded border border-[#cfd1ca] bg-white px-2 text-base" value={visibleSliders.some(slider => slider.key === selectedAdjustment) ? selectedAdjustment : visibleSliders[0]?.key} onChange={event => setSelectedAdjustment(event.target.value as keyof Adjustments)}>
-            {visibleSliders.map(slider => <option key={slider.key} value={slider.key}>{slider.label}</option>)}
+          {visibleSliders.length > 1 && <select aria-label={t("m_c416069b7f61a4a6")} className="mb-2 min-h-11 w-full rounded border border-[#cfd1ca] bg-white px-2 text-base" value={visibleSliders.some(slider => slider.key === selectedAdjustment) ? selectedAdjustment : visibleSliders[0]?.key} onChange={event => setSelectedAdjustment(event.target.value as keyof Adjustments)}>
+            {visibleSliders.map(slider => <option key={slider.key} value={slider.key}>{tx(slider.label)}</option>)}
           </select>}
-          {renderSliderSection(null, [visibleSliders.find(slider => slider.key === selectedAdjustment) ?? visibleSliders[0]].filter(Boolean))}
+          {tx(renderSliderSection(null, [visibleSliders.find(slider => slider.key === selectedAdjustment) ?? visibleSliders[0]].filter(Boolean)))}
         </div>
         <div>
         {/* Transform section */}
         {showTransform && (
           <div className="mb-1 md:mb-6">
-            <SectionTitle>Transform</SectionTitle>
+            <SectionTitle>{t("m_d2d68041b53daa75")}</SectionTitle>
             <div className="flex items-center gap-2">
-              <ActionButton onClick={() => onRotate(-90)} title="Rotate Left">
+              <ActionButton onClick={() => onRotate(-90)} title={t("m_1e8977c24ee39b44")}>
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -246,7 +257,7 @@ export function AdjustmentsPanel({
                 />
               </svg>
               </ActionButton>
-              <ActionButton onClick={() => onRotate(90)} title="Rotate Right">
+              <ActionButton onClick={() => onRotate(90)} title={t("m_d2f1321248875601")}>
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -261,7 +272,7 @@ export function AdjustmentsPanel({
                 />
               </svg>
               </ActionButton>
-              <ActionButton onClick={onFlipX} title="Flip Horizontal">
+              <ActionButton onClick={onFlipX} title={t("m_7bb5bf753e0dd431")}>
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -276,7 +287,7 @@ export function AdjustmentsPanel({
                 />
               </svg>
               </ActionButton>
-              <ActionButton onClick={onFlipY} title="Flip Vertical">
+              <ActionButton onClick={onFlipY} title={t("m_06d6fcadf22e2572")}>
               <svg
                 className="h-4 w-4 rotate-90"
                 fill="none"
@@ -298,16 +309,16 @@ export function AdjustmentsPanel({
         </div>
         <div className="hidden md:block">
         {/* Light section */}
-        {renderSliderSection(visibleSliders.length === 1 ? null : "Light", lightSliders)}
+        {tx(renderSliderSection(visibleSliders.length === 1 ? null : "Light", lightSliders))}
 
         {/* Color section */}
-        {renderSliderSection("Color", colorSliders)}
+        {tx(renderSliderSection("Color", colorSliders))}
 
         {/* Effects section */}
-        {renderSliderSection("Effects", effectSliders)}
+        {tx(renderSliderSection("Effects", effectSliders))}
         </div>
       </div>
-      {onComplete && <div className="shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
+      {onComplete && <div className="shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{tx(isExporting ? "Preparing result…" : "Create result")}</button></div>}
     </div>
   );
 }

@@ -1,11 +1,14 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { tx } = getPageTranslator(Astro.url);
 interface Props {
   text: string;
   class?: string;
 }
 
 const { text, class: className } = Astro.props;
-const formattedText = text.replace(
+const escapedText = tx(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const formattedText = escapedText.replace(
   /\b(?:PNG|JPG|JPEG|WEBP|GIFs?|SVG|BMP|AVIF|TIF|PSD|HEIC|RAW)\b/gi,
   (format) => `<strong class="font-semibold">${format}</strong>`,
 );
