@@ -3,6 +3,7 @@ import type { ContentSection } from "../../lib/content";
 import type { ToolDefinition, ToolFaq } from "../../lib/tools";
 import ContentSections from "./ContentSections.astro";
 import FormatText from "./FormatText.astro";
+import { getRelatedTools } from "../../lib/related-tools";
 
 interface Props {
   tool: ToolDefinition;
@@ -12,6 +13,7 @@ interface Props {
 
 const { tool, faqs, sections = [] } = Astro.props;
 const visibleFaqs = faqs ?? tool.content.faqs;
+const relatedTools = getRelatedTools(tool);
 ---
 
 <article class="border-t border-[#dedfd9] pt-8">
@@ -68,4 +70,19 @@ const visibleFaqs = faqs ?? tool.content.faqs;
     </div>
   </section>
 
+  {relatedTools.length > 0 && (
+    <section class="mt-10 border-t border-[#dedfd9] pt-6">
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Related tools</h2>
+      <ul class="mt-4 space-y-4">
+        {relatedTools.map((relatedTool) => (
+          <li>
+            <a href={`/${relatedTool.slug}`} class="font-medium text-[#343934] underline underline-offset-4 hover:text-[#1e211e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+              {relatedTool.cardTitle}
+            </a>
+            <p class="mt-1 text-sm leading-6 text-[#626760]"><FormatText text={relatedTool.cardDescription} /></p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </article>

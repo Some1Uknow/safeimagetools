@@ -205,7 +205,7 @@ for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "
 }
 assert.match(homepageFooter, /href="\/brand"[^>]*>Brand &amp; assets<\/a>/, "footer is missing the Brand & assets link");
 assert.match(homepageFooter, /href="\/guides"[^>]*>Guides<\/a>/, "footer is missing the Guides link");
-assert.doesNotMatch(homepage, /<h2[^>]*>Related tools<\/h2>/, "tool pages must use the site footer instead of Related tools sections");
+assert.doesNotMatch(homepage, /<h2[^>]*>Related tools<\/h2>/, "the homepage directory must not repeat related tools");
 
 const cropPage = read("crop-image.html");
 assert.match(cropPage, /Select image/, "tool page must expose the upload action in static HTML");
@@ -677,7 +677,17 @@ for (const route of indexableToolRoutes) {
   for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
   }
-  assert.doesNotMatch(html, /<h2[^>]*>Related tools<\/h2>/, route + " must not render a Related tools section");
+  const relatedSection = html.match(/<h2[^>]*>Related tools<\/h2>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(relatedSection, route + " is missing contextual related tools");
+  const relatedLinks = [...relatedSection.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+  assert.ok(relatedLinks.length >= 2 && relatedLinks.length <= 4, route + " must have 2-4 related tools");
+  const relatedTargets = relatedLinks.map((link) => link[1]);
+  assert.equal(new Set(relatedTargets).size, relatedTargets.length, route + " has duplicate related tools");
+  for (const [ , target, label] of relatedLinks) {
+    assert.notEqual(target, route, route + " links to itself as a related tool");
+    assert.ok(indexableToolRoutes.includes(target), route + " has an invalid related tool: " + target);
+    assert.ok(label.replace(/<[^>]*>/g, "").trim(), route + " has an empty related-tool label");
+  }
   assert.match(
     html,
     /<h2[^>]*>Privacy<\/h2>[\s\S]*href="\/privacy"/,

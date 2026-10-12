@@ -427,7 +427,7 @@ for (const [route, expected] of Object.entries(expectations)) {
     assert.ok(text.includes(question), `${route} is missing visible FAQ: ${question}`);
   }
 
-  assert.doesNotMatch(html, /<h2[^>]*>Related tools<\/h2>/, `${route} must not render a Related tools section`);
+  assert.match(html, /<h2[^>]*>Related tools<\/h2>/, `${route} must render contextual related tools`);
 }
 
 const oneByOne = read("crop-image-1x1.html");
