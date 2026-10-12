@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import type { TextSettings, TextOverlay } from "@/lib/types";
 
@@ -49,13 +51,15 @@ export function TextPanel({
   onRemoveText,
   onAddText,
 }: TextPanelProps) {
+  const { t, tx } = useI18n();
+
   const selectedText = texts.find((t) => t.id === selectedTextId);
 
   return (
     <div className="flex min-h-0 max-h-[inherit] w-full md:w-full flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white md:h-full md:max-h-full">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Text</h2>
+        <h2 className="text-sm font-semibold text-gray-900">{t("m_71988c4d8e0803ba")}</h2>
         <button
           onClick={onAddText}
           className="flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-900"
@@ -72,18 +76,14 @@ export function TextPanel({
               strokeLinejoin="round"
               d="M12 4.5v15m7.5-7.5h-15"
             />
-          </svg>
-          Add Text
-        </button>
+          </svg>{t("m_f9644cd73ffcd044")}</button>
       </div>
 
       {/* Content */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 md:p-4">
         {/* Text input */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Text Content
-          </h3>
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_d1d5780451900026")}</h3>
           <textarea
             value={selectedText?.text ?? settings.text}
             onChange={(e) => {
@@ -93,16 +93,14 @@ export function TextPanel({
                 onSettingsChange({ text: e.target.value });
               }
             }}
-            placeholder="Enter your text..."
+            placeholder={t("m_cc0a4c163dbc2929")}
             className="h-24 w-full resize-none rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-gray-400 focus:outline-none"
           />
         </div>
 
         {/* Font family */}
         <div className="mb-6">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Font
-          </h3>
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_64d0b3adcd2dbe33")}</h3>
           <select
             value={selectedText?.fontFamily ?? settings.fontFamily}
             onChange={(e) => {
@@ -124,9 +122,7 @@ export function TextPanel({
 
         {/* Font size */}
         <div className="mb-6">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Size
-          </h3>
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_1af851907331c0ed")}</h3>
           <div className="flex flex-wrap gap-2">
             {FONT_SIZES.map((size) => (
               <button
@@ -147,7 +143,7 @@ export function TextPanel({
                   }
                 `}
               >
-                {size}
+                {tx(size)}
               </button>
             ))}
           </div>
@@ -155,9 +151,7 @@ export function TextPanel({
 
         {/* Style options */}
         <div className="mb-6">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Style
-          </h3>
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_7e744141b40ea550")}</h3>
           <div className="flex gap-2">
             <button
               onClick={() => {
@@ -176,9 +170,7 @@ export function TextPanel({
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
                 }
               `}
-            >
-              B
-            </button>
+            >{t("m_df7e70e5021544f4")}</button>
             <button
               onClick={() => {
                 const newItalic = !(selectedText?.italic ?? settings.italic);
@@ -196,9 +188,7 @@ export function TextPanel({
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
                 }
               `}
-            >
-              I
-            </button>
+            >{t("m_a83dd0ccbffe39d0")}</button>
             <div className="flex-1" />
             <button
               onClick={() => {
@@ -298,9 +288,7 @@ export function TextPanel({
 
         {/* Color */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Color
-          </h3>
+          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_6b73191a0a4b6742")}</h3>
           <div className="grid grid-cols-5 gap-2">
             {COLORS.map((color) => (
               <button
@@ -325,7 +313,7 @@ export function TextPanel({
             ))}
           </div>
           <div className="mt-2 md:mt-3 flex items-center gap-2">
-            <label className="text-xs text-gray-500">Custom:</label>
+            <label className="text-xs text-gray-500">{t("m_4d8289c7d2b6c456")}</label>
             <input
               type="color"
               value={selectedText?.color ?? settings.color}
@@ -344,9 +332,7 @@ export function TextPanel({
         {/* Text layers */}
         {texts.length > 0 && (
           <div className="mb-4 md:mb-6">
-            <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Text Layers
-            </h3>
+            <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_852086defc991289")}</h3>
             <div className="space-y-2">
               {texts.map((text) => (
                 <div
@@ -367,7 +353,7 @@ export function TextPanel({
                       style={{ backgroundColor: text.color }}
                     />
                     <span className="truncate text-xs text-gray-600">
-                      {text.text || "Empty text"}
+                      {text.text || tx("Empty text")}
                     </span>
                   </div>
                   <button
@@ -399,11 +385,11 @@ export function TextPanel({
 
         {/* Tips */}
         <div className="rounded-lg bg-gray-50 p-3 hidden md:block">
-          <h4 className="mb-2 text-xs font-medium text-gray-700">Tips</h4>
+          <h4 className="mb-2 text-xs font-medium text-gray-700">{t("m_3838a4d8cb8c5ccc")}</h4>
           <ul className="space-y-1 text-xs text-gray-500">
-            <li>• Click on canvas to place text</li>
-            <li>• Drag text to reposition</li>
-            <li>• Select text layer to edit</li>
+            <li>{t("m_206ffaecbe7ba5e0")}</li>
+            <li>{t("m_c38c07042a724a96")}</li>
+            <li>{t("m_95506ac81213faa8")}</li>
           </ul>
         </div>
       </div>

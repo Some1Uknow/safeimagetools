@@ -1,15 +1,19 @@
+---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { t } = getPageTranslator(Astro.url);
+---
 <section class="mt-12 border-t border-[#dedfd9] pt-8" aria-labelledby="compression-example-title">
-  <h2 id="compression-example-title" class="text-xl font-semibold tracking-[-0.03em]">See the difference</h2>
-  <p class="mt-3 text-sm leading-6 text-[#626760]">Slide to compare the original photo with its compressed version.</p>
+  <h2 id="compression-example-title" class="text-xl font-semibold tracking-[-0.03em]">{t("m_0586c591f9ff9b30")}</h2>
+  <p class="mt-3 text-sm leading-6 text-[#626760]">{t("m_d0d7c9a6248f029f")}</p>
   <div class="relative mt-5 overflow-hidden bg-[#e7e8e2]" data-compression-comparison style="--split: 50%">
-    <img src="/examples/compression/landscape-compressed.jpg" alt="Compressed photo of a mountain lake" width="1200" height="800" loading="lazy" decoding="async" class="block h-auto w-full" />
-    <img src="/examples/compression/landscape-original.jpg" alt="Original photo of the same mountain lake" width="1200" height="800" loading="lazy" decoding="async" class="pointer-events-none absolute inset-0 h-full w-full" style="clip-path: inset(0 calc(100% - var(--split)) 0 0)" />
-    <span class="pointer-events-none absolute left-3 top-3 bg-black/60 px-3 py-1 text-xs font-medium text-white">Original</span>
-    <span class="pointer-events-none absolute right-3 top-3 bg-black/60 px-3 py-1 text-xs font-medium text-white">Compressed</span>
+    <img src="/examples/compression/landscape-compressed.jpg" alt={t("m_ffd0fe6df6ec8de5")} width="1200" height="800" loading="lazy" decoding="async" class="block h-auto w-full" />
+    <img src="/examples/compression/landscape-original.jpg" alt={t("m_f750df37d6668a48")} width="1200" height="800" loading="lazy" decoding="async" class="pointer-events-none absolute inset-0 h-full w-full" style="clip-path: inset(0 calc(100% - var(--split)) 0 0)" />
+    <span class="pointer-events-none absolute left-3 top-3 bg-black/60 px-3 py-1 text-xs font-medium text-white">{t("m_88d759ea02cef4b8")}</span>
+    <span class="pointer-events-none absolute right-3 top-3 bg-black/60 px-3 py-1 text-xs font-medium text-white">{t("m_e2d1ca133e0396e4")}</span>
     <div class="pointer-events-none absolute inset-y-0 w-0.5 bg-white" style="left: var(--split)"><span class="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-white text-lg text-[#1e211e] shadow">↔</span></div>
-    <input type="range" min="0" max="100" value="50" aria-label="Compare original and compressed photo" class="comparison-control absolute inset-0 m-0 h-full w-full cursor-ew-resize opacity-0" />
+    <input type="range" min="0" max="100" value="50" aria-label={t("m_ea7b586d5aacf23a")} class="comparison-control absolute inset-0 m-0 h-full w-full cursor-ew-resize opacity-0" />
   </div>
-  <p class="mt-3 text-xs text-[#626760]">Photo: <a href="https://unsplash.com" class="underline underline-offset-4" rel="noopener noreferrer">Unsplash</a>. Results vary by image.</p>
+  <p class="mt-3 text-xs text-[#626760]">{t("m_99acafa3f78ffc47")} <a href="https://unsplash.com" class="underline underline-offset-4" rel="noopener noreferrer">{t("m_99f9d2b80653f585")}</a>{t("m_24d00f938d526faa")}</p>
 </section>
 <style>
   [data-compression-comparison]:focus-within { outline: 2px solid #4264d8; outline-offset: 4px; }

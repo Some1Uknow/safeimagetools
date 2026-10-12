@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 import React from "react";
 import type { Tool } from "@/lib/types";
 interface ToolbarProps {
@@ -7,6 +9,8 @@ interface ToolbarProps {
  fileInputRef: React.RefObject<HTMLInputElement | null>; visibleTools?: Tool[];
 }
 export function Toolbar({activeTool,onToolChange,onUndo,onRedo,canUndo,canRedo,fileInputRef,visibleTools}: ToolbarProps) {
+  const { t, tx } = useI18n();
+
   const tools: { id: Tool; icon: React.ReactNode; label: string; shortcut: string }[] = [
     {
       id: "select",
@@ -86,14 +90,14 @@ export function Toolbar({activeTool,onToolChange,onUndo,onRedo,canUndo,canRedo,f
   ];
  const order: Tool[] = ["select","crop","resize","adjustments","filters","draw","text","shapes"];
  return <div data-editor-toolbar className="flex shrink-0 flex-col border-b border-[#ded8e4] bg-white lg:flex-row lg:items-center lg:justify-between">
-   <div role="group" aria-label="Editing tools" className="flex min-w-0 items-center gap-1 overflow-x-auto px-3 py-2 lg:gap-2">
-    {order.flatMap(id => tools.find(tool => tool.id === id) ?? []).filter(tool => !visibleTools || visibleTools.includes(tool.id)).map(tool => <button key={tool.id} type="button" aria-label={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ""}`} aria-pressed={activeTool === tool.id} onClick={()=>onToolChange(tool.id)} title={tool.shortcut ? `${tool.label} (${tool.shortcut})` : tool.label} className={`flex min-h-16 w-[68px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1] ${activeTool===tool.id ? "bg-[#f5edf8] text-[#604295]" : "text-[#514b58] hover:bg-[#f6f3f8]"}`}><span className="[&>svg]:h-7 [&>svg]:w-7">{tool.icon}</span><span>{tool.label}</span></button>)}
+   <div role="group" aria-label={t("m_25289115260c49b7")} className="flex min-w-0 items-center gap-1 overflow-x-auto px-3 py-2 lg:gap-2">
+    {order.flatMap(id => tools.find(tool => tool.id === id) ?? []).filter(tool => !visibleTools || visibleTools.includes(tool.id)).map(tool => <button key={tool.id} type="button" aria-label={t("m_63ec26d101a0f494", { v0: tx(tool.label), v1: tool.shortcut ? t("m_37b56e6982a71438", { v0: tool.shortcut }) : "" })} aria-pressed={activeTool === tool.id} onClick={()=>onToolChange(tool.id)} title={tx(tool.shortcut ? t("m_65e1b109b1c70310", { v0: tx(tool.label), v1: tool.shortcut }) : tool.label)} className={`flex min-h-16 w-[68px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1] ${activeTool===tool.id ? "bg-[#f5edf8] text-[#604295]" : "text-[#514b58] hover:bg-[#f6f3f8]"}`}><span className="[&>svg]:h-7 [&>svg]:w-7">{tx(tool.icon)}</span><span>{tx(tool.label)}</span></button>)}
    </div>
    <div className="flex shrink-0 items-center justify-end gap-1 border-t border-[#eeeaf2] px-3 py-2 lg:border-t-0">
-    <button type="button" onClick={()=>fileInputRef.current?.click()} className="min-h-11 rounded-lg px-3 text-sm font-medium text-[#514b58] hover:bg-[#f6f3f8] focus-visible:outline-2 focus-visible:outline-[#6451a1]">Open image</button>
-    <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" className="flex h-11 w-11 items-center justify-center rounded-lg text-[#514b58] hover:bg-[#f6f3f8] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 15-6-6 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg></button>
-    <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="flex h-11 w-11 items-center justify-center rounded-lg text-[#514b58] hover:bg-[#f6f3f8] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m15 15 6-6-6-6M21 9H9a6 6 0 0 0 0 12h3"/></svg></button>
-    <button type="button" aria-label="Download (E)" aria-pressed={activeTool==="export"} onClick={()=>onToolChange("export")} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#c84834] px-4 text-sm font-semibold text-white hover:bg-[#ae3b2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>Download</button>
+    <button type="button" onClick={()=>fileInputRef.current?.click()} className="min-h-11 rounded-lg px-3 text-sm font-medium text-[#514b58] hover:bg-[#f6f3f8] focus-visible:outline-2 focus-visible:outline-[#6451a1]">{t("m_1b5fe59610ba676e")}</button>
+    <button type="button" onClick={onUndo} disabled={!canUndo} aria-label={t("m_a8283ade31856f71")} title={t("m_a67232246217b31b")} className="flex h-11 w-11 items-center justify-center rounded-lg text-[#514b58] hover:bg-[#f6f3f8] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 15-6-6 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button type="button" onClick={onRedo} disabled={!canRedo} aria-label={t("m_74273989b0966e23")} title={t("m_b30696d9a53af724")} className="flex h-11 w-11 items-center justify-center rounded-lg text-[#514b58] hover:bg-[#f6f3f8] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m15 15 6-6-6-6M21 9H9a6 6 0 0 0 0 12h3"/></svg></button>
+    <button type="button" aria-label={t("m_0c4d211fb24300ee")} aria-pressed={activeTool==="export"} onClick={()=>onToolChange("export")} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#c84834] px-4 text-sm font-semibold text-white hover:bg-[#ae3b2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>{t("m_d6eafe8235910042")}</button>
    </div>
  </div>;
 }

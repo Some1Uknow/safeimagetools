@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import type { DrawingSettings } from "@/lib/types";
 
@@ -28,26 +30,24 @@ export function DrawingPanel({
   onSettingsChange,
   onClearDrawings,
 }: DrawingPanelProps) {
+  const { t, tx } = useI18n();
+
   return (
     <div className="flex min-h-0 max-h-[inherit] w-full md:w-full flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white md:h-full md:max-h-full">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Draw</h2>
+        <h2 className="text-sm font-semibold text-gray-900">{t("m_61517c08b3bf84b4")}</h2>
         <button
           onClick={onClearDrawings}
           className="text-xs text-gray-500 transition-colors hover:text-gray-900"
-        >
-          Clear All
-        </button>
+        >{t("m_ddceb7adfdb8816e")}</button>
       </div>
 
       {/* Content */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 md:p-4">
         {/* Tool selection */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Tool
-          </h3>
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_2e53bdcd0740867b")}</h3>
           <div className="flex gap-2">
             <button
               onClick={() => onSettingsChange({ tool: "brush" })}
@@ -72,9 +72,7 @@ export function DrawingPanel({
                   strokeLinejoin="round"
                   d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"
                 />
-              </svg>
-              Brush
-            </button>
+              </svg>{t("m_8624ca0fcb3cd60d")}</button>
             <button
               onClick={() => onSettingsChange({ tool: "eraser" })}
               className={`
@@ -98,17 +96,13 @@ export function DrawingPanel({
                   strokeLinejoin="round"
                   d="M5.25 7.5A2.25 2.25 0 017.5 5.25h9a2.25 2.25 0 012.25 2.25v9a2.25 2.25 0 01-2.25 2.25h-9a2.25 2.25 0 01-2.25-2.25v-9z"
                 />
-              </svg>
-              Eraser
-            </button>
+              </svg>{t("m_686eee3c6cd5045f")}</button>
           </div>
         </div>
 
         {/* Brush size */}
         <div className="mb-4 md:mb-6">
-          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Size
-          </h3>
+          <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_1af851907331c0ed")}</h3>
           <div className="flex items-center justify-between gap-2">
             {BRUSH_SIZES.map((size) => (
               <button
@@ -146,7 +140,7 @@ export function DrawingPanel({
             />
             <div className="mt-1 flex justify-between text-xs text-gray-400">
               <span>1px</span>
-              <span>{settings.size}px</span>
+              <span>{tx(settings.size)}px</span>
               <span>50px</span>
             </div>
           </div>
@@ -155,9 +149,7 @@ export function DrawingPanel({
         {/* Color picker */}
         {settings.tool === "brush" && (
           <div className="mb-4 md:mb-6">
-            <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Color
-            </h3>
+            <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_6b73191a0a4b6742")}</h3>
             <div className="grid grid-cols-5 gap-2">
               {COLORS.map((color) => (
                 <button
@@ -176,7 +168,7 @@ export function DrawingPanel({
               ))}
             </div>
             <div className="mt-2 md:mt-3 flex items-center gap-2">
-              <label className="text-xs text-gray-500">Custom:</label>
+              <label className="text-xs text-gray-500">{t("m_4d8289c7d2b6c456")}</label>
               <input
                 type="color"
                 value={settings.color}
@@ -189,9 +181,7 @@ export function DrawingPanel({
 
         {/* Preview */}
         <div className="mb-4 md:mb-6 hidden md:block">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Preview
-          </h3>
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">{t("m_324b134f57c70c72")}</h3>
           <div className="flex h-20 items-center justify-center rounded-lg bg-gray-100">
             <div
               className="rounded-full"
@@ -209,11 +199,11 @@ export function DrawingPanel({
 
         {/* Tips */}
         <div className="rounded-lg bg-gray-50 p-3 hidden md:block">
-          <h4 className="mb-2 text-xs font-medium text-gray-700">Tips</h4>
+          <h4 className="mb-2 text-xs font-medium text-gray-700">{t("m_3838a4d8cb8c5ccc")}</h4>
           <ul className="space-y-1 text-xs text-gray-500">
-            <li>• Click and drag to draw</li>
-            <li>• Use eraser to remove strokes</li>
-            <li>• Adjust size for different effects</li>
+            <li>{t("m_262e08afb6803ff0")}</li>
+            <li>{t("m_fac5c1020be4e075")}</li>
+            <li>{t("m_293cda84b8bef652")}</li>
           </ul>
         </div>
       </div>

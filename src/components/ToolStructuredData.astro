@@ -1,4 +1,6 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { tx, link, locale } = getPageTranslator(Astro.url);
 import type { ToolDefinition } from "../../lib/tools";
 
 interface Props {
@@ -12,13 +14,13 @@ if (!Astro.site) {
   throw new Error("Astro.site is required to generate structured data URLs.");
 }
 const site = Astro.site;
-const canonicalUrl = new URL(canonicalPath ?? `/${tool.slug}`, site).toString();
+const canonicalUrl = new URL(link(canonicalPath ?? `/${tool.slug}`), site).toString();
 const homepageUrl = new URL("/", site).toString();
 const breadcrumbSchema = breadcrumbItems.map((item, index) => ({
   "@type": "ListItem",
   position: index + 1,
-  name: item.label,
-  item: item.href ? new URL(item.href, site).toString() : canonicalUrl,
+  name: tx(item.label),
+  item: item.href ? new URL(link(item.href), site).toString() : canonicalUrl,
 }));
 
 const structuredData = {
@@ -32,12 +34,13 @@ const structuredData = {
     {
       "@type": "WebApplication",
       "@id": `${canonicalUrl}#application`,
-      name: `${tool.cardTitle} | iLoveIMG`,
+      name: `${tx(tool.cardTitle)} | iLoveIMG`,
       url: canonicalUrl,
-      description: tool.description,
+      description: tx(tool.description),
+      inLanguage: locale,
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Any",
-      browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
+      browserRequirements: tx("Requires a modern browser with JavaScript and Canvas support."),
       isAccessibleForFree: true,
       isPartOf: {
         "@id": `${homepageUrl}#application`,
@@ -55,4 +58,4 @@ const structuredData = {
 };
 ---
 
-<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, "\\u003c")}></script>

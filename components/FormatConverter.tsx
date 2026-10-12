@@ -1,4 +1,8 @@
 "use client";
+import { formatFileSize } from "../lib/i18n/format";
+import type { MessageBundle } from "../lib/i18n/messages";
+import { I18nProvider, useI18n } from "./i18n/I18nProvider";
+
 
 import { supportedCanvasFormat, canEncodeWebp } from "@/lib/browser-capabilities";
 import { GesturePreview } from "./GesturePreview";
@@ -41,11 +45,7 @@ interface ConversionResult {
   height: number;
 }
 
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
-}
+
 
 function loadImage(url: string, format: ConversionFormat) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -76,7 +76,10 @@ function canvasToBlob(
   });
 }
 
-export function FormatConverter({ task }: FormatConverterProps) {
+function FormatConverterContent({ task }: FormatConverterProps) {
+  const { t, tx, link, locale } = useI18n();
+  const formatBytes = (bytes: number) => formatFileSize(bytes, locale);
+
   const toolContext = useMemo(() => getToolAnalyticsContext(task), [task]);
   const lockedInputFormat = task?.conversion?.inputFormat;
   const lockedOutputFormat = task?.conversion?.outputFormat;
@@ -86,6 +89,10 @@ export function FormatConverter({ task }: FormatConverterProps) {
     : "JPG, PNG, or WebP";
   const idPrefix = task?.slug ?? "conversion";
   const [source, setSource] = useState<SourceImage | null>(null);
+  useEffect(() => {
+    document.documentElement.dataset.imageSessionDirty = source ? "true" : "false";
+    return () => { delete document.documentElement.dataset.imageSessionDirty; };
+  }, [source]);
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [stage, setStage] = useState<"upload" | "settings" | "result">("upload");
   const [outputFormat, setOutputFormat] = useState<ConversionFormat>(lockedOutputFormat ?? "webp");
@@ -121,7 +128,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
       setStage("upload");
       setError(
         lockedInputFormat
-          ? `Choose a ${getConversionLabel(lockedInputFormat)} file. This page converts ${getConversionLabel(lockedInputFormat)} images to ${getConversionLabel(lockedOutputFormat ?? "webp")}.`
+          ? t("converter.invalidInput", { input: getConversionLabel(lockedInputFormat), output: getConversionLabel(lockedOutputFormat ?? "webp") })
           : "Choose a JPG, PNG, or WebP image.",
       );
       return;
@@ -142,11 +149,11 @@ export function FormatConverter({ task }: FormatConverterProps) {
     } catch {
       URL.revokeObjectURL(url);
       setStage("upload");
-      setError(`This ${getConversionLabel(detectedFormat)} could not be read by your browser. Try another file.`);
+      setError(t("converter.readError", { format: getConversionLabel(detectedFormat) }));
     } finally {
       setIsLoading(false);
     }
-  }, [lockedInputFormat, lockedOutputFormat, toolContext]);
+  }, [lockedInputFormat, lockedOutputFormat, toolContext, t]);
 
   const handleFileChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -217,7 +224,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
         captureAnalyticsEvent("result_viewed", { ...analyticsProperties });
       }
     } catch {
-      setError(`The ${getConversionLabel(nextOutputFormat)} could not be created. Try a smaller image or another browser-readable file.`);
+      setError(t("converter.createError", { format: getConversionLabel(nextOutputFormat) }));
       if (toolContext) {
         captureAnalyticsEvent("export_failed", {
           ...analyticsProperties,
@@ -228,7 +235,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
     } finally {
       setIsConverting(false);
     }
-  }, [background, lockedOutputFormat, outputFormat, quality, source, toolContext]);
+  }, [background, lockedOutputFormat, outputFormat, quality, source, toolContext, t]);
 
   const startOver = useCallback(() => {
     setSource(null);
@@ -264,10 +271,10 @@ export function FormatConverter({ task }: FormatConverterProps) {
           }}
         >
           <h2 id={`${idPrefix}-upload-title`} data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[#252925] sm:text-2xl">
-            <FormatText>{isLoading ? `Opening ${inputLabel}…` : (task?.uploadHeading ?? `Choose a ${inputLabel} to convert`)}</FormatText>
+            <FormatText>{tx(isLoading ? t("m_2ae34162ff69bf0c", { v0: inputLabel }) : (task?.uploadHeading ?? t("m_82d5fbfff9e17899", { v0: inputLabel })))}</FormatText>
           </h2>
           <p className="mt-3 text-base leading-7 text-[#555a54]">
-            <FormatText>{isFlexibleConverter ? "Drop a JPG, PNG, or WebP image here, or choose one from your device." : `Drop a ${inputLabel} here, or choose one from your device.`}</FormatText>
+            <FormatText>{tx(isFlexibleConverter ? "Drop a JPG, PNG, or WebP image here, or choose one from your device." : t("m_e6de87ed05683c9a", { v0: inputLabel }))}</FormatText>
           </p>
           <input ref={fileInputRef} type="file" accept={getConversionAccept(lockedInputFormat)} className="sr-only" onChange={handleFileChange} />
           <button
@@ -276,10 +283,10 @@ export function FormatConverter({ task }: FormatConverterProps) {
             disabled={isLoading}
             className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#1e211e] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
           >
-            <FormatText>{isLoading ? "Opening…" : isFlexibleConverter ? "Select image" : `Select ${inputLabel}`}</FormatText>
+            <FormatText>{tx(isLoading ? "Opening…" : isFlexibleConverter ? "Select image" : t("m_84805b3f51e7c615", { v0: inputLabel }))}</FormatText>
           </button>
-          <p className="mt-6 text-sm leading-6 text-[#555a54]">Runs in your browser. Your image is not uploaded to a server.</p>
-          {error && <p role="alert" className="mt-4 text-sm font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
+          <p className="mt-6 text-sm leading-6 text-[#555a54]">{t("m_c8783764b0b193f2")}</p>
+          {error && <p role="alert" className="mt-4 text-sm font-medium text-[#a33b33]"><FormatText>{tx(error)}</FormatText></p>}
         </div>
       </section>
     );
@@ -291,20 +298,20 @@ export function FormatConverter({ task }: FormatConverterProps) {
       <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto lg:min-h-[520px]" aria-labelledby={`${idPrefix}-result-title`}>
         <header className="flex items-center justify-between border-b border-[#d9dad4] bg-white px-4 py-4 sm:px-6">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#555a54]">Ready to download</p>
-            <h2 id={`${idPrefix}-result-title`} className="mt-0.5 text-sm font-semibold text-[#252925]">Your {resultLabel} is ready</h2>
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#555a54]">{t("m_6cf0130193e2de3b")}</p>
+            <h2 id={`${idPrefix}-result-title`} className="mt-0.5 text-sm font-semibold text-[#252925]">{t("converter.resultReady", { format: resultLabel })}</h2>
           </div>
-          <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Start over</button>
+          <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{t("m_5eed7e9fc8f3cd68")}</button>
         </header>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
-          <img src={result.url} alt={`Converted ${resultLabel} preview`} width={result.width} height={result.height} decoding="async" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
+          <img src={result.url} alt={t("m_93ac42ba2db0d205", { v0: resultLabel })} width={result.width} height={result.height} decoding="async" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
           <div className="text-center text-xs tabular-nums text-[#555a54]">
-            <p className="text-base font-semibold text-[#252925]">{result.width} × {result.height}px</p>
-            <p className="mt-1">{resultLabel} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p>
+            <p className="text-base font-semibold text-[#252925]">{tx(result.width)} × {tx(result.height)}px</p>
+            <p className="mt-1">{tx(resultLabel)} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {tx(formatBytes(result.blob.size))}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <a href={result.url} download={result.filename} onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, input_format: source?.format, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download {resultLabel}</a>
-            <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Change settings</button>
+            <a href={link(result.url)} download={result.filename} onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, input_format: source?.format, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{t("converter.download", { format: resultLabel })}</a>
+            <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{t("m_873512a948bc6945")}</button>
           </div>
         </div>
       </section>
@@ -318,44 +325,45 @@ export function FormatConverter({ task }: FormatConverterProps) {
       <div className="flex min-h-0 flex-1 flex-col gap-0 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
         <div className="flex min-h-[120px] flex-1 lg:min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-3 lg:p-8 lg:border-b-0 lg:border-r">
           <GesturePreview className="flex h-[min(32dvh,260px)] lg:h-auto lg:max-h-[min(62dvh,620px)] lg:min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4" style={{ backgroundImage: "linear-gradient(45deg, #c9cbc5 25%, transparent 25%), linear-gradient(-45deg, #c9cbc5 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c9cbc5 75%), linear-gradient(-45deg, transparent 75%, #c9cbc5 75%)", backgroundSize: "24px 24px", backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0" }}>
-            <img src={source.url} alt={`${getConversionLabel(source.format)} preview`} width={source.width} height={source.height} decoding="async" className="max-h-[min(28dvh,230px)] lg:max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]" />
+            <img src={source.url} alt={t("m_7844d8fc9afc61af", { v0: getConversionLabel(source.format) })} width={source.width} height={source.height} decoding="async" className="max-h-[min(28dvh,230px)] lg:max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]" />
           </GesturePreview>
         </div>
         <div className="bg-white p-3 lg:p-7">
-          <h2 id={`${idPrefix}-settings-title`} className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{getConversionLabel(source.format)} to {targetLabel} settings</h2>
-          <p className="hidden lg:block mt-2 text-sm leading-6 text-[#626760]">{showBackground ? "Choose what should replace transparent pixels and how much compression to use." : showQuality ? `Choose the ${targetLabel} quality before downloading the converted image.` : `Convert this image to ${targetLabel} without changing its pixel dimensions.`}</p>
-          <p className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px</p>
+          <h2 id={`${idPrefix}-settings-title`} className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{t("converter.settings", { input: getConversionLabel(source.format), output: targetLabel })}</h2>
+          <p className="hidden lg:block mt-2 text-sm leading-6 text-[#626760]">{tx(showBackground ? "Choose what should replace transparent pixels and how much compression to use." : showQuality ? t("m_fe054e72edd8831d", { v0: targetLabel }) : t("m_8b37b80d173b040d", { v0: targetLabel }))}</p>
+          <p className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {tx(source.width)} × {tx(source.height)}px</p>
 
           {isFlexibleConverter && (
-            <label className="mt-2 lg:mt-6 block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-output-format`}>
-              Output format
-              <select id={`${idPrefix}-output-format`} value={targetFormat} onChange={(event) => setOutputFormat(event.target.value as ConversionFormat)} className="mt-2 block w-full rounded border border-[#d4d5cf] bg-white px-3 py-2.5 text-base text-[#252925] focus:border-[#4264d8] focus:outline-none focus:ring-2 focus:ring-[#4264d8]">
-                {outputOptions.map((format) => <option key={format} value={format} disabled={format === "webp" && !canEncodeWebp()}>{getConversionLabel(format)}</option>)}
+            <label className="mt-2 lg:mt-6 block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-output-format`}>{t("m_93c53d3745136c4e")}<select id={`${idPrefix}-output-format`} value={targetFormat} onChange={(event) => setOutputFormat(event.target.value as ConversionFormat)} className="mt-2 block w-full rounded border border-[#d4d5cf] bg-white px-3 py-2.5 text-base text-[#252925] focus:border-[#4264d8] focus:outline-none focus:ring-2 focus:ring-[#4264d8]">
+                {outputOptions.map((format) => <option key={format} value={format} disabled={format === "webp" && !canEncodeWebp()}>{tx(getConversionLabel(format))}</option>)}
               </select>
             </label>
           )}
 
-          <details className="mt-2 text-xs text-[#555a54]"><summary className="min-h-9 cursor-pointer py-2">More options</summary><div className="space-y-3 pb-2">
+          <details className="mt-2 text-xs text-[#555a54]"><summary className="min-h-9 cursor-pointer py-2">{t("m_bc79cdffbaa8df09")}</summary><div className="space-y-3 pb-2">
             {showBackground && (
-              <label className="block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-background`}>Background for transparent pixels
-                <span className="mt-2 flex items-center gap-3"><input id={`${idPrefix}-background`} type="color" value={background} onChange={(event) => setBackground(event.target.value)} className="h-10 w-14 cursor-pointer rounded border border-[#d4d5cf] bg-white p-1" /><span className="font-mono text-xs text-[#626760]">{background.toUpperCase()}</span></span>
+              <label className="block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-background`}>{t("m_d69f0622e7cdf330")}<span className="mt-2 flex items-center gap-3"><input id={`${idPrefix}-background`} type="color" value={background} onChange={(event) => setBackground(event.target.value)} className="h-10 w-14 cursor-pointer rounded border border-[#d4d5cf] bg-white p-1" /><span className="font-mono text-xs text-[#626760]">{tx(background.toUpperCase())}</span></span>
               </label>
             )}
             {showQuality && (
-              <label className="block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-quality`}>{targetLabel} quality <span className="float-right font-mono text-xs font-normal text-[#626760]">{quality}%</span>
+              <label className="block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-quality`}>{t("converter.quality", { format: targetLabel })} <span className="float-right font-mono text-xs font-normal text-[#626760]">{tx(quality)}%</span>
                 <input id={`${idPrefix}-quality`} type="range" min="50" max="100" step="1" value={quality} onChange={(event) => setQuality(Number(event.target.value))} className="mt-3 w-full accent-[#4264d8]" />
-                <span className="mt-1 flex justify-between text-xs font-normal text-[#777b74]"><span>Smaller file</span><span>More detail</span></span>
+                <span className="mt-1 flex justify-between text-xs font-normal text-[#777b74]"><span>{t("m_bdf976f4efa0c724")}</span><span>{t("m_18e34b4d1889a236")}</span></span>
               </label>
             )}
           </div>
           </details>
-          {targetFormat === "webp" && !canEncodeWebp() && <p role="alert" className="mt-2 text-xs text-[#a33b33]">This browser cannot create WebP files. <a href="/convert-image" className="underline">Choose PNG or JPG</a>.</p>}
-          {error && <p role="alert" className="mt-5 text-xs font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
-          <button type="button" onClick={() => void convert()} disabled={isConverting || (targetFormat === "webp" && !canEncodeWebp())} className="mt-3 lg:mt-8 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isConverting ? "Converting…" : `Convert to ${targetLabel}`}</button>
-          <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another {inputLabel}</button>
-          <p className="hidden lg:block mt-6 border-t border-[#e4e5df] pt-4 text-xs leading-5 text-[#777b74]" role="status">Nothing leaves your device. Conversion happens locally in this browser.</p>
+          {targetFormat === "webp" && !canEncodeWebp() && <p role="alert" className="mt-2 text-xs text-[#a33b33]">{t("m_3d881ad23688036e") + " "}<a href={link("/convert-image")} className="underline">{t("m_ff011686532a78f2")}</a>.</p>}
+          {error && <p role="alert" className="mt-5 text-xs font-medium text-[#a33b33]"><FormatText>{tx(error)}</FormatText></p>}
+          <button type="button" onClick={() => void convert()} disabled={isConverting || (targetFormat === "webp" && !canEncodeWebp())} className="mt-3 lg:mt-8 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx(isConverting ? "Converting…" : t("m_a179f4eb35e8179f", { v0: targetLabel }))}</button>
+          <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{t("converter.choose", { format: inputLabel })}</button>
+          <p className="hidden lg:block mt-6 border-t border-[#e4e5df] pt-4 text-xs leading-5 text-[#777b74]" role="status">{t("m_6e00a5aeff7a6bc1")}</p>
         </div>
       </div>
     </section>
   );
+}
+
+export function FormatConverter({ bundle, paths, ...props }: FormatConverterProps & { bundle: MessageBundle; paths: string[] }) {
+  return <I18nProvider bundle={bundle} paths={paths}><FormatConverterContent {...props} /></I18nProvider>;
 }

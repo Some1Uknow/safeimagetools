@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import { useMemo } from "react";
 import { FILTER_PRESETS } from "@/lib/filters";
@@ -22,6 +24,8 @@ export function FiltersPanel({
   onComplete,
   isExporting,
 }: FiltersPanelProps) {
+  const { t, tx } = useI18n();
+
   const visibleFilters = FILTER_PRESETS.filter(
     (filter) => !visibleFilterIds || visibleFilterIds.includes(filter.id),
   );
@@ -60,14 +64,12 @@ export function FiltersPanel({
     <div className="filter-panel flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
       <div className="filter-panel-header flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
-        <h2 className="text-sm font-semibold text-[#252925]">Filters</h2>
+        <h2 className="text-sm font-semibold text-[#252925]">{t("m_546ebb8eb993ea56")}</h2>
         {activeFilter && activeFilter !== "none" && (
           <button
             onClick={() => onApplyFilter("none")}
             className="text-xs text-[#555a54] transition-colors hover:text-[#252925]"
-          >
-            Reset
-          </button>
+          >{t("m_daee7606b339f3c3")}</button>
         )}
       </div>
 
@@ -77,7 +79,7 @@ export function FiltersPanel({
           {visibleFilters.map((filter) => (
             <button
               key={filter.id}
-              aria-label={filter.name}
+              aria-label={tx(filter.name)}
               aria-pressed={activeFilter === filter.id}
               onClick={() => onApplyFilter(filter.id)}
               className={`
@@ -99,7 +101,7 @@ export function FiltersPanel({
                 {filterPreviews[filter.id] ? (
                   <img
                     src={filterPreviews[filter.id]}
-                    alt={filter.name}
+                    alt={tx(filter.name)}
                     width={80}
                     height={80}
                     loading="lazy"
@@ -115,7 +117,7 @@ export function FiltersPanel({
               {/* Label */}
               <div className="filter-label absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 py-2">
                 <span className="text-xs font-medium text-white">
-                  {filter.name}
+                  {tx(filter.name)}
                 </span>
               </div>
 
@@ -142,7 +144,7 @@ export function FiltersPanel({
           ))}
         </div>
       </div>
-      {onComplete && <div className="filter-action shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
+      {onComplete && <div className="filter-action shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{tx(isExporting ? "Preparing result…" : "Create result")}</button></div>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Full site localization in Astro
 
-Date: 12 October 2026. Revision: 2, finalized after self-critique and review of official Google, Astro and FormatJS documentation. Status: implementation specification; localization is not implemented or enabled.
+Date: 12 October 2026. Revision: 2, finalized after self-critique and review of official Google, Astro and FormatJS documentation. Status: foundation implemented on an isolated branch; French and German remain unpublished drafts. See [implementation status](ASTRO-LOCALIZATION-IMPLEMENTATION.md).
 
 ## Outcome
 
@@ -20,7 +20,7 @@ Translate the entire public product experience: landing pages, tools, interactiv
 | Traffic signals were weak | A few users in a country cannot establish demand, preferred language or conversion effects | French then German remain provisional; verify GSC country/query evidence and explicit language preferences before commissioning full translations |
 | All-locale revision gating lacked operational detail | One English change could unexpectedly block every language or leave factual drift | Hash individual source records; invalidate only affected approvals; sequence new features and their translations together |
 
-The plan is defensible as a design, not proven as an implementation. No route spike, localization acceptance tests or native review has been completed yet. Production rollout is conditional on the evidence specified below. SEO annotations cannot guarantee indexing or rankings.
+The plan is defensible as a design, not proven as an implementation. The route spike and draft builds now compile. Localization acceptance tests and native review have not been completed. Production rollout is conditional on the evidence specified below. SEO annotations cannot guarantee indexing or rankings.
 
 ## First languages and evidence
 

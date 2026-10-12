@@ -1,7 +1,11 @@
+
+import { useI18n } from "./i18n/I18nProvider";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 /** Preview-only zoom/pan; output pixels are unaffected. Uses the phone-validated native touch path. */
 export function GesturePreview({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  const { tx } = useI18n();
+
   const surfaceRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -39,5 +43,5 @@ export function GesturePreview({ children, className, style }: { children: React
       surface.removeEventListener("touchend", begin); surface.removeEventListener("touchcancel", begin); surface.removeEventListener("dblclick", reset);
     };
   }, []);
-  return <div ref={surfaceRef} data-gesture-preview className={className} style={{...style, touchAction:"none", userSelect:"none", WebkitUserSelect:"none", WebkitTouchCallout:"none"}}><div ref={contentRef} className="flex max-h-full min-h-0 w-full items-center justify-center">{children}</div></div>;
+  return <div ref={surfaceRef} data-gesture-preview className={className} style={{...style, touchAction:"none", userSelect:"none", WebkitUserSelect:"none", WebkitTouchCallout:"none"}}><div ref={contentRef} className="flex max-h-full min-h-0 w-full items-center justify-center">{tx(children)}</div></div>;
 }

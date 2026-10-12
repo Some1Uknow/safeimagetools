@@ -1,0 +1,2507 @@
+{
+  "m_c8783764b0b193f2": {
+    "message": "Le traitement s’effectue dans votre navigateur. Votre image n’est pas envoyée à un serveur.",
+    "sourceHash": "c8783764b0b193f2260f1494d59b190724807c7b600a541eaec94cf79d56d5c7",
+    "status": "draft"
+  },
+  "m_6cf0130193e2de3b": {
+    "message": "Prêt à télécharger",
+    "sourceHash": "6cf0130193e2de3b57e1a336a3a748e15de079338ae7331483248656c3dd6cdf",
+    "status": "draft"
+  },
+  "m_a204943256ea6967": {
+    "message": "Votre",
+    "sourceHash": "a204943256ea696755d872da1f1917b3d491398adc5e7ee163e4d88bd090f71f",
+    "status": "draft"
+  },
+  "m_61659f74fe37880a": {
+    "message": "est prêt",
+    "sourceHash": "61659f74fe37880afd4becb402e6f8b4ad827eb38eed704b3a8f1af1085dfb07",
+    "status": "draft"
+  },
+  "m_5eed7e9fc8f3cd68": {
+    "message": "Recommencer",
+    "sourceHash": "5eed7e9fc8f3cd68976a11190ece0e6c4518436e90e0cd8c9a6602c09512d2e5",
+    "status": "draft"
+  },
+  "m_93ac42ba2db0d205": {
+    "message": "Aperçu du fichier converti en {v0}",
+    "sourceHash": "93ac42ba2db0d2052fb80258a4662d22d13c9dfa1aa6faeffd5b860c857ecaef",
+    "status": "draft"
+  },
+  "m_d6eafe8235910042": {
+    "message": "Télécharger",
+    "sourceHash": "d6eafe82359100423c93c5ce53c352c1b51ca1e699215fcec3f5c5dd9bf12d24",
+    "status": "draft"
+  },
+  "m_873512a948bc6945": {
+    "message": "Modifier les réglages",
+    "sourceHash": "873512a948bc6945d09876de853bab151d05ce192f3a76ffe0ec1e2572204a13",
+    "status": "draft"
+  },
+  "m_7844d8fc9afc61af": {
+    "message": "Aperçu {v0}",
+    "sourceHash": "7844d8fc9afc61af69c5dc64c875aeb4cb47d2a3ea026a915a6916943e0ff8d2",
+    "status": "draft"
+  },
+  "m_93c53d3745136c4e": {
+    "message": "Format de sortie",
+    "sourceHash": "93c53d3745136c4e4e142811cdff560c8dfb4b9c4c875b7a8687dda559f688e1",
+    "status": "draft"
+  },
+  "m_bc79cdffbaa8df09": {
+    "message": "Plus d’options",
+    "sourceHash": "bc79cdffbaa8df096f0ea0dbdf03575b6d4fa3f90f783d3795d01aa9a7a1c926",
+    "status": "draft"
+  },
+  "m_d69f0622e7cdf330": {
+    "message": "Fond des pixels transparents",
+    "sourceHash": "d69f0622e7cdf3302a9f40c8574cbd175b0f6289de2451f88b7de1dbf0503cd1",
+    "status": "draft"
+  },
+  "m_bdf976f4efa0c724": {
+    "message": "Fichier plus léger",
+    "sourceHash": "bdf976f4efa0c724f7b9ba11eadb3639725530b649d14a2b46e4c1cf95aa0d87",
+    "status": "draft"
+  },
+  "m_18e34b4d1889a236": {
+    "message": "Plus de détails",
+    "sourceHash": "18e34b4d1889a236e5ffc984ce15df3d15b8d2d9e64b8811f7ae2a08e77527f8",
+    "status": "draft"
+  },
+  "m_3d881ad23688036e": {
+    "message": "Ce navigateur ne peut pas créer de fichiers WebP.",
+    "sourceHash": "3d881ad23688036eb07a451072ff10a14562f5a75f8d6cc2f451cf5b547563bb",
+    "status": "draft"
+  },
+  "m_ff011686532a78f2": {
+    "message": "Choisir PNG ou JPG",
+    "sourceHash": "ff011686532a78f2ad691b26cc61ce61d2b5b136d8b71bc71a155661e528aa6f",
+    "status": "draft"
+  },
+  "m_8a2bca07ae99c58f": {
+    "message": "Choisir un autre fichier",
+    "sourceHash": "8a2bca07ae99c58fb74c17f23b6a908894015dc65f51bfa5bfca5c2a2f6873d2",
+    "status": "draft"
+  },
+  "m_6e00a5aeff7a6bc1": {
+    "message": "Votre image reste sur votre appareil. La conversion s’effectue localement dans ce navigateur.",
+    "sourceHash": "6e00a5aeff7a6bc1ab0ecda3811668956122072168096419256c9e86c8e3baf6",
+    "status": "draft"
+  },
+  "m_b40dc5042e8807c3": {
+    "message": "Déposez une image ici ou choisissez-en une sur votre appareil.",
+    "sourceHash": "b40dc5042e8807c386df31bb2dce1d4106e68c802a4814f3a346e8ff7ea90ace",
+    "status": "draft"
+  },
+  "m_832ce2cf8b214c92": {
+    "message": "Les formats JPG, PNG, WebP, SVG, BMP, AVIF et GIF statique sont acceptés si votre navigateur peut les lire. Les SVG sont convertis en images matricielles et seule la première image des GIF animés est utilisée. Le traitement s’effectue dans votre navigateur, sans envoi de votre image.",
+    "sourceHash": "832ce2cf8b214c928f3740ab78827d87a0e37d8edd6398025b223d8c4a962d30",
+    "status": "draft"
+  },
+  "m_1d56a7d1bde8cb61": {
+    "message": "Votre image est prête",
+    "sourceHash": "1d56a7d1bde8cb61d656abc75a03acdee818cfc462d485f0939d6ac9187e7575",
+    "status": "draft"
+  },
+  "m_3ac575dcce244f93": {
+    "message": "Télécharger l’image",
+    "sourceHash": "3ac575dcce244f9344a3dc09055f7bff3d61ad47b1c97aeb7d40553906cb8f23",
+    "status": "draft"
+  },
+  "m_faa168c0dbfc9c9a": {
+    "message": "Modifier à nouveau",
+    "sourceHash": "faa168c0dbfc9c9a3b7a1d754549edd4003a5d59924860e763601da50a2ef2f8",
+    "status": "draft"
+  },
+  "m_8298f3f0ad1e55df": {
+    "message": "↔ Retourner horizontalement",
+    "sourceHash": "8298f3f0ad1e55df893931353fa3ca611b26f726fbf300811657a8f52bac8681",
+    "status": "draft"
+  },
+  "m_1c5d33ccaa54824e": {
+    "message": "↕ Retourner verticalement",
+    "sourceHash": "1c5d33ccaa54824e8aab9c94abb4637b8f4dae5b9a0399b8d4f1fdd41765ec37",
+    "status": "draft"
+  },
+  "m_eea85c54955d250b": {
+    "message": "Tourner de 90 degrés vers la gauche",
+    "sourceHash": "eea85c54955d250b583067c7c5d156323c811c33a17d462bdee05f7e26f6b0c3",
+    "status": "draft"
+  },
+  "m_1b25abbccb1c897c": {
+    "message": "↶ Tourner à gauche",
+    "sourceHash": "1b25abbccb1c897c57c1dd376bf77f526e772be2b76bb9196bf94b8a905ac4ff",
+    "status": "draft"
+  },
+  "m_be2f6a0a6b6c1eca": {
+    "message": "Tourner de 90 degrés vers la droite",
+    "sourceHash": "be2f6a0a6b6c1ecaadabf4c8caeac464342176ff2d81482056681c34c767e590",
+    "status": "draft"
+  },
+  "m_2729c3b503733d9b": {
+    "message": "↷ Tourner à droite",
+    "sourceHash": "2729c3b503733d9ba436662949bd3f10f0c550904a5afc3b97cf468247c1e833",
+    "status": "draft"
+  },
+  "m_4fd527c223a4aef9": {
+    "message": "Tourner de 180 degrés",
+    "sourceHash": "4fd527c223a4aef9b017206da7724b29f6e66f714705ba1520de1f3e464c3c91",
+    "status": "draft"
+  },
+  "m_daee7606b339f3c3": {
+    "message": "Réinitialiser",
+    "sourceHash": "daee7606b339f3c339076fe2c9f372a3ff40c8ee896005d829c7481b64ca5303",
+    "status": "draft"
+  },
+  "m_a4902f0f2a62789a": {
+    "message": "Format du téléchargement",
+    "sourceHash": "a4902f0f2a62789ab26f1d2a7258e95a37c25585895a73bbe72f04a0b906d396",
+    "status": "draft"
+  },
+  "m_2c3ad4dd078fc353": {
+    "message": "PNG (sans perte)",
+    "sourceHash": "2c3ad4dd078fc3537ef87219fb53295c1df68c77dc50855ef720c9ba615975c7",
+    "status": "draft"
+  },
+  "m_aee3b4bed70163ee": {
+    "message": "JPG (photos plus légères)",
+    "sourceHash": "aee3b4bed70163ee8c8b1e67480bed86577f20973bbbe7bfc25ea89c4ec39456",
+    "status": "draft"
+  },
+  "m_98a439e3b19af61f": {
+    "message": "WebP",
+    "sourceHash": "98a439e3b19af61fe63e24d1e191b1248e2c98c3e4d1949a2bbaca6f59b23d7f",
+    "status": "draft"
+  },
+  "m_1b2c08a8733d7ff1": {
+    "message": "Qualité",
+    "sourceHash": "1b2c08a8733d7ff1d06e726107a977124929c975066a3a606d19055dfd4e3dbd",
+    "status": "draft"
+  },
+  "m_f0763ccb558be5df": {
+    "message": "Choisir une autre image",
+    "sourceHash": "f0763ccb558be5dff1efa4707831e6b218962e7f73d7b288ac6dc6a2906fb027",
+    "status": "draft"
+  },
+  "m_da1dadf96136ea8c": {
+    "message": "Votre image reste sur votre appareil. Les transformations s’effectuent localement dans ce navigateur.",
+    "sourceHash": "da1dadf96136ea8c33a8c68ed1c87e01ff1b94634140b8b99d88387ef4c0744c",
+    "status": "draft"
+  },
+  "m_d4c74ac02d25210f": {
+    "message": "Réglages",
+    "sourceHash": "d4c74ac02d25210fba8763c43a40047beef834d7d4f07e4f62d04982867765f4",
+    "status": "draft"
+  },
+  "m_c416069b7f61a4a6": {
+    "message": "Réglage",
+    "sourceHash": "c416069b7f61a4a678ec1a5b87e47cf2aa9761988165a3b6d08d38634f9c5327",
+    "status": "draft"
+  },
+  "m_d2d68041b53daa75": {
+    "message": "Transformer",
+    "sourceHash": "d2d68041b53daa7577b38494eb66792f9bd9a3450f025587347a00610c67fbce",
+    "status": "draft"
+  },
+  "m_1e8977c24ee39b44": {
+    "message": "Tourner à gauche",
+    "sourceHash": "1e8977c24ee39b44a615bf0dde08a55135819ed537283e9d758f01e553f8771d",
+    "status": "draft"
+  },
+  "m_d2f1321248875601": {
+    "message": "Tourner à droite",
+    "sourceHash": "d2f1321248875601cef1c33674991aa3a30f07cc6be77421b430b79f05dc956f",
+    "status": "draft"
+  },
+  "m_7bb5bf753e0dd431": {
+    "message": "Retourner horizontalement",
+    "sourceHash": "7bb5bf753e0dd4317519f1086bd1140e83822a3dffa4da9e5ca07d62448494fe",
+    "status": "draft"
+  },
+  "m_06d6fcadf22e2572": {
+    "message": "Retourner verticalement",
+    "sourceHash": "06d6fcadf22e257223bb1ae84c7fb9e6766b9a1338bcb13500485cf474bf9e3f",
+    "status": "draft"
+  },
+  "m_48664645af0865e0": {
+    "message": "Aucune image ouverte",
+    "sourceHash": "48664645af0865e0ee9a757b4c1931233e489c38eac10aba3a32d972e6ae5668",
+    "status": "draft"
+  },
+  "m_db40f915c28b72f0": {
+    "message": "Dézoomer (-)",
+    "sourceHash": "db40f915c28b72f0bca258df3c7388a7500ab499b0567ab35d43e8dcfcbf3c43",
+    "status": "draft"
+  },
+  "m_bc7b631a689b45ca": {
+    "message": "Dézoomer",
+    "sourceHash": "bc7b631a689b45ca5c51923515d31eb3597b2d9b129d88d0dbee066ee5c35453",
+    "status": "draft"
+  },
+  "m_ee1f857f7942f67f": {
+    "message": "Réinitialiser le zoom (0)",
+    "sourceHash": "ee1f857f7942f67f5f7fa347ba2fd0e25c76682344ba9fe23a85bb8ec8350f03",
+    "status": "draft"
+  },
+  "m_4949ad250b3c097d": {
+    "message": "Zoomer (+)",
+    "sourceHash": "4949ad250b3c097d8fdcaf6084437e5bae9cdc3f3d06d0b01b024e4078cb144e",
+    "status": "draft"
+  },
+  "m_0e47f09a748fa132": {
+    "message": "Zoomer",
+    "sourceHash": "0e47f09a748fa1321dbaee5c8983f8e8f2880b1212956fb4f21ae9d60b88a8b2",
+    "status": "draft"
+  },
+  "m_24845bd00f2027e6": {
+    "message": "KB maximum",
+    "sourceHash": "24845bd00f2027e610fc706c78c2e5ce642912c663d7ebebc0abfa5a8bf0aa8a",
+    "status": "draft"
+  },
+  "m_257acc7744a4d3f7": {
+    "message": "Taille cible (KB)",
+    "sourceHash": "257acc7744a4d3f799688a4ea5e8c0e9a26c13166e1296af238f022208083200",
+    "status": "draft"
+  },
+  "m_7252e7ce008587e1": {
+    "message": "Préréglage",
+    "sourceHash": "7252e7ce008587e1180459d95c2536df954971d6c51e6ac753518a6fe15da563",
+    "status": "draft"
+  },
+  "m_669edaaa20fc3e7b": {
+    "message": "Préréglage de compression",
+    "sourceHash": "669edaaa20fc3e7b2d7c2424f774f1e9be5adb5bab6d2235b31b8082a7642bc0",
+    "status": "draft"
+  },
+  "m_d7978718d1c99b22": {
+    "message": "Cible actuelle",
+    "sourceHash": "d7978718d1c99b22d698c66f71033a0c238c374b412c6ca952d38ccb5b5caf7d",
+    "status": "draft"
+  },
+  "m_2f343666aaa88c44": {
+    "message": "Format",
+    "sourceHash": "2f343666aaa88c44430b12e6ab8a29591a069de76541125e83ff1b5acc367bf2",
+    "status": "draft"
+  },
+  "m_1348beb03ed9067b": {
+    "message": "Proportions",
+    "sourceHash": "1348beb03ed9067bd42223ca28adf22a5786b55c0537eb5fbe0ed37a4bc6802d",
+    "status": "draft"
+  },
+  "m_d7ad336f35e1e685": {
+    "message": "Rapport largeur/hauteur",
+    "sourceHash": "d7ad336f35e1e6853b230bb077b557455ead80a703cc934abfc373cedf72dc6d",
+    "status": "draft"
+  },
+  "m_61517c08b3bf84b4": {
+    "message": "Dessiner",
+    "sourceHash": "61517c08b3bf84b42ac5a38367a9ca07dbc54e9c00ee92df09debe4f38df34d4",
+    "status": "draft"
+  },
+  "m_ddceb7adfdb8816e": {
+    "message": "Tout effacer",
+    "sourceHash": "ddceb7adfdb8816e4747bc48a2221702e830340e5596a701dc0993766eba5e60",
+    "status": "draft"
+  },
+  "m_2e53bdcd0740867b": {
+    "message": "Outil",
+    "sourceHash": "2e53bdcd0740867b597599e733c04a994f55fb17c89a61595183a001742e5705",
+    "status": "draft"
+  },
+  "m_8624ca0fcb3cd60d": {
+    "message": "Pinceau",
+    "sourceHash": "8624ca0fcb3cd60db66cadac14c3f88e0dc422d1061843d35d39845b60616015",
+    "status": "draft"
+  },
+  "m_686eee3c6cd5045f": {
+    "message": "Gomme",
+    "sourceHash": "686eee3c6cd5045f3084d2e202cd3e86d7cbd7b5de60998106fefdfab37e0db6",
+    "status": "draft"
+  },
+  "m_1af851907331c0ed": {
+    "message": "Taille",
+    "sourceHash": "1af851907331c0ed99e7c63b4e55df808bc5fc4c990a1cf80ca8c0f76daf1f3b",
+    "status": "draft"
+  },
+  "m_6b73191a0a4b6742": {
+    "message": "Couleur",
+    "sourceHash": "6b73191a0a4b67420e61d51c9f207c35277eaf18fbbf5beb52a320a23fe09653",
+    "status": "draft"
+  },
+  "m_4d8289c7d2b6c456": {
+    "message": "Personnalisée :",
+    "sourceHash": "4d8289c7d2b6c4565db9cbe7347c88ac5f05d38aaa51ea91ff80b19faeb16937",
+    "status": "draft"
+  },
+  "m_324b134f57c70c72": {
+    "message": "Aperçu",
+    "sourceHash": "324b134f57c70c729ae3dc4d298bb451656717d70523e942c1ce667b8024ea07",
+    "status": "draft"
+  },
+  "m_3838a4d8cb8c5ccc": {
+    "message": "Conseils",
+    "sourceHash": "3838a4d8cb8c5ccc1debd26cf99bfbf617f13305a755eb437e5d860bebae696a",
+    "status": "draft"
+  },
+  "m_262e08afb6803ff0": {
+    "message": "• Cliquez et faites glisser pour dessiner",
+    "sourceHash": "262e08afb6803ff074c782990256068e5e14ccac8a54348528bd35459b52ce4c",
+    "status": "draft"
+  },
+  "m_fac5c1020be4e075": {
+    "message": "• Utilisez la gomme pour effacer les traits",
+    "sourceHash": "fac5c1020be4e075c3a066b549c097d23f91af6389239af4eadc0a61bff47294",
+    "status": "draft"
+  },
+  "m_293cda84b8bef652": {
+    "message": "• Ajustez la taille selon l’effet souhaité",
+    "sourceHash": "293cda84b8bef65273b81b0d42679b41116ba2ecdec861c1234c8baad3d2a2e8",
+    "status": "draft"
+  },
+  "m_f102986b39effb31": {
+    "message": "Échelle",
+    "sourceHash": "f102986b39effb31080ae442f61febe7ed58df1515c0711ccfadfe0311ccec81",
+    "status": "draft"
+  },
+  "m_d0826031335c7160": {
+    "message": "Échelle de sortie",
+    "sourceHash": "d0826031335c7160ba86278ef8d74ff2adcbd93e378748c44d829eab3406fb27",
+    "status": "draft"
+  },
+  "m_72a285f2821c3da7": {
+    "message": "Qualité d’exportation",
+    "sourceHash": "72a285f2821c3da7ffb82d3b2960e496e51561a639de7f904a6dd4a4b509fd3d",
+    "status": "draft"
+  },
+  "m_546ebb8eb993ea56": {
+    "message": "Filtres",
+    "sourceHash": "546ebb8eb993ea561029d9febd84c363bdb09010bb2cb915a8287762b76b9a64",
+    "status": "draft"
+  },
+  "m_d88d3254a8e2ac0e": {
+    "message": "Dézoomer (-)",
+    "sourceHash": "d88d3254a8e2ac0e5d19cddfb5435f94552a36a4502543ca8beb18c2f9232f76",
+    "status": "draft"
+  },
+  "m_c385d71052e5bf82": {
+    "message": "Réinitialiser le zoom (0)",
+    "sourceHash": "c385d71052e5bf827a67dd436a351b35d2954154c453718dd6fc317423d495f7",
+    "status": "draft"
+  },
+  "m_0f416e3f565a8f35": {
+    "message": "Ajuster ·",
+    "sourceHash": "0f416e3f565a8f35cfef4e82340bf0e5319d2b4d16acc0fc54dcc1c6da07de0a",
+    "status": "draft"
+  },
+  "m_b3504ca6983de3ca": {
+    "message": "Zoomer (+)",
+    "sourceHash": "b3504ca6983de3caa8a9b5f88e6131c812c1b5e2d5f6cab6087c74dc89f26d18",
+    "status": "draft"
+  },
+  "m_0ccfef82895026e2": {
+    "message": "Fermer les réglages",
+    "sourceHash": "0ccfef82895026e2194c1ba779b823e355aed510833e5200390f8e5f1ae316bf",
+    "status": "draft"
+  },
+  "m_a8af39afa89df046": {
+    "message": "Hauteur (px)",
+    "sourceHash": "a8af39afa89df04666546ca7054d55a2563897e6f45b944005281d5188c5d9a6",
+    "status": "draft"
+  },
+  "m_7e8913018537c262": {
+    "message": "Conserver les proportions",
+    "sourceHash": "7e8913018537c2627c78324ea48568b3f14cc2a041c2ce1a91ed745d3e13733d",
+    "status": "draft"
+  },
+  "m_08e74b64d3c49add": {
+    "message": "Ajustement de l’image",
+    "sourceHash": "08e74b64d3c49add3e37b4acec54aa5a132da5bed958af89e83e28af23932cd2",
+    "status": "draft"
+  },
+  "m_4bfe355c32f1f188": {
+    "message": "Préréglage de redimensionnement",
+    "sourceHash": "4bfe355c32f1f1889f9ffb0033a3d0b35a5289bc48abcb76354672c40459e26f",
+    "status": "draft"
+  },
+  "m_19b894195ce979a4": {
+    "message": "Dimensions actuelles",
+    "sourceHash": "19b894195ce979a4eacf5c289eb90c7ff4abc0f247ed8b5e780b250c376d8fcb",
+    "status": "draft"
+  },
+  "m_ee0d7af0bffd995b": {
+    "message": "Marges",
+    "sourceHash": "ee0d7af0bffd995b6e15788d5c13d41fb8dbfcd13f1090845254375e0b64686a",
+    "status": "draft"
+  },
+  "m_ef500c23d0220ddf": {
+    "message": "Fond des marges",
+    "sourceHash": "ef500c23d0220ddf38b087b9f0fa820d5b76fbfff21d9e3fb3dca36ffc1d0e6c",
+    "status": "draft"
+  },
+  "m_3495e757855a5c67": {
+    "message": "Blanc",
+    "sourceHash": "3495e757855a5c678addcf32516274e2962d0572f065378dba689e22168f28dd",
+    "status": "draft"
+  },
+  "m_49b190d70ad5c2c4": {
+    "message": "Transparent (PNG/WebP)",
+    "sourceHash": "49b190d70ad5c2c41c909dff271e48a1f78adbb35f69f11aa551dc4e53089b75",
+    "status": "draft"
+  },
+  "m_1571d3095dcf289c": {
+    "message": "Aperçu de l’image traitée",
+    "sourceHash": "1571d3095dcf289ca508a2c6d193fd7ee44741d27621536a43fad15d6038a156",
+    "status": "draft"
+  },
+  "m_2158038765ccb30a": {
+    "message": "Préparation de l’aperçu",
+    "sourceHash": "2158038765ccb30ab46fd7fa92fceb21742e87571fa379c3016139ad06e72a55",
+    "status": "draft"
+  },
+  "m_c9697dcd4c0225e1": {
+    "message": "Cible : ≤",
+    "sourceHash": "c9697dcd4c0225e1ae7d99ac71e3974715eb1dbb43e344445999c0650eaa4785",
+    "status": "draft"
+  },
+  "m_081538bdfad21fed": {
+    "message": "Dimensions de sortie exactes",
+    "sourceHash": "081538bdfad21fed83070d8e2cdddbcec471c9717136861373c1de28a036303f",
+    "status": "draft"
+  },
+  "m_76c5505ff2e27ef4": {
+    "message": "Retour à l’accueil",
+    "sourceHash": "76c5505ff2e27ef40a7fd1df3c1ee5bfbbffb1dc240e00ba1ec64ef9234743f9",
+    "status": "draft"
+  },
+  "m_9fa95aa540ff7133": {
+    "message": "Utiliser une autre image",
+    "sourceHash": "9fa95aa540ff7133812f89cf5e705f71b704cea4724b7d3fc7e0460e7acaf07c",
+    "status": "draft"
+  },
+  "m_75e8028a7913992e": {
+    "message": "Formes",
+    "sourceHash": "75e8028a7913992e177895b466dd201f9be97e6fc0d435f1ffaeb531c5302581",
+    "status": "draft"
+  },
+  "m_e0e492707f85ff1f": {
+    "message": "Forme",
+    "sourceHash": "e0e492707f85ff1f9c23155494a54382b52bf34888091adc7a6bb338ef78f88d",
+    "status": "draft"
+  },
+  "m_033955d469b620d6": {
+    "message": "Remplissage",
+    "sourceHash": "033955d469b620d6612cb25b80a8d014acb633e4e0b14eb9e7618675f94e4a06",
+    "status": "draft"
+  },
+  "m_1582a13fefaa6db2": {
+    "message": "Contour",
+    "sourceHash": "1582a13fefaa6db2a7598443ff315e824915ed0dd803b6b92abc4f672e97921d",
+    "status": "draft"
+  },
+  "m_32ec2476b15c35a3": {
+    "message": "Épaisseur du contour",
+    "sourceHash": "32ec2476b15c35a3d463c2d4bb335b42699393d6c6920cf6dd3b84f8c7870248",
+    "status": "draft"
+  },
+  "m_63bdcf93d8fcd2b2": {
+    "message": "Calques de formes",
+    "sourceHash": "63bdcf93d8fcd2b247ff5fe6b96b8e009089565963c355f4daeaa49b9612c5ba",
+    "status": "draft"
+  },
+  "m_6c56b78855f5fbd3": {
+    "message": "• Cliquez et faites glisser pour dessiner des formes",
+    "sourceHash": "6c56b78855f5fbd3b257e225bd9987274a1898e87fc54ac8f7605a755e230188",
+    "status": "draft"
+  },
+  "m_578b4038c912e50f": {
+    "message": "• Maintenez Maj pour tracer des carrés ou des cercles réguliers",
+    "sourceHash": "578b4038c912e50f4abc5fb33d601178f613102eb19b88f17aaeae739ff561a5",
+    "status": "draft"
+  },
+  "m_202c075b537ebb65": {
+    "message": "• Sélectionnez un calque de forme pour le supprimer",
+    "sourceHash": "202c075b537ebb6523366fec9dd6ea5a2dcccda797baa558cc2cba9255260717",
+    "status": "draft"
+  },
+  "m_6aadac2f2b7a6b8e": {
+    "message": "Retour",
+    "sourceHash": "6aadac2f2b7a6b8e3e01909529190a0c2910592cfb85f5d65901b37c820236fa",
+    "status": "draft"
+  },
+  "m_548dacc29e3f26ff": {
+    "message": "Ouvrir une autre image",
+    "sourceHash": "548dacc29e3f26ffd86c0463b8e1479f969cd02605a9cd5896950a6400f3e5d4",
+    "status": "draft"
+  },
+  "m_40d082a8336c796d": {
+    "message": "Choisir le traitement de l’image",
+    "sourceHash": "40d082a8336c796dce94c2a892da0177ecd3677ca7dbc419f521c6dd0da7f0ae",
+    "status": "draft"
+  },
+  "m_71988c4d8e0803ba": {
+    "message": "Texte",
+    "sourceHash": "71988c4d8e0803ba4519f0b2864c1331c14a1890bf8694e251379177bfedb5c3",
+    "status": "draft"
+  },
+  "m_f9644cd73ffcd044": {
+    "message": "Ajouter du texte",
+    "sourceHash": "f9644cd73ffcd044c9cb7348815e06305f81e952282406da3bbf34e8189e6225",
+    "status": "draft"
+  },
+  "m_d1d5780451900026": {
+    "message": "Contenu du texte",
+    "sourceHash": "d1d578045190002645fb176ccd3350b330c7ab639156203e04e550ebf7b9229a",
+    "status": "draft"
+  },
+  "m_cc0a4c163dbc2929": {
+    "message": "Saisissez votre texte…",
+    "sourceHash": "cc0a4c163dbc292919b847298aee69e52416321c0aed921595794de46fd16f99",
+    "status": "draft"
+  },
+  "m_64d0b3adcd2dbe33": {
+    "message": "Police",
+    "sourceHash": "64d0b3adcd2dbe33500fe9b96d2bc048601b19f4dc9db0d30f8648e156b583ad",
+    "status": "draft"
+  },
+  "m_7e744141b40ea550": {
+    "message": "Style",
+    "sourceHash": "7e744141b40ea5501412e42c8b40fd0b05f1608aa2e4073944ccccbd82f24ee8",
+    "status": "draft"
+  },
+  "m_df7e70e5021544f4": {
+    "message": "B",
+    "sourceHash": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+    "status": "draft"
+  },
+  "m_a83dd0ccbffe39d0": {
+    "message": "I",
+    "sourceHash": "a83dd0ccbffe39d071cc317ddf6e97f5c6b1c87af91919271f9fa140b0508c6c",
+    "status": "draft"
+  },
+  "m_852086defc991289": {
+    "message": "Calques de texte",
+    "sourceHash": "852086defc99128938debb0d20091878ace251c37dc096138e09bd80cb675c99",
+    "status": "draft"
+  },
+  "m_206ffaecbe7ba5e0": {
+    "message": "• Cliquez sur l’image pour placer le texte",
+    "sourceHash": "206ffaecbe7ba5e0a05b6e7e39b70e7f9b27cbb5939e84027346a585a8d99c09",
+    "status": "draft"
+  },
+  "m_c38c07042a724a96": {
+    "message": "• Faites glisser le texte pour le déplacer",
+    "sourceHash": "c38c07042a724a96c4bfe422c3f8c4ace78e0e1af786caaf1b3d967fc2e6f706",
+    "status": "draft"
+  },
+  "m_95506ac81213faa8": {
+    "message": "• Sélectionnez un calque de texte pour le modifier",
+    "sourceHash": "95506ac81213faa89c2367e00e65a4db39b3417290c22e252554bfb713f51d9a",
+    "status": "draft"
+  },
+  "m_25289115260c49b7": {
+    "message": "Outils de modification",
+    "sourceHash": "25289115260c49b7d05ef3536cf905204b8011baf7ae2265c30e7e0a36f90862",
+    "status": "draft"
+  },
+  "m_63ec26d101a0f494": {
+    "message": "{v0}{v1}",
+    "sourceHash": "63ec26d101a0f4946149ebb27e5250dda5b3ab192e8eda7f3d6e223fd9c1ea61",
+    "status": "draft"
+  },
+  "m_1b5fe59610ba676e": {
+    "message": "Ouvrir une image",
+    "sourceHash": "1b5fe59610ba676ee9eda4958e0e1b769268653f36911d799300df087700d0f0",
+    "status": "draft"
+  },
+  "m_a8283ade31856f71": {
+    "message": "Annuler",
+    "sourceHash": "a8283ade31856f71220db0e6f60a257c6889dc4dad0f275f66ad44b9ed9bf8d5",
+    "status": "draft"
+  },
+  "m_a67232246217b31b": {
+    "message": "Annuler (Ctrl+Z)",
+    "sourceHash": "a67232246217b31bf81c53caa7ae5b734ea8af3a0513d84c042a648adaf8cf5d",
+    "status": "draft"
+  },
+  "m_74273989b0966e23": {
+    "message": "Rétablir",
+    "sourceHash": "74273989b0966e2369b6d01aadb23af4ad6a9e724643fa88f2bde99202a36708",
+    "status": "draft"
+  },
+  "m_b30696d9a53af724": {
+    "message": "Rétablir (Ctrl+Maj+Z)",
+    "sourceHash": "b30696d9a53af724f043cad344b4d9a13624e3d424a6fd4d3c84fdb18616e75d",
+    "status": "draft"
+  },
+  "m_0c4d211fb24300ee": {
+    "message": "Télécharger (E)",
+    "sourceHash": "0c4d211fb24300eebe0831c815fbd57cbf174f8332eaf657f2d18a200230d31d",
+    "status": "draft"
+  },
+  "m_90741598091a1753": {
+    "message": "Ouverture de l’image…",
+    "sourceHash": "90741598091a175306ac390ef942f190f8570f6bc2c5f800d6da84caac533e07",
+    "status": "draft"
+  },
+  "m_6a8027c451f5eed5": {
+    "message": "Choisir une image",
+    "sourceHash": "6a8027c451f5eed5d0e62f3f599e8d39a787706b19612279423f6b706b1751f3",
+    "status": "draft"
+  },
+  "m_cc02d1113d3a17b4": {
+    "message": "Les formats PNG, JPG, JPEG, WebP, GIF, SVG, BMP et AVIF sont acceptés si votre navigateur peut les lire.",
+    "sourceHash": "cc02d1113d3a17b4c7a8879eaf97f3e166e15dee776b894099b883bb7830116f",
+    "status": "draft"
+  },
+  "m_98caf7c43c6f2c35": {
+    "message": "Recadrer",
+    "sourceHash": "98caf7c43c6f2c35cbc0376c937d27f67edad50c0d3e98dbc451c272c02ce479",
+    "status": "draft"
+  },
+  "m_2956e06ac0651084": {
+    "message": "Redimensionner",
+    "sourceHash": "2956e06ac0651084bbd5558dfe469615e9a5fc3072f60a09a9cb3c597a19324c",
+    "status": "draft"
+  },
+  "m_5c79c221c10c727a": {
+    "message": "Les dimensions de cette image ne permettent pas sa compression.",
+    "sourceHash": "5c79c221c10c727ab27b39d5f1ece98421bcf7b452a0649384f28dbf39957b4f",
+    "status": "draft"
+  },
+  "m_0e0e53e74ec8b95f": {
+    "message": "La compression nécessite la prise en charge de Canvas par le navigateur.",
+    "sourceHash": "0e0e53e74ec8b95f4493bbceb77810a0bd3d7a175996ce441f7a79d48a8a1432",
+    "status": "draft"
+  },
+  "m_6ea2e799660ae708": {
+    "message": "Votre navigateur n’a pas pu préparer l’image pour la compression.",
+    "sourceHash": "6ea2e799660ae708ffe77bd75b8d1b4528bc78a1f24f845663eb6f65505c5421",
+    "status": "draft"
+  },
+  "m_f19e3131351fb900": {
+    "message": "Canvas n’a renvoyé aucune donnée d’image.",
+    "sourceHash": "f19e3131351fb900e1c895f73704c678cf7ade6a27e87baca5eb1d44625df900",
+    "status": "draft"
+  },
+  "m_f2a8ccb5b5e241f6": {
+    "message": "Votre navigateur n’a pas pu créer l’image compressée.",
+    "sourceHash": "f2a8ccb5b5e241f6af71832cdf6ba1b2978a009dcd9e6aa3e787e44d4113f759",
+    "status": "draft"
+  },
+  "m_f4dc1c96a30fbdeb": {
+    "message": "JPEG",
+    "sourceHash": "f4dc1c96a30fbdeb2a15cb6d4229469fff36c0266dc0c346599093c24d4c0a01",
+    "status": "draft"
+  },
+  "m_d64d8a8c5ad0a5ee": {
+    "message": "L’encodeur a renvoyé une image vide.",
+    "sourceHash": "d64d8a8c5ad0a5eebbc649dda66ff062241a722b2f4c2873fa9b32b5d63e8337",
+    "status": "draft"
+  },
+  "m_1254da49a61fd974": {
+    "message": "Cette taille cible est trop petite pour l’image. Essayez une limite de taille plus élevée.",
+    "sourceHash": "1254da49a61fd974e54c9ba1ebad93ec313e7bb6323e551cd17f299bc2e398d7",
+    "status": "draft"
+  },
+  "m_796120837694d3f3": {
+    "message": "PNG",
+    "sourceHash": "796120837694d3f3f29259cfeb25091698c2a0aa87873658d840b4993ee889b3",
+    "status": "draft"
+  },
+  "m_7169b0916b9d86df": {
+    "message": "Le navigateur n’a pas pu exporter l’image.",
+    "sourceHash": "7169b0916b9d86df0daee2cec5fa2b1e0038f183103e14af4808b4dbbae20698",
+    "status": "draft"
+  },
+  "m_acbbdc9318141107": {
+    "message": "Éclatant",
+    "sourceHash": "acbbdc931814110787e029449285ced1c985e1d2567b30f6510d540934fefa2d",
+    "status": "draft"
+  },
+  "m_82ebcd30003de028": {
+    "message": "Dramatique",
+    "sourceHash": "82ebcd30003de028ffe198dfb2946f44806a66cface9d7b9c2fcc56654f92747",
+    "status": "draft"
+  },
+  "m_6f00156cec078cc0": {
+    "message": "Mono",
+    "sourceHash": "6f00156cec078cc0c6c207117b68104f4e0e06cf67a3eebc6398b2c7f5248f45",
+    "status": "draft"
+  },
+  "m_363e04e91a4c97d8": {
+    "message": "Noir",
+    "sourceHash": "363e04e91a4c97d82e356bdcabe6466ed390def3cb19da54f3942c5405a27be8",
+    "status": "draft"
+  },
+  "m_590a38966c603516": {
+    "message": "Argenté",
+    "sourceHash": "590a38966c603516e043e2df77461a71c1d212dac118708eef97caca817c01b5",
+    "status": "draft"
+  },
+  "m_93638ea9e0b0aae9": {
+    "message": "Niveaux de gris",
+    "sourceHash": "93638ea9e0b0aae93af40fcc1a36e7b4ea1dea761d27de2c369563fbe5a411f3",
+    "status": "draft"
+  },
+  "m_7464e26f387097b3": {
+    "message": "Sépia",
+    "sourceHash": "7464e26f387097b342f2e00df8c86f2d10701d5ace894665087deddb4fa76427",
+    "status": "draft"
+  },
+  "m_5e2150c551242986": {
+    "message": "Vintage",
+    "sourceHash": "5e2150c55124298688d5f5eca3f46582955d234a83b9de4f01521f80e8fde8f8",
+    "status": "draft"
+  },
+  "m_9efb597c915414fd": {
+    "message": "Estompé",
+    "sourceHash": "9efb597c915414fd84e20eedf169e945155c3408df8c13fb82385ca7b96174b7",
+    "status": "draft"
+  },
+  "m_0b0fd31e2478cff0": {
+    "message": "Froid",
+    "sourceHash": "0b0fd31e2478cff0d3c5bf526a0f8f1c780abfb435eec0a8f2c9beed0eaa6bc4",
+    "status": "draft"
+  },
+  "m_316f24288be59c83": {
+    "message": "Chaud",
+    "sourceHash": "316f24288be59c8327d0406f2938c59b2eda60426c0f1d2b741b8549fa131e74",
+    "status": "draft"
+  },
+  "m_30152252234e6da4": {
+    "message": "Doré",
+    "sourceHash": "30152252234e6da483c8dc1c045d396232728067c8adba0acc97a9151aa6972b",
+    "status": "draft"
+  },
+  "m_912d0988b0655060": {
+    "message": "Cinéma",
+    "sourceHash": "912d0988b06550601e2fd95360ea72f9bb25f0c7dd54bc741a20dc24f28242c9",
+    "status": "draft"
+  },
+  "m_07d8eb6678c99a1d": {
+    "message": "Mat",
+    "sourceHash": "07d8eb6678c99a1d6cf84e00fe48e236992ca330aef0d7352ffa75c3d8dcebb8",
+    "status": "draft"
+  },
+  "m_f1bb5ec2a9806a82": {
+    "message": "Intense",
+    "sourceHash": "f1bb5ec2a9806a820122d5355c8b5dd48da85b187b91da307ae8e36468213703",
+    "status": "draft"
+  },
+  "m_3b81cb2d9af097ee": {
+    "message": "Rêveur",
+    "sourceHash": "3b81cb2d9af097ee16c4b52279569701014672fd7a850d2abacf4eab8e73d778",
+    "status": "draft"
+  },
+  "m_f41c7e0a6f974b84": {
+    "message": "Rétro",
+    "sourceHash": "f41c7e0a6f974b849126ba9b962d290afd0c0b2069cc8a4d9885d1792418a97b",
+    "status": "draft"
+  },
+  "m_618484e2c5494518": {
+    "message": "Néon",
+    "sourceHash": "618484e2c549451830e2b2c19b498d90b4fc8d206174f13c43ed058e6470ee2f",
+    "status": "draft"
+  },
+  "m_7e04f2ffb9334e3d": {
+    "message": "Inverser",
+    "sourceHash": "7e04f2ffb9334e3d19a15c949a73818d4b271b0e713dbfad612b29491b46bc1b",
+    "status": "draft"
+  },
+  "m_f9a8b2ab4dda3842": {
+    "message": "Dimensions et cadrage",
+    "sourceHash": "f9a8b2ab4dda3842261443c14a4563972c2138f2ce6a07dc33567731ad229902",
+    "status": "draft"
+  },
+  "m_9a302b559de94b19": {
+    "message": "Formats de fichiers",
+    "sourceHash": "9a302b559de94b19129222edfd4eed641e14bae8ead7f093b7784a0909676a2e",
+    "status": "draft"
+  },
+  "m_b92ed9e27d3ace0b": {
+    "message": "Retouche photo",
+    "sourceHash": "b92ed9e27d3ace0b93d1c999ad999c30777caf946f22078ea53516cdc5800d84",
+    "status": "draft"
+  },
+  "m_6a5df67822b56f90": {
+    "message": "Impossible d’obtenir le contexte Canvas du texte",
+    "sourceHash": "6a5df67822b56f906d63b6e11f4c0b423bc8ade16bee4e63248bd34176ca3b65",
+    "status": "draft"
+  },
+  "m_0f08cda0698f4ff9": {
+    "message": "Impossible d’obtenir le contexte Canvas",
+    "sourceHash": "0f08cda0698f4ff9093f78316a208012aee07d9de5f16e573491b9eab1190dd1",
+    "status": "draft"
+  },
+  "m_62fc05ee6b385dec": {
+    "message": "La largeur et la hauteur doivent être des nombres valides.",
+    "sourceHash": "62fc05ee6b385dec695a2e0c0047acdff6f666811033df3e8c41a96b081613a0",
+    "status": "draft"
+  },
+  "m_d006cd8cc8382b3a": {
+    "message": "Les dimensions de cette image ne permettent pas son redimensionnement.",
+    "sourceHash": "d006cd8cc8382b3afa2e8455dd988f93224d0faa2611da8a345bcca9c033f019",
+    "status": "draft"
+  },
+  "m_10b13dedbab72ec1": {
+    "message": "Le redimensionnement nécessite la prise en charge de Canvas par le navigateur.",
+    "sourceHash": "10b13dedbab72ec1b331699097fc919ce44a3fee5863d4722d8fc0ababcb2008",
+    "status": "draft"
+  },
+  "m_00e8d24f0bdfe69a": {
+    "message": "Votre navigateur n’a pas pu préparer l’image pour le redimensionnement.",
+    "sourceHash": "00e8d24f0bdfe69af29c1a678013acdadef5ac3663a274bbd8d52d5961facd80",
+    "status": "draft"
+  },
+  "m_1ebe629f3fdaf29b": {
+    "message": "Votre navigateur n’a pas pu créer l’image redimensionnée.",
+    "sourceHash": "1ebe629f3fdaf29b53cf7e5b222777f593056610b938980e6c47d9232de18fbd",
+    "status": "draft"
+  },
+  "m_f411a1fb62758b4c": {
+    "message": "Libre",
+    "sourceHash": "f411a1fb62758b4c54690d0a702b4955b54dd22115416fa7b1ce51b4a084818d",
+    "status": "draft"
+  },
+  "m_033fc0445b90d3a7": {
+    "message": "Compresser",
+    "sourceHash": "033fc0445b90d3a75ee334a47b9e562140d17793611b82511afce6c6ee4c79a9",
+    "status": "draft"
+  },
+  "m_bbc67e60845121b1": {
+    "message": "Choisir une image à faire pivoter",
+    "sourceHash": "bbc67e60845121b12aaa2630ca292a944c838ec17b936bb16865248678b485e7",
+    "status": "draft"
+  },
+  "m_f1e9f887046c70b8": {
+    "message": "Choisir une image à retourner",
+    "sourceHash": "f1e9f887046c70b8000946221150dbbdd04dbad62f917811cf7d98e6ef167629",
+    "status": "draft"
+  },
+  "m_8e94c31bdf955076": {
+    "message": "JPG, PNG ou WebP",
+    "sourceHash": "8e94c31bdf95507679c963bf4660d216f70165ec0ed92698f2fdee22fc8d32e4",
+    "status": "draft"
+  },
+  "m_47bbff2860d45a46": {
+    "message": "Choisissez une image JPG, PNG ou WebP.",
+    "sourceHash": "47bbff2860d45a469517a04b63ea617659a690baca36b85f16f1828b4f4610fa",
+    "status": "draft"
+  },
+  "m_cbe1b3938fc109bf": {
+    "message": "Choisissez un autre format de sortie avant de convertir l’image.",
+    "sourceHash": "cbe1b3938fc109bf3fc1aec84fe2524dfea256342889d6feb23b71bf289d2c2d",
+    "status": "draft"
+  },
+  "m_c776328e21f26ce0": {
+    "message": "Canvas n’est pas disponible.",
+    "sourceHash": "c776328e21f26ce067a85efbc780be0138503de38eb8e6334be4bc7db85f851a",
+    "status": "draft"
+  },
+  "m_3fefda87fe05ec97": {
+    "message": "Déposez une image JPG, PNG ou WebP ici, ou choisissez-en une sur votre appareil.",
+    "sourceHash": "3fefda87fe05ec9728b04d7a23348bba3282b0d708acb398672747608b690d62",
+    "status": "draft"
+  },
+  "m_c926c2c50e65d5a5": {
+    "message": "Ouverture…",
+    "sourceHash": "c926c2c50e65d5a5799f548604472ee8554b53c376e45be580b3a06a484d8fc0",
+    "status": "draft"
+  },
+  "m_ae1dd575855392e1": {
+    "message": "Choisissez le fond des pixels transparents et le niveau de compression.",
+    "sourceHash": "ae1dd575855392e198bf8a109cadd59815472b5988b5c2e6973aca1eaac13217",
+    "status": "draft"
+  },
+  "m_4dee4b292a7855e1": {
+    "message": "Conversion…",
+    "sourceHash": "4dee4b292a7855e1c430402e2bbd77d7dc402740b22f841d572e8caf0c91e0b6",
+    "status": "draft"
+  },
+  "m_f0ef1f3ba63c0fc0": {
+    "message": "Impossible de décoder l’image.",
+    "sourceHash": "f0ef1f3ba63c0fc001be052180b21c0ec527c0986bb59275992e3d6c5f4f682d",
+    "status": "draft"
+  },
+  "m_6e7f204638ccd56a": {
+    "message": "Le navigateur n’a pas pu créer ce format d’image.",
+    "sourceHash": "6e7f204638ccd56a760c70eebcfde15e3785beefd2ac11cbc42a8e6dddc183b5",
+    "status": "draft"
+  },
+  "m_df911dc552912a70": {
+    "message": "Choisissez une image que votre navigateur peut lire, par exemple JPG, PNG ou WebP.",
+    "sourceHash": "df911dc552912a70a2c0e0416cb5884a6d7106932b30fd113556151fcea94a75",
+    "status": "draft"
+  },
+  "m_9ff3a1878e6f1d0f": {
+    "message": "Les dimensions de l’image ne sont pas valides.",
+    "sourceHash": "9ff3a1878e6f1d0fa67681385aa64c278ec2bec5a00f39d7649157e7cb3e6052",
+    "status": "draft"
+  },
+  "m_4e9f297badaba33b": {
+    "message": "Votre navigateur n’a pas pu lire cette image. Essayez un autre fichier.",
+    "sourceHash": "4e9f297badaba33b06afd684e026353b622645784facd6d20d523ea94a64797f",
+    "status": "draft"
+  },
+  "m_e9469d3bf4825712": {
+    "message": "Impossible d’actualiser l’aperçu. Essayez de sélectionner à nouveau l’image.",
+    "sourceHash": "e9469d3bf4825712fdd901aa371d6229ab3d56a72b601204d69774714070da5a",
+    "status": "draft"
+  },
+  "m_8fbbac2df872eef7": {
+    "message": "Impossible de créer l’image transformée. Essayez un autre format ou une autre image.",
+    "sourceHash": "8fbbac2df872eef74f1635af2fcadd7a3fd729fc74ebe47340c7833b9f4cb98d",
+    "status": "draft"
+  },
+  "m_a8b703ad4fa6a440": {
+    "message": "Retournement horizontal et vertical sélectionné",
+    "sourceHash": "a8b703ad4fa6a4401e92708baa0469fef7d408eea6862ac3ac65e0e1ea568a20",
+    "status": "draft"
+  },
+  "m_23c32e552eae6f11": {
+    "message": "Retournement horizontal sélectionné",
+    "sourceHash": "23c32e552eae6f119a4c47b446ce8fa34b00057bde003a7fa9f01fd9d712ec8e",
+    "status": "draft"
+  },
+  "m_316b6bdebc1ef4f3": {
+    "message": "Retournement vertical sélectionné",
+    "sourceHash": "316b6bdebc1ef4f3b8f43af8989d75c0c81bdbf34438851eb5a958107f52b9aa",
+    "status": "draft"
+  },
+  "m_9ec5fc8316510d65": {
+    "message": "Aucun retournement sélectionné",
+    "sourceHash": "9ec5fc8316510d65c71671bebf6c53c44695189bd496642c8396ca65a6653c3e",
+    "status": "draft"
+  },
+  "m_6cec8434fcd1d50a": {
+    "message": "Aucune rotation sélectionnée",
+    "sourceHash": "6cec8434fcd1d50a39029c4009913961acf157f55216eb0a34cc7c2ec40c507e",
+    "status": "draft"
+  },
+  "m_808f7d1d388a7171": {
+    "message": "Ouverture de l’image…",
+    "sourceHash": "808f7d1d388a71718733b8141ac443188d7620f44bd33131f0539f060d21733a",
+    "status": "draft"
+  },
+  "m_39f4bc24a32b5a03": {
+    "message": "Aperçu de l’image retournée",
+    "sourceHash": "39f4bc24a32b5a0386a56c2f1737c02f9f8f5d3437ab13844cbe7a7e48544339",
+    "status": "draft"
+  },
+  "m_c3f3cbed069ea28b": {
+    "message": "Aperçu de l’image pivotée",
+    "sourceHash": "c3f3cbed069ea28b601be92feda15a5c4442aac6fc8d39b888d0b7025d6f11fd",
+    "status": "draft"
+  },
+  "m_66b84cacf2b0dd6a": {
+    "message": "Retourner l’image",
+    "sourceHash": "66b84cacf2b0dd6a7808c64ec0e74021f2860e8bd83cb3f249d8c333257a82bf",
+    "status": "draft"
+  },
+  "m_9dc6b57eecbacf37": {
+    "message": "Faire pivoter l’image",
+    "sourceHash": "9dc6b57eecbacf370fb1e9afa07b0f2d596c00dd25c3bb2d888c0ee9b07574f8",
+    "status": "draft"
+  },
+  "m_df68291d0568c38f": {
+    "message": "Retournez l’image horizontalement ou verticalement avant de la télécharger.",
+    "sourceHash": "df68291d0568c38f890433a9bfc6eea05b6ac093afc11c9781b4cf3760716db7",
+    "status": "draft"
+  },
+  "m_88179ebb57b1279a": {
+    "message": "Corrigez l’orientation de l’image avant de la télécharger.",
+    "sourceHash": "88179ebb57b1279ae5d1e85e422bb29f126f467abaf79f02679d664ed11dd1f4",
+    "status": "draft"
+  },
+  "m_f40b15acd2285d27": {
+    "message": "Préparation du téléchargement…",
+    "sourceHash": "f40b15acd2285d2700068709153b7590279098bfc21377c277576dfe5663b4ab",
+    "status": "draft"
+  },
+  "m_cc5454a4b7ce2113": {
+    "message": "Exposition",
+    "sourceHash": "cc5454a4b7ce211370dcd2aa0ae58d6b564eee7940b42de516d05f5b269c414b",
+    "status": "draft"
+  },
+  "m_ec811d30a89ce96d": {
+    "message": "Luminosité",
+    "sourceHash": "ec811d30a89ce96d1c7555ffaede78b188fedb1d283adf7cdf55a4edae6697a7",
+    "status": "draft"
+  },
+  "m_08795ba031bcd121": {
+    "message": "Contraste",
+    "sourceHash": "08795ba031bcd121e4e1ce47c1c2828a796ffbf6bb4e93daeee3937017bc7a04",
+    "status": "draft"
+  },
+  "m_6e517828c3d88ea3": {
+    "message": "Hautes lumières",
+    "sourceHash": "6e517828c3d88ea3e62b2169a626c32e39be2e7cf52e99f7e9d764af6859bbd0",
+    "status": "draft"
+  },
+  "m_2a19bdc09aa3bd9d": {
+    "message": "Ombres",
+    "sourceHash": "2a19bdc09aa3bd9d5ba8c9707687136c2825da0e2af28b7c5de7c65b9c50f365",
+    "status": "draft"
+  },
+  "m_993f024b650eaf0f": {
+    "message": "Saturation",
+    "sourceHash": "993f024b650eaf0f1c64118f6033c44b7c98d220539bcb51454ca578f6f2b477",
+    "status": "draft"
+  },
+  "m_54d47a0d2595fb13": {
+    "message": "Vibrance",
+    "sourceHash": "54d47a0d2595fb1346c927833fc49e9d6cf47582a6cb609b2962da35da280174",
+    "status": "draft"
+  },
+  "m_b958ce8b871ab36b": {
+    "message": "Température",
+    "sourceHash": "b958ce8b871ab36b3ceee0e0f012b6182962b2db7926be0a670149f9fbd00b84",
+    "status": "draft"
+  },
+  "m_6a822da0d9dba422": {
+    "message": "Teinte colorée",
+    "sourceHash": "6a822da0d9dba4226f885efe81fad17f016a6d36f2befee7891981b3814f4514",
+    "status": "draft"
+  },
+  "m_4d7056f0e9bef487": {
+    "message": "Teinte",
+    "sourceHash": "4d7056f0e9bef4870b289d7b77634cead0e646a63708a1eb500c6eab11c1328e",
+    "status": "draft"
+  },
+  "m_6a4c00af2dbfd09a": {
+    "message": "Netteté",
+    "sourceHash": "6a4c00af2dbfd09ac502838157e6c7525f61c8bc7ede9e9769f05168b433fa72",
+    "status": "draft"
+  },
+  "m_cd83e6731d2b1736": {
+    "message": "Flou",
+    "sourceHash": "cd83e6731d2b17369af0704c1f52ff42262363a5521f650c36383b48bd35833b",
+    "status": "draft"
+  },
+  "m_f841c2080740a344": {
+    "message": "Vignettage",
+    "sourceHash": "f841c2080740a34465683eeae705a6eeae76a16e8ab0dfad9874aa51b477c84f",
+    "status": "draft"
+  },
+  "m_645982c52b7c11ae": {
+    "message": "Tout réinitialiser",
+    "sourceHash": "645982c52b7c11ae4e5bd245439e071d2af4b6a1cf6d1aaaa7818a79063681ed",
+    "status": "draft"
+  },
+  "m_dbcd5e7bb7a0f538": {
+    "message": "Lumière",
+    "sourceHash": "dbcd5e7bb7a0f538810de44c3efbd813037ee3fa358747bb71fa58e157af45f7",
+    "status": "draft"
+  },
+  "m_358511c8c09805c9": {
+    "message": "Effets",
+    "sourceHash": "358511c8c09805c9c10b1ba11157ed0c08ced8599d59e27e16fa226bdc32d63e",
+    "status": "draft"
+  },
+  "m_a4cb06edcfefb46a": {
+    "message": "Préparation du résultat…",
+    "sourceHash": "a4cb06edcfefb46a677268ccabce3a0656d1acc166900a3c603a7e43ba6ef89a",
+    "status": "draft"
+  },
+  "m_326aece953efbd11": {
+    "message": "Créer le résultat",
+    "sourceHash": "326aece953efbd11c7dacd6dba31828b126e14799de736374d63bef87037a7c3",
+    "status": "draft"
+  },
+  "m_24fc86cd1b15f0dc": {
+    "message": "Double-cliquez pour modifier",
+    "sourceHash": "24fc86cd1b15f0dca61555252c1ff3ae21c627e2a3f88e03a1c25426ea361389",
+    "status": "draft"
+  },
+  "m_3368726f89fc43c3": {
+    "message": "Léger et largement compatible",
+    "sourceHash": "3368726f89fc43c371a2abdf25c92ce5f5b255517cd34965812beacf0b89a9a8",
+    "status": "draft"
+  },
+  "m_d3097d1b4507dee4": {
+    "message": "Format récent, souvent plus léger",
+    "sourceHash": "d3097d1b4507dee454ccf73604ea8fdfb20b6fd72bdfbc8f586cffcfa78c6f50",
+    "status": "draft"
+  },
+  "m_b5a7548cacf9408a": {
+    "message": "Compression…",
+    "sourceHash": "b5a7548cacf9408ae0c04458d6dc860984693d8cec90c5e31e148165d0d057e3",
+    "status": "draft"
+  },
+  "m_e27ca348ebfacb4b": {
+    "message": "Compresser l’image",
+    "sourceHash": "e27ca348ebfacb4baeefe444e99a5944f163239ce51b8a25e0b4bc73406362a2",
+    "status": "draft"
+  },
+  "m_508ed9b9b866d745": {
+    "message": "Recadrer l’image",
+    "sourceHash": "508ed9b9b866d74542ef876a11907bc191ffdec5bbcc6e3b07b38722e28bd0b0",
+    "status": "draft"
+  },
+  "m_d7724101ed0e4fbf": {
+    "message": "Aucun recadrage sélectionné",
+    "sourceHash": "d7724101ed0e4fbf856e14153ec5a55a143a65cf1464d2a59ad983a9d407dd4b",
+    "status": "draft"
+  },
+  "m_c04c47430c3923e2": {
+    "message": "Préparation du résultat",
+    "sourceHash": "c04c47430c3923e22a98068f027d64025c03ddd3274dfdb7be76e2540f8f69af",
+    "status": "draft"
+  },
+  "m_f781d151476dfd93": {
+    "message": "Sans perte, avec transparence",
+    "sourceHash": "f781d151476dfd93f6649cc96d8ff7cf0d71cd884f74ca916800e72192fe5506",
+    "status": "draft"
+  },
+  "m_626b22fe32aa923c": {
+    "message": "Fichier plus léger, sans transparence",
+    "sourceHash": "626b22fe32aa923c72ac6eb22ae2a76aad69b19669d0cfb8300e7ca02697d479",
+    "status": "draft"
+  },
+  "m_6fa172528d065bf6": {
+    "message": "Format récent, compression efficace",
+    "sourceHash": "6fa172528d065bf6dbe01c3162903fc288f81f7aad1b7693a1016a85868d829d",
+    "status": "draft"
+  },
+  "m_a2b2cc68f302d5c0": {
+    "message": "Votre navigateur n’a pas pu créer l’image compressée. Essayez WebP/JPEG ou une autre image.",
+    "sourceHash": "a2b2cc68f302d5c0ab0bc3f1d4af2edd39566354b7d6031d7ee4bfc4b7f04a1d",
+    "status": "draft"
+  },
+  "m_efae7e8f4dd31379": {
+    "message": "Cette taille de fichier rendrait l’image trop petite. Essayez une taille cible plus élevée.",
+    "sourceHash": "efae7e8f4dd313793bb7f4f5f413284c8066a8423c1f883490dc3bf8fd6e6910",
+    "status": "draft"
+  },
+  "m_b3741dcd16b113ad": {
+    "message": "Votre navigateur n’a pas pu créer ce format. Choisissez JPEG dans Plus d’options.",
+    "sourceHash": "b3741dcd16b113ad6bab11d7adf1694e4c6415b3c3ea8c99e3b872213bf07fff",
+    "status": "draft"
+  },
+  "m_098c3a4ff48e7149": {
+    "message": "Les dimensions de cette image ne permettent pas sa compression. Essayez une autre image.",
+    "sourceHash": "098c3a4ff48e7149dddc41d5d5afdd08976acdfc66daf6c492730cbfbba668e9",
+    "status": "draft"
+  },
+  "m_19fc0d480b6c91ac": {
+    "message": "Votre navigateur n’a pas pu créer l’image redimensionnée. Essayez une autre image ou des dimensions plus petites.",
+    "sourceHash": "19fc0d480b6c91ac95c96faf144f2d44e62f469e14d2305cc3452fb15488d712",
+    "status": "draft"
+  },
+  "m_f0830c4c933022aa": {
+    "message": "Votre navigateur n’a pas pu créer ce format. Essayez PNG, JPEG ou WebP.",
+    "sourceHash": "f0830c4c933022aab19bbccf22c65efc8bb61d33ffdcd56c5ae7a2dd75ba32b7",
+    "status": "draft"
+  },
+  "m_5d46a238568ac979": {
+    "message": "Les dimensions de cette image ne permettent pas son redimensionnement. Essayez une autre image.",
+    "sourceHash": "5d46a238568ac97989bb77f5b8a80ae6ab3858ea21ab7b545d0c111425aa6591",
+    "status": "draft"
+  },
+  "m_30a4a5bca8f4056c": {
+    "message": "Inter",
+    "sourceHash": "30a4a5bca8f4056c1f696b91f0516aebb1a79745acc17b79bb4b081c94336e4d",
+    "status": "draft"
+  },
+  "m_c5565654b0bd1027": {
+    "message": "Choisissez une image que votre navigateur peut lire, par exemple PNG, JPG, WebP, GIF, SVG, BMP ou AVIF.",
+    "sourceHash": "c5565654b0bd1027a6d9bd1dde5e0919646a302de20a989041b4dac7d2e9fd63",
+    "status": "draft"
+  },
+  "m_8a72a30345284d7d": {
+    "message": "Impossible de lire l’image. Choisissez un autre fichier et réessayez.",
+    "sourceHash": "8a72a30345284d7df14210acbe617057408346d0e186d2ad0e1590e4224a650c",
+    "status": "draft"
+  },
+  "m_25c7f7e340608f24": {
+    "message": "Votre navigateur n’a pas pu décoder cette image.",
+    "sourceHash": "25c7f7e340608f24fb488d27a816806a4ea089aee808ac01c8ffaf8ac62e00f7",
+    "status": "draft"
+  },
+  "m_d19febde2c1b63b5": {
+    "message": "Impossible de créer l’image. Essayez une image ou une sélection plus petite.",
+    "sourceHash": "d19febde2c1b63b5f5bf378447786e31a661872a2d1cdd6ff5806fc6877503c7",
+    "status": "draft"
+  },
+  "m_7d28c98b1d19b269": {
+    "message": "Impossible d’appliquer le recadrage. Essayez une sélection plus petite.",
+    "sourceHash": "7d28c98b1d19b2691d6cdc34a5dc168110c341ea4a586af05f0878b124fbf648",
+    "status": "draft"
+  },
+  "m_f478f696a3f6cd9b": {
+    "message": "Nouveau texte",
+    "sourceHash": "f478f696a3f6cd9b1979515e7c0d95da503f346c7ba46ab1dc404f2d3f14b6e7",
+    "status": "draft"
+  },
+  "m_7815a2de5ecf7833": {
+    "message": "Impossible de préparer l’image modifiée.",
+    "sourceHash": "7815a2de5ecf78339ffc85cf733cf02e54d708d40f75468397e579bdb0fa3b04",
+    "status": "draft"
+  },
+  "m_0509367b63beda95": {
+    "message": "Quitter l’éditeur ? Votre image et vos modifications seront perdues.",
+    "sourceHash": "0509367b63beda95f966b5cdcbcd59d6d95bf30f640f6ea2c09d6d47c9f4c018",
+    "status": "draft"
+  },
+  "m_9364347cab032e9f": {
+    "message": "Appliquer le recadrage",
+    "sourceHash": "9364347cab032e9ff5be0bb07851387e7d507ca007a29ad6d6c639ab688287a2",
+    "status": "draft"
+  },
+  "m_56cd6debe40b9869": {
+    "message": "Recadrer en carré",
+    "sourceHash": "56cd6debe40b986917cbf119a94e19c14ed3cf2f9f2b9498ef465b8752df7cf5",
+    "status": "draft"
+  },
+  "m_a9fe7ebb65d9661a": {
+    "message": "Ajuster sans recadrer",
+    "sourceHash": "a9fe7ebb65d9661a1eab2067f7c73262d735085976a2c2e24d373932e570b7fb",
+    "status": "draft"
+  },
+  "m_0574a8b5eb970987": {
+    "message": "Recadrer la photo",
+    "sourceHash": "0574a8b5eb970987ddc36e8916bb3e626180f976f969e2bf01e879a880d4854f",
+    "status": "draft"
+  },
+  "m_c75adc403c43cacb": {
+    "message": "Redimensionner le résultat",
+    "sourceHash": "c75adc403c43cacb54f5fa285249ed496eb881dac66928dc201faef8ecca0f07",
+    "status": "draft"
+  },
+  "m_fd8a7d7b3e7bdf8c": {
+    "message": "Ajuster",
+    "sourceHash": "fd8a7d7b3e7bdf8c808aea768c0a74e379e2da965d17fb225ca710a7a1d852aa",
+    "status": "draft"
+  },
+  "m_06b73f2e3e9c3b1d": {
+    "message": "Sans perte, conserve la transparence",
+    "sourceHash": "06b73f2e3e9c3b1d00da37087fcbbf24ffe958d415b9a774d2ca17f2ca248298",
+    "status": "draft"
+  },
+  "m_ada9b87e0a9c0fe0": {
+    "message": "Plus léger pour les photos",
+    "sourceHash": "ada9b87e0a9c0fe0c6febe1ff67a022a48beada4e857e9166d0e20339bd10146",
+    "status": "draft"
+  },
+  "m_a52fb274d84324eb": {
+    "message": "Format récent et compact",
+    "sourceHash": "a52fb274d84324eb12a0a9929f6388953159df0788dc137855ae035b8c440d48",
+    "status": "draft"
+  },
+  "m_9ad8cafb3cfd12ad": {
+    "message": "Recadrer pour remplir",
+    "sourceHash": "9ad8cafb3cfd12ad8fbf70c74d5aa28026b275149dc35dc76e9a51316da77a63",
+    "status": "draft"
+  },
+  "m_d79bffce4d26840f": {
+    "message": "Remplit la zone de sortie en supprimant les bords.",
+    "sourceHash": "d79bffce4d26840fb5f2576606d515f1f0279680cc479dcbaea549f17968561a",
+    "status": "draft"
+  },
+  "m_105f620cf52c9c0b": {
+    "message": "Conserve l’image entière et ajoute des marges.",
+    "sourceHash": "105f620cf52c9c0b1f056d0db9a6afd5c89e6b59d27c30650d61774a60a62133",
+    "status": "draft"
+  },
+  "m_dadb0eb94492320a": {
+    "message": "Étirer l’image",
+    "sourceHash": "dadb0eb94492320acbe13b25246e0a095e64a232cd5d7014fe4bdfa1ba6af9d7",
+    "status": "draft"
+  },
+  "m_e982ec1947706011": {
+    "message": "Modifie les proportions pour remplir la zone.",
+    "sourceHash": "e982ec1947706011a2cd58fbeb044668f394ef47eab4ad3c7535d0e9cb5acfb5",
+    "status": "draft"
+  },
+  "m_6f2769b24c0fe661": {
+    "message": "Redimensionnement…",
+    "sourceHash": "6f2769b24c0fe661d59aaaff4c2b4e087dd31a0f1bed8ea8b5e68c4b1af75a59",
+    "status": "draft"
+  },
+  "m_ab28be14e4fa6152": {
+    "message": "Redimensionner l’image",
+    "sourceHash": "ab28be14e4fa615218d7c0406d4d993b351470fab249bab18407678832924ea4",
+    "status": "draft"
+  },
+  "m_8e9c4776dae78cbb": {
+    "message": "Taille du carré (px)",
+    "sourceHash": "8e9c4776dae78cbbc0ba89d977482b27a21117a4313f0bc5a705de9144b90b26",
+    "status": "draft"
+  },
+  "m_bad5f0ee7ade0c10": {
+    "message": "Largeur (px)",
+    "sourceHash": "bad5f0ee7ade0c1083e06201917929ad892d241cb6ba185065b981bad80d1b00",
+    "status": "draft"
+  },
+  "m_18d25e38cc7d69bf": {
+    "message": "Dimensions réduites pour atteindre la taille cible.",
+    "sourceHash": "18d25e38cc7d69bf1d4f8a9adb9e61a75eaab563fe17cec41101f064c38ed701",
+    "status": "draft"
+  },
+  "m_70125e5c2774ffc9": {
+    "message": "Dimensions d’origine conservées.",
+    "sourceHash": "70125e5c2774ffc948a056f11aadf1cd533e4d113aebe21b098646ce581e4270",
+    "status": "draft"
+  },
+  "m_0306996228eb0b74": {
+    "message": "Rectangle",
+    "sourceHash": "0306996228eb0b748da44b48ce0d392b557fea59fc6eca397caef02aabdbc6ed",
+    "status": "draft"
+  },
+  "m_b93d3bcecff5d749": {
+    "message": "Cercle",
+    "sourceHash": "b93d3bcecff5d7493a58a41ea44f7196a46295f6512ebc06940510676a666384",
+    "status": "draft"
+  },
+  "m_a0252691b5dc54b1": {
+    "message": "Triangle",
+    "sourceHash": "a0252691b5dc54b1d67f9d35a120e8c49187f20f0735574a61713c6317df6f72",
+    "status": "draft"
+  },
+  "m_d7852cd0d2453e8c": {
+    "message": "Ligne",
+    "sourceHash": "d7852cd0d2453e8c9b71b61cad6423697997b1e518b5de2493111524e294fa6c",
+    "status": "draft"
+  },
+  "m_05800e70aa10c86f": {
+    "message": "Flèche",
+    "sourceHash": "05800e70aa10c86f5ab898d18ad6884245a149f3b945bb0bd8cd05a8e469cd27",
+    "status": "draft"
+  },
+  "m_e357d396871d1012": {
+    "message": "Étoile",
+    "sourceHash": "e357d396871d10121ee7921467cae8c0671d97275f7bb97e7ecfcf00970b5d27",
+    "status": "draft"
+  },
+  "m_130011756125313c": {
+    "message": "Activé",
+    "sourceHash": "130011756125313c72f2cab730db4347e2841526d236a89cb25f38789fa49229",
+    "status": "draft"
+  },
+  "m_ca7981b46ecf2c17": {
+    "message": "Désactivé",
+    "sourceHash": "ca7981b46ecf2c1787b6d76d81d9fd7fa0ca95842e2fcc2a452869891a9334d1",
+    "status": "draft"
+  },
+  "m_aac910161f16402c": {
+    "message": "Arial",
+    "sourceHash": "aac910161f16402c8108e8df6d7dc5941b65103b4deec7830cb141e563c68ee7",
+    "status": "draft"
+  },
+  "m_4691492179d22089": {
+    "message": "Georgia",
+    "sourceHash": "4691492179d2208993976d27d343bd02964068569f241d6061116d7df6d4099a",
+    "status": "draft"
+  },
+  "m_09d22d5c2f3f83d7": {
+    "message": "Times New Roman",
+    "sourceHash": "09d22d5c2f3f83d711c2fb7442b5f44491d315b664e7f11e090823b0f0e3e6f3",
+    "status": "draft"
+  },
+  "m_12e59e490e7b8e5f": {
+    "message": "Courier New",
+    "sourceHash": "12e59e490e7b8e5f3657bc50b367afc58f1aefda43c4a1150a1b76c56c5dc190",
+    "status": "draft"
+  },
+  "m_5dd35fcd3bc07521": {
+    "message": "Verdana",
+    "sourceHash": "5dd35fcd3bc07521db115e09181fbe2852550aee3019c39296113d03766aae74",
+    "status": "draft"
+  },
+  "m_d1f23f0d13613e27": {
+    "message": "Impact",
+    "sourceHash": "d1f23f0d13613e27a88662a70ea79ccf4554ff8ee1d7d66b08c1c5d7cd60d718",
+    "status": "draft"
+  },
+  "m_ef9b0c00addf6a06": {
+    "message": "Comic Sans MS",
+    "sourceHash": "ef9b0c00addf6a0612995b69a56769f72b9b34d1bfb234e2c49d9922d0f4b78d",
+    "status": "draft"
+  },
+  "m_7d62294c308242fc": {
+    "message": "Texte vide",
+    "sourceHash": "7d62294c308242fc84b7162bc3974ded183eaac4bbd19ab68ae5be20f09ea4f2",
+    "status": "draft"
+  },
+  "m_2a78025de6aae5e7": {
+    "message": "Sélectionner",
+    "sourceHash": "2a78025de6aae5e7ff88e5a951bb3a78ddd67388913529cf9e2dd9653e62b02d",
+    "status": "draft"
+  },
+  "m_de5a6f78116eca62": {
+    "message": "V",
+    "sourceHash": "de5a6f78116eca62d7fc5ce159d23ae6b889b365a1739ad2cf36f925a140d0cc",
+    "status": "draft"
+  },
+  "m_6b23c0d5f35d1b11": {
+    "message": "C",
+    "sourceHash": "6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+    "status": "draft"
+  },
+  "m_559aead08264d579": {
+    "message": "A",
+    "sourceHash": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+    "status": "draft"
+  },
+  "m_f67ab10ad4e4c531": {
+    "message": "F",
+    "sourceHash": "f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+    "status": "draft"
+  },
+  "m_3f39d5c348e5b79d": {
+    "message": "D",
+    "sourceHash": "3f39d5c348e5b79d06e842c114e6cc571583bbf44e4b0ebfda1a01ec05745d43",
+    "status": "draft"
+  },
+  "m_e632b7095b0bf32c": {
+    "message": "T",
+    "sourceHash": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+    "status": "draft"
+  },
+  "m_8de0b3c47f112c59": {
+    "message": "S",
+    "sourceHash": "8de0b3c47f112c59745f717a626932264c422a7563954872e237b223af4ad643",
+    "status": "draft"
+  },
+  "m_f64366a951ff7cc4": {
+    "message": "Choisir une image",
+    "sourceHash": "f64366a951ff7cc422ef641622ec5e341c9dcc0b189c215a00176f4efa1ce2c8",
+    "status": "draft"
+  },
+  "language.choose": {
+    "message": "Choisir la langue",
+    "sourceHash": "bba5b40bdd28c66e413c02fac811aab366d20aa19fe15348a8c907d46957ce77",
+    "status": "draft"
+  },
+  "language.suggestion": {
+    "message": "Continuer en {language}",
+    "sourceHash": "311cb4fb468ca83b69f4bb18a6d44c43b15a3d3379c5ecf2871d21d064eeb489",
+    "status": "draft"
+  },
+  "language.dismiss": {
+    "message": "Fermer",
+    "sourceHash": "48845bff334a50a59aaecf499f28a7a24c3b4b891b8b18a9f1169ad8e8a6b261",
+    "status": "draft"
+  },
+  "language.unsaved": {
+    "message": "Changer de langue réinitialisera cette modification. Continuer ?",
+    "sourceHash": "904a1c1d1e8a56ddd1227a454da6f4efa45c55a14b38d09567951d8b01bd65ee",
+    "status": "draft"
+  },
+  "converter.ready": {
+    "message": "Votre fichier {format} est prêt",
+    "sourceHash": "24281302d55d6347cbbe4bf07a20fc463d1cfc2232afe0deb07544f353676a50",
+    "status": "draft"
+  },
+  "converter.download": {
+    "message": "Télécharger en {format}",
+    "sourceHash": "4428881edbfe658b349fabeed6cce57ff7fa385c1a53d7e5c41389cd420e6420",
+    "status": "draft"
+  },
+  "converter.choose": {
+    "message": "Choisir un autre fichier {format}",
+    "sourceHash": "d318df6f9372e6334e05c29f334a80fa37e306306f6c8f9f55728c08058f2d6b",
+    "status": "draft"
+  },
+  "converter.quality": {
+    "message": "Qualité {format}",
+    "sourceHash": "3f0c4ba1c89fe4e1e0a4ef11bcacef056f80b7924a3acb88cf2a5dc683f64948",
+    "status": "draft"
+  },
+  "error.minimumTarget": {
+    "message": "Choisissez une taille cible d’au moins {minimum} KB.",
+    "sourceHash": "6f388549d8a32ce58b1329d6f526c2a225537e5573e6916d75ae4ccb2cadb6e9",
+    "status": "draft"
+  },
+  "error.dimensions": {
+    "message": "Choisissez des dimensions comprises entre {minimum} et {maximum} pixels.",
+    "sourceHash": "2bc63b825ba136291b46c16b887c1ba8653db193be633e8a6055da34a940a802",
+    "status": "draft"
+  },
+  "m_2ae34162ff69bf0c": {
+    "message": "Ouverture du fichier {v0}…",
+    "sourceHash": "2ae34162ff69bf0ca8ebdc6f78f3ce7bc8a2cf59b5dbc48cd50eefbfb344e181",
+    "status": "draft"
+  },
+  "m_82d5fbfff9e17899": {
+    "message": "Choisir un fichier {v0} à convertir",
+    "sourceHash": "82d5fbfff9e17899501bedcc941a346fa206e0ad8912173de235cdba68f7283d",
+    "status": "draft"
+  },
+  "m_e6de87ed05683c9a": {
+    "message": "Déposez un fichier {v0} ici ou choisissez-en un sur votre appareil.",
+    "sourceHash": "e6de87ed05683c9a175da24e798e773846eefdabee0ecd50f3fe190c9f35819a",
+    "status": "draft"
+  },
+  "m_84805b3f51e7c615": {
+    "message": "Choisir un fichier {v0}",
+    "sourceHash": "84805b3f51e7c615a7566573b1d5301e9c1ec227ac0a9e0a384ef119598ef4ce",
+    "status": "draft"
+  },
+  "m_fe054e72edd8831d": {
+    "message": "Choisissez la qualité {v0} avant de télécharger l’image convertie.",
+    "sourceHash": "fe054e72edd8831dc063efd772e0404290678697e98a1d63f846c64429b38914",
+    "status": "draft"
+  },
+  "m_8b37b80d173b040d": {
+    "message": "Convertissez cette image en {v0} sans modifier ses dimensions en pixels.",
+    "sourceHash": "8b37b80d173b040d0e6a69fa284a8418a3664f70f266ccdce5d3e17abcb0af33",
+    "status": "draft"
+  },
+  "m_a179f4eb35e8179f": {
+    "message": "Convertir en {v0}",
+    "sourceHash": "a179f4eb35e8179fb4f13a80031aac80f9b4e0d7367938ae8e6258906540e30f",
+    "status": "draft"
+  },
+  "m_8958aaced64023cc": {
+    "message": "★ {v0}",
+    "sourceHash": "8958aaced64023ccdfccea51581d8a7461ada86d907c5a3ab81020551afb93eb",
+    "status": "draft"
+  },
+  "m_0b4dd9e9938b1642": {
+    "message": "Cette image était déjà sous la limite de {v0}. Elle n’a donc pas été recompressée.",
+    "sourceHash": "0b4dd9e9938b1642072316131e24ff50ad971b622f8a170dd53a6c818262c435",
+    "status": "draft"
+  },
+  "m_37b56e6982a71438": {
+    "message": " ({v0})",
+    "sourceHash": "37b56e6982a71438e8fb52678c47b848d6500e4f38f88b50b1338ce0a279660a",
+    "status": "draft"
+  },
+  "m_65e1b109b1c70310": {
+    "message": "{v0} ({v1})",
+    "sourceHash": "65e1b109b1c7031072b1fa88c4893195bef3989b01f18e6e8fa2a2606c99a254",
+    "status": "draft"
+  },
+  "converter.settings": {
+    "message": "Réglages de conversion de {input} en {output}",
+    "sourceHash": "57b4c464796b51460c9adf042b1428ef4760d3be2ddf3c4f6362e6a63f98ef77",
+    "status": "draft"
+  },
+  "ui.editing": {
+    "message": "(modification)",
+    "sourceHash": "9d16906fe9722fc6685ab535775507ca9ffbb3dd8677fc1efd3cda4466406276",
+    "status": "draft"
+  },
+  "site.or": {
+    "message": "ou",
+    "sourceHash": "7175517a370b5cd2e664e3fd29c4ea9db5ce17058eb9772fe090a5485e49dad6",
+    "status": "draft"
+  },
+  "site.and": {
+    "message": "et",
+    "sourceHash": "6201111b83a0cb5b0922cb37cc442b9a40e24e3b1ce100a4bb204f4c63fd2ac0",
+    "status": "draft"
+  },
+  "converter.invalidInput": {
+    "message": "Choisissez un fichier {input}. Cette page convertit les images {input} en {output}.",
+    "sourceHash": "c15b53eb12618150c90c8ee45858a500e00d7ac4882ab26275f67d6c5203d457",
+    "status": "draft"
+  },
+  "converter.readError": {
+    "message": "Votre navigateur ne peut pas lire ce fichier {format}. Essayez un autre fichier.",
+    "sourceHash": "4ac0b76ebba900428f1dca9b109bb4269b4be37f0543434b58a5cacbbb095704",
+    "status": "draft"
+  },
+  "converter.createError": {
+    "message": "Le fichier {format} n’a pas pu être créé. Essayez une image plus petite ou un autre fichier lisible par votre navigateur.",
+    "sourceHash": "49e3f0ac83949baea6cf836339c99d2c3c99d12ccb26074110785556f5ef4be5",
+    "status": "draft"
+  },
+  "converter.resultReady": {
+    "message": "Votre fichier {format} est prêt",
+    "sourceHash": "24281302d55d6347cbbe4bf07a20fc463d1cfc2232afe0deb07544f353676a50",
+    "status": "draft"
+  },
+  "transform.rotationSelected": {
+    "message": "Rotation de {degrees}° sélectionnée",
+    "sourceHash": "04f3ff4f462d55e8768918bb3b1f71c4e004d1cbbd12a8d45ba964a80465f5fe",
+    "status": "draft"
+  },
+  "m_831d0f72d242b7d1": {
+    "message": "Premiers pas",
+    "sourceHash": "831d0f72d242b7d12d4ef15123d43145e97e95be5aba57cd150e434159aae202",
+    "status": "draft"
+  },
+  "m_dc006eba3ac0a955": {
+    "message": "Que puis-je faire avec iLoveIMG ?",
+    "sourceHash": "dc006eba3ac0a95525fdaf3489f619c4c9d3d599488bc945e813ac5d4410bf1c",
+    "status": "draft"
+  },
+  "m_67ef867c6231ba1b": {
+    "message": "Vous pouvez redimensionner, recadrer, compresser, convertir, faire pivoter, retourner, ajuster et appliquer des filtres à vos images. Utilisez un outil dédié pour une seule tâche ou l’éditeur d’images pour combiner plusieurs modifications.",
+    "sourceHash": "67ef867c6231ba1b1f11f75e2a4a3a593dd0850b1caff124401189d8219b4dfa",
+    "status": "draft"
+  },
+  "m_1ab79489e90fd8b8": {
+    "message": "Ouvrir l’éditeur d’images",
+    "sourceHash": "1ab79489e90fd8b8d1f8059ece02ce70e9d0b628e3f6abfdef544e4c83d0bdb5",
+    "status": "draft"
+  },
+  "m_39a5e2a6d2266aef": {
+    "message": "L’utilisation d’iLoveIMG est-elle gratuite ?",
+    "sourceHash": "39a5e2a6d2266aef16f822fc49f2a3a067ad8b3dd76e0fd890f178c22283beeb",
+    "status": "draft"
+  },
+  "m_dd5f964eaff984cb": {
+    "message": "Les outils de ce site sont gratuits. Vous pouvez choisir une image, la modifier et télécharger le résultat sans créer de compte.",
+    "sourceHash": "dd5f964eaff984cbbec2e649d02e28588232898633e518f60a183f38daf7b1e7",
+    "status": "draft"
+  },
+  "m_68b70ab559de175e": {
+    "message": "Voir tous les outils",
+    "sourceHash": "68b70ab559de175eca71e488a56f3609258f0eb4122c4d14659091a3fb70b55f",
+    "status": "draft"
+  },
+  "m_135ba7ae806363be": {
+    "message": "Dois-je installer quelque chose ?",
+    "sourceHash": "135ba7ae806363be95afdc2f492da9635d39fa8729bfa6e573adfde990652134",
+    "status": "draft"
+  },
+  "m_084fa82ab0fa1e65": {
+    "message": "Non. Ouvrez le site dans un navigateur récent et choisissez une image sur votre appareil. Le traitement s’effectue dans le navigateur.",
+    "sourceHash": "084fa82ab0fa1e65dfd4eb174668e0463f2496831d9b0b9aeccf3cadac780c31",
+    "status": "draft"
+  },
+  "m_ced6bf7b296bcbf5": {
+    "message": "Choisir un outil",
+    "sourceHash": "ced6bf7b296bcbf5c42b367d0840749bf9a948b66e2ffb1bed66803c1c5738c7",
+    "status": "draft"
+  },
+  "m_55a7d41b2b22060f": {
+    "message": "Puis-je utiliser le site sur mon téléphone ?",
+    "sourceHash": "55a7d41b2b22060fe680caf58546f844de1a59ac58b36948e8eb01be105dace5",
+    "status": "draft"
+  },
+  "m_1ce05f8374cc6979": {
+    "message": "Oui. Vous pouvez sélectionner une image sur votre téléphone et utiliser les outils dans son navigateur. Les grandes images peuvent demander plus de temps ou de mémoire sur un appareil mobile.",
+    "sourceHash": "1ce05f8374cc6979f4c1435dfbbb660857187060f0b0b0e4a29aa00ff59852a2",
+    "status": "draft"
+  },
+  "m_296ac7a9742af409": {
+    "message": "Modifier une photo",
+    "sourceHash": "296ac7a9742af409a79bb72b09ed7066e7fbfefee3d62f9efaf78832fa5eef2b",
+    "status": "draft"
+  },
+  "m_2566853b9a6a6e7b": {
+    "message": "Par quel outil commencer ?",
+    "sourceHash": "2566853b9a6a6e7bf9233d0ff9b051481b8cf76a4455687c7f0072836b3f1362",
+    "status": "draft"
+  },
+  "m_14ae4585a8a6be24": {
+    "message": "Choisissez Redimensionner pour changer les dimensions en pixels, Recadrer pour modifier le cadrage, Compresser pour respecter une taille de fichier ou Convertir pour changer de format. Utilisez l’éditeur si vous avez plusieurs modifications à effectuer.",
+    "sourceHash": "14ae4585a8a6be2454372b70c33948cf1af154c2b0e6d34f08d46986378de96b",
+    "status": "draft"
+  },
+  "m_2c25b605fc8216a3": {
+    "message": "Trouver votre outil",
+    "sourceHash": "2c25b605fc8216a31e42f72ff3e0f1cb929022f400f2a062bcf81571b37a8f57",
+    "status": "draft"
+  },
+  "m_d1ab2c5ff3d41d0d": {
+    "message": "Puis-je effectuer plusieurs modifications sur la même image ?",
+    "sourceHash": "d1ab2c5ff3d41d0d1d4d71b469faa983a5914943b4904f5063e61114eeb7c815",
+    "status": "draft"
+  },
+  "m_ae2c95be98640eb4": {
+    "message": "Oui. L’éditeur permet de combiner les modifications prises en charge dans une même session. Si vous utilisez des outils séparés, téléchargez le résultat et ouvrez-le dans l’outil suivant. Conservez l’original pour pouvoir recommencer.",
+    "sourceHash": "ae2c95be98640eb4f7b78f69768147720641d17e9d935751bcee012edc2cbe75",
+    "status": "draft"
+  },
+  "m_af4078fa8be511cb": {
+    "message": "Utiliser l’éditeur",
+    "sourceHash": "af4078fa8be511cb8b26ad5a4df2c72a1b3ab843593202c256fc7bb995642f52",
+    "status": "draft"
+  },
+  "m_2c4c63eb6f316481": {
+    "message": "Redimensionnement et recadrage",
+    "sourceHash": "2c4c63eb6f31648148403e12e3bb4b2b88aeba958a42aa3136ead977ef3624f8",
+    "status": "draft"
+  },
+  "m_d0cd83b142e66e92": {
+    "message": "Comment redimensionner une image ?",
+    "sourceHash": "d0cd83b142e66e921fa370ef7d320384552d9dad18f0e2be28d15d11896d722f",
+    "status": "draft"
+  },
+  "m_f74ad1d4b99a085f": {
+    "message": "Ouvrez l’outil de redimensionnement, choisissez votre image, saisissez la largeur et la hauteur en pixels, sélectionnez le mode d’ajustement et téléchargez le résultat.",
+    "sourceHash": "f74ad1d4b99a085f436deaaaed7d893faf2db5039892745ce18113ad7d11ae50",
+    "status": "draft"
+  },
+  "m_5a38585a5752d09b": {
+    "message": "Redimensionner une image",
+    "sourceHash": "5a38585a5752d09be82ed164cecabd452bc866ce995e33c528fb70e41eb80e6e",
+    "status": "draft"
+  },
+  "m_6bce7cdd26a7e4b3": {
+    "message": "Quelle est la différence entre redimensionner et recadrer ?",
+    "sourceHash": "6bce7cdd26a7e4b363ebafa5439663d22ad5a5a41c65638c4ea99eb57ed7f4eb",
+    "status": "draft"
+  },
+  "m_bd7cb6ad19fa2175": {
+    "message": "Le redimensionnement change les dimensions en pixels. Le recadrage supprime une partie de l’image pour modifier son cadrage ou ses proportions. Vous pouvez avoir besoin des deux pour préparer une image destinée à un formulaire ou à une publication sur les réseaux sociaux.",
+    "sourceHash": "bd7cb6ad19fa2175cbde1c879982e6999832d294fab386064d28fcd060c80019",
+    "status": "draft"
+  },
+  "m_8763903483e29236": {
+    "message": "Comprendre le recadrage et le redimensionnement",
+    "sourceHash": "8763903483e292367115a4830df15c8d157242565417f4bf75d10cea4eb8dbf7",
+    "status": "draft"
+  },
+  "m_76bcec203e0b01f6": {
+    "message": "Puis-je redimensionner une image sans perdre en qualité ?",
+    "sourceHash": "76bcec203e0b01f65e5b1e92f61322be25ee5adac0d4a6682d8568b3b9041064",
+    "status": "draft"
+  },
+  "m_e91312f7da6821bf": {
+    "message": "Réduire une image permet généralement de conserver un résultat exploitable, mais le rééchantillonnage modifie ses pixels. L’agrandissement ne peut pas recréer les détails absents de l’original. Vérifiez l’aperçu et évitez les enregistrements successifs dans un format avec perte.",
+    "sourceHash": "e91312f7da6821bf25b103c56e4d9c452a41802ed6e3a9a83f90cc1341384544",
+    "status": "draft"
+  },
+  "m_6026b7e8acde2f80": {
+    "message": "Ouvrir l’outil de redimensionnement",
+    "sourceHash": "6026b7e8acde2f80f2289a7519c203780f4fefbffc575ff230895810f1b98d6e",
+    "status": "draft"
+  },
+  "m_098f9c9066cbc457": {
+    "message": "Comment éviter de déformer une image ?",
+    "sourceHash": "098f9c9066cbc4576db685d22275f268ab31b04c114443c69f35d9dde19e1fe3",
+    "status": "draft"
+  },
+  "m_8e507071712fd994": {
+    "message": "Conservez les proportions d’origine ou choisissez Ajuster ou Recadrer pour obtenir une autre forme. Le mode Étirer remplit les dimensions demandées en modifiant les proportions et peut déformer l’image.",
+    "sourceHash": "8e507071712fd994dd84ff231beffce6d701703667315eab17a5144d1d36c7ac",
+    "status": "draft"
+  },
+  "m_3bbb5b6b1fba6616": {
+    "message": "Choisir un mode de redimensionnement",
+    "sourceHash": "3bbb5b6b1fba661663ae79fac8bfe42ad10f9da04cf8e7c001bd05cf9376883e",
+    "status": "draft"
+  },
+  "m_a9229b2e62e35cf3": {
+    "message": "Puis-je rendre une photo carrée sans la recadrer ?",
+    "sourceHash": "a9229b2e62e35cf33b75abc6d2965ebc5520e93bb655459d38321e1974114bd0",
+    "status": "draft"
+  },
+  "m_6fb44ede5b8ffcfe": {
+    "message": "Oui. L’outil de mise au format carré propose un mode Ajuster qui conserve toute la photo et ajoute de l’espace autour. Le mode Recadrer remplit le carré en coupant les bords.",
+    "sourceHash": "6fb44ede5b8ffcfeb5d367b7ddaca4f438a2497de43aaa57274dac0f8491200c",
+    "status": "draft"
+  },
+  "m_2b5b72440e8dfe9b": {
+    "message": "Créer une photo carrée",
+    "sourceHash": "2b5b72440e8dfe9bd31efdfb1b20d3bf8abaccf32fd88b82ca4f1c80a63db541",
+    "status": "draft"
+  },
+  "m_682d8003ecb052e1": {
+    "message": "Que signifie le rapport largeur/hauteur ?",
+    "sourceHash": "682d8003ecb052e12971599d7fe1732354d18743ffeddb9493535230bb188920",
+    "status": "draft"
+  },
+  "m_e05f064d100aa9ec": {
+    "message": "Le rapport largeur/hauteur décrit les proportions d’une image. Par exemple, un carré a un rapport de 1:1. Des images de dimensions différentes en pixels peuvent avoir le même rapport.",
+    "sourceHash": "e05f064d100aa9ec58e4dfb824d6a3147462ed9c6db55179ba7d8f86a1a62f8a",
+    "status": "draft"
+  },
+  "m_6284ac7739f9aded": {
+    "message": "Comprendre les proportions d’une image",
+    "sourceHash": "6284ac7739f9adedb0a895037cc375bf6d5ef9e8fae921b06c7f488afa39f783",
+    "status": "draft"
+  },
+  "m_3936f07739d309be": {
+    "message": "Comment préparer une image pour un formulaire ?",
+    "sourceHash": "3936f07739d309be61cbd03b4f6d272c8ed9264e7074d6999418dfe5665c86b2",
+    "status": "draft"
+  },
+  "m_bb02c020fc96bd99": {
+    "message": "Vérifiez le format, les dimensions en pixels et la taille maximale de fichier demandés par le formulaire. Redimensionnez d’abord, puis compressez si nécessaire. Vérifiez le fichier final, car une compression forte peut aussi réduire ses dimensions.",
+    "sourceHash": "bb02c020fc96bd99af769f9164b09465eb20a1b255b75739c41cab9e43e00c16",
+    "status": "draft"
+  },
+  "m_95955d3fd8da3828": {
+    "message": "Préparer une image pour un formulaire",
+    "sourceHash": "95955d3fd8da38282a3c69e9ca879cf846ee7cb7ef2698e73e7fa3998af23a18",
+    "status": "draft"
+  },
+  "m_9fb4df1379089da9": {
+    "message": "Compression et taille des fichiers",
+    "sourceHash": "9fb4df1379089da992fbce51bda47e47e7de4257bc32e956bd9ecc20979b5a1b",
+    "status": "draft"
+  },
+  "m_4ebd8d8b7b9e18ee": {
+    "message": "Comment réduire la taille d’un fichier image ?",
+    "sourceHash": "4ebd8d8b7b9e18eee269da7d6702e1dd07fece5ec2a37b7fd8593a3c347e95a6",
+    "status": "draft"
+  },
+  "m_6fc42285cacc1b04": {
+    "message": "Ouvrez l’outil de compression, choisissez l’image, définissez une taille de fichier cible et téléchargez le résultat. L’outil ajuste la compression et peut réduire les dimensions en pixels pour atteindre une petite limite.",
+    "sourceHash": "6fc42285cacc1b04a9c628a47d7e2ea62d7a94189104746c12f9e92b31afef7e",
+    "status": "draft"
+  },
+  "m_f9c11ecc54afebf5": {
+    "message": "Compresser une image",
+    "sourceHash": "f9c11ecc54afebf5ae65cc20b89c50acb8bd6ed9bf90629801998f26d9c0a9a2",
+    "status": "draft"
+  },
+  "m_1221f6cc2151e8ef": {
+    "message": "La compression modifie-t-elle l’apparence de mon image ?",
+    "sourceHash": "1221f6cc2151e8ef2a348e1115cd33fc5a0050f2fdd08110997e83440cb187dd",
+    "status": "draft"
+  },
+  "m_ae99059bd6178418": {
+    "message": "C’est possible. La compression JPEG et WebP peut supprimer des détails, surtout si la taille de fichier cible est petite. Comparez l’aperçu et augmentez la limite si le résultat manque de netteté.",
+    "sourceHash": "ae99059bd6178418ef851be98d98bf88131ca91418eb55847095c70521f3c977",
+    "status": "draft"
+  },
+  "m_178aee1ce4b741d4": {
+    "message": "Choisir une taille de fichier cible",
+    "sourceHash": "178aee1ce4b741d4155f44afb435a8980ae149036af25b797c8ffeb606c4b3b7",
+    "status": "draft"
+  },
+  "m_82be08a074c3f4ef": {
+    "message": "Les dimensions en pixels et la taille du fichier sont-elles la même chose ?",
+    "sourceHash": "82be08a074c3f4ef96af65484adee71593756cb0424c7c50a9a47b287372e211",
+    "status": "draft"
+  },
+  "m_eb7e014082098771": {
+    "message": "Non. Les dimensions mesurent la largeur et la hauteur en pixels ; la taille du fichier mesure l’espace de stockage en octets, Ko ou Mo. Deux images de mêmes dimensions peuvent avoir des tailles de fichier différentes.",
+    "sourceHash": "eb7e01408209877184eeaf4b1b0f436800bca6c15f2821d5c106f3ffdd8273ef",
+    "status": "draft"
+  },
+  "m_715614cf2ea48ce5": {
+    "message": "Modifier les dimensions en pixels",
+    "sourceHash": "715614cf2ea48ce59f865aa2be45c4c0127f5134f2d988120f40c588df6c68ce",
+    "status": "draft"
+  },
+  "m_3239290088df9637": {
+    "message": "Pourquoi mon image n’atteint-elle pas la taille de fichier souhaitée ?",
+    "sourceHash": "3239290088df963742f4ce84c10056f905b0a6c28883911980a21741276f6c02",
+    "status": "draft"
+  },
+  "m_11533ad0e5eb5cc2": {
+    "message": "Certaines limites sont trop petites pour les détails ou les dimensions de l’image. Essayez une limite plus élevée ou des dimensions plus petites. L’outil de compression vous indique lorsqu’il ne peut pas atteindre la cible.",
+    "sourceHash": "11533ad0e5eb5cc29e1a651c0e2ad8b5324610a29608340439c84d7661dab763",
+    "status": "draft"
+  },
+  "m_db118f5cf300f649": {
+    "message": "Ajuster la compression",
+    "sourceHash": "db118f5cf300f649907340e7619145435cb59fa568e62ab587e989c803106635",
+    "status": "draft"
+  },
+  "m_fec9462410cbf8e0": {
+    "message": "Quels formats l’outil de compression peut-il exporter ?",
+    "sourceHash": "fec9462410cbf8e0ef1b1b7d2e364d95027e6096e7f9afdf86edf892ede22a92",
+    "status": "draft"
+  },
+  "m_b975d7aca67a0501": {
+    "message": "L’outil de compression à taille cible exporte en JPEG ou en WebP. Il peut ouvrir des images PNG, mais ne les exporte pas en PNG avec une taille de fichier cible. Le JPEG remplace les zones transparentes par un fond blanc.",
+    "sourceHash": "b975d7aca67a0501804990f7e36fba6d3f2a48726eb2999231be9942fcd6e33b",
+    "status": "draft"
+  },
+  "m_1b5ab7a857ae61e9": {
+    "message": "Ouvrir l’outil de compression",
+    "sourceHash": "1b5ab7a857ae61e983b0dfb9a22612432672ae273375a67fda78e600c594d3a0",
+    "status": "draft"
+  },
+  "m_646b4ea58872d67d": {
+    "message": "Dois-je redimensionner ou compresser en premier ?",
+    "sourceHash": "646b4ea58872d67d8a7d02c28b164d4e7380585ccd172b993f8de2d78794fd02",
+    "status": "draft"
+  },
+  "m_f515555d0f43ee1f": {
+    "message": "Redimensionnez d’abord si la destination exige des dimensions précises. Compressez ensuite l’image redimensionnée s’il existe aussi une limite de taille de fichier, puis vérifiez les dimensions finales avant de l’envoyer.",
+    "sourceHash": "f515555d0f43ee1faa399d3af83fd859500a5e7205ec6803353216ba355ded5a",
+    "status": "draft"
+  },
+  "m_45c4545efe59ae01": {
+    "message": "Commencer par le redimensionnement",
+    "sourceHash": "45c4545efe59ae011ea3a35feedd235ef1a22a847da248410ad36032f1f2e332",
+    "status": "draft"
+  },
+  "m_5682dff2f7fd9b47": {
+    "message": "Formats et téléchargements",
+    "sourceHash": "5682dff2f7fd9b4724fd3bbe8726e7f5111e2e187663fd70fae476ddb8d99dc0",
+    "status": "draft"
+  },
+  "m_e859303ebca735ad": {
+    "message": "Quels formats d’image puis-je utiliser ?",
+    "sourceHash": "e859303ebca735adcba43b27b3ba63f3a03592993bd2b8aaa0de1461a2bf3071",
+    "status": "draft"
+  },
+  "m_7fa77543f0c3959e": {
+    "message": "L’éditeur peut ouvrir les formats courants que votre navigateur sait décoder. Certains outils acceptent moins de formats, indiqués près du sélecteur d’image. Les principaux formats d’export pris en charge sont JPG, PNG et WebP.",
+    "sourceHash": "7fa77543f0c3959e042a4904c3413be563def130b02f9eeda12d63bbb46d927e",
+    "status": "draft"
+  },
+  "m_236029c6c985cf2d": {
+    "message": "Ouvrir l’outil de conversion",
+    "sourceHash": "236029c6c985cf2d094cc851316ad2dbffad4390f1b1d2e1cab5c09f5e37e55b",
+    "status": "draft"
+  },
+  "m_71f91799c450ee7e": {
+    "message": "Comment convertir une image dans un autre format ?",
+    "sourceHash": "71f91799c450ee7ee960725ceb088776b7f8dd9bbbe3d3c0e9787a41a1e041f6",
+    "status": "draft"
+  },
+  "m_f75aa4ad41433956": {
+    "message": "Ouvrez l’outil de conversion, sélectionnez un fichier JPG, PNG ou WebP, choisissez le format de sortie et lancez la conversion. Téléchargez le fichier converti lorsqu’il est prêt.",
+    "sourceHash": "f75aa4ad41433956db2a37bb8e7ab9712522b51ed4d36d91bd363fb669e47991",
+    "status": "draft"
+  },
+  "m_25033b91011576f5": {
+    "message": "Convertir une image",
+    "sourceHash": "25033b91011576f5f33b90da65d60d477e376680f6da03609d46ead3902e5440",
+    "status": "draft"
+  },
+  "m_a431350fd99851f5": {
+    "message": "Dois-je choisir JPG, PNG ou WebP ?",
+    "sourceHash": "a431350fd99851f5b5b5e9b443a1b9bab3ce4b2af728020ff662dca1ae40f746",
+    "status": "draft"
+  },
+  "m_7290cbcddce79c85": {
+    "message": "Le JPG est largement accepté pour les photographies. Le PNG est utile pour conserver des pixels transparents ou obtenir un fichier sans perte. Le WebP peut produire des fichiers plus petits et prendre en charge la transparence, mais vérifiez que la destination l’accepte.",
+    "sourceHash": "7290cbcddce79c85725414f10080503ffdd7dc0db300687f636247e48aefe0d6",
+    "status": "draft"
+  },
+  "m_e193282372bfe3f9": {
+    "message": "Choisir un format d’image",
+    "sourceHash": "e193282372bfe3f975ef9d4e9aa529de55c72778ba60d01046b3f240faf01761",
+    "status": "draft"
+  },
+  "m_2e89a3c524da6451": {
+    "message": "Puis-je conserver un fond transparent ?",
+    "sourceHash": "2e89a3c524da64519352b365d4a568dcf76188aef07beef214c3365f6887bff2",
+    "status": "draft"
+  },
+  "m_658cd60d4a7d7bcc": {
+    "message": "Utilisez le PNG ou une sortie WebP compatible. Le JPG ne prend pas en charge la transparence : les pixels transparents doivent donc recevoir une couleur de fond. Vérifiez les options d’export de l’outil avant de télécharger.",
+    "sourceHash": "658cd60d4a7d7bcc92330269a5bae8e5fd8651207d425c76517313dc61a73f8d",
+    "status": "draft"
+  },
+  "m_fc9c8171ecaad14e": {
+    "message": "Voir les options de conversion",
+    "sourceHash": "fc9c8171ecaad14e52506b44ff5a0a625c4c2af42d8cbf36a832cef54da6a73a",
+    "status": "draft"
+  },
+  "m_a1ebdf32a4e8987d": {
+    "message": "Convertir une image floue en PNG améliore-t-il sa qualité ?",
+    "sourceHash": "a1ebdf32a4e8987d1ea57ae6280008cc60f7c07f8a47f1df25959c48672f4aae",
+    "status": "draft"
+  },
+  "m_6981451d60c98fac": {
+    "message": "Non. Changer de format ne peut pas restaurer les détails déjà perdus par compression ou absents d’une source de faible résolution. Partez du meilleur original disponible.",
+    "sourceHash": "6981451d60c98fac58bd1ef0c3af8070b15795c86978d3170e3d4abeed56291f",
+    "status": "draft"
+  },
+  "m_6588e7e14417287b": {
+    "message": "Convertir l’original",
+    "sourceHash": "6588e7e14417287bc792314619594305c510761d34111803d29cffe1a499dc28",
+    "status": "draft"
+  },
+  "m_d27e599165484b9f": {
+    "message": "Où est enregistrée l’image téléchargée ?",
+    "sourceHash": "d27e599165484b9fa720d6a973b44c9e30468742e270fbf88daf30f862657ca9",
+    "status": "draft"
+  },
+  "m_df0ad5e9b01ea44a": {
+    "message": "Votre navigateur l’enregistre selon ses paramètres de téléchargement. Sur un ordinateur, consultez le dossier Téléchargements ou la liste des téléchargements du navigateur. Sur un téléphone, consultez les téléchargements du navigateur ou l’application Fichiers.",
+    "sourceHash": "df0ad5e9b01ea44aecceb9cfb690b7f01df6bae8f6001048466fbd5869edf3ef",
+    "status": "draft"
+  },
+  "m_fd64e81bf74ddf97": {
+    "message": "Obtenir de l’aide",
+    "sourceHash": "fd64e81bf74ddf97a7e79318e68ad3af232c351f50b20dfd5e981a5e7e1e537c",
+    "status": "draft"
+  },
+  "m_176c5fc33510e4f6": {
+    "message": "La modification remplace-t-elle mon fichier original ?",
+    "sourceHash": "176c5fc33510e4f6b9630472461dd642215be0f4960b54ad7dcca1c6fbbc53ad",
+    "status": "draft"
+  },
+  "m_365d90d33a5f2b42": {
+    "message": "Les outils créent un fichier à télécharger séparément. Ils ne remplacent pas l’image sélectionnée. Conservez l’original jusqu’à ce que le résultat exporté vous convienne.",
+    "sourceHash": "365d90d33a5f2b42d2c63b8e64b5d4fe7c5642b633feb7d8df90cc886e2ebd6e",
+    "status": "draft"
+  },
+  "m_361ef09048408ad9": {
+    "message": "Modifier une image",
+    "sourceHash": "361ef09048408ad9a98bf11e0c5a93882472efb3a6ace531b436f30a52135633",
+    "status": "draft"
+  },
+  "m_1de3864720bdd65c": {
+    "message": "Confidentialité et assistance",
+    "sourceHash": "1de3864720bdd65ca148f1a601e7beebca1cf80a5f31de31bb1dcd81f374a433",
+    "status": "draft"
+  },
+  "m_07ed3a93ce5289e0": {
+    "message": "Mes images sont-elles envoyées à un serveur ?",
+    "sourceHash": "07ed3a93ce5289e0342ed42af19be27ed6fe83d8dae223ae6c2a76479932d7ea",
+    "status": "draft"
+  },
+  "m_50bb819b6fae4980": {
+    "message": "Les images sélectionnées dans les outils du site sont traitées localement dans le navigateur. La connexion MCP facultative à ChatGPT utilise un serveur et suit un fonctionnement distinct, décrit dans la politique de confidentialité.",
+    "sourceHash": "50bb819b6fae498067d3b44c4f7037480aa89228e3cb3d79c78ffe8814547062",
+    "status": "draft"
+  },
+  "m_bb966b30c5555ab0": {
+    "message": "Lire la politique de confidentialité",
+    "sourceHash": "bb966b30c5555ab0796c1714ba5b4610de2645deeecc98b33cdba13b58b60694",
+    "status": "draft"
+  },
+  "m_ce595556d22235f8": {
+    "message": "Conservez-vous mes photos ?",
+    "sourceHash": "ce595556d22235f8134cebda65e596c8b1db61e679bae84a0035956bfde3be9e",
+    "status": "draft"
+  },
+  "m_d0989e8e1d145c3d": {
+    "message": "Les outils du navigateur n’envoient pas votre image à un serveur de traitement d’images iLoveIMG et ne proposent pas de stockage dans le cloud lié à un compte. Le fonctionnement MCP de ChatGPT, distinct, conserve temporairement les résultats transformés.",
+    "sourceHash": "d0989e8e1d145c3d45b326f9bb20d7b189df0f09e6e491c1670682d2bb50af5a",
+    "status": "draft"
+  },
+  "m_e8b7105d11c2d213": {
+    "message": "Lire les détails du traitement",
+    "sourceHash": "e8b7105d11c2d2133d87473874a1a7644226e6b604f1a92ea1f0750a22d3265c",
+    "status": "draft"
+  },
+  "m_d5967fe89971990e": {
+    "message": "Le traitement local signifie-t-il qu’il n’y a aucune mesure d’audience ?",
+    "sourceHash": "d5967fe89971990e2be3fe710b92353a10c597ff712bb882ce6ca7daa0be86c3",
+    "status": "draft"
+  },
+  "m_4eb653bea140a8aa": {
+    "message": "Non. Les statistiques d’utilisation, lorsqu’elles sont configurées, sont distinctes du traitement des images. Les fichiers et le contenu des images ne sont pas inclus dans les propriétés des événements de mesure d’audience. Consultez la politique de confidentialité pour en savoir plus.",
+    "sourceHash": "4eb653bea140a8aa3592e14ad338268dd0e98adbe62bffe86c2f5267b8ab6550",
+    "status": "draft"
+  },
+  "m_9c5ef5f888a76053": {
+    "message": "Comprendre la mesure d’audience",
+    "sourceHash": "9c5ef5f888a76053fc9738140e93063da5c2702ac5165be9a0b1d40116b5b373",
+    "status": "draft"
+  },
+  "m_a6acd1afcad3f84c": {
+    "message": "Qui gère iLoveIMG ?",
+    "sourceHash": "a6acd1afcad3f84c540ab07017e0f481ba62d0ce5a86fbafd64c39babc460028",
+    "status": "draft"
+  },
+  "m_4fd598b65719f209": {
+    "message": "iLoveIMG est développé et maintenu par Sekora Studios, un studio logiciel indépendant. Vous pouvez en savoir plus sur le site et contacter son responsable via les pages À propos et Contact.",
+    "sourceHash": "4fd598b65719f20966ff14a7198c43af14ef54bd3626c92e9fde7d70352e8388",
+    "status": "draft"
+  },
+  "m_da929750a4c5e710": {
+    "message": "À propos d’iLoveIMG",
+    "sourceHash": "da929750a4c5e7107c62c21b25b4716d3cabd406848b339ad3c31407b451aa3a",
+    "status": "draft"
+  },
+  "m_f9883479bcd13b5f": {
+    "message": "Comment signaler un problème ou proposer une fonctionnalité ?",
+    "sourceHash": "f9883479bcd13b5f49f5f07de7fb8996cd82f614dff0b55e900ea28061b6a27a",
+    "status": "draft"
+  },
+  "m_801f4228bcc596a0": {
+    "message": "Écrivez à iloveimg@proton.me. Indiquez le nom de l’outil, votre navigateur et votre appareil, les étapes à l’origine du problème et tout message d’erreur. Il n’est pas nécessaire d’envoyer une photo privée pour décrire un problème.",
+    "sourceHash": "801f4228bcc596a092ddce62d76278bd61e241532499bf7294b383eb537290ac",
+    "status": "draft"
+  },
+  "m_814f4ed2d5bd33e3": {
+    "message": "Contacter l’assistance",
+    "sourceHash": "814f4ed2d5bd33e3a1b93f0d555b2224913e418a41390c90368d856c08c87d42",
+    "status": "draft"
+  },
+  "m_c3af076f92c5ed8d": {
+    "message": "Résolution des problèmes",
+    "sourceHash": "c3af076f92c5ed8dcb0d0b0d36dd120bc31b68264efea96cf8019ca19f1c13a3",
+    "status": "draft"
+  },
+  "m_ef02c29f704a7661": {
+    "message": "Pourquoi mon image ne s’ouvre-t-elle pas ?",
+    "sourceHash": "ef02c29f704a7661622d3f35f288832919a6175854267dba8624268f71373398",
+    "status": "draft"
+  },
+  "m_e758ef70bb2da56f": {
+    "message": "Vérifiez les formats acceptés par l’outil. Le fichier peut être endommagé, non pris en charge par le navigateur ou trop volumineux pour la mémoire disponible. Essayez une image plus petite ou une copie en JPG, PNG ou WebP.",
+    "sourceHash": "e758ef70bb2da56f4bd111b9c6d8b6ebf5f059fc8cfaae30b299ba6d69e04269",
+    "status": "draft"
+  },
+  "m_c2c78fc437037307": {
+    "message": "Obtenir de l’aide pour ouvrir une image",
+    "sourceHash": "c2c78fc4370373071b0bb2da203c22444e75ebff209b861bf80976440b0e0142",
+    "status": "draft"
+  },
+  "m_d869ad7482ab3a6b": {
+    "message": "Pourquoi les modifications sont-elles lentes ou l’onglet se ferme-t-il ?",
+    "sourceHash": "d869ad7482ab3a6b76e7988f0259b25448c522357b61fe3aee5d02a557d1bdeb",
+    "status": "draft"
+  },
+  "m_a43566f8bce76b14": {
+    "message": "Les images de grandes dimensions en pixels utilisent beaucoup de mémoire pendant le décodage et la modification. Fermez les onglets inutilisés, essayez une image source plus petite ou utilisez un appareil disposant de davantage de mémoire.",
+    "sourceHash": "a43566f8bce76b1488e0513652b4ea9f531c335cf518c6b1d61a3233f0acc3cd",
+    "status": "draft"
+  },
+  "m_316ea8cb546b0e32": {
+    "message": "Redimensionner une image plus petite",
+    "sourceHash": "316ea8cb546b0e323f2e4568f3e64ead0f95ce78da718a18ed4be93bb318e9bf",
+    "status": "draft"
+  },
+  "m_d0a9303d4e281b66": {
+    "message": "Pourquoi l’image exportée est-elle différente ?",
+    "sourceHash": "d0a9303d4e281b668b7bc4d96e5a0cdcb8f81f807087b4fcd2214d65e343bb1d",
+    "status": "draft"
+  },
+  "m_b04ef52146a3dd73": {
+    "message": "Le format de sortie, la qualité, les dimensions, la transparence et l’encodage du navigateur peuvent modifier le résultat. Comparez l’aperçu au fichier exporté, vérifiez vos paramètres et repartez de l’original pour réessayer.",
+    "sourceHash": "b04ef52146a3dd730fc180184e62bf8ae49264e3871f65f6aba81c51c9e186de",
+    "status": "draft"
+  },
+  "m_e72caaf9c0e42336": {
+    "message": "Vérifier vos modifications",
+    "sourceHash": "e72caaf9c0e42336fe1df80ca8e9477e15ed5fc5aadf2b976308042e234c63e1",
+    "status": "draft"
+  },
+  "m_8fc5060a2d49a9f8": {
+    "message": "Pourquoi l’export WebP n’est-il pas disponible ?",
+    "sourceHash": "8fc5060a2d49a9f84f9891ef62d77a4ad5a7c1844bba88ce2a7acff616f0bb44",
+    "status": "draft"
+  },
+  "m_1fdb9ce8701f57cc": {
+    "message": "L’export WebP dépend de la prise en charge de l’encodage par votre navigateur. Si l’outil indique que votre navigateur ne peut pas créer de WebP, choisissez le PNG ou le JPG si ces options sont proposées, ou essayez un navigateur récent.",
+    "sourceHash": "1fdb9ce8701f57cc21aac5292ac466134a1bbc65215b217e2c2375cb055462e9",
+    "status": "draft"
+  },
+  "m_a397adb73b178bf9": {
+    "message": "Choisir un autre format de sortie",
+    "sourceHash": "a397adb73b178bf923fcc51eb18aae475179551c189c9c558deed191d5a0e022",
+    "status": "draft"
+  },
+  "m_22d88238011464ce": {
+    "message": "Pourquoi mon image a-t-elle été refusée après modification ?",
+    "sourceHash": "22d88238011464ce51b58215697f5bd40939510392cec15185ea6e221dd19b0c",
+    "status": "draft"
+  },
+  "m_4dab69af454a1a92": {
+    "message": "Le site destinataire peut imposer son propre format, des dimensions exactes, une limite en octets ou des règles concernant les photos. Vérifiez que le fichier téléchargé respecte toutes ses exigences. Une modification réussie ne garantit pas l’acceptation par un autre site.",
+    "sourceHash": "4dab69af454a1a92bf8f4b90dc697938edfe30287c13f403e1340fef1c05728d",
+    "status": "draft"
+  },
+  "m_5a60f66a4c57ea71": {
+    "message": "Vérifier les exigences d’envoi",
+    "sourceHash": "5a60f66a4c57ea7112bc3b90f5208d30d42a8455ebca93084cac6da89e20aa15",
+    "status": "draft"
+  },
+  "m_2bd873d6c734e63e": {
+    "message": "Fil d’Ariane",
+    "sourceHash": "2bd873d6c734e63ea80e163a6a643f75bf87a3d24e3164987d176a2e3e5c567e",
+    "status": "draft"
+  },
+  "m_90511defa94bb22c": {
+    "message": "Accueil iLoveIMG",
+    "sourceHash": "90511defa94bb22c85fd6aac76bbcaf748cb5546d0e756c8a6c57a49bb828858",
+    "status": "draft"
+  },
+  "m_ca941f935e6dd182": {
+    "message": "iLoveIMG",
+    "sourceHash": "ca941f935e6dd182a56581e496f75f7e49d597ab7bc3545bfa6ccff18c676be5",
+    "status": "draft"
+  },
+  "m_79cc698206aa4480": {
+    "message": "Des outils gratuits dans votre navigateur pour convertir, faire pivoter, recadrer, redimensionner, compresser, ajuster et filtrer vos images.",
+    "sourceHash": "79cc698206aa44806303923e39f1e85e53a394046cdf75b526f5feef21df9e24",
+    "status": "draft"
+  },
+  "m_1828dbd933e8205a": {
+    "message": "Ouvrir l’éditeur d’images",
+    "sourceHash": "1828dbd933e8205a5bc293711c00dcc6d78dfad927eeb3c2a374f2ae4973ebea",
+    "status": "draft"
+  },
+  "m_826a699a41a3810f": {
+    "message": "Tous les outils d’image",
+    "sourceHash": "826a699a41a3810fa2bfa292614c5a543a4253aa7b65692cabf53ce45d87530c",
+    "status": "draft"
+  },
+  "m_ed2d8fa9ab6fe324": {
+    "message": "Informations sur le site",
+    "sourceHash": "ed2d8fa9ab6fe32434529e4365c4365cb26275ceb94c26328a6351172ee7631d",
+    "status": "draft"
+  },
+  "m_4efca0d10c5feb8e": {
+    "message": "À propos",
+    "sourceHash": "4efca0d10c5feb8e9b35eb1d994f2905bb71714e6a271f511d713b539ea5faa1",
+    "status": "draft"
+  },
+  "m_d353bca7e91be7ee": {
+    "message": "Marque et ressources",
+    "sourceHash": "d353bca7e91be7eeb338d5da7f602e3edb5c38d01d9dbeef0305f027fa6d3e65",
+    "status": "draft"
+  },
+  "m_54a57c3147c49f33": {
+    "message": "Confidentialité",
+    "sourceHash": "54a57c3147c49f33de5898b87084ad2b14c4ab308f762454bf92aca907478ad5",
+    "status": "draft"
+  },
+  "m_ede5489964834a51": {
+    "message": "Conditions d’utilisation",
+    "sourceHash": "ede5489964834a514b61c7a4a8370be2452dd4a7d807180f14991ccc11ad2430",
+    "status": "draft"
+  },
+  "m_2b5c3d26721ae9c3": {
+    "message": "Contact",
+    "sourceHash": "2b5c3d26721ae9c350cf3009318b626f0fc8a90b4a2ac0ca8099c05aa849282e",
+    "status": "draft"
+  },
+  "m_dbc468a14b601d5d": {
+    "message": "FAQ",
+    "sourceHash": "dbc468a14b601d5d9240aeb72b9fcd2f8aed2f4e30932876edf8d16ec313846b",
+    "status": "draft"
+  },
+  "m_572cd72feb9a84e0": {
+    "message": "Guides",
+    "sourceHash": "572cd72feb9a84e0c639af3ccae73f3a4406f69fe193eac69ab0678eee32baff",
+    "status": "draft"
+  },
+  "m_4b68ab3847feda7d": {
+    "message": "X",
+    "sourceHash": "4b68ab3847feda7d6c62c1fbcbeebfa35eab7351ed5e78f4ddadea5df64b8015",
+    "status": "draft"
+  },
+  "m_565a054ef145818e": {
+    "message": "iLoveIMG, des outils d’image gratuits en ligne.",
+    "sourceHash": "565a054ef145818e205e381755f26ce0fac8edcd1e94a7918db4787dc0aa36be",
+    "status": "draft"
+  },
+  "m_054fe9d8fb08f757": {
+    "message": "Développé par Sekora Studios · Traitement local des images.",
+    "sourceHash": "054fe9d8fb08f757380162f597614894cedfc4ee089f6cb63e41d9b7b79b0e19",
+    "status": "draft"
+  },
+  "m_efe10c80ec8a9f38": {
+    "message": "Navigation principale",
+    "sourceHash": "efe10c80ec8a9f38624cbb47103010a8cf32488a503e4b4bfe4f92307a9cefa7",
+    "status": "draft"
+  },
+  "m_5918cb537c7d940f": {
+    "message": "Plus d’outils",
+    "sourceHash": "5918cb537c7d940f93897653ca88662c695b63aa4e4eb79d5f16215840746a51",
+    "status": "draft"
+  },
+  "m_ea93d6a262ecb87a": {
+    "message": "Outils",
+    "sourceHash": "ea93d6a262ecb87a9fa4d09edbd7654c046597936a8e235fc3949eb01775ff99",
+    "status": "draft"
+  },
+  "m_81c151f98a190da7": {
+    "message": "Tous les outils",
+    "sourceHash": "81c151f98a190da765d67a020d175d400bfd9e46ed8da05bdaeeb0a9b8eef566",
+    "status": "draft"
+  },
+  "m_15d8529353b13fb9": {
+    "message": "Comment utiliser cet outil",
+    "sourceHash": "15d8529353b13fb92aa9c222a5d2d31d7105ec1ae439ba21553ea5313049327e",
+    "status": "draft"
+  },
+  "m_15582071ab2c6633": {
+    "message": "Idéal pour",
+    "sourceHash": "15582071ab2c6633117f2792ff83b0c207000b6c30473bd457b106ed0068a017",
+    "status": "draft"
+  },
+  "m_40a2a2df68b3f4c2": {
+    "message": "Lire notre politique de confidentialité",
+    "sourceHash": "40a2a2df68b3f4c24b391448a576c303bfdcb98e075688c86262e33f040b1093",
+    "status": "draft"
+  },
+  "m_69b1b67de5ef98be": {
+    "message": "Limites",
+    "sourceHash": "69b1b67de5ef98bea519f7c33bf6a1acc7b8d3693331dfd93488dffd794b6844",
+    "status": "draft"
+  },
+  "m_9a72221a27476f3e": {
+    "message": "Questions",
+    "sourceHash": "9a72221a27476f3e907767bc2614ae6aaa0a45c60543a23f89786b571897bb75",
+    "status": "draft"
+  },
+  "m_3da6e153ee8cea08": {
+    "message": "Outils similaires",
+    "sourceHash": "3da6e153ee8cea08506a33e168e7b5e25fbdf546dcd75c3aeb3fa4345774f329",
+    "status": "draft"
+  },
+  "m_0a154fe8d1590e10": {
+    "message": "Guides utiles",
+    "sourceHash": "0a154fe8d1590e102068faba6f3c292c5c15806f209723362f6f03454de7d585",
+    "status": "draft"
+  },
+  "m_9367a5c168368d42": {
+    "message": "FAQ des outils d’image | iLoveIMG",
+    "sourceHash": "9367a5c168368d42bd51279aac334d4e426184511de77b6edfb8659eaad0b5be",
+    "status": "draft"
+  },
+  "m_e956a9404b467e6b": {
+    "message": "Questions fréquentes",
+    "sourceHash": "e956a9404b467e6b372e082d28cb9d4710af764c2fa5e56a415211e12166be0e",
+    "status": "draft"
+  },
+  "m_8d14ace7edaf4103": {
+    "message": "Trouvez des réponses sur l’utilisation des outils d’image, le choix d’un format de sortie, le téléchargement de votre travail et la confidentialité de vos photos.",
+    "sourceHash": "8d14ace7edaf4103fbabf12484816aabc69cddc26cafdabb4eeaeea5b1378fbc",
+    "status": "draft"
+  },
+  "m_8873faf9451f962d": {
+    "message": "Rubriques de la FAQ",
+    "sourceHash": "8873faf9451f962d3db6bc04c5d35a163b21e679c2c0a27c2acd3e89475dcb54",
+    "status": "draft"
+  },
+  "m_5ff7d19e7579feaf": {
+    "message": "Besoin d’aide supplémentaire ?",
+    "sourceHash": "5ff7d19e7579feaf9df1a00db18e108549c2a126db64dd5c9f13e111e254f7f6",
+    "status": "draft"
+  },
+  "m_1f8529af03b0945c": {
+    "message": "Indiquez-nous l’outil utilisé et ce qui s’est passé.",
+    "sourceHash": "1f8529af03b0945c31d57f312296ac1037dba36ddae3e3cca1b33d3cce04da39",
+    "status": "draft"
+  },
+  "m_606a0cde6ff904e1": {
+    "message": "Créer une photo carrée",
+    "sourceHash": "606a0cde6ff904e1c61479686587cbe17c88c899ed6343f6ff8ab341b9af0e93",
+    "status": "draft"
+  },
+  "m_fb3dabcf0d02affb": {
+    "message": "Recadrer une image",
+    "sourceHash": "fb3dabcf0d02affb9b84b4bf001143e7f23474a749ff6fd95ed8caa6a8fe54ad",
+    "status": "draft"
+  },
+  "m_6cc5dc48975be6c9": {
+    "message": "Redimensionner une image",
+    "sourceHash": "6cc5dc48975be6c9af0d534275d43686f58ae44d3cfcbe8aff331274065e61b8",
+    "status": "draft"
+  },
+  "m_a18573a37f499a85": {
+    "message": "Compresser une image",
+    "sourceHash": "a18573a37f499a85954e5291498c160e02cdda906df7c22318fb7391b3d0b866",
+    "status": "draft"
+  },
+  "m_3b28fbfbec1ae52c": {
+    "message": "iLoveIMG | Outils d’image gratuits en ligne",
+    "sourceHash": "3b28fbfbec1ae52c975881b9ae241f95daef4a75e32bba7b44661e729ebf7c61",
+    "status": "draft"
+  },
+  "m_5cd425f518c2e59a": {
+    "message": "Convertir",
+    "sourceHash": "5cd425f518c2e59a42b8b70008e62212d41060cc25916cfc47ad64383f9be745",
+    "status": "draft"
+  },
+  "m_7f8a53c699c23a06": {
+    "message": "Éditeur d’images",
+    "sourceHash": "7f8a53c699c23a0642c7bbc4cf4f542ab9cecf57be0f3ebd6adbe0608dce7131",
+    "status": "draft"
+  },
+  "m_ff0230c05b386863": {
+    "message": "Outils d’image gratuits en ligne",
+    "sourceHash": "ff0230c05b3868630bbafd36f45a8a274341c7df53e9f7dad9bd7ea082082654",
+    "status": "draft"
+  },
+  "m_033232c0670aa17d": {
+    "message": "Outils d’image gratuits en ligne",
+    "sourceHash": "033232c0670aa17d5c2433cd3c72acbf8b61d1190e3089cf7f08a10372e9fdd0",
+    "status": "draft"
+  },
+  "m_b44f7163f3a598d3": {
+    "message": "Choisissez la tâche à effectuer et commencez à modifier votre image gratuitement.",
+    "sourceHash": "b44f7163f3a598d37a982494cf29dcf30fa0af74a0d129484e8b3c37d88b1b33",
+    "status": "draft"
+  },
+  "m_4ac138eab105d1c0": {
+    "message": "Choisissez l’outil d’image dont vous avez besoin.",
+    "sourceHash": "4ac138eab105d1c03ac05cef94c0e20457baf58aa83a62ab209cd900119e84a6",
+    "status": "draft"
+  },
+  "m_ae6a40a514e22345": {
+    "message": "Ajuster une image",
+    "sourceHash": "ae6a40a514e22345f2db69cc8cab8000d21ee999a09f04775ea1f70b258fa2ab",
+    "status": "draft"
+  },
+  "m_77b717a4ea5f2f00": {
+    "message": "Filtres d’image",
+    "sourceHash": "77b717a4ea5f2f00ac7e797c273215c497d99ef657fdc7d39311e983677b805f",
+    "status": "draft"
+  },
+  "m_a64f5caf6c5d6046": {
+    "message": "Éclaircir une image",
+    "sourceHash": "a64f5caf6c5d6046c96e90129d1a98d8e948d0e90173c3ea83ae83997bfd09e8",
+    "status": "draft"
+  },
+  "m_3480085af714fbba": {
+    "message": "Assombrir une image",
+    "sourceHash": "3480085af714fbba5fb4e0521edcee046e7153cbff37c37d12d290013d576b2d",
+    "status": "draft"
+  },
+  "m_aae9309b3a7ac762": {
+    "message": "Image en niveaux de gris",
+    "sourceHash": "aae9309b3a7ac762db4faa126219e7178902341c459580937b4c48e58a8eb894",
+    "status": "draft"
+  },
+  "m_dea26675a70ebe1c": {
+    "message": "Inverser une image",
+    "sourceHash": "dea26675a70ebe1c00a9f732cf7c72c658966bac1c3f9ee13d7107e9ab114e8a",
+    "status": "draft"
+  },
+  "m_ce66796d15cc7eb8": {
+    "message": "Filtre sépia",
+    "sourceHash": "ce66796d15cc7eb837c6d0f793c2bf3303a117e071b19f6299220e4549b8c31f",
+    "status": "draft"
+  },
+  "m_6ccca094d76742ac": {
+    "message": "Convertir une image",
+    "sourceHash": "6ccca094d76742ac3e98806ee049509155cf0d27589d2b9261fc31b6f44a0de5",
+    "status": "draft"
+  },
+  "m_a1c3ec74d71f5b2a": {
+    "message": "Faire pivoter une image",
+    "sourceHash": "a1c3ec74d71f5b2a601669813f7472f2b4c99a3b0d71b0859459595864822c03",
+    "status": "draft"
+  },
+  "m_485c6908a8aea95e": {
+    "message": "Retourner une image",
+    "sourceHash": "485c6908a8aea95e04db927ad0f1b131e153eb21bd20137fa7763a4beb401621",
+    "status": "draft"
+  },
+  "m_3a78695388b38b5c": {
+    "message": "Accueil",
+    "sourceHash": "3a78695388b38b5cceefaf6796b0137877514593543b91af2752d5a17e3d736c",
+    "status": "draft"
+  },
+  "m_a2ac2f185f76e9ae": {
+    "message": "Éditeur de photos",
+    "sourceHash": "a2ac2f185f76e9aef1cdcd3dafab00c95c776bf96f89151f6082662a859cbb5a",
+    "status": "draft"
+  },
+  "m_aa5f530acb509a35": {
+    "message": "Optimiser",
+    "sourceHash": "aa5f530acb509a3547fc2a5cc3f1c92da93af2f5b466417527e59d0f50f00c7b",
+    "status": "draft"
+  },
+  "m_464c4ffd019e1e96": {
+    "message": "Retoucher",
+    "sourceHash": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344",
+    "status": "draft"
+  },
+  "m_d94eaf69438863a8": {
+    "message": "Modifier",
+    "sourceHash": "d94eaf69438863a8d5ef755e74e6840048386eefbf0e34f39004d2e9c9157778",
+    "status": "draft"
+  },
+  "m_4668afe39c9dd198": {
+    "message": "Outils photo",
+    "sourceHash": "4668afe39c9dd198f56ab2986398663cd58bdb39cc5d90d085bf568cbaccb6f4",
+    "status": "draft"
+  },
+  "m_ca7ef03fd07e8a2d": {
+    "message": "iLoveIMG : outils d’image gratuits en ligne",
+    "sourceHash": "ca7ef03fd07e8a2dcc57749a0db2b780801ef7394ac37beb2de00ba67e4855a9",
+    "status": "draft"
+  },
+  "m_b7f292a088485d1e": {
+    "message": "Les réponses à vos questions sur iLoveIMG : retouche, redimensionnement, compression, formats d’image, téléchargements, confidentialité et dépannage.",
+    "sourceHash": "b7f292a088485d1ec133e133aab216112b6b4a80005bffc5fc03e78857a13675",
+    "status": "draft"
+  }
+}

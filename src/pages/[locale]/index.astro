@@ -1,0 +1,8 @@
+---
+import { getRenderLocales } from "../../../lib/i18n/routes";
+import LocalizedRoute from "../../components/LocalizedRoute.astro";
+export function getStaticPaths() {
+  return getRenderLocales().filter((locale) => locale.code !== "en").map((locale) => ({ params: { locale: locale.code } }));
+}
+---
+<LocalizedRoute path="/" />

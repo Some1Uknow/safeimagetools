@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { tx } = getPageTranslator(Astro.url);
+
 import type { ToolDefinition } from "../../lib/tools";
 import { getIndexableToolDefinitions } from "../../lib/tools";
 import SiteLayout from "../layouts/SiteLayout.astro";
@@ -21,8 +24,8 @@ const { tool } = Astro.props as Props;
 ---
 
 <SiteLayout
-  title={`${tool.title} | iLoveIMG`}
-  description={tool.description}
+  title={`${tx(tool.title)} | iLoveIMG`}
+  description={tx(tool.description)}
   canonicalPath={`/${tool.slug}`}
 >
   <ToolPage tool={tool} />

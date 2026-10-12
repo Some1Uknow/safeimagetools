@@ -1,4 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { tx, link } = getPageTranslator(Astro.url);
+
 import type { ContentSection } from "../../lib/content";
 import FormatText from "./FormatText.astro";
 
@@ -13,21 +16,21 @@ const { sections } = Astro.props;
   <div class="mt-8 space-y-8 border-t border-[#dedfd9] pt-7">
     {sections.map((section) => (
       <section>
-        <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]"><FormatText text={section.heading} /></h2>
+        <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]"><FormatText text={tx(section.heading)} /></h2>
 
         {section.paragraphs && section.paragraphs.length > 0 && (
           <div class="mt-3 space-y-3 text-sm leading-6 text-[#626760]">
-            {section.paragraphs.map((paragraph) => <p><FormatText text={paragraph} /></p>)}
+            {section.paragraphs.map((paragraph) => <p><FormatText text={tx(paragraph)} /></p>)}
           </div>
         )}
 
         {section.links && section.links.length > 0 && (
           <p class="mt-3 text-sm leading-6 text-[#626760]">
-            {section.links.map((link, index) => (
+            {section.links.map((item, index) => (
               <>
                 {index > 0 && <span aria-hidden="true"> · </span>}
-                <a href={link.href} class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">
-                  {link.label}
+                <a href={link(item.href)} class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]">
+                  {tx(item.label)}
                 </a>
               </>
             ))}
@@ -36,7 +39,7 @@ const { sections } = Astro.props;
 
         {section.bullets && section.bullets.length > 0 && (
           <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#626760]">
-            {section.bullets.map((bullet) => <li><FormatText text={bullet} /></li>)}
+            {section.bullets.map((bullet) => <li><FormatText text={tx(bullet)} /></li>)}
           </ul>
         )}
 
@@ -46,14 +49,14 @@ const { sections } = Astro.props;
               <thead class="bg-[#f1f1ed] text-[#343934]">
                 <tr>
                   {section.table.headers.map((header) => (
-                    <th class="border-b border-[#dedfd9] px-3 py-2 font-medium"><FormatText text={header} /></th>
+                    <th class="border-b border-[#dedfd9] px-3 py-2 font-medium"><FormatText text={tx(header)} /></th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {section.table.rows.map((row) => (
                   <tr class="border-b border-[#e4e5df] last:border-b-0">
-                    {row.map((cell) => <td class="px-3 py-2 align-top"><FormatText text={cell} /></td>)}
+                    {row.map((cell) => <td class="px-3 py-2 align-top"><FormatText text={tx(cell)} /></td>)}
                   </tr>
                 ))}
               </tbody>

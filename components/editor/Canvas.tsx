@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "../i18n/I18nProvider";
+
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type {
@@ -102,6 +104,8 @@ export function Canvas({
   shapeSettings,
   onDragEnd,
 }: CanvasProps) {
+  const { t, tx } = useI18n();
+
   const usesTouchGestures = !["draw", "text", "shapes"].includes(activeTool);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
@@ -668,7 +672,7 @@ export function Canvas({
   if (!image) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center bg-[#f5f5f2]">
-        <p className="text-sm text-[#555a54]">No image loaded</p>
+        <p className="text-sm text-[#555a54]">{t("m_48664645af0865e0")}</p>
       </div>
     );
   }
@@ -687,7 +691,7 @@ export function Canvas({
       style={{ cursor: getCursor(), touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
     >
       <div className="absolute inset-0 bg-[#e9eae5]" />
-      {touchTrace && <output className="pointer-events-none absolute left-2 top-2 z-20 bg-white px-2 py-1 text-xs">{touchTrace}</output>}
+      {touchTrace && <output className="pointer-events-none absolute left-2 top-2 z-20 bg-white px-2 py-1 text-xs">{tx(touchTrace)}</output>}
 
       <div
         ref={canvasWrapperRef}
@@ -743,8 +747,8 @@ export function Canvas({
         <button
           type="button"
           onClick={onZoomOut}
-          title="Zoom out (-)"
-          aria-label="Zoom out"
+          title={t("m_db40f915c28b72f0")}
+          aria-label={t("m_bc7b631a689b45ca")}
           className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           −
@@ -752,23 +756,23 @@ export function Canvas({
         <button
           type="button"
           onClick={onZoomReset}
-          title="Reset zoom (0)"
+          title={t("m_ee1f857f7942f67f")}
           className="flex h-7 min-w-[52px] items-center justify-center px-2 font-medium tabular-nums transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8]"
         >
-          {Math.round(zoom * 100)}%
+          {tx(Math.round(zoom * 100))}%
         </button>
         <button
           type="button"
           onClick={onZoomIn}
-          title="Zoom in (+)"
-          aria-label="Zoom in"
+          title={t("m_4949ad250b3c097d")}
+          aria-label={t("m_0e47f09a748fa132")}
           className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           +
         </button>
       </div>}
       <div className={`${hideHud ? "hidden" : "hidden md:block"} absolute bottom-4 right-4 border border-[#d4d5cf] bg-white/90 px-2.5 py-1.5 text-xs capitalize text-[#666c64] shadow-sm`}>
-        {activeTool}
+        {tx(activeTool)}
       </div>
     </div>
   );

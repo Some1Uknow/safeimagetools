@@ -1,4 +1,6 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
+const { tx, link, locale } = getPageTranslator(Astro.url);
 interface Props {
   description: string;
 }
@@ -19,9 +21,9 @@ const structuredData = {
       "@id": `${homepageUrl}#website`,
       name: "iLoveIMG",
       alternateName: "iloveimg.fun",
-      url: homepageUrl,
-      description,
-      inLanguage: "en",
+      url: new URL(link("/"), Astro.site).toString(),
+      description: tx(description),
+      inLanguage: locale,
       publisher: {
         "@id": organizationId,
       },
@@ -30,7 +32,7 @@ const structuredData = {
       "@type": "Organization",
       "@id": organizationId,
       name: "Sekora Studios",
-      description: "An independent software studio building useful software for the internet.",
+      description: tx("An independent software studio building useful software for the internet."),
       url: homepageUrl,
       email: "iloveimg@proton.me",
       logo: {
@@ -50,14 +52,15 @@ const structuredData = {
       "@type": "WebApplication",
       "@id": `${homepageUrl}#application`,
       name: "iLoveIMG",
-      url: homepageUrl,
-      description,
+      url: new URL(link("/"), Astro.site).toString(),
+      description: tx(description),
+      inLanguage: locale,
       provider: {
         "@id": organizationId,
       },
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Any",
-      browserRequirements: "Requires a modern browser with JavaScript and Canvas support.",
+      browserRequirements: tx("Requires a modern browser with JavaScript and Canvas support."),
       isAccessibleForFree: true,
       offers: {
         "@type": "Offer",
@@ -69,4 +72,4 @@ const structuredData = {
 };
 ---
 
-<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, "\\u003c")}></script>
