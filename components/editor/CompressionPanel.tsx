@@ -26,6 +26,7 @@ const FORMATS: Array<{
   label: string;
   description: string;
 }> = [
+  { value: "png", label: "PNG", description: "Keeps transparency" },
   { value: "jpeg", label: "JPEG", description: "Small, widely supported" },
   { value: "webp", label: "WebP", description: "Modern format, often smaller" },
 ];

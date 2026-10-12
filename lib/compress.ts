@@ -3,10 +3,10 @@ import type { ExportResult } from "./export";
 
 export const COMPRESSION_PRESETS_KB = [20, 50, 100, 200, 500, 1024] as const;
 export const MIN_COMPRESSION_TARGET_KB = 5;
-export const MAX_COMPRESSION_QUALITY = 0.95;
+export const MAX_COMPRESSION_QUALITY = 1;
 export const MIN_COMPRESSION_QUALITY = 0.1;
-export const MAX_QUALITY_SEARCH_ITERATIONS = 7;
-export const MAX_RESIZE_ROUNDS = 6;
+export const MAX_QUALITY_SEARCH_ITERATIONS = 10;
+export const MAX_RESIZE_ROUNDS = 10;
 export const MIN_OUTPUT_DIMENSION = 64;
 
 const RESIZE_SAFETY_FACTOR = 0.98;
@@ -93,11 +93,11 @@ interface Candidate {
 }
 
 function getMimeType(format: CompressionFormat) {
-  return format === "jpeg" ? "image/jpeg" : "image/webp";
+  return format === "jpeg" ? "image/jpeg" : `image/${format}`;
 }
 
 function getExtension(format: CompressionFormat) {
-  return format === "jpeg" ? "jpg" : "webp";
+  return format === "jpeg" ? "jpg" : format;
 }
 
 export function getDefaultCompressionFormat(
@@ -106,22 +106,25 @@ export function getDefaultCompressionFormat(
   const type = sourceFile.type.toLowerCase();
   if (type === "image/jpeg" || type === "image/jpg") return "jpeg";
   if (type === "image/webp") return "webp";
-  if (type.startsWith("image/")) return "webp";
+  if (type === "image/png") return "png";
+  if (type.startsWith("image/")) return "png";
 
   const extension = sourceFile.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
   if (extension === "jpg" || extension === "jpeg") return "jpeg";
-  return "webp";
+  return extension === "webp" ? "webp" : "png";
 }
 
 function getSourceFormat(sourceFile: File): CompressionFormat | null {
   const type = sourceFile.type.toLowerCase();
   if (type === "image/jpeg" || type === "image/jpg") return "jpeg";
   if (type === "image/webp") return "webp";
+  if (type === "image/png") return "png";
   if (type.startsWith("image/")) return null;
 
   const extension = sourceFile.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
   if (extension === "jpg" || extension === "jpeg") return "jpeg";
   if (extension === "webp") return "webp";
+  if (extension === "png") return "png";
   return null;
 }
 
@@ -214,7 +217,7 @@ function createCanvasEncoder(): CompressionEncoder {
     if (blob.type.toLowerCase() !== mimeType) {
       throw new CompressionError(
         "unsupported-format",
-        `Your browser could not encode this image as ${format === "jpeg" ? "JPEG" : "WebP"}.`,
+        `Your browser could not encode this image as ${format === "jpeg" ? "JPEG" : format === "png" ? "PNG" : "WebP"}.`,
       );
     }
 
@@ -235,7 +238,7 @@ async function encodeCandidate(
     if (blob.type.toLowerCase() !== expectedMimeType) {
       throw new CompressionError(
         "unsupported-format",
-        `Your browser could not encode this image as ${options.format === "jpeg" ? "JPEG" : "WebP"}.`,
+        `Your browser could not encode this image as ${options.format === "jpeg" ? "JPEG" : options.format === "png" ? "PNG" : "WebP"}.`,
       );
     }
     return { ...options, blob };
@@ -277,6 +280,11 @@ async function findBestAtDimensions(
       best: highestQuality,
       minimumQualityCandidate: highestQuality,
     };
+  }
+
+  // PNG encoding ignores quality. Resize to meet the target without changing format.
+  if (options.format === "png") {
+    return { best: null, minimumQualityCandidate: highestQuality };
   }
 
   const minimumQuality = await encodeCandidate(options.encoder, {

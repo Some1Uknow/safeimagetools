@@ -46,13 +46,13 @@ test("keeps full dimensions and maximum quality when the first encode fits", asy
   });
 
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0], { width: 1200, height: 800, quality: 0.95 });
+  assert.deepEqual(calls[0], { width: 1200, height: 800, quality: 1 });
   assert.equal(result.blob.size, 80 * 1024);
   assert.equal(result.width, 1200);
   assert.equal(result.height, 800);
   assert.equal(result.filename, "portrait-compressed.jpg");
   assert.equal(result.compression.resized, false);
-  assert.equal(result.compression.quality, 0.95);
+  assert.equal(result.compression.quality, 1);
   assert.equal(result.compression.alreadyUnderTarget, false);
   assert.ok(result.blob.size <= result.compression.targetBytes);
 });
@@ -368,7 +368,7 @@ test("never reduces below a 64px short-edge floor", async () => {
   }
 });
 
-test("defaults JPEG to JPEG and every other input format to WebP", () => {
+test("preserves JPEG, PNG and WebP compression defaults", () => {
   assert.equal(
     getDefaultCompressionFormat(makeFile(10, "image/jpeg", "photo.jpg")),
     "jpeg",
@@ -379,10 +379,31 @@ test("defaults JPEG to JPEG and every other input format to WebP", () => {
   );
   assert.equal(
     getDefaultCompressionFormat(makeFile(10, "image/png", "transparent.png")),
-    "webp",
+    "png",
   );
   assert.equal(
     getDefaultCompressionFormat(makeFile(10, "image/avif", "photo.avif")),
-    "webp",
+    "png",
   );
+});
+
+ test("PNG compression resizes instead of converting or searching lossy quality", async () => {
+  const sourceFile = makeFile(500_000, "image/png", "transparent.png");
+  const calls: number[] = [];
+  const result = await compressImageToTarget({ image, sourceFile, targetBytes: 50 * 1024, format: "png", encoder: async ({ width, height, format }) => {
+    assert.equal(format, "png"); calls.push(width);
+    return makeEncodedBlob(Math.ceil(width * height / 4), "image/png");
+  }});
+  assert.equal(result.mimeType, "image/png");
+  assert.equal(result.filename, "transparent-compressed.png");
+  assert.ok(result.blob.size <= 50 * 1024);
+  assert.ok(result.compression.resized);
+  assert.equal(new Set(calls).size, calls.length);
+});
+
+ test("quality search uses nearly all available target bytes without exceeding it", async () => {
+  const result = await compressImageToTarget({ image, sourceFile: makeFile(500_000, "image/jpeg", "photo.jpg"), targetBytes: 50 * 1024, format: "jpeg", encoder: async ({ quality }) => makeEncodedBlob(Math.ceil(quality * 100 * 1024), "image/jpeg") });
+  assert.ok(result.blob.size <= 50 * 1024);
+  assert.ok(result.blob.size >= 49.8 * 1024);
+  assert.equal(result.compression.resized, false);
 });

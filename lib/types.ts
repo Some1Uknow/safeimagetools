@@ -33,7 +33,7 @@ export type AspectRatio =
 
 export type ExportFormat = "png" | "jpeg" | "webp";
 
-export type CompressionFormat = "jpeg" | "webp";
+export type CompressionFormat = "png" | "jpeg" | "webp";
 
 export type ResizeFormat = ExportFormat;
 

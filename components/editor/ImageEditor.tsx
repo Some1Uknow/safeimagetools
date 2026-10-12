@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import { supportedCanvasFormat } from "@/lib/browser-capabilities";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
 import type {
   Tool,
@@ -382,12 +381,13 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setExportError(null);
     setResult(null);
     setSourceFile(file);
+    setExportSettings({ format: getDefaultResizeFormat(file), quality: 90, scale: 1 });
     setCompressionSettings({
       targetKb: getInitialCompressionTargetKb(
         file,
         task?.focus?.compressionTargetKb,
       ),
-      format: supportedCanvasFormat(getDefaultCompressionFormat(file), "jpeg"),
+      format: getDefaultCompressionFormat(file),
     });
     setCompressionError(null);
     setIsCompressing(false);
@@ -402,7 +402,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       width: lockedResizeDimensions?.width ?? squareResizeSize ?? sourceWidth,
       height: lockedResizeDimensions?.height ?? squareResizeSize ?? sourceHeight,
       lockAspectRatio: !lockedResizeDimensions && !task?.focus?.squareOutput,
-      format: task?.focus?.resizeFormat ?? supportedCanvasFormat(getDefaultResizeFormat(file), "png"),
+      format: task?.focus?.resizeFormat ?? getDefaultResizeFormat(file),
       mode:
         task?.focus?.lockedResizeMode ??
         task?.focus?.resizeMode ??
@@ -1444,7 +1444,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             {image && activeTool !== "select" && (
               <aside className={`flex flex-col h-auto ${task?.kind === "editor" ? "max-h-[42dvh]" : "max-h-[min(34dvh,260px)]"} min-h-0 w-full shrink-0 md:h-full md:max-h-none md:w-[300px]`}>
                 {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-between border-t border-[#ded8e4] bg-white px-4 py-2 md:border-l md:border-t-0"><h2 className="text-sm font-semibold text-[#292039]">{({crop:"Crop",resize:"Resize",adjustments:"Adjust",filters:"Filters",draw:"Draw",text:"Text",shapes:"Shapes",export:"Download",select:"",compress:"Compress"})[activeTool]}</h2><button type="button" aria-label="Close settings" onClick={()=>handleToolChange("select")} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f6f3f8] focus-visible:outline-2 focus-visible:outline-[#6451a1]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{renderPanel()}</div>
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{exportError && activeTool !== "crop" && activeTool !== "export" && <p role="alert" className="px-4 py-3 text-sm text-red-600">{exportError}</p>}{renderPanel()}</div>
               </aside>
             )}
           </div>
