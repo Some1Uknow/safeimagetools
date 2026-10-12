@@ -5,6 +5,7 @@ import { getLocaleDefinition, getPublishedLocales } from "../../lib/i18n/locales
 import { getAlternates } from "../../lib/i18n/routes";
 const { locale, tx, link } = getPageTranslator(Astro.url);
 const localeDefinition = getLocaleDefinition(locale);
+const isStaging = process.env.VERCEL_ENV === "preview" || process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 
 interface Props {
   title: string;
@@ -37,7 +38,7 @@ const socialImageAlt = "iLoveIMG free online image tools";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={tx(description)} />
-    <meta name="robots" content={(noindex || localeDefinition.status === "draft") ? "noindex,nofollow" : "index,follow"} />
+    <meta name="robots" content={(noindex || isStaging || localeDefinition.status === "draft") ? "noindex,nofollow" : "index,follow"} />
     <meta name="theme-color" content="#f6f6f3" />
     <meta name="application-name" content="iLoveIMG" />
     <title>{title}</title>
