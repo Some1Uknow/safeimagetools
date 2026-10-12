@@ -6,6 +6,7 @@ export const prerender = true;
 
 const policyLinks = [
   ["About iLoveIMG", "/about"],
+  ["Frequently asked questions", "/faq"],
   ["Brand & assets", "/brand"],
   ["Privacy policy", "/privacy"],
   ["Terms & conditions", "/terms"],

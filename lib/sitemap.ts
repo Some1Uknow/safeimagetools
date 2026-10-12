@@ -1,7 +1,7 @@
 import { getIndexableToolDefinitions } from "./tools";
 import { getGuideDefinitions } from "./guides";
 
-const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms"] as const;
+const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"] as const;
 const guidePaths = [
   "/guides",
   ...getGuideDefinitions().map((guide) => `/guides/${guide.slug}`),

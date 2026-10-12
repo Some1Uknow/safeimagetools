@@ -1,0 +1,290 @@
+[
+  {
+    "id": "getting-started",
+    "title": "Getting started",
+    "questions": [
+      {
+        "id": "getting-started-1",
+        "question": "What can I do with iLoveIMG?",
+        "answer": "You can resize, crop, compress, convert, rotate, flip, adjust, and filter images. Use a focused tool for one task or the image editor to combine several edits.",
+        "href": "/editor",
+        "label": "Open the image editor"
+      },
+      {
+        "id": "getting-started-2",
+        "question": "Is iLoveIMG free to use?",
+        "answer": "The image tools on this website are free to use. You can choose an image, edit it, and download the result without creating an account.",
+        "href": "/",
+        "label": "Browse all tools"
+      },
+      {
+        "id": "getting-started-3",
+        "question": "Do I need to install anything?",
+        "answer": "No. Open the website in a modern browser and choose an image from your device. Processing happens in the browser.",
+        "href": "/",
+        "label": "Choose a tool"
+      },
+      {
+        "id": "getting-started-4",
+        "question": "Can I use the site on my phone?",
+        "answer": "Yes. You can select an image from your phone and use the tools in its browser. Large images may take longer or use more memory on mobile devices.",
+        "href": "/editor",
+        "label": "Edit a photo"
+      },
+      {
+        "id": "getting-started-5",
+        "question": "Which tool should I start with?",
+        "answer": "Choose Resize for pixel dimensions, Crop for framing, Compress for a file-size limit, or Convert for a different file format. Use the editor when you need several changes.",
+        "href": "/",
+        "label": "Find your tool"
+      },
+      {
+        "id": "getting-started-6",
+        "question": "Can I make several changes to the same image?",
+        "answer": "Yes. The editor combines supported edits in one session. If you use separate tools, download the result and open it in the next tool. Keep your original so you can start over.",
+        "href": "/editor",
+        "label": "Use the editor"
+      }
+    ]
+  },
+  {
+    "id": "resize-and-crop",
+    "title": "Resizing and cropping",
+    "questions": [
+      {
+        "id": "resize-and-crop-1",
+        "question": "How do I resize an image?",
+        "answer": "Open Resize Image, choose your image, enter the width and height in pixels, select how it should fit, and download the result.",
+        "href": "/resize-image",
+        "label": "Resize an image"
+      },
+      {
+        "id": "resize-and-crop-2",
+        "question": "What is the difference between resizing and cropping?",
+        "answer": "Resizing changes pixel dimensions. Cropping removes part of the picture to change its framing or aspect ratio. You may need both when preparing an image for a form or social post.",
+        "href": "/guides/crop-vs-resize",
+        "label": "Read crop vs resize"
+      },
+      {
+        "id": "resize-and-crop-3",
+        "question": "Can I resize an image without losing quality?",
+        "answer": "Making an image smaller usually keeps it useful, but resampling changes its pixels. Enlarging cannot recover detail missing from the original. Check the preview and avoid repeatedly saving in a lossy format.",
+        "href": "/resize-image",
+        "label": "Open Resize Image"
+      },
+      {
+        "id": "resize-and-crop-4",
+        "question": "How do I keep an image from looking stretched?",
+        "answer": "Keep the original proportions, or choose Fit or Crop when setting a different shape. Stretch fills the requested dimensions by changing proportions and can distort the image.",
+        "href": "/resize-image",
+        "label": "Choose a resize mode"
+      },
+      {
+        "id": "resize-and-crop-5",
+        "question": "Can I make a photo square without cropping it?",
+        "answer": "Yes. The square tool has a Fit option that keeps the whole photo and adds space around it. Crop fills the square by trimming the edges.",
+        "href": "/square-image",
+        "label": "Make a photo square"
+      },
+      {
+        "id": "resize-and-crop-6",
+        "question": "What does aspect ratio mean?",
+        "answer": "Aspect ratio describes the relationship between width and height. For example, a square is 1:1. Different pixel sizes can share the same ratio.",
+        "href": "/guides/image-aspect-ratios",
+        "label": "Learn about aspect ratios"
+      },
+      {
+        "id": "resize-and-crop-7",
+        "question": "How do I prepare an image for an upload form?",
+        "answer": "Check the form’s required format, pixel dimensions, and file-size limit. Resize first, then compress if needed. Check the final file because strong compression may also reduce its dimensions.",
+        "href": "/guides/how-to-resize-photo-for-a-form",
+        "label": "Prepare an image for a form"
+      }
+    ]
+  },
+  {
+    "id": "compression",
+    "title": "Compression and file size",
+    "questions": [
+      {
+        "id": "compression-1",
+        "question": "How do I reduce an image’s file size?",
+        "answer": "Open Compress Image, choose the image, set a target file size, and download the result. The tool adjusts compression and can reduce pixel dimensions when needed to reach a small limit.",
+        "href": "/compress-image",
+        "label": "Compress an image"
+      },
+      {
+        "id": "compression-2",
+        "question": "Will compression change how my image looks?",
+        "answer": "It can. JPEG and WebP compression may remove visual detail, especially with a small file-size target. Compare the preview and use a larger limit if the result looks too soft.",
+        "href": "/compress-image",
+        "label": "Choose a file-size target"
+      },
+      {
+        "id": "compression-3",
+        "question": "Are pixel dimensions and file size the same thing?",
+        "answer": "No. Dimensions measure width and height in pixels; file size measures storage in bytes, KB, or MB. Images with the same dimensions can have different file sizes.",
+        "href": "/resize-image",
+        "label": "Change pixel dimensions"
+      },
+      {
+        "id": "compression-4",
+        "question": "Why can’t my image reach the file-size limit I want?",
+        "answer": "Some limits are too small for the image’s detail or dimensions. Try a larger limit or smaller dimensions. The compressor reports when it cannot meet a target.",
+        "href": "/compress-image",
+        "label": "Adjust compression"
+      },
+      {
+        "id": "compression-5",
+        "question": "Which formats does the compressor export?",
+        "answer": "The target-size compressor exports JPEG or WebP. It can open PNG images, but it does not export PNG to a target file size. JPEG replaces transparent areas with a white background.",
+        "href": "/compress-image",
+        "label": "Open the compressor"
+      },
+      {
+        "id": "compression-6",
+        "question": "Should I resize or compress first?",
+        "answer": "Resize first when the destination requires specific dimensions. Then compress the resized image if there is also a file-size limit, and inspect the final dimensions before uploading it.",
+        "href": "/resize-image",
+        "label": "Start with resizing"
+      }
+    ]
+  },
+  {
+    "id": "formats",
+    "title": "Formats and downloads",
+    "questions": [
+      {
+        "id": "formats-1",
+        "question": "Which image formats can I use?",
+        "answer": "The editor can open common formats that your browser can decode. Individual tools may accept a narrower set, shown beside their image selector. JPG, PNG, and WebP are the main supported export formats.",
+        "href": "/convert-image",
+        "label": "Open the converter"
+      },
+      {
+        "id": "formats-2",
+        "question": "How do I convert an image to another format?",
+        "answer": "Open Convert Image, select a JPG, PNG, or WebP file, choose the output format, and convert it. Download the converted file once it is ready.",
+        "href": "/convert-image",
+        "label": "Convert an image"
+      },
+      {
+        "id": "formats-3",
+        "question": "Should I choose JPG, PNG, or WebP?",
+        "answer": "JPG is widely accepted for photographs. PNG is useful when you need transparent pixels or a lossless output. WebP can offer smaller files and transparency, but check that the destination accepts it.",
+        "href": "/convert-image",
+        "label": "Choose an image format"
+      },
+      {
+        "id": "formats-4",
+        "question": "Can I keep a transparent background?",
+        "answer": "Use PNG or supported WebP output. JPG does not support transparency, so transparent pixels need a background color. Check the chosen tool’s export options before downloading.",
+        "href": "/convert-image",
+        "label": "Review conversion options"
+      },
+      {
+        "id": "formats-5",
+        "question": "Will converting to PNG improve a blurry image?",
+        "answer": "No. Changing the format cannot restore detail already lost through compression or a low-resolution source. Start from the best original available.",
+        "href": "/convert-image",
+        "label": "Convert the original"
+      },
+      {
+        "id": "formats-6",
+        "question": "Where does the downloaded image go?",
+        "answer": "Your browser saves it using its download settings. On a computer, check Downloads or the browser’s download list. On a phone, check the browser downloads or Files app.",
+        "href": "/contact",
+        "label": "Get help"
+      },
+      {
+        "id": "formats-7",
+        "question": "Does editing replace my original file?",
+        "answer": "The tools create a separate download. They do not overwrite the image you selected. Keep the original file until you are happy with the exported result.",
+        "href": "/editor",
+        "label": "Edit an image"
+      }
+    ]
+  },
+  {
+    "id": "privacy",
+    "title": "Privacy and support",
+    "questions": [
+      {
+        "id": "privacy-1",
+        "question": "Are my images uploaded to a server?",
+        "answer": "Images selected in the website’s browser tools are processed locally. The optional ChatGPT MCP connection is a separate server-backed workflow with different handling, explained in the privacy policy.",
+        "href": "/privacy",
+        "label": "Read the privacy policy"
+      },
+      {
+        "id": "privacy-2",
+        "question": "Do you store my photos?",
+        "answer": "The browser tools do not send your selected image to an iLoveIMG image-processing server or provide account-based cloud storage. The separate ChatGPT MCP workflow stages transformed results temporarily.",
+        "href": "/privacy",
+        "label": "Read the processing details"
+      },
+      {
+        "id": "privacy-3",
+        "question": "Does local processing mean there is no analytics?",
+        "answer": "No. Product analytics, when configured, are separate from image processing. Image files and image contents are not included as analytics event properties. See the privacy policy for details.",
+        "href": "/privacy",
+        "label": "Read about analytics"
+      },
+      {
+        "id": "privacy-4",
+        "question": "Who runs iLoveIMG?",
+        "answer": "iLoveIMG is built and maintained by Sekora Studios, an independent software studio. You can learn more about the site and contact its maintainer through the About and Contact pages.",
+        "href": "/about",
+        "label": "About iLoveIMG"
+      },
+      {
+        "id": "privacy-5",
+        "question": "How can I report a problem or request a feature?",
+        "answer": "Email iloveimg@proton.me. Include the tool name, your browser and device, the steps that caused the problem, and any error message. You do not need to send a private photo to describe a problem.",
+        "href": "/contact",
+        "label": "Contact support"
+      }
+    ]
+  },
+  {
+    "id": "troubleshooting",
+    "title": "Troubleshooting",
+    "questions": [
+      {
+        "id": "troubleshooting-1",
+        "question": "Why won’t my image open?",
+        "answer": "Check the formats accepted by the tool. A file may be damaged, unsupported by the browser, or too large for the available memory. Try a smaller image or a JPG, PNG, or WebP copy.",
+        "href": "/contact",
+        "label": "Get help opening an image"
+      },
+      {
+        "id": "troubleshooting-2",
+        "question": "Why is editing slow or the browser tab closing?",
+        "answer": "Large pixel dimensions use substantial memory while decoding and editing. Close unused tabs, try a smaller source image, or use a device with more memory.",
+        "href": "/resize-image",
+        "label": "Resize a smaller image"
+      },
+      {
+        "id": "troubleshooting-3",
+        "question": "Why does the exported image look different?",
+        "answer": "The output format, quality, dimensions, transparency, and browser encoding can affect the result. Compare the preview with the export, check your settings, and use the original when retrying.",
+        "href": "/editor",
+        "label": "Review your edit"
+      },
+      {
+        "id": "troubleshooting-4",
+        "question": "Why is WebP export unavailable?",
+        "answer": "WebP export depends on the browser’s encoder support. If the tool says your browser cannot create WebP, choose PNG or JPG where offered, or try a current browser.",
+        "href": "/convert-image",
+        "label": "Choose another output format"
+      },
+      {
+        "id": "troubleshooting-5",
+        "question": "Why was my image rejected after I edited it?",
+        "answer": "A destination can enforce its own format, exact dimensions, byte limit, or photo rules. Check the downloaded file against all requirements. A successful edit does not guarantee acceptance by another site.",
+        "href": "/guides/how-to-resize-photo-for-a-form",
+        "label": "Check upload requirements"
+      }
+    ]
+  }
+]

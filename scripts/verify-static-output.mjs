@@ -6,7 +6,7 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
-const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms"];
+const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"];
 const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
 const guideRoutes = [
   "/guides",
