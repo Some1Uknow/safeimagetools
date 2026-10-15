@@ -77,7 +77,7 @@ export function CompressionPanel({
                 {FORMATS.map(format => <option key={format.value} value={format.value} disabled={format.value === "webp" && !canEncodeWebp()}>{format.label}</option>)}
               </select>
             </label>
-            <p className="truncate">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>
+            <p className="truncate" data-clarity-mask="true">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>
           </div>
         </details>
       </div>

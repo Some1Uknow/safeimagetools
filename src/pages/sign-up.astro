@@ -1,0 +1,10 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import AuthForm from "../../components/auth/AuthForm";
+---
+
+<SiteLayout title="Create an account | iLoveIMG" description="Create an iLoveIMG account with a verified email address." noindex={true}>
+  <main class="min-h-screen">
+    <AuthForm client:load mode="sign-up" />
+  </main>
+</SiteLayout>

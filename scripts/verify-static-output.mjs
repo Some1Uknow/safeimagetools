@@ -50,6 +50,8 @@ const expectedToolRoutes = [
   "/webp-to-png",
   "/rotate-image",
   "/flip-image",
+  "/background-remover",
+  "/blur-background",
 ];
 
 const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
@@ -200,7 +202,7 @@ assert.ok(homepageFooter, "homepage is missing the full-width site footer");
 for (const route of sitemapToolRoutes) {
   assert.match(homepageFooter, new RegExp(`href="${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `footer is missing tool link: ${route}`);
 }
-for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "Filters", "Convert", "Transform"]) {
+for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "Filters", "Convert", "Transform", "AI image tools"]) {
   assert.match(homepageFooter, new RegExp(`<h3[^>]*>${category}<\\/h3>`), `footer is missing tool category: ${category}`);
 }
 assert.match(homepageFooter, /href="\/brand"[^>]*>Brand &amp; assets<\/a>/, "footer is missing the Brand & assets link");
@@ -284,6 +286,8 @@ const primaryCatalogueRoutes = new Set([
   "/convert-image",
   "/rotate-image",
   "/flip-image",
+  "/background-remover",
+  "/blur-background",
 ]);
 for (const route of indexableToolRoutes) {
   const marker = `data-catalogue-tool="${route}"`;
@@ -325,6 +329,8 @@ for (const [slug, variant, effect] of [
   ["/webp-to-png", "conversion-webp-to-png", "WebP"],
   ["/rotate-image", "transform", "Rotate"],
   ["/flip-image", "transform-flip", "↔"],
+  ["/background-remover", "portrait-ai-remove-background", "Transparent PNG"],
+  ["/blur-background", "portrait-ai-blur-background", "Person in focus"],
 ]) {
   const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
   assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
@@ -368,6 +374,8 @@ const expectedTitles = new Map([
   ["/webp-to-png", "WebP to PNG Converter - Convert Images Online | iLoveIMG"],
   ["/rotate-image", "Rotate Image Online - 90°, 180° or 270° | iLoveIMG"],
   ["/flip-image", "Flip Image Online - Horizontal or Vertical | iLoveIMG"],
+  ["/background-remover", "Free AI Background Remover for Photos | iLoveIMG"],
+  ["/blur-background", "Blur Photo Background Online Free | iLoveIMG"],
 ]);
 const expectedApplicationNames = new Map([
   ["/editor", "Image Editor | iLoveIMG"],
@@ -403,6 +411,8 @@ const expectedApplicationNames = new Map([
   ["/webp-to-png", "WebP to PNG | iLoveIMG"],
   ["/rotate-image", "Rotate Image | iLoveIMG"],
   ["/flip-image", "Flip Image | iLoveIMG"],
+  ["/background-remover", "Background Remover | iLoveIMG"],
+  ["/blur-background", "Blur Photo Background | iLoveIMG"],
 ]);
 const focusedStateExpectations = new Map([
   [
@@ -665,7 +675,7 @@ for (const route of indexableToolRoutes) {
   const uploadHeading = uploadHeadingMarkup?.replace(/<[^>]*>/g, "");
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   assert.ok(uploadHeading, route + " is missing a rendered upload heading");
-  assert.match(uploadHeading, /^Choose (?:an image|a (?:JPG|PNG|WebP)|a photo)\b/, route + " upload heading must be a task-focused instruction");
+  assert.match(uploadHeading, /^Choose (?:an image|a (?:JPG|PNG|WebP)|a (?:portrait )?photo)\b/, route + " upload heading must be a task-focused instruction");
   assert.notEqual(uploadHeading, h1, route + " upload heading must not repeat the page H1");
   assert.ok(
     !seenUploadHeadings.has(uploadHeading),
@@ -882,6 +892,8 @@ for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]
 }
 assert.doesNotMatch(llms, /iLuvImage/);
 assert.doesNotMatch(llms, /raghav\.codes/i);
+assert.match(llms, /Most tools process images on your device/);
+assert.match(llms, /Background removal and blur upload supported photos securely for processing/);
 assert.doesNotMatch(llms, /\b(?:ranking|optimization|GEO|AEO)\b/i);
 
 const astroAssets = fs.readdirSync(path.join(dist, "_astro"));

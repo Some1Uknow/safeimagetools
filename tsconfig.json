@@ -15,8 +15,16 @@
     "incremental": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"]
-    }
+      "@/*": [
+        "./*"
+      ]
+    },
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ]
   },
   "include": [
     ".astro/types.d.ts",
@@ -25,5 +33,9 @@
     "**/*.astro",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", ".astro", "dist"]
+  "exclude": [
+    "node_modules",
+    ".astro",
+    "dist"
+  ]
 }

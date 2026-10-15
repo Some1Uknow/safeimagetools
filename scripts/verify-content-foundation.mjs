@@ -15,7 +15,7 @@ const terms = read("terms.html");
 const llms = read("llms.txt");
 
 const homepageDescription =
-  "Free online image tools to crop, brighten, adjust, filter, and edit pictures directly in your browser. No account required, with local image processing.";
+  "Free online image tools for cropping, resizing, converting, and editing photos. Most edits run on your device. Try free background removal and blur previews.";
 assert.match(
   homepage,
   new RegExp(`<meta name="description" content="${homepageDescription.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`),
@@ -45,12 +45,12 @@ assert.match(
 );
 
 for (const copy of [
-  "Processed in your browser",
+  "Most edits stay local",
   "No account required",
   "Free to use",
   "PNG · JPG · WebP",
   "Free image editing directly in your browser",
-  "Your image stays on your device",
+  "Most edits stay on your device",
 ]) {
   assert.ok(homepageVisibleText.includes(copy), `homepage is missing content foundation copy: ${copy}`);
 }
@@ -71,8 +71,8 @@ assert.doesNotMatch(homepage, /"@type":"FAQPage"|"@type":"Question"/, "homepage 
 for (const copy of [
   "Simple tools for everyday image edits",
   "Built to get the job done quickly",
-  "Private by design",
-  "processed locally by the editor in your browser",
+  "Where your image is processed",
+  "Most tools process your image on your device.",
   "Sekora Studios",
 ]) {
   assert.ok(about.includes(copy), `about page is missing product-facing trust content: ${copy}`);
@@ -97,6 +97,7 @@ assert.doesNotMatch(contact, /github\.com|GitHub/i, "contact page must not refer
 
 for (const heading of [
   "Image processing",
+  "ChatGPT MCP image tools",
   "Product analytics",
   "Hosting and request logs",
   "External links",
@@ -109,7 +110,7 @@ assert.ok(
   "privacy page must describe the analytics initialization boundary",
 );
 assert.ok(
-  privacy.includes("The analytics event properties do not include image files or image contents."),
+  privacy.includes("They do not include the selected filename, image file or pixels"),
   "privacy page must keep image content separate from product analytics",
 );
 assert.ok(privacy.includes("Effective date:"), "privacy page must include an effective date");
@@ -138,8 +139,9 @@ for (const copy of [
 
 for (const copy of [
   "## Privacy and processing",
-  "Images selected for editing are read and processed locally in the browser.",
-  "No account is required for the current image tools.",
+  "Most ordinary editing tools process images locally in the browser.",
+  "Background removal and background blur upload supported photos securely for server-side processing.",
+  "Ordinary editing and resized AI previews are available without Premium",
   "do not include image files or image contents as event properties",
   "Terms & conditions",
 ]) {

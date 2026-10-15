@@ -1,0 +1,271 @@
+{
+  "localVerdict": "pass",
+  "browser": "Playwright Chromium",
+  "model": {
+    "revision": "Heliosoph/u2net-onnx@7fc34de",
+    "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+    "bytes": 4574861,
+    "inputEdge": 320
+  },
+  "fixtures": [
+    {
+      "fixture": "01-clear-portrait.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 160191,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 1800
+      },
+      "elapsedMs": 564,
+      "output": {
+        "format": "png",
+        "width": 682,
+        "height": 1024,
+        "bytes": 1149667,
+        "transparentPixels": 227516,
+        "visiblePixels": 413906,
+        "visibleFraction": 0.5927
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/01-clear-portrait-preview.png",
+      "screenshotPath": null,
+      "comparisonPath": "specs/premium/evidence/03-fixtures/01-clear-portrait-comparison.png",
+      "jobId": "28f4bf74-750b-4e6c-85ee-b96fe3f5d36a"
+    },
+    {
+      "fixture": "02-curly-hair-portrait.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 177865,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 1800
+      },
+      "elapsedMs": 422,
+      "output": {
+        "format": "png",
+        "width": 682,
+        "height": 1024,
+        "bytes": 832581,
+        "transparentPixels": 384112,
+        "visiblePixels": 304279,
+        "visibleFraction": 0.4357
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/02-curly-hair-portrait-preview.png",
+      "screenshotPath": "specs/premium/evidence/03-fixtures/02-curly-hair-portrait-browser.png",
+      "comparisonPath": "specs/premium/evidence/03-fixtures/02-curly-hair-portrait-comparison.png",
+      "jobId": "b08a5aae-3011-4ed0-a159-ae558469a073"
+    },
+    {
+      "fixture": "03-dog.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 213186,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 1590
+      },
+      "elapsedMs": 441,
+      "output": {
+        "format": "png",
+        "width": 772,
+        "height": 1024,
+        "bytes": 1753279,
+        "transparentPixels": 273907,
+        "visiblePixels": 492413,
+        "visibleFraction": 0.6229
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/03-dog-preview.png",
+      "screenshotPath": "specs/premium/evidence/03-fixtures/03-dog-browser.png",
+      "comparisonPath": "specs/premium/evidence/03-fixtures/03-dog-comparison.png",
+      "jobId": "ee849854-834f-4897-8334-b8bc2d0e0bd2"
+    },
+    {
+      "fixture": "04-shoe.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 128192,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 800
+      },
+      "elapsedMs": 287,
+      "output": {
+        "format": "png",
+        "width": 900,
+        "height": 600,
+        "bytes": 647975,
+        "transparentPixels": 391230,
+        "visiblePixels": 140913,
+        "visibleFraction": 0.261
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/04-shoe-preview.png",
+      "screenshotPath": "specs/premium/evidence/03-fixtures/04-shoe-browser.png",
+      "comparisonPath": "specs/premium/evidence/03-fixtures/04-shoe-comparison.png",
+      "jobId": "ae47642a-5dd4-415e-bbf7-e8b62dbcaed9"
+    },
+    {
+      "fixture": "06-bicycle.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 191167,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 800
+      },
+      "elapsedMs": 328,
+      "output": {
+        "format": "png",
+        "width": 900,
+        "height": 600,
+        "bytes": 962763,
+        "transparentPixels": 367566,
+        "visiblePixels": 146584,
+        "visibleFraction": 0.2715
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/06-bicycle-preview.png",
+      "screenshotPath": null,
+      "comparisonPath": "specs/premium/evidence/03-fixtures/06-bicycle-comparison.png",
+      "jobId": "818f2c6d-f2e5-43ba-8683-8204b738fe16"
+    },
+    {
+      "fixture": "07-glass.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 233786,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 1800
+      },
+      "elapsedMs": 424,
+      "output": {
+        "format": "png",
+        "width": 682,
+        "height": 1024,
+        "bytes": 1185961,
+        "transparentPixels": 407109,
+        "visiblePixels": 238104,
+        "visibleFraction": 0.3409
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/07-glass-preview.png",
+      "screenshotPath": "specs/premium/evidence/03-fixtures/07-glass-browser.png",
+      "comparisonPath": "specs/premium/evidence/03-fixtures/07-glass-comparison.png",
+      "jobId": "10cbbe8a-a0c5-4707-b80a-5867cfaf276c"
+    },
+    {
+      "fixture": "08-product-flatlay.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 96000,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 800
+      },
+      "elapsedMs": 303,
+      "output": {
+        "format": "png",
+        "width": 900,
+        "height": 600,
+        "bytes": 856527,
+        "transparentPixels": 382932,
+        "visiblePixels": 138899,
+        "visibleFraction": 0.2572
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/08-product-flatlay-preview.png",
+      "screenshotPath": null,
+      "comparisonPath": "specs/premium/evidence/03-fixtures/08-product-flatlay-comparison.png",
+      "jobId": "7129179e-b049-482d-ba14-f5acad9d1756"
+    },
+    {
+      "fixture": "09-group.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 138517,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 675
+      },
+      "elapsedMs": 291,
+      "output": {
+        "format": "png",
+        "width": 900,
+        "height": 506,
+        "bytes": 891453,
+        "transparentPixels": 250233,
+        "visiblePixels": 184804,
+        "visibleFraction": 0.4058
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/09-group-preview.png",
+      "screenshotPath": "specs/premium/evidence/03-fixtures/09-group-browser.png",
+      "comparisonPath": "specs/premium/evidence/03-fixtures/09-group-comparison.png",
+      "jobId": "caa0cf6f-ee8c-4ee4-85e6-b012fede6b87"
+    },
+    {
+      "fixture": "10-busy-scene.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 287653,
+      "inputDimensions": {
+        "width": 1200,
+        "height": 801
+      },
+      "elapsedMs": 329,
+      "output": {
+        "format": "png",
+        "width": 900,
+        "height": 600,
+        "bytes": 1444111,
+        "transparentPixels": 417396,
+        "visiblePixels": 5822,
+        "visibleFraction": 0.0108
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/10-busy-scene-preview.png",
+      "screenshotPath": null,
+      "comparisonPath": "specs/premium/evidence/03-fixtures/10-busy-scene-comparison.png",
+      "jobId": "cd8bf6d9-00ef-46d8-9806-c6eb3a9ff9df"
+    },
+    {
+      "fixture": "11-cats.jpg",
+      "action": "remove-background",
+      "state": "ready",
+      "inputBytes": 422547,
+      "inputDimensions": {
+        "width": 640,
+        "height": 480
+      },
+      "elapsedMs": 223,
+      "output": {
+        "format": "png",
+        "width": 480,
+        "height": 360,
+        "bytes": 579250,
+        "transparentPixels": 94407,
+        "visiblePixels": 71015,
+        "visibleFraction": 0.411
+      },
+      "outputPath": "specs/premium/evidence/03-fixtures/11-cats-preview.png",
+      "screenshotPath": null,
+      "comparisonPath": "specs/premium/evidence/03-fixtures/11-cats-comparison.png",
+      "jobId": "36433fb6-fb04-43be-9eb2-9b8261a2c401"
+    },
+    {
+      "fixture": "05-plant.jpg",
+      "action": "blur-background",
+      "state": "ready",
+      "inputDimensions": {
+        "width": 1200,
+        "height": 901
+      },
+      "output": {
+        "format": "png",
+        "width": 900,
+        "height": 675,
+        "bytes": 343167
+      },
+      "screenshotPath": "specs/premium/evidence/03-fixtures/05-plant-blur-browser.png"
+    }
+  ],
+  "pageErrors": [],
+  "modelRequests": [],
+  "note": "Screenshots and decoded outputs are derived from public repository fixtures. This is local model evidence, not a private-bucket or provider pass."
+}

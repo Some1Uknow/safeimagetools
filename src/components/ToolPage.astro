@@ -7,6 +7,7 @@ import { getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import { FormatConverter } from "../../components/FormatConverter";
 import { TransformTool } from "../../components/TransformTool";
+import { PortraitAIImageTool } from "../../components/PortraitAIImageTool";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteNav from "./SiteNav.astro";
 import SiteFooter from "./SiteFooter.astro";
@@ -117,6 +118,8 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
             <FormatConverter task={tool} embedded client:load />
           ) : tool.operation === "transform" ? (
             <TransformTool task={tool} embedded client:load />
+          ) : tool.operation === "portrait-ai" ? (
+            <PortraitAIImageTool task={tool} action={tool.portraitAiAction ?? "remove-background"} client:load />
           ) : (
             <ImageEditor task={tool} embedded client:load />
           )}

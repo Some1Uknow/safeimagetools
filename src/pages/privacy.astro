@@ -5,31 +5,33 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout
   title="Privacy Policy | iLoveIMG"
-  description="Read how iLoveIMG handles selected images, browser-side processing, limited product analytics, hosting logs, and external links."
+  description="Read how iLoveIMG handles local image editing, secure AI image processing, account data, product analytics, and hosting logs."
   canonicalPath="/privacy"
 >
   <InfoPage title="Privacy policy" path="/privacy" schemaType="WebPage">
     <section>
       <p><strong>Effective date:</strong> October 7, 2026</p>
       <p class="mt-2">iLoveIMG is built and maintained by Sekora Studios, an independent software studio. Privacy questions can be sent to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
-      <p class="mt-2">The browser-based iLoveIMG tools process the image you choose locally on your device. Those tools do not upload the selected image to an iLoveIMG image-processing server, and they do not require an account.</p>
+      <p class="mt-2">Most browser-based iLoveIMG editing tools process selected images locally on your device. Background removal and background blur are server-processed AI tools: the selected photo is uploaded securely for processing, and files are automatically removed within 24 hours. Account features are used only where needed for sign-in, billing, or Premium downloads.</p>
     </section>
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">ChatGPT MCP image tools</h2>
-      <p class="mt-2">The optional iLoveIMG connection for ChatGPT is a separate server-backed workflow. When you select that connection and attach an image, ChatGPT provides a temporary attachment URL to the MCP server so it can perform the requested transformation. The source attachment is read for that request and is not intentionally retained by iLoveIMG.</p>
-      <p class="mt-2">The transformed result is staged on the MCP service for up to 24 hours so ChatGPT can display a preview and provide a download link. Anyone who receives the temporary, unguessable result URL may request it until it expires. The MCP host may process ordinary request and security logs, such as timestamps, IP addresses, tool names, durations, and response status.</p>
+      <p class="mt-2">The optional iLoveIMG connection for ChatGPT is a separate server-backed workflow. When you select that connection and attach an image, ChatGPT provides a temporary attachment URL to the MCP server so it can perform the requested transformation. The source attachment is read for that request and is not intentionally kept by iLoveIMG.</p>
+      <p class="mt-2">The MCP service stores the edited result for up to 24 hours so ChatGPT can display a preview and provide a download link. Anyone who receives the temporary, unguessable result URL may request it until it expires. The MCP host may process ordinary request and security logs, such as timestamps, IP addresses, tool names, durations, and response status.</p>
     </section>
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Image processing</h2>
-      <p class="mt-2">Cropping, adjustments, filters, previews, and exports run in the browser on your device. Downloading creates a new local file. Closing or reloading the editing session clears the in-browser working state; iLoveIMG does not provide cloud storage for your images.</p>
+      <p class="mt-2">Cropping, adjustments, filters, and ordinary conversions run in the browser on your device. Downloading creates a new local file. Closing or reloading an editing session clears its in-browser working state; these tools do not provide cloud storage for ordinary edits.</p>
+      <p class="mt-2">Background removal and blur upload the selected JPG, PNG, or WebP photo directly to private storage for processing. Free downloads are resized previews. The original, preview, mask, and generated files are automatically removed within 24 hours; temporary uploads have a shorter expiry. An HD result is rendered only after an eligible Premium account requests it. The blur slider updates the smaller preview on your device. Moving it does not upload another image or repeat the AI processing.</p>
     </section>
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Product analytics</h2>
-      <p class="mt-2">When a Mixpanel project token is configured, iLoveIMG may record explicit page-view and product events such as which page or tool was opened, whether an export succeeded, the selected output format, the control that changed, guide-to-tool clicks, and a broad mobile or desktop device category. Guide click events include the guide slug and tool link, without image contents. The analytics event properties do not include image files or image contents.</p>
-      <p class="mt-2">The current analytics configuration disables automatic capture, automatic page-view capture, and session recording. Mixpanel stores a random, pseudonymous browser identifier in a first-party cookie for up to 365 days so visits from the same browser can be counted together. This does not require an account or Google sign-in and does not identify a visitor by name or email. Mixpanel may use the IP address received with an event to infer an approximate city, region, and country; this is network-based location, not GPS, and may be affected by VPNs or proxies. Analytics is not initialized when no Mixpanel token is configured.</p>
+      <p class="mt-2">When a Mixpanel project token is configured, iLoveIMG records explicit product events, including which page and editor panel was opened, the type of edit action, upload and export outcomes, selected formats, and downloads. Editor events may include the input format and broad file-size and pixel-size bands, chosen control settings, output format and dimensions, output file size, and processing time. They do not include the selected filename, image file or pixels, text entered into an image, drawing strokes, or where an edit was placed on the image.</p>
+      <p class="mt-2">Analytics events include the page path and a random session identifier kept in session storage for that browser tab. For acquisition reporting, iLoveIMG records the landing page path, an external referring hostname, and sanitized <code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, and <code>utm_content</code> values when present. Other query parameters and full current or referring URLs are excluded. Automatic event capture, automatic page-view capture, and session recording are disabled. Mixpanel's browser and operating-system details, including browser version, may accompany events; full URLs, exact screen dimensions, and device model are blocked.</p>
+      <p class="mt-2">Mixpanel stores a random, pseudonymous browser identifier in a first-party cookie for up to 365 days so visits from the same browser can be counted together. The session identifier lasts only for the browser tab session. This does not require an account or Google sign-in and does not identify a visitor by name or email. Mixpanel may use the IP address received with an event to infer an approximate city, region, and country; this is network-based location, not GPS, and may be affected by VPNs or proxies. Analytics is not initialized when no Mixpanel token is configured.</p>
     </section>
 
     <section>

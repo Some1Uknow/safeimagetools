@@ -3,7 +3,7 @@ import type { ToolFaq } from "./tools";
 
 export interface ToolSeoContent {
   sections: ContentSection[];
-  faqs: ToolFaq[];
+  faqs?: ToolFaq[];
 }
 
 const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
@@ -1764,7 +1764,63 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     ],
   },
 
+  "background-remover": {
+    sections: [
+      {
+        heading: "Cut out a clear subject",
+        paragraphs: [
+          "The tool finds a prominent subject automatically. You cannot select individual objects or choose a color to erase. Portraits, pets, and single products may work well; crowded scenes, glass, and fine hair can need manual touch-up.",
+          "Blurry photos and subjects that blend into the background are harder to cut out. Check the edges before downloading.",
+        ],
+        links: [
+          { href: "/blur-background", label: "Blur a photo background" },
+          { href: "/editor", label: "Open image editor" },
+        ],
+      },
+      {
+        heading: "Save a transparent PNG",
+        paragraphs: [
+          "The PNG has a transparent background, so you can place it over another image in a design or presentation. This tool doesn't add a new background. JPG doesn't support transparency.",
+          "Choose a static JPG, PNG, or WebP photo under 10 MB and 8 megapixels. The free preview has a maximum 900-pixel edge. Premium HD keeps your accepted photo’s original dimensions.",
+        ],
+      },
+      {
+        heading: "Secure processing and file expiry",
+        paragraphs: [
+          "The selected image is uploaded securely for processing and automatically removed within 24 hours. Free downloads contain only the resized preview; HD output is created only after an eligible Premium account requests it.",
+        ],
+      },
+    ],
+  },
 
+  "blur-background": {
+    sections: [
+      {
+        heading: "Blur a portrait background",
+        paragraphs: [
+          "Choose a portrait or selfie with a distracting background. The tool finds a prominent subject and blurs the surrounding area. The blur slider updates the smaller preview on your device.",
+          "It doesn't retouch faces or let you select objects. The result depends on the photo and won't always match a camera's portrait mode.",
+        ],
+        links: [
+          { href: "/background-remover", label: "Remove a photo background" },
+          { href: "/editor", label: "Open image editor" },
+        ],
+      },
+      {
+        heading: "For photos, not video calls",
+        paragraphs: [
+          "This tool edits one JPG, PNG, or WebP photo at a time. For Zoom or Teams calls, use the background settings in your meeting app. This page doesn't change webcam feeds or video files.",
+        ],
+      },
+      {
+        heading: "Check the edges",
+        paragraphs: [
+          "Blurry photos and clothing that blends into the background can leave uneven edges. Check hair, hands, and nearby objects in the preview. The preview edge is at most 900 pixels; Premium HD keeps the accepted original dimensions.",
+          "The selected image is uploaded securely for processing and automatically removed within 24 hours. Moving the preview slider does not upload another image or repeat the background processing.",
+        ],
+      },
+    ],
+  },
 };
 
 export function getToolSeoContent(slug: string): ToolSeoContent | undefined {

@@ -1,0 +1,12 @@
+**
+!api/
+!api/_lib/
+!api/_lib/**
+!lib/
+!lib/premium-pricing.ts
+!lib/image-preview-settings.ts
+!background-service/
+!background-service/**
+background-service/node_modules
+!scripts/
+!scripts/staging-worker.mjs

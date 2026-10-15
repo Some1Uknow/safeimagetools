@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/**/*.ts": {
+      "includeFiles": "{api/tsconfig.json,api/_*/**/*.ts,lib/premium-pricing.ts,lib/image-preview-settings.ts}"
+    }
+  },
   "redirects": [
     {
       "source": "/tools",
@@ -31,5 +36,26 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/auth/:path*",
+      "destination": "/api/router"
+    },
+    {
+      "source": "/api/account/:path*",
+      "destination": "/api/router"
+    },
+    {
+      "source": "/api/billing/:path*",
+      "destination": "/api/router"
+    },
+    {
+      "source": "/api/images/:path*",
+      "destination": "/api/router"
+    }
+  ],
+  "regions": [
+    "sin1"
   ]
 }

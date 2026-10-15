@@ -18,6 +18,7 @@ const {
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate canonical and social URLs.");
 }
+const staging = import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 const site = Astro.site;
 const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og-image.png", site);
@@ -32,7 +33,7 @@ const socialImageAlt = "iLoveIMG free online image tools";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="robots" content={noindex ? "noindex,nofollow" : "index,follow"} />
+    <meta name="robots" content={noindex || staging ? "noindex,nofollow" : "index,follow"} />
     <meta name="theme-color" content="#f6f6f3" />
     <meta name="application-name" content="iLoveIMG" />
     <title>{title}</title>

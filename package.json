@@ -13,11 +13,29 @@
     "test:http": "node scripts/verify-http-output.mjs",
     "test:content": "node scripts/verify-content-foundation.mjs",
     "test:tool-depth": "node scripts/verify-tool-depth.mjs",
-    "test:logic": "node --experimental-strip-types --test tests/crop.test.ts tests/compress.test.ts tests/resize.test.ts tests/transform.test.ts tests/conversion.test.ts",
+    "test:logic": "node --experimental-strip-types --test tests/crop.test.ts tests/compress.test.ts tests/resize.test.ts tests/transform.test.ts tests/conversion.test.ts tests/image-preview.test.ts",
     "test:seo": "node --test tests/seo/*.test.mjs",
     "seo:report": "node scripts/seo/run-weekly.mjs",
     "seo:indexnow": "node scripts/seo/submit-indexnow.mjs",
-    "test:e2e:built": "playwright test"
+    "test:e2e:built": "playwright test",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "dev:premium": "node --env-file-if-exists=.env.google.local --experimental-strip-types scripts/dev-premium.mjs",
+    "dev:premium:worker": "node --experimental-strip-types background-service/index.mjs",
+    "test:premium:01": "node --experimental-strip-types --test tests/premium/01.test.mjs",
+    "test:e2e:premium:01": "node --experimental-strip-types tests/premium/01.e2e.mjs",
+    "test:premium:02": "node --experimental-strip-types --test tests/premium/02.test.mjs",
+    "test:e2e:premium:02": "node --experimental-strip-types tests/premium/02.e2e.mjs",
+    "test:premium:03": "node --experimental-strip-types --test tests/premium/03.test.mjs",
+    "test:e2e:premium:03": "node --experimental-strip-types tests/premium/03.e2e.mjs",
+    "test:premium:04": "node --experimental-strip-types --test tests/premium/04.test.mjs",
+    "test:e2e:premium:04": "node --experimental-strip-types tests/premium/04.e2e.mjs",
+    "test:e2e:premium:preview": "node --experimental-strip-types tests/premium/preview-policy.e2e.mjs",
+    "dev:premium:brave-smoke": "node --experimental-strip-types tests/premium/04.brave-server.mjs",
+    "test:premium:05": "node --experimental-strip-types --test tests/premium/05.test.mjs",
+    "premium:maintenance": "node --experimental-strip-types scripts/premium-maintenance.mjs",
+    "benchmark:premium:images": "node --experimental-strip-types scripts/benchmark-premium-images.mjs",
+    "benchmark:premium:worker-memory": "node --experimental-strip-types scripts/benchmark-premium-worker-memory.mjs",
+    "dev:premium:image-review": "node --experimental-strip-types tests/premium/03.review-server.mjs"
   },
   "dependencies": {
     "@astrojs/react": "6.0.4",
@@ -25,12 +43,21 @@
     "astro": "7.2.7",
     "mixpanel-browser": "^2.83.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "@aws-sdk/client-s3": "^3.1149.0",
+    "@aws-sdk/s3-presigned-post": "^3.1149.0",
+    "@aws-sdk/s3-request-presigner": "^3.1149.0",
+    "@better-auth/utils": "0.4.2",
+    "@vercel/functions": "^3.9.11",
+    "better-auth": "1.7.7",
+    "dodopayments": "2.54.0",
+    "onnxruntime-node": "1.30.0",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
@@ -38,6 +65,7 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8.68.0",
-    "@playwright/test": "1.51.1"
+    "@playwright/test": "1.51.1",
+    "@types/pg": "8.23.1"
   }
 }

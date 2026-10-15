@@ -1,6 +1,7 @@
 ---
 import { getCatalogueToolDefinitions } from "../../lib/tools";
 import ToolIcon from "./ToolIcon.astro";
+import NavAccount from "../../components/auth/NavAccount";
 
 // Ranked by live-site completed exports in Mixpanel, last 30 days (October 10 review).
 // Editor 209; resize 73; compression family 63; crop family 24.
@@ -12,11 +13,11 @@ const primary = [
 ];
 const tools = getCatalogueToolDefinitions();
 const groups = [
-  {label: "Optimize", slugs: ["compress-image"]},
+  {label: "Optimize", slugs: ["compress-image", "background-remover"]},
   {label: "Edit", slugs: ["editor", "adjust-image", "image-filters"]},
   {label: "Modify", slugs: ["resize-image", "crop-image", "rotate-image", "flip-image"]},
   {label: "Convert", slugs: ["convert-image", "png-to-jpg", "jpg-to-png", "png-to-webp"]},
-  {label: "Photo tools", slugs: ["passport-size-photo", "square-image"]},
+  {label: "Photo tools", slugs: ["blur-background", "passport-size-photo", "square-image"]},
 ].map(group => ({...group, tools: group.slugs.flatMap(slug => tools.find(tool => tool.slug === slug) ?? [])}));
 const pathname = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 const current = tools.find(tool => `/${tool.slug}` === pathname);
@@ -36,7 +37,7 @@ const active = (href: string, family?: string) => pathname === href || (family !
         <div class="mt-5 flex gap-5 border-t border-[#eeeaf2] pt-4 text-sm font-semibold text-[#604295]"><a href="/" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">All tools</a><a href="/guides" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Guides</a><a href="/faq" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">FAQ</a></div>
       </div>
     </details>
-
+    <div class="ml-1 lg:ml-auto"><NavAccount client:load /></div>
   </div>
 </nav>
 <script>

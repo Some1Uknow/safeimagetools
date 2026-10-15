@@ -22,7 +22,10 @@ export type ToolOperation =
   | "compression"
   | "resize"
   | "conversion"
-  | "transform";
+  | "transform"
+  | "portrait-ai";
+
+export type PortraitAIAction = "remove-background" | "blur-background";
 
 export interface ToolFaq {
   question: string;
@@ -48,6 +51,7 @@ export interface ToolDefinition {
   h1: string;
   intro: string;
   uploadHeading?: string;
+  portraitAiAction?: PortraitAIAction;
   conversion?: ConversionConfig;
   activeTool?: Tool;
   defaultState?: {
@@ -95,6 +99,7 @@ const toolFamilyDefinitions = [
   { id: "resize", label: "Resize", parentSlug: "resize-image" },
   { id: "convert", label: "Convert", parentSlug: "convert-image" },
   { id: "transform", label: "Transform" },
+  { id: "ai-image", label: "AI image tools" },
 ] satisfies readonly ToolFamilyDefinition[];
 
 const toolDefinitions: ToolDefinition[] = [
@@ -648,7 +653,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Anyone who wants to crop, brighten, or filter an image without opening every editing control.",
       privacy:
-        "When you open a tool, your image stays on your device and is processed in your browser.",
+        "Most tools process images in your browser. Background removal and blur upload your photo securely for processing.",
       steps: [
         "Choose the image tool you need.",
         "Select an image from your device.",
@@ -661,7 +666,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Are these image tools free?",
           answer:
-            "Yes. You can use the listed tools online for free without creating an account.",
+            "You can use ordinary editing tools and download AI previews for free without an account. Original-size AI downloads require Premium.",
         },
       ],
     },
@@ -1828,7 +1833,134 @@ const toolDefinitions: ToolDefinition[] = [
     },
     indexable: true,
   },
-
+  {
+    slug: "background-remover",
+    kind: "task",
+    family: "ai-image",
+    operation: "portrait-ai",
+    portraitAiAction: "remove-background",
+    title: "Free AI Background Remover for Photos",
+    cardTitle: "Background Remover",
+    cardDescription: "Cut out people, pets, and objects and download a transparent PNG.",
+    description:
+      "Remove a photo background and download a free transparent PNG preview. Choose Premium for an original-size download.",
+    h1: "Remove background from an image",
+    intro:
+      "Cut out a clear subject and preview a transparent PNG. Premium downloads keep your photo’s original size.",
+    uploadHeading: "Choose a photo to remove its background",
+    content: {
+      whatItDoes:
+        "Remove a photo background and preview a transparent PNG. Premium downloads keep your photo’s original size.",
+      bestFor:
+        "Photos with a clear subject. Check the edges of hair and glass before downloading.",
+      privacy:
+        "The selected photo is uploaded securely for processing and automatically removed within 24 hours. The free result is a resized preview; HD is rendered only when an eligible Premium account requests it.",
+      steps: [
+        "Choose a JPG, PNG, or WebP photo.",
+        "Create a free preview and check the subject edges.",
+        "Check the transparent preview and download the result as a PNG.",
+      ],
+      limitations: [
+        "The subject needs to stand out from the background. Glass, wispy hair, overlapping subjects, and busy scenes can have uneven edges or lose detail.",
+        "Hair and blurred edges may keep parts of the background. Check the preview before downloading.",
+        "The tool accepts static JPG, PNG, and WebP files and exports PNG. Animated GIFs and batch processing are not supported.",
+        "Static JPG, PNG, and WebP images up to 10 MB and 8 megapixels are supported. The free preview is resized to a maximum 900-pixel edge; Premium HD preserves the accepted source dimensions.",
+      ],
+      faqs: [
+        {
+          question: "How do I remove the background from an image?",
+          answer: "Choose a photo, click Create free preview, and check the result. Download the transparent PNG when you're happy with it.",
+        },
+        {
+          question: "Can I remove a white background or cut out a product photo?",
+          answer: "Yes. The tool automatically finds the main subject. You cannot choose an object or a color to erase, and crowded scenes may not produce a useful cutout.",
+        },
+        {
+          question: "Is this background remover free?",
+          answer: "You can create and download a resized preview for free. An account with Premium access is required for the original-size HD result.",
+        },
+        {
+          question: "Does iLoveIMG upload my photo to remove the background?",
+          answer: "Yes. It is uploaded securely for processing and automatically removed within 24 hours. Only a resized preview is available without Premium; full-size output is generated after an authorized HD request.",
+        },
+        {
+          question: "Can I remove the background from a GIF?",
+          answer: "No. This tool processes still JPG, PNG, and WebP images and exports a PNG; animated GIFs are not supported.",
+        },
+        {
+          question: "Will it remove every strand of hair cleanly?",
+          answer: "Some strands may be lost or keep bits of the background, especially in blurry photos. Check the preview before downloading.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "blur-background",
+    kind: "task",
+    family: "ai-image",
+    operation: "portrait-ai",
+    portraitAiAction: "blur-background",
+    title: "Blur Photo Background Online Free",
+    cardTitle: "Blur Photo Background",
+    cardDescription: "Blur the background behind a person in a portrait photo, then download a PNG.",
+      description:
+      "Blur a photo background and adjust the free preview. Choose Premium for an original-size PNG.",
+    h1: "Blur a photo background online",
+      intro:
+      "Keep a clear subject in focus and blur the background. Adjust the preview before downloading.",
+    uploadHeading: "Choose a portrait photo to blur its background",
+    content: {
+      whatItDoes:
+        "Blur the background behind a subject. Adjust the blur in the preview. Premium downloads keep the selected strength and your photo’s original size.",
+      bestFor:
+        "Portraits and selfies with a distracting background. This tool works with still photos, not video or calls.",
+      privacy:
+        "Your photo is uploaded securely for processing and automatically removed within 24 hours. Blur slider changes run locally on the resized preview.",
+      steps: [
+        "Choose a static JPG, PNG, or WebP photo up to 10 MB and 8 megapixels.",
+        "Create a free preview, then adjust the blur locally with the slider.",
+        "Download the resized preview or use Premium for an original-size PNG.",
+      ],
+      limitations: [
+        "This tool is for people. Pets and objects may be blurred along with the background.",
+        "Hair and blurred edges can be missed. Check the preview before downloading.",
+        "This tool edits one static JPG, PNG, or WebP image at a time and exports PNG; it does not process video or video-call backgrounds.",
+        "The free preview is resized to a maximum 900-pixel edge. Premium HD preserves the accepted source dimensions.",
+      ],
+      faqs: [
+        {
+          question: "How do I blur the background of a photo?",
+          answer: "Choose a portrait photo and click Create free preview. Adjust the slider, then download the PNG.",
+        },
+        {
+          question: "Can I blur the background in a photo I already took?",
+          answer: "Yes. Choose a still portrait photo from your device. The tool keeps a person in focus and blurs the surrounding background.",
+        },
+        {
+          question: "Can I change how much the background is blurred?",
+          answer: "Yes. Use the blur-strength slider after processing and review the updated preview before downloading.",
+        },
+        {
+          question: "Does this blur a Zoom or Teams background?",
+          answer: "No. It edits a still photo that you upload in the browser. Zoom, Teams, and other live video backgrounds use separate camera or meeting controls.",
+        },
+        {
+          question: "Will it keep products or pets in focus?",
+          answer: "This tool is for people. Products and pets may be blurred along with the background.",
+        },
+        {
+          question: "Is my photo uploaded for background blur?",
+          answer: "Yes. The image is uploaded securely for processing and automatically removed within 24 hours. Slider changes stay local to the resized preview.",
+        },
+        {
+          question: "Which image formats can I use and download?",
+          answer: "Choose a JPG, PNG, or WebP still photo. The finished result downloads as a PNG.",
+        },
+      ],
+    },
+    indexable: true,
+  },
 ];
 
 const supportedTools: Tool[] = [
@@ -1940,8 +2072,14 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.limitations.length === 0 || tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: limitations and FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "portrait-ai"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
+    }
+    if (tool.operation === "portrait-ai" && !tool.portraitAiAction) {
+      errors.push(`${tool.slug}: portrait-ai pages must declare a portraitAiAction`);
+    }
+    if (tool.operation !== "portrait-ai" && tool.portraitAiAction) {
+      errors.push(`${tool.slug}: portraitAiAction requires the portrait-ai operation`);
     }
     if (tool.indexable && tool.kind !== "directory" && !familyIds.has(tool.family)) {
       errors.push(`${tool.slug}: family "${tool.family}" is not registered`);
@@ -2100,7 +2238,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "portrait-ai"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }
