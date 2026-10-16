@@ -56,15 +56,27 @@ const expectations = {
     ],
   },
   "/square-image": {
-    headings: ["Choose between a square crop and a square canvas", "Pick the output size after choosing the shape", "Padding background options"],
-    markers: ["1:1", "white", "transparent", "512 × 512", "1080 × 1080"],
+    headings: ["Make an image square without cropping", "Pick the output size after choosing the shape", "White, black, or transparent padding"],
+    markers: ["1:1", "white", "black", "transparent", "512 × 512", "1080 × 1080"],
     faqs: [
-      "How do I make a photo square without cropping it?",
+      "How do I make an image square without cropping it?",
       "Is this different from the 1:1 crop tool?",
       "Can I make a custom square size?",
       "Will a square image be stretched?",
       "Can I add transparent padding?",
-      "Is the square-image tool processed locally?",
+      "Is the square image maker processed locally?",
+    ],
+  },
+  "/square-image-cropper": {
+    headings: ["What does a 1:1 image mean?", "Common square image sizes", "Crop image to square online"],
+    markers: ["512 × 512", "1080 × 1080", "1200 × 1200", "2048 × 2048"],
+    faqs: [
+      "What is a 1:1 aspect ratio?",
+      "What size is a square image?",
+      "Is 1080 × 1080 a 1:1 image?",
+      "Will a 1:1 crop stretch my image?",
+      "Can I make a rectangular photo square?",
+      "Which formats can I download after a square crop?",
     ],
   },
   "/passport-size-photo": {
@@ -77,18 +89,6 @@ const expectations = {
       "Does this tool change the background to white?",
       "Where can I check U.S. passport photo rules?",
       "Is my photo uploaded?",
-    ],
-  },
-  "/resize-image-1080x1080": {
-    headings: ["What does 1080 × 1080 mean?", "Resize to 1080 × 1080 vs crop to 1:1"],
-    markers: ["1080 × 1080", "1:1"],
-    faqs: [
-      "How do I resize an image to 1080 × 1080?",
-      "Will the result always be exactly 1080 × 1080 pixels?",
-      "Is 1080 × 1080 a square image?",
-      "Will a rectangular image be stretched to 1080 × 1080?",
-      "Which formats can I download at 1080 × 1080?",
-      "Is the 1080 × 1080 resize processed locally?",
     ],
   },
   "/resize-image-1080x1920": {
@@ -115,18 +115,6 @@ const expectations = {
       "Is the 1920 × 1080 resize processed in my browser?",
     ],
   },
-  "/resize-image-512x512": {
-    headings: ["What does 512 × 512 mean?", "Resize to 512 × 512 vs crop to a square"],
-    markers: ["512 × 512", "1:1"],
-    faqs: [
-      "How do I resize an image to 512 × 512?",
-      "Will the output always be 512 × 512 pixels?",
-      "Is 512 × 512 a square image?",
-      "Will a rectangular image be stretched to 512 × 512?",
-      "Which formats can I download at 512 × 512?",
-      "Is my image uploaded to make the 512 × 512 version?",
-    ],
-  },
   "/editor": {
     headings: ["What can you do in the image editor?", "When to use the full editor"],
     faqs: [
@@ -146,18 +134,6 @@ const expectations = {
       "Which crop ratio should I choose?",
       "Does cropping reduce the number of pixels in an image?",
       "Is the image uploaded when I crop it?",
-    ],
-  },
-  "/crop-image-1x1": {
-    headings: ["What does a 1:1 image mean?", "Common square image sizes", "Square cropping does not stretch the image"],
-    markers: ["512 × 512", "1080 × 1080", "1200 × 1200", "2048 × 2048"],
-    faqs: [
-      "What is a 1:1 aspect ratio?",
-      "What size is a square image?",
-      "Is 1080 × 1080 a 1:1 image?",
-      "Will a 1:1 crop stretch my image?",
-      "Can I make a rectangular photo square?",
-      "Which formats can I download after a square crop?",
     ],
   },
   "/crop-image-16x9": {
@@ -430,10 +406,10 @@ for (const [route, expected] of Object.entries(expectations)) {
   assert.match(html, /<h2[^>]*>Related tools<\/h2>/, `${route} must render contextual related tools`);
 }
 
-const oneByOne = read("crop-image-1x1.html");
+const oneByOne = read("square-image-cropper.html");
 const sixteenByNine = read("crop-image-16x9.html");
 const nineBySixteen = read("crop-image-9x16.html");
-const resizeSquare = read("resize-image-1080x1080.html");
+const resizeSquare = read("square-image.html");
 const resizePortrait = read("resize-image-1080x1920.html");
 const resizeWidescreen = read("resize-image-1920x1080.html");
 assert.ok(oneByOne.includes("1080 × 1080"));

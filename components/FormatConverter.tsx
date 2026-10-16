@@ -5,19 +5,18 @@ import { GesturePreview } from "./GesturePreview";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
-import { captureAnalyticsEvent, getToolAnalyticsContext } from "@/lib/analytics";
+import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 import {
   CONVERSION_FORMATS,
   getConversionAccept,
-  getConversionFilename,
   getConversionFormat,
   getConversionLabel,
-  getConversionMimeType,
   getDefaultOutputFormat,
   isLossyConversionFormat,
   needsConversionBackground,
   type ConversionFormat,
 } from "@/lib/conversion";
+import { convertImage } from "@/lib/convert-image";
 import { FormatText } from "./FormatText";
 
 interface FormatConverterProps {
@@ -33,6 +32,8 @@ interface SourceImage {
 }
 
 interface ConversionResult {
+  taskAttemptId: string;
+  exportId: string;
   blob: Blob;
   format: ConversionFormat;
   url: string;
@@ -57,25 +58,6 @@ function loadImage(url: string, format: ConversionFormat) {
   });
 }
 
-function canvasToBlob(
-  canvas: HTMLCanvasElement,
-  format: ConversionFormat,
-  quality?: number,
-) {
-  const mimeType = getConversionMimeType(format);
-
-  return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob && blob.size > 0 && blob.type.toLowerCase() === mimeType) resolve(blob);
-        else reject(new Error(`The browser could not create a ${getConversionLabel(format)}.`));
-      },
-      mimeType,
-      quality,
-    );
-  });
-}
-
 export function FormatConverter({ task }: FormatConverterProps) {
   const toolContext = useMemo(() => getToolAnalyticsContext(task), [task]);
   const lockedInputFormat = task?.conversion?.inputFormat;
@@ -96,6 +78,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const taskAttemptIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (toolContext) captureAnalyticsEvent("tool_viewed", toolContext);
@@ -128,8 +111,9 @@ export function FormatConverter({ task }: FormatConverterProps) {
     }
 
     const url = URL.createObjectURL(file);
+    taskAttemptIdRef.current = createAnalyticsId();
     setIsLoading(true);
-    if (toolContext) captureAnalyticsEvent("upload_started", { ...toolContext, input_format: detectedFormat });
+    if (toolContext) captureAnalyticsEvent("upload_started", { ...toolContext, task_attempt_id: taskAttemptIdRef.current, input_format: detectedFormat });
     try {
       const image = await loadImage(url, detectedFormat);
       const width = image.naturalWidth || image.width;
@@ -138,7 +122,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
       setSource({ file, format: detectedFormat, url, width, height });
       setOutputFormat(lockedOutputFormat ?? supportedCanvasFormat(getDefaultOutputFormat(detectedFormat), "jpeg"));
       setStage("settings");
-      if (toolContext) captureAnalyticsEvent("image_loaded", { ...toolContext, input_format: detectedFormat });
+      if (toolContext) captureAnalyticsEvent("image_loaded", { ...toolContext, task_attempt_id: taskAttemptIdRef.current, input_format: detectedFormat });
     } catch {
       URL.revokeObjectURL(url);
       setStage("upload");
@@ -177,43 +161,35 @@ export function FormatConverter({ task }: FormatConverterProps) {
     setIsConverting(true);
     const analyticsProperties = {
       ...toolContext,
+      task_attempt_id: taskAttemptIdRef.current ?? createAnalyticsId(),
+      export_id: createAnalyticsId(),
       input_format: source.format,
       output_format: nextOutputFormat,
     };
     if (toolContext) captureAnalyticsEvent("export_started", analyticsProperties);
     try {
       const image = await loadImage(source.url, source.format);
-      const canvas = document.createElement("canvas");
-      canvas.width = source.width;
-      canvas.height = source.height;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas is unavailable.");
-
-      if (needsConversionBackground(source.format, nextOutputFormat)) {
-        context.fillStyle = background;
-        context.fillRect(0, 0, canvas.width, canvas.height);
-      } else {
-        context.clearRect(0, 0, canvas.width, canvas.height);
-      }
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-      const blob = await canvasToBlob(
-        canvas,
-        nextOutputFormat,
-        isLossyConversionFormat(nextOutputFormat) ? quality / 100 : undefined,
-      );
-      const filename = getConversionFilename(source.file.name, nextOutputFormat);
+      const converted = await convertImage({
+        file: source.file,
+        image,
+        inputFormat: source.format,
+        outputFormat: nextOutputFormat,
+        quality,
+        background,
+      });
       setResult({
-        blob,
+        taskAttemptId: analyticsProperties.task_attempt_id,
+        exportId: analyticsProperties.export_id,
+        blob: converted.blob,
         format: nextOutputFormat,
-        url: URL.createObjectURL(blob),
-        filename,
-        width: source.width,
-        height: source.height,
+        url: URL.createObjectURL(converted.blob),
+        filename: converted.filename,
+        width: converted.width,
+        height: converted.height,
       });
       setStage("result");
       if (toolContext) {
-        captureAnalyticsEvent("export_completed", { ...analyticsProperties, result: "success" });
+        captureAnalyticsEvent("export_completed", { ...analyticsProperties, output_bytes: converted.blob.size, output_width: converted.width, output_height: converted.height, result: "success" });
         captureAnalyticsEvent("result_viewed", { ...analyticsProperties });
       }
     } catch {
@@ -297,13 +273,13 @@ export function FormatConverter({ task }: FormatConverterProps) {
           <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Start over</button>
         </header>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
-          <img src={result.url} alt={`Converted ${resultLabel} preview`} width={result.width} height={result.height} decoding="async" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
+          <img src={result.url} alt={`Converted ${resultLabel} preview`} width={result.width} height={result.height} decoding="async" data-clarity-mask="true" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
           <div className="text-center text-xs tabular-nums text-[#555a54]">
             <p className="text-base font-semibold text-[#252925]">{result.width} × {result.height}px</p>
             <p className="mt-1">{resultLabel} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <a href={result.url} download={result.filename} onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, input_format: source?.format, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download {resultLabel}</a>
+            <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, task_attempt_id: result.taskAttemptId, export_id: result.exportId, input_format: source?.format, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download {resultLabel}</a>
             <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Change settings</button>
           </div>
         </div>
@@ -318,13 +294,13 @@ export function FormatConverter({ task }: FormatConverterProps) {
       <div className="flex min-h-0 flex-1 flex-col gap-0 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
         <div className="flex min-h-[120px] flex-1 lg:min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-3 lg:p-8 lg:border-b-0 lg:border-r">
           <GesturePreview className="flex h-[min(32dvh,260px)] lg:h-auto lg:max-h-[min(62dvh,620px)] lg:min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4" style={{ backgroundImage: "linear-gradient(45deg, #c9cbc5 25%, transparent 25%), linear-gradient(-45deg, #c9cbc5 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c9cbc5 75%), linear-gradient(-45deg, transparent 75%, #c9cbc5 75%)", backgroundSize: "24px 24px", backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0" }}>
-            <img src={source.url} alt={`${getConversionLabel(source.format)} preview`} width={source.width} height={source.height} decoding="async" className="max-h-[min(28dvh,230px)] lg:max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]" />
+            <img src={source.url} alt={`${getConversionLabel(source.format)} preview`} width={source.width} height={source.height} decoding="async" data-clarity-mask="true" className="max-h-[min(28dvh,230px)] lg:max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]" />
           </GesturePreview>
         </div>
         <div className="bg-white p-3 lg:p-7">
           <h2 id={`${idPrefix}-settings-title`} className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{getConversionLabel(source.format)} to {targetLabel} settings</h2>
           <p className="hidden lg:block mt-2 text-sm leading-6 text-[#626760]">{showBackground ? "Choose what should replace transparent pixels and how much compression to use." : showQuality ? `Choose the ${targetLabel} quality before downloading the converted image.` : `Convert this image to ${targetLabel} without changing its pixel dimensions.`}</p>
-          <p className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px</p>
+          <p data-clarity-mask="true" className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px</p>
 
           {isFlexibleConverter && (
             <label className="mt-2 lg:mt-6 block text-sm font-medium text-[#343934]" htmlFor={`${idPrefix}-output-format`}>

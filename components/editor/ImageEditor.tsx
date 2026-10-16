@@ -55,7 +55,10 @@ import { createInitialCropRect } from "@/lib/crop";
 import { renderCompositeToCanvas } from "@/lib/render";
 import {
   captureAnalyticsEvent,
-  getToolAnalyticsContext,
+  createAnalyticsId,
+  getEditorAnalyticsContext,
+  type AnalyticsProperties,
+  type EditorActionType,
 } from "@/lib/analytics";
 
 const IMAGE_FILE_NAME_PATTERN = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
@@ -64,6 +67,57 @@ type WorkflowStage = "upload" | "edit" | "result";
 
 function isImageFile(file: File) {
   return file.type.startsWith("image/") || IMAGE_FILE_NAME_PATTERN.test(file.name);
+}
+
+function getInputFormat(file: File) {
+  const mimeType = file.type.toLowerCase();
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const formats: Record<string, string> = {
+    "image/avif": "avif",
+    "image/bmp": "bmp",
+    "image/gif": "gif",
+    "image/jpeg": "jpeg",
+    "image/jpg": "jpeg",
+    "image/png": "png",
+    "image/svg+xml": "svg",
+    "image/webp": "webp",
+  };
+  if (formats[mimeType]) return formats[mimeType];
+  if (
+    extension &&
+    ["avif", "bmp", "gif", "jpeg", "jpg", "png", "svg", "webp"].includes(extension)
+  ) {
+    return extension === "jpg" ? "jpeg" : extension;
+  }
+  return "unknown";
+}
+
+function getSizeBucket(bytes: number) {
+  if (bytes < 1024 * 1024) return "under_1mb";
+  if (bytes < 5 * 1024 * 1024) return "1_to_5mb";
+  if (bytes < 20 * 1024 * 1024) return "5_to_20mb";
+  return "20mb_plus";
+}
+
+function getPixelBucket(width: number, height: number) {
+  const megapixels = (width * height) / 1_000_000;
+  if (megapixels < 1) return "under_1mp";
+  if (megapixels < 5) return "1_to_5mp";
+  if (megapixels < 12) return "5_to_12mp";
+  return "12mp_plus";
+}
+
+function getOutputAnalyticsProperties(
+  result: ExportResult | CompressionResult | ResizeResult,
+) {
+  return {
+    output_bytes: result.blob.size,
+    output_width: result.width,
+    output_height: result.height,
+    output_format: result.format,
+    output_size_bucket: getSizeBucket(result.blob.size),
+    output_pixel_bucket: getPixelBucket(result.width, result.height),
+  };
 }
 
 function getCompressionErrorMessage(error: unknown) {
@@ -90,6 +144,8 @@ function getCompressionFailureCategory(error: unknown) {
     if (error.code === "invalid-target") return "invalid_target" as const;
     if (error.code === "impossible-target") return "impossible_target" as const;
     if (error.code === "unsupported-format") return "unsupported_format" as const;
+    if (error.code === "invalid-image") return "invalid_image" as const;
+    if (error.code === "encoding-failure") return "encoding_failure" as const;
   }
   return "canvas_error" as const;
 }
@@ -116,6 +172,7 @@ function getResizeFailureCategory(error: unknown) {
     if (error.code === "invalid-dimensions") return "invalid_dimensions" as const;
     if (error.code === "unsupported-format") return "unsupported_format" as const;
     if (error.code === "invalid-image") return "invalid_image" as const;
+    if (error.code === "encoding-failure") return "encoding_failure" as const;
   }
   return "canvas_error" as const;
 }
@@ -126,6 +183,12 @@ interface ImageEditorProps {
 }
 
 export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
+  const relatedSquareTool = task?.slug === "square-image"
+    ? { href: "/square-image-cropper", label: "Want to cut the image instead? Crop it to a square →" }
+    : task?.slug === "square-image-cropper"
+      ? { href: "/square-image", label: "Want to keep the whole photo? Make it square without cropping →" }
+      : undefined;
+
   // Image state
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
@@ -136,6 +199,27 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const [exportError, setExportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const editorOpenedTrackedRef = useRef(false);
+  const taskAttemptIdRef = useRef<string | null>(null);
+  const taskAttemptStartedAtRef = useRef<number | null>(null);
+  const inputAnalyticsRef = useRef<{
+    format: string;
+    sizeBytes: number;
+    pixelBucket?: string;
+  } | null>(null);
+  const exportAttemptCountRef = useRef(0);
+  const usedActionsRef = useRef<Set<EditorActionType>>(new Set());
+  const editActionCountRef = useRef(0);
+  const latestExportRef = useRef<{
+    taskAttemptId: string;
+    exportId: string;
+    completedAt: number;
+    downloadClickCount: number;
+    resultViewedTracked: boolean;
+    properties: AnalyticsProperties;
+  } | null>(null);
+  const controlEventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingControlChangeRef = useRef<{ emit: () => void } | null>(null);
 
   // Tool state
   const [activeTool, setActiveTool] = useState<Tool>("select");
@@ -284,46 +368,6 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     }, 0);
   }, []);
 
-  // Undo
-  const handleUndo = useCallback(() => {
-    if (historyIndex > 0) {
-      isRestoringRef.current = true;
-      const prevState = history[historyIndex - 1];
-      setAdjustments(prevState.adjustments);
-      setTransform(prevState.transform);
-      setDrawingPaths(prevState.drawingPaths);
-      setTexts(prevState.texts);
-      setShapes(prevState.shapes);
-      setCropRect(prevState.cropRect);
-      historyIndexRef.current = historyIndex - 1;
-      setHistoryIndex(historyIndex - 1);
-      // Reset restoring flag after React batch completes
-      setTimeout(() => {
-        isRestoringRef.current = false;
-      }, 0);
-    }
-  }, [history, historyIndex]);
-
-  // Redo
-  const handleRedo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      isRestoringRef.current = true;
-      const nextState = history[historyIndex + 1];
-      setAdjustments(nextState.adjustments);
-      setTransform(nextState.transform);
-      setDrawingPaths(nextState.drawingPaths);
-      setTexts(nextState.texts);
-      setShapes(nextState.shapes);
-      setCropRect(nextState.cropRect);
-      historyIndexRef.current = historyIndex + 1;
-      setHistoryIndex(historyIndex + 1);
-      // Reset restoring flag after React batch completes
-      setTimeout(() => {
-        isRestoringRef.current = false;
-      }, 0);
-    }
-  }, [history, historyIndex]);
-
   // Calculate optimal zoom to fit image in viewport
   const calculateFitZoom = useCallback((imgWidth: number, imgHeight: number) => {
     const containerWidth = canvasContainerRef.current?.clientWidth || window.innerWidth;
@@ -366,7 +410,208 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     };
   }, [stage]);
 
-  const toolContext = useMemo(() => getToolAnalyticsContext(task), [task]);
+  const toolContext = useMemo(
+    () => ({
+      ...getEditorAnalyticsContext(task),
+      editor_mode: task ? ("tool_page" as const) : ("standalone" as const),
+    }),
+    [task],
+  );
+
+  const getTaskAttemptId = useCallback(() => {
+    if (!taskAttemptIdRef.current) taskAttemptIdRef.current = createAnalyticsId();
+    return taskAttemptIdRef.current;
+  }, []);
+
+  const recordEditorAction = useCallback(
+    (actionType: EditorActionType, properties: Partial<AnalyticsProperties> = {}) => {
+      usedActionsRef.current.add(actionType);
+      editActionCountRef.current += 1;
+      captureAnalyticsEvent("editor_action_applied", {
+        ...toolContext,
+        task_attempt_id: taskAttemptIdRef.current ?? undefined,
+        editor_tool: activeTool,
+        ...properties,
+        action_type: actionType,
+      });
+    },
+    [activeTool, toolContext],
+  );
+
+  const recordControlChange = useCallback(
+    (controlKey: string, controlValue: number | string, actionType: EditorActionType) => {
+      usedActionsRef.current.add(actionType);
+      editActionCountRef.current += 1;
+      captureAnalyticsEvent("control_changed", {
+        ...toolContext,
+        task_attempt_id: taskAttemptIdRef.current ?? undefined,
+        editor_tool: activeTool,
+        control_key: controlKey,
+        control_value: controlValue,
+        action_type: actionType,
+      });
+    },
+    [activeTool, toolContext],
+  );
+
+  const recordFormatSelected = useCallback(
+    (
+      format: NonNullable<AnalyticsProperties["output_format"]>,
+      scope: NonNullable<AnalyticsProperties["format_scope"]>,
+    ) => {
+      usedActionsRef.current.add("export_format_selected");
+      editActionCountRef.current += 1;
+      captureAnalyticsEvent("format_selected", {
+        ...toolContext,
+        task_attempt_id: taskAttemptIdRef.current ?? undefined,
+        editor_tool: activeTool,
+        output_format: format,
+        format_scope: scope,
+        action_type: "export_format_selected",
+      });
+    },
+    [activeTool, toolContext],
+  );
+
+  // Undo and redo are recorded only when a history state actually changes.
+  const handleUndo = useCallback(() => {
+    if (historyIndex > 0) {
+      isRestoringRef.current = true;
+      const prevState = history[historyIndex - 1];
+      setAdjustments(prevState.adjustments);
+      setTransform(prevState.transform);
+      setDrawingPaths(prevState.drawingPaths);
+      setTexts(prevState.texts);
+      setShapes(prevState.shapes);
+      setCropRect(prevState.cropRect);
+      historyIndexRef.current = historyIndex - 1;
+      setHistoryIndex(historyIndex - 1);
+      recordEditorAction("undo");
+      setTimeout(() => {
+        isRestoringRef.current = false;
+      }, 0);
+    }
+  }, [history, historyIndex, recordEditorAction]);
+
+  const handleRedo = useCallback(() => {
+    if (historyIndex < history.length - 1) {
+      isRestoringRef.current = true;
+      const nextState = history[historyIndex + 1];
+      setAdjustments(nextState.adjustments);
+      setTransform(nextState.transform);
+      setDrawingPaths(nextState.drawingPaths);
+      setTexts(nextState.texts);
+      setShapes(nextState.shapes);
+      setCropRect(nextState.cropRect);
+      historyIndexRef.current = historyIndex + 1;
+      setHistoryIndex(historyIndex + 1);
+      recordEditorAction("redo");
+      setTimeout(() => {
+        isRestoringRef.current = false;
+      }, 0);
+    }
+  }, [history, historyIndex, recordEditorAction]);
+
+  const beginExport = useCallback(
+    (properties: Partial<AnalyticsProperties>) => {
+      if (controlEventTimerRef.current) {
+        clearTimeout(controlEventTimerRef.current);
+        controlEventTimerRef.current = null;
+        const pendingControlChange = pendingControlChangeRef.current;
+        pendingControlChangeRef.current = null;
+        pendingControlChange?.emit();
+      }
+      const taskAttemptId = getTaskAttemptId();
+      const exportId = createAnalyticsId();
+      const attemptNumber = exportAttemptCountRef.current + 1;
+      exportAttemptCountRef.current = attemptNumber;
+      const startedAt = performance.now();
+      const inputAnalytics = inputAnalyticsRef.current;
+      const analyticsProperties: AnalyticsProperties = {
+        ...toolContext,
+        ...properties,
+        input_format: inputAnalytics?.format,
+        input_size_bucket: inputAnalytics ? getSizeBucket(inputAnalytics.sizeBytes) : undefined,
+        input_pixel_bucket: inputAnalytics?.pixelBucket,
+        editor_tool: activeTool,
+        task_attempt_id: taskAttemptId,
+        export_id: exportId,
+        attempt_number: attemptNumber,
+        actions_used: Array.from(usedActionsRef.current),
+        edit_action_count: editActionCountRef.current,
+      };
+      latestExportRef.current = null;
+      captureAnalyticsEvent("export_started", analyticsProperties);
+      return { analyticsProperties, startedAt, taskAttemptId, exportId };
+    },
+    [activeTool, getTaskAttemptId, recordControlChange, toolContext],
+  );
+
+  const completeExport = useCallback(
+    (
+      result: ExportResult | CompressionResult | ResizeResult,
+      exportAttempt: ReturnType<typeof beginExport>,
+      additionalProperties: Partial<AnalyticsProperties> = {},
+    ) => {
+      const completedAt = performance.now();
+      const inputBytes = sourceFile?.size ?? inputAnalyticsRef.current?.sizeBytes;
+      const reductionPercent = inputBytes
+        ? Math.round(((inputBytes - result.blob.size) / inputBytes) * 100)
+        : undefined;
+      const completedProperties: AnalyticsProperties = {
+        ...exportAttempt.analyticsProperties,
+        ...getOutputAnalyticsProperties(result),
+        ...additionalProperties,
+        duration_ms: Math.round(completedAt - exportAttempt.startedAt),
+        ...(reductionPercent === undefined ? {} : { reduction_percent: reductionPercent }),
+        actions_used: Array.from(usedActionsRef.current),
+        edit_action_count: editActionCountRef.current,
+        result: "success",
+      };
+      latestExportRef.current = {
+        taskAttemptId: exportAttempt.taskAttemptId,
+        exportId: exportAttempt.exportId,
+        completedAt,
+        downloadClickCount: 0,
+        resultViewedTracked: false,
+        properties: completedProperties,
+      };
+      captureAnalyticsEvent("export_completed", completedProperties);
+    },
+    [beginExport, sourceFile],
+  );
+
+  useEffect(() => {
+    const latestExport = latestExportRef.current;
+    if (stage !== "result" || !result || !latestExport || latestExport.resultViewedTracked) return;
+    latestExport.resultViewedTracked = true;
+    captureAnalyticsEvent("result_viewed", latestExport.properties);
+  }, [result, stage]);
+
+  const failExport = useCallback(
+    (
+      exportAttempt: ReturnType<typeof beginExport>,
+      failureCategory: AnalyticsProperties["failure_category"],
+      additionalProperties: Partial<AnalyticsProperties> = {},
+    ) => {
+      captureAnalyticsEvent("export_failed", {
+        ...exportAttempt.analyticsProperties,
+        ...additionalProperties,
+        duration_ms: Math.round(performance.now() - exportAttempt.startedAt),
+        result: "failure",
+        failure_category: failureCategory ?? "unknown",
+        actions_used: Array.from(usedActionsRef.current),
+        edit_action_count: editActionCountRef.current,
+      });
+    },
+    [beginExport],
+  );
+
+  useEffect(() => {
+    if (editorOpenedTrackedRef.current) return;
+    editorOpenedTrackedRef.current = true;
+    captureAnalyticsEvent("editor_opened", toolContext);
+  }, [task, toolContext]);
 
   useEffect(() => {
     if (task) {
@@ -394,13 +639,18 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
     const sourceWidth = img.naturalWidth || img.width;
     const sourceHeight = img.naturalHeight || img.height;
+    const inputPixelBucket = getPixelBucket(sourceWidth, sourceHeight);
+    if (inputAnalyticsRef.current) {
+      inputAnalyticsRef.current = { ...inputAnalyticsRef.current, pixelBucket: inputPixelBucket };
+    }
     const lockedResizeDimensions = task?.focus?.resizeDimensions;
+    const defaultResizeDimensions = task?.focus?.defaultResizeDimensions;
     const squareResizeSize = task?.focus?.squareOutput
       ? Math.min(sourceWidth, sourceHeight)
       : undefined;
     setResizeSettings({
-      width: lockedResizeDimensions?.width ?? squareResizeSize ?? sourceWidth,
-      height: lockedResizeDimensions?.height ?? squareResizeSize ?? sourceHeight,
+      width: lockedResizeDimensions?.width ?? defaultResizeDimensions?.width ?? squareResizeSize ?? sourceWidth,
+      height: lockedResizeDimensions?.height ?? defaultResizeDimensions?.height ?? squareResizeSize ?? sourceHeight,
       lockAspectRatio: !lockedResizeDimensions && !task?.focus?.squareOutput,
       format: task?.focus?.resizeFormat ?? getDefaultResizeFormat(file),
       mode:
@@ -446,36 +696,95 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setHistoryIndex(0);
     setIsLoading(false);
 
-    if (toolContext) {
-      captureAnalyticsEvent("image_loaded", toolContext);
-      captureAnalyticsEvent("task_state_applied", toolContext);
+    const inputAnalytics = inputAnalyticsRef.current;
+    const uploadStartedAt = taskAttemptStartedAtRef.current;
+    captureAnalyticsEvent("image_loaded", {
+      ...toolContext,
+      task_attempt_id: getTaskAttemptId(),
+      editor_tool: initialState.activeTool,
+      input_format: inputAnalytics?.format ?? "unknown",
+      input_size_bucket: inputAnalytics ? getSizeBucket(inputAnalytics.sizeBytes) : "unknown",
+      input_pixel_bucket: inputPixelBucket,
+      upload_duration_ms:
+        uploadStartedAt === null
+          ? undefined
+          : Math.round(performance.now() - uploadStartedAt),
+    });
+    if (task) {
+      captureAnalyticsEvent("task_state_applied", {
+        ...toolContext,
+        task_attempt_id: getTaskAttemptId(),
+        editor_tool: initialState.activeTool,
+      });
     }
-  }, [task, toolContext]);
+  }, [getTaskAttemptId, task, toolContext]);
 
   const readFileIntoEditor = useCallback(
-    (file: File) => {
+    (file: File, uploadMethod: "file_picker" | "drag_drop") => {
+      if (controlEventTimerRef.current) {
+        clearTimeout(controlEventTimerRef.current);
+        controlEventTimerRef.current = null;
+      }
+      pendingControlChangeRef.current = null;
+      const taskAttemptId = createAnalyticsId();
+      const uploadStartedAt = performance.now();
+      const inputFormat = getInputFormat(file);
+      taskAttemptIdRef.current = taskAttemptId;
+      taskAttemptStartedAtRef.current = uploadStartedAt;
+      inputAnalyticsRef.current = { format: inputFormat, sizeBytes: file.size };
+      exportAttemptCountRef.current = 0;
+      usedActionsRef.current.clear();
+      editActionCountRef.current = 0;
+      latestExportRef.current = null;
+
+      const inputProperties = {
+        ...toolContext,
+        task_attempt_id: taskAttemptId,
+        upload_method: uploadMethod,
+        input_format: inputFormat,
+        input_size_bucket: getSizeBucket(file.size),
+      };
+
       if (!isImageFile(file)) {
         setUploadError("Choose a browser-readable image file such as PNG, JPG, WebP, GIF, SVG, BMP, or AVIF.");
+        captureAnalyticsEvent("upload_failed", {
+          ...inputProperties,
+          stage: "file_selection",
+          result: "failure",
+          failure_category: "unsupported_format",
+        });
         return;
       }
 
       setIsLoading(true);
       setUploadError(null);
       setExportError(null);
-      if (toolContext) {
-        captureAnalyticsEvent("upload_started", toolContext);
-      }
+      captureAnalyticsEvent("upload_started", inputProperties);
 
       const reader = new FileReader();
       reader.onerror = () => {
         setIsLoading(false);
         setUploadError("The image could not be read. Choose another file and try again.");
+        captureAnalyticsEvent("upload_failed", {
+          ...inputProperties,
+          stage: "file_read",
+          result: "failure",
+          failure_category: "file_read_error",
+          upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
+        });
       };
       reader.onload = (event) => {
         const img = new Image();
         img.onerror = () => {
           setIsLoading(false);
           setUploadError("This image could not be decoded by your browser.");
+          captureAnalyticsEvent("upload_failed", {
+            ...inputProperties,
+            stage: "image_decode",
+            result: "failure",
+            failure_category: "image_decode_error",
+            upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
+          });
         };
         img.onload = () => loadImageToEditor(img, file);
         img.src = event.target?.result as string;
@@ -489,7 +798,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const handleFileUpload = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
-      if (file) readFileIntoEditor(file);
+      if (file) readFileIntoEditor(file, "file_picker");
       e.target.value = "";
     },
     [readFileIntoEditor],
@@ -497,35 +806,43 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
   // Handle file select from UploadZone
   const handleFileSelect = useCallback(
-    (file: File) => readFileIntoEditor(file),
+    (file: File, uploadMethod: "file_picker" | "drag_drop") =>
+      readFileIntoEditor(file, uploadMethod),
     [readFileIntoEditor],
   );
-
-  const controlEventTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (controlEventTimerRef.current) {
         clearTimeout(controlEventTimerRef.current);
+        controlEventTimerRef.current = null;
       }
+      pendingControlChangeRef.current = null;
     };
   }, []);
 
   const scheduleControlEvent = useCallback(
-    (controlKey: string, controlValue: number | string) => {
+    (
+      controlKey: string,
+      controlValue: number | string,
+      actionType: EditorActionType = "adjustment_changed",
+    ) => {
       if (controlEventTimerRef.current) {
         clearTimeout(controlEventTimerRef.current);
       }
+      const pendingControlChange = {
+        emit: () => recordControlChange(controlKey, controlValue, actionType),
+      };
+      pendingControlChangeRef.current = pendingControlChange;
 
       controlEventTimerRef.current = setTimeout(() => {
-        captureAnalyticsEvent("control_changed", {
-          ...toolContext,
-          control_key: controlKey,
-          control_value: controlValue,
-        });
+        if (pendingControlChangeRef.current !== pendingControlChange) return;
+        pendingControlChangeRef.current = null;
+        controlEventTimerRef.current = null;
+        pendingControlChange.emit();
       }, 400);
     },
-    [toolContext],
+    [recordControlChange],
   );
 
   // Handle adjustments change
@@ -548,14 +865,13 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       if (filter) {
         setAdjustments({ ...DEFAULT_ADJUSTMENTS, ...filter.adjustments });
         setActiveFilter(filterId);
-        captureAnalyticsEvent("control_changed", {
-          ...toolContext,
+        recordEditorAction("filter_applied", {
           control_key: "filter",
           control_value: filterId,
         });
       }
     },
-    [toolContext],
+    [recordEditorAction],
   );
 
   const completeProcessing = useCallback(
@@ -564,9 +880,11 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
       setIsExporting(true);
       setExportError(null);
-      captureAnalyticsEvent("export_started", {
-        ...toolContext,
+      const exportAttempt = beginExport({
         output_format: exportSettings.format,
+        export_scale: exportSettings.scale,
+        export_quality: exportSettings.quality,
+        editor_tool: activeTool,
       });
 
       try {
@@ -582,24 +900,15 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         });
         setResult(nextResult);
         setStage("result");
-        captureAnalyticsEvent("export_completed", {
-          ...toolContext,
+        completeExport(nextResult, exportAttempt, {
           output_format: exportSettings.format,
-          result: "success",
-        });
-        captureAnalyticsEvent("result_viewed", {
-          ...toolContext,
-          output_format: exportSettings.format,
+          export_scale: exportSettings.scale,
+          export_quality: exportSettings.quality,
         });
       } catch (error) {
         console.error("Export failed:", error);
         setExportError("The image could not be created. Try a smaller image or selection and try again.");
-        captureAnalyticsEvent("export_failed", {
-          ...toolContext,
-          output_format: exportSettings.format,
-          result: "failure",
-          failure_category: "canvas_error",
-        });
+        failExport(exportAttempt, "canvas_error", { output_format: exportSettings.format });
       } finally {
         setIsExporting(false);
       }
@@ -609,10 +918,12 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       cropRect,
       drawingPaths,
       exportSettings,
+      beginExport,
+      completeExport,
+      failExport,
       image,
       shapes,
       texts,
-      toolContext,
       transform,
     ],
   );
@@ -621,6 +932,14 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     (nextTool: Tool) => {
       const allowedTools = task?.focus?.allowedTools;
       if (allowedTools && !allowedTools.includes(nextTool)) return;
+      if (nextTool !== activeTool) {
+        captureAnalyticsEvent("editor_tool_selected", {
+          ...toolContext,
+          task_attempt_id: taskAttemptIdRef.current ?? undefined,
+          previous_editor_tool: activeTool,
+          editor_tool: nextTool,
+        });
+      }
       if (nextTool === "crop" && image && !cropRect) {
         const width = image.naturalWidth || image.width;
         const height = image.naturalHeight || image.height;
@@ -628,7 +947,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       }
       setActiveTool(nextTool);
     },
-    [task, image, cropRect, aspectRatio],
+    [activeTool, aspectRatio, cropRect, image, task, toolContext],
   );
 
   // Handle transform
@@ -637,24 +956,30 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       ...prev,
       rotation: (prev.rotation + degrees) % 360,
     }));
+    recordEditorAction(degrees < 0 ? "rotate_left" : "rotate_right", {
+      rotation_degrees: degrees,
+    });
     saveToHistory();
-  }, [saveToHistory]);
+  }, [recordEditorAction, saveToHistory]);
 
   const handleFlipX = useCallback(() => {
     setTransform((prev) => ({ ...prev, flipX: !prev.flipX }));
+    recordEditorAction("flip_horizontal");
     saveToHistory();
-  }, [saveToHistory]);
+  }, [recordEditorAction, saveToHistory]);
 
   const handleFlipY = useCallback(() => {
     setTransform((prev) => ({ ...prev, flipY: !prev.flipY }));
+    recordEditorAction("flip_vertical");
     saveToHistory();
-  }, [saveToHistory]);
+  }, [recordEditorAction, saveToHistory]);
 
   // Handle crop
   const handleApplyCrop = useCallback(async () => {
     if (!image || !cropRect) return;
 
-    if (task && task.kind !== "editor" && (!task.focus?.continueAfterCrop || task.slug === "square-image")) {
+    if (task && task.kind !== "editor" && !task.focus?.continueAfterCrop) {
+      recordEditorAction("crop_applied");
       await completeProcessing(cropRect);
       return;
     }
@@ -689,12 +1014,12 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
           : nextWidth;
         return {
           ...previous,
-          width: task?.focus?.resizeDimensions?.width ?? squareSize,
-          height: task?.focus?.resizeDimensions?.height ?? (task?.focus?.squareOutput ? squareSize : nextHeight),
+          width: task?.focus?.resizeDimensions?.width ?? task?.focus?.defaultResizeDimensions?.width ?? squareSize,
+          height: task?.focus?.resizeDimensions?.height ?? task?.focus?.defaultResizeDimensions?.height ?? (task?.focus?.squareOutput ? squareSize : nextHeight),
           lockAspectRatio: false,
         };
       });
-      setActiveTool(task?.focus?.continueAfterCrop ? "resize" : "select");
+      setActiveTool(task?.focus?.continueAfterCrop ? "resize" : task?.operation === "crop" ? "crop" : "select");
       autoFitZoomRef.current = true;
       setStage("edit");
       setHistory([
@@ -709,6 +1034,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       ]);
       historyIndexRef.current = 0;
       setHistoryIndex(0);
+      recordEditorAction("crop_applied");
     };
     newImg.onerror = () => {
       setUploadError("The crop could not be applied. Try a smaller selection.");
@@ -720,6 +1046,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     cropRect,
     drawingPaths,
     image,
+    recordEditorAction,
     shapes,
     task,
     texts,
@@ -727,6 +1054,12 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   ]);
 
   const handleAspectRatioChange = useCallback((ratio: AspectRatio) => {
+    if (ratio !== aspectRatio) {
+      recordEditorAction("crop_aspect_ratio_selected", {
+        control_key: "aspect_ratio",
+        control_value: ratio,
+      });
+    }
     setAspectRatio(ratio);
     setExportError(null);
     if (!image) return;
@@ -739,7 +1072,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     const minFrameZoom = Math.min(140 / Math.min(frame.width, frame.height), availableWidth / frame.width, availableHeight / frame.height);
     autoFitZoomRef.current = false;
     setZoom(previous => Math.min(5, Math.max(previous, minFrameZoom)));
-  }, [image]);
+  }, [aspectRatio, image, recordEditorAction]);
 
   const handleGestureZoom = useCallback((nextZoom: number) => {
     autoFitZoomRef.current = false;
@@ -750,23 +1083,27 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const handleAddDrawingPath = useCallback(
     (path: DrawingPath) => {
       setDrawingPaths((prev) => [...prev, path]);
+      recordEditorAction("drawing_added");
       saveToHistory();
     },
-    [saveToHistory],
+    [recordEditorAction, saveToHistory],
   );
 
   const handleClearDrawings = useCallback(() => {
+    if (drawingPaths.length === 0) return;
     setDrawingPaths([]);
+    recordEditorAction("drawings_cleared");
     saveToHistory();
-  }, [saveToHistory]);
+  }, [drawingPaths.length, recordEditorAction, saveToHistory]);
 
   // Handle text
   const handleAddText = useCallback(
     (text: TextOverlay) => {
       setTexts((prev) => [...prev, text]);
+      recordEditorAction("text_added");
       saveToHistory();
     },
-    [saveToHistory],
+    [recordEditorAction, saveToHistory],
   );
 
   const handleUpdateText = useCallback(
@@ -780,11 +1117,13 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
   const handleRemoveText = useCallback(
     (id: string) => {
+      if (!texts.some((text) => text.id === id)) return;
       setTexts((prev) => prev.filter((t) => t.id !== id));
       if (selectedTextId === id) setSelectedTextId(null);
+      recordEditorAction("text_removed");
       saveToHistory();
     },
-    [selectedTextId, saveToHistory],
+    [recordEditorAction, selectedTextId, saveToHistory, texts],
   );
 
   const handleAddNewText = useCallback(() => {
@@ -802,25 +1141,30 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     };
     setTexts((prev) => [...prev, newText]);
     setSelectedTextId(newText.id);
+    recordEditorAction("text_added");
     saveToHistory();
-  }, [image, textSettings, saveToHistory]);
+  }, [image, recordEditorAction, saveToHistory, textSettings]);
 
   // Handle shapes
   const handleAddShape = useCallback(
     (shape: ShapeOverlay) => {
       setShapes((prev) => [...prev, shape]);
+      recordEditorAction("shape_added", { shape_type: shape.type });
       saveToHistory();
     },
-    [saveToHistory],
+    [recordEditorAction, saveToHistory],
   );
 
   const handleRemoveShape = useCallback(
     (id: string) => {
+      const shape = shapes.find((item) => item.id === id);
+      if (!shape) return;
       setShapes((prev) => prev.filter((s) => s.id !== id));
       if (selectedShapeId === id) setSelectedShapeId(null);
+      recordEditorAction("shape_removed", { shape_type: shape.type });
       saveToHistory();
     },
-    [selectedShapeId, saveToHistory],
+    [recordEditorAction, selectedShapeId, saveToHistory, shapes],
   );
 
   const handleUpdateShape = useCallback(
@@ -838,13 +1182,16 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     (nextSettings: Partial<ExportSettings>) => {
       setExportSettings((prev) => ({ ...prev, ...nextSettings }));
       if (nextSettings.format) {
-        captureAnalyticsEvent("format_selected", {
-          ...toolContext,
-          output_format: nextSettings.format,
-        });
+        recordFormatSelected(nextSettings.format, "export");
+      }
+      if (typeof nextSettings.scale === "number" && Number.isFinite(nextSettings.scale)) {
+        scheduleControlEvent("export_scale", nextSettings.scale, "export_scale_changed");
+      }
+      if (typeof nextSettings.quality === "number" && Number.isFinite(nextSettings.quality)) {
+        scheduleControlEvent("export_quality", nextSettings.quality, "export_quality_changed");
       }
     },
-    [toolContext],
+    [recordFormatSelected, scheduleControlEvent],
   );
 
   const handleCompressionSettingsChange = useCallback(
@@ -862,17 +1209,13 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         typeof nextSettings.targetKb === "number" &&
         Number.isFinite(nextSettings.targetKb)
       ) {
-        scheduleControlEvent("target_kb", nextSettings.targetKb);
+        scheduleControlEvent("target_kb", nextSettings.targetKb, "compression_target_changed");
       }
       if (nextSettings.format) {
-        captureAnalyticsEvent("format_selected", {
-          ...toolContext,
-          output_format: nextSettings.format,
-          compression_format: nextSettings.format,
-        });
+        recordFormatSelected(nextSettings.format, "compression");
       }
     },
-    [scheduleControlEvent, toolContext],
+    [recordFormatSelected, scheduleControlEvent, task],
   );
 
   const handleResizeSettingsChange = useCallback(
@@ -903,18 +1246,18 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       setResizeError(null);
 
       if (typeof nextSettings.width === "number" && Number.isFinite(nextSettings.width)) {
-        scheduleControlEvent("resize_width", nextSettings.width);
+        scheduleControlEvent("resize_width", nextSettings.width, "resize_dimensions_changed");
       } else if (typeof nextSettings.height === "number" && Number.isFinite(nextSettings.height)) {
-        scheduleControlEvent("resize_height", nextSettings.height);
+        scheduleControlEvent("resize_height", nextSettings.height, "resize_dimensions_changed");
+      }
+      if (nextSettings.mode) {
+        recordControlChange("resize_mode", nextSettings.mode, "resize_mode_changed");
       }
       if (nextSettings.format) {
-        captureAnalyticsEvent("format_selected", {
-          ...toolContext,
-          output_format: nextSettings.format,
-        });
+        recordFormatSelected(nextSettings.format, "resize");
       }
     },
-    [scheduleControlEvent, task, toolContext],
+    [recordControlChange, recordFormatSelected, scheduleControlEvent, task],
   );
 
   const handleCompress = useCallback(async () => {
@@ -923,18 +1266,28 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     const { targetKb, format } = compressionSettings;
     if (!Number.isFinite(targetKb) || targetKb < MIN_COMPRESSION_TARGET_KB) {
       setCompressionError(`Choose a target of at least ${MIN_COMPRESSION_TARGET_KB} KB.`);
+      captureAnalyticsEvent("validation_failed", {
+        ...toolContext,
+        task_attempt_id: getTaskAttemptId(),
+        editor_tool: activeTool,
+        stage: "settings",
+        field: "target_kb",
+        reason_code: "below_minimum_or_invalid",
+        target_kb: Number.isFinite(targetKb) ? targetKb : undefined,
+        result: "failure",
+        failure_category: "invalid_target",
+      });
       return;
     }
 
-    const analyticsContext = {
-      ...toolContext,
+    const analyticsProperties = {
       output_format: format,
       compression_format: format,
       target_kb: targetKb,
     };
     setCompressionError(null);
     setIsCompressing(true);
-    captureAnalyticsEvent("export_started", analyticsContext);
+    const exportAttempt = beginExport(analyticsProperties);
 
     try {
       const nextResult = await compressImageToTarget({
@@ -945,36 +1298,41 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       });
       setResult(nextResult);
       setStage("result");
-      captureAnalyticsEvent("export_completed", {
-        ...analyticsContext,
-        result: "success",
+      completeExport(nextResult, exportAttempt, {
+        ...analyticsProperties,
+        target_met: nextResult.blob.size <= targetKb * 1024,
       });
-      captureAnalyticsEvent("result_viewed", analyticsContext);
     } catch (error) {
       setCompressionError(getCompressionErrorMessage(error));
-      captureAnalyticsEvent("export_failed", {
-        ...analyticsContext,
-        result: "failure",
-        failure_category: getCompressionFailureCategory(error),
-      });
+      failExport(exportAttempt, getCompressionFailureCategory(error), analyticsProperties);
     } finally {
       setIsCompressing(false);
     }
-  }, [compressionSettings, image, sourceFile, toolContext]);
+  }, [
+    activeTool,
+    beginExport,
+    completeExport,
+    compressionSettings,
+    failExport,
+    getTaskAttemptId,
+    image,
+    sourceFile,
+    toolContext,
+  ]);
 
   const handleResize = useCallback(async () => {
     if (!image || !sourceFile) return;
 
     const { width, height, format } = resizeSettings;
-    const analyticsContext = {
-      ...toolContext,
+    const analyticsProperties = {
       output_format: format,
       resize_width: width,
       resize_height: height,
+      resize_mode: resizeSettings.mode,
     };
     setResizeError(null);
     setIsResizing(true);
-    captureAnalyticsEvent("export_started", analyticsContext);
+    const exportAttempt = beginExport(analyticsProperties);
 
     try {
       let resizeSource = image;
@@ -1000,26 +1358,49 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       });
       setResult(nextResult);
       setStage("result");
-      captureAnalyticsEvent("export_completed", {
-        ...analyticsContext,
-        result: "success",
-      });
-      captureAnalyticsEvent("result_viewed", analyticsContext);
+      completeExport(nextResult, exportAttempt, analyticsProperties);
     } catch (error) {
       setResizeError(getResizeErrorMessage(error));
-      captureAnalyticsEvent("export_failed", {
-        ...analyticsContext,
-        result: "failure",
-        failure_category: getResizeFailureCategory(error),
-      });
+      const failureCategory = getResizeFailureCategory(error);
+      if (failureCategory === "invalid_dimensions") {
+        captureAnalyticsEvent("validation_failed", {
+          ...toolContext,
+          task_attempt_id: exportAttempt.taskAttemptId,
+          export_id: exportAttempt.exportId,
+          editor_tool: activeTool,
+          stage: "settings",
+          field: "resize_dimensions",
+          reason_code: "invalid_dimensions",
+          ...analyticsProperties,
+          result: "failure",
+          failure_category: failureCategory,
+        });
+      }
+      failExport(exportAttempt, failureCategory, analyticsProperties);
     } finally {
       setIsResizing(false);
     }
-  }, [image, resizeSettings, sourceFile, toolContext, task, adjustments, transform, drawingPaths, texts, shapes, cropRect]);
+  }, [
+    activeTool,
+    beginExport,
+    completeExport,
+    failExport,
+    image,
+    resizeSettings,
+    sourceFile,
+    toolContext,
+    task, adjustments, transform, drawingPaths, texts, shapes, cropRect,
+  ]);
 
   const handleExport = useCallback(() => completeProcessing(cropRect), [completeProcessing, cropRect]);
 
+  const handleEditAgain = useCallback(() => {
+    recordEditorAction("edit_after_export");
+    setStage("edit");
+  }, [recordEditorAction]);
+
   const handleStartOver = useCallback(() => {
+    if (taskAttemptIdRef.current) recordEditorAction("start_over");
     setImage(null);
     setOriginalImage(null);
     setSourceFile(null);
@@ -1055,13 +1436,33 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     setHistoryIndex(-1);
     historyIndexRef.current = -1;
     autoFitZoomRef.current = true;
-  }, []);
+    taskAttemptIdRef.current = null;
+    taskAttemptStartedAtRef.current = null;
+    inputAnalyticsRef.current = null;
+    exportAttemptCountRef.current = 0;
+    usedActionsRef.current.clear();
+    editActionCountRef.current = 0;
+    latestExportRef.current = null;
+    if (controlEventTimerRef.current) {
+      clearTimeout(controlEventTimerRef.current);
+      controlEventTimerRef.current = null;
+    }
+    pendingControlChangeRef.current = null;
+  }, [recordEditorAction]);
 
   const handleDownload = useCallback(() => {
     if (!result) return;
     downloadExportResult(result);
+    const latestExport = latestExportRef.current;
+    if (latestExport) latestExport.downloadClickCount += 1;
     captureAnalyticsEvent("download_clicked", {
       ...toolContext,
+      task_attempt_id: latestExport?.taskAttemptId ?? taskAttemptIdRef.current ?? undefined,
+      export_id: latestExport?.exportId,
+      download_click_index: latestExport?.downloadClickCount,
+      ms_since_result: latestExport
+        ? Math.round(performance.now() - latestExport.completedAt)
+        : undefined,
       output_format: result.format,
       result: "success",
     });
@@ -1341,8 +1742,10 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         <ResultStage
           result={result}
           onDownload={handleDownload}
-          onEditAgain={() => setStage("edit")}
+          onEditAgain={handleEditAgain}
           onStartOver={handleStartOver}
+          relatedHref={relatedSquareTool?.href}
+          relatedLabel={relatedSquareTool?.label}
         />
       ) : (
         <>
@@ -1370,14 +1773,12 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                       title={task.title}
                       fileInputRef={fileInputRef}
                       returnHref={`/${task.slug}`}
+                      relatedHref={relatedSquareTool?.href}
+                      relatedLabel={relatedSquareTool?.label}
                       activeTool={activeTool}
                       allowedTools={task.focus?.allowedTools}
                       onToolChange={handleToolChange}
-                      toolLabels={
-                        task.slug === "square-image"
-                          ? { crop: "Crop to square", resize: "Fit without cropping" }
-                          : { crop: "Crop photo", resize: "Resize output" }
-                      }
+                      toolLabels={{ crop: "Crop photo", resize: "Resize output" }}
                       onComplete={
                         activeTool === "adjustments" || activeTool === "filters" ||
                         task.operation === "crop" ||

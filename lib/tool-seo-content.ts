@@ -77,7 +77,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           ],
         },
         links: [
-          { href: "/crop-image-1x1", label: "Crop to 1:1" },
+          { href: "/square-image-cropper", label: "Crop to 1:1" },
           { href: "/crop-image-4x5", label: "Crop to 4:5" },
           { href: "/crop-image-3x4", label: "Crop to 3:4" },
           { href: "/crop-image-4x3", label: "Crop to 4:3" },
@@ -115,7 +115,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     ],
   },
 
-  "crop-image-1x1": {
+  "square-image-cropper": {
     sections: [
       {
         heading: "What does a 1:1 image mean?",
@@ -136,9 +136,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         },
       },
       {
-        heading: "Square cropping does not stretch the image",
+        heading: "Crop image to square online",
         paragraphs: [
-          "A square crop removes pixels outside the selected 1:1 frame. It does not squeeze a rectangular image into equal width and height, and it does not add padding around the original image.",
+          "This square image cropper lets you crop an image to a square by moving a locked 1:1 frame. Pixels outside the selection are removed, so choose the visible area before applying the crop.",
         ],
         links: [
           { href: "/guides/image-aspect-ratios", label: "Compare common image aspect ratios" },
@@ -988,25 +988,25 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "square-image": {
     sections: [
       {
-        heading: "Choose between a square crop and a square canvas",
+        heading: "Make an image square without cropping",
         paragraphs: [
-          "Crop to fill when you want to choose a square part of the photo and remove the edges. Choose Fit without cropping when the whole photo needs to stay visible; the tool adds padding to the shorter side instead.",
+          "The square image maker fits the entire source inside a 1:1 canvas. When the original is rectangular, padding fills the unused area so the photo remains fully visible.",
         ],
         links: [
-          { href: "/crop-image-1x1", label: "Use the square crop tool" },
+          { href: "/square-image-cropper", label: "Crop an image to a square instead" },
           { href: "/guides/image-aspect-ratios", label: "Learn about 1:1 images" },
         ],
       },
       {
         heading: "Pick the output size after choosing the shape",
         paragraphs: [
-          "A square describes the shape, not one fixed pixel size. Enter the size the destination asks for, such as 600 × 600 or 1080 × 1080. The output stays square while you change the size.",
+          "A square describes the shape, not one fixed pixel size. Enter the size the destination asks for, such as 512 × 512, 600 × 600, or 1080 × 1080. The output stays square while you change the size.",
         ],
       },
       {
-        heading: "Padding background options",
+        heading: "White, black, or transparent padding",
         paragraphs: [
-          "Fit without cropping can use a white or transparent background. Transparent padding is available with PNG and WebP; JPEG uses white because it cannot store transparency.",
+          "Choose white or black for a solid background. Transparent padding is available with PNG and WebP; JPEG cannot store transparency and uses a solid background.",
         ],
         links: [
           { href: "/guides/crop-vs-resize", label: "Compare cropping, fitting, and resizing" },
@@ -1015,12 +1015,12 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     ],
     faqs: [
       {
-        question: "How do I make a photo square without cropping it?",
-        answer: "Choose Fit without cropping, choose a square output size, and select white or transparent padding. The complete source remains visible.",
+        question: "How do I make an image square without cropping it?",
+        answer: "Choose a square output size and fit the image inside the canvas. The complete source remains visible, with padding filling any unused area.",
       },
       {
         question: "Is this different from the 1:1 crop tool?",
-        answer: "Yes. The 1:1 crop tool removes pixels outside the square frame. This page also offers Fit without cropping, which keeps the entire image and adds padding.",
+          answer: "Yes. The square image cropper removes pixels outside its 1:1 frame. This page keeps the entire image and adds padding instead.",
       },
       {
         question: "Can I make a custom square size?",
@@ -1028,15 +1028,15 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will a square image be stretched?",
-        answer: "The square tool uses crop or fit to preserve proportions. It does not have a Stretch option.",
+        answer: "The square image maker fits the full source inside the canvas and adds padding where needed. It does not crop or stretch the image.",
       },
       {
         question: "Can I add transparent padding?",
-        answer: "Yes. Choose transparent padding with PNG or WebP output. JPEG output uses white padding.",
+        answer: "Yes. Choose transparent padding with PNG or WebP output. JPEG output uses a solid background.",
       },
       {
-        question: "Is the square-image tool processed locally?",
-        answer: "Yes. Your image stays in your browser while the crop, fit, resize, and export are processed.",
+        question: "Is the square image maker processed locally?",
+        answer: "Yes. Your image stays in your browser while fitting, sizing, and export are processed.",
       },
     ],
   },
@@ -1257,7 +1257,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Will a rectangular image be stretched to 512 × 512?",
-        answer: "No by default. Fit without cropping keeps the full source with padding. Use the square crop tool first if you want to choose which part of a rectangular source becomes square instead.",
+        answer: "No by default. Fit without cropping keeps the full source with padding. Use Square Image Cropper first if you want to choose which part of a rectangular source becomes square instead.",
       },
       {
         question: "Which formats can I download at 512 × 512?",

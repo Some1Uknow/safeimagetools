@@ -1,0 +1,552 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import sharp from "sharp";
+import { unzipSync } from "fflate";
+import type { Locator, Page } from "@playwright/test";
+import { test, expect } from "./helpers";
+
+type ImageFormat = "png" | "jpeg" | "webp";
+
+async function imageFile(
+  name: string,
+  width: number,
+  height: number,
+  format: ImageFormat = "png",
+  options: { transparent?: boolean; noise?: boolean; random?: boolean } = {},
+) {
+  const pixels = Buffer.alloc(width * height * 4);
+  let randomState = 0x12345678;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      if (options.random) {
+        randomState ^= randomState << 13;
+        randomState ^= randomState >>> 17;
+        randomState ^= randomState << 5;
+        pixels[offset] = randomState & 0xff;
+        pixels[offset + 1] = (randomState >>> 8) & 0xff;
+        pixels[offset + 2] = (randomState >>> 16) & 0xff;
+      } else if (options.noise) {
+        pixels[offset] = (x * 71 + y * 31 + x * y) % 256;
+        pixels[offset + 1] = (x * 19 + y * 97 + x * y * 3) % 256;
+        pixels[offset + 2] = (x * 43 + y * 53 + x * y * 7) % 256;
+      } else {
+        pixels[offset] = 210;
+        pixels[offset + 1] = 70;
+        pixels[offset + 2] = 90;
+      }
+      pixels[offset + 3] = options.transparent ? 0 : 255;
+    }
+  }
+  const pipeline = sharp(pixels, { raw: { width, height, channels: 4 } });
+  const buffer = await pipeline.toFormat(format).toBuffer();
+  return {
+    name,
+    mimeType: `image/${format}`,
+    buffer,
+  };
+}
+
+async function downloadFrom(page: Page, button: Locator) {
+  const pending = page.waitForEvent("download");
+  await button.click();
+  const download = await pending;
+  const path = (await download.path())!;
+  return { download, buffer: await readFile(path), path };
+}
+
+async function openBatch(page: Page, task: "resize" | "compress" | "convert") {
+  await page.goto(`/batch-${task}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose images", exact: true })).toBeVisible();
+}
+
+test("batch resize keeps mixed proportions, isolates a corrupt image, and exports individual files and ZIP", async ({ page }) => {
+  await openBatch(page, "resize");
+  const wide = await imageFile("wide.png", 240, 160);
+  const portrait = await imageFile("portrait.png", 160, 240);
+  const corrupt = { name: "damaged.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]) };
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles([wide, portrait, corrupt]);
+  await expect(page.getByText("2 ready · 1 invalid · 2 selected for this free batch")).toBeVisible();
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "damaged.png" })).toContainText("dimensions could not be read from a valid header");
+
+  await page.getByLabel("Maximum width").fill("100");
+  await page.getByLabel("Maximum height").fill("100");
+  await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("2 ready · 0 failed", { exact: true })).toBeVisible();
+  const outputRows = results.locator("ul li");
+  await expect(outputRows).toHaveCount(2);
+  await expect(outputRows.nth(0)).toContainText("100 × 67");
+  await expect(outputRows.nth(1)).toContainText("67 × 100");
+
+  const single = await downloadFrom(page, outputRows.nth(0).getByRole("button", { name: "Download", exact: true }));
+  const singleMetadata = await sharp(single.path).metadata();
+  expect(singleMetadata.width).toBe(100);
+  expect(singleMetadata.height).toBe(67);
+
+  const zip = await downloadFrom(page, results.getByRole("button", { name: "Download ZIP (2 images)" }));
+  expect(zip.download.suggestedFilename()).toBe("iloveimg-batch-resize.zip");
+  const entries = unzipSync(zip.buffer);
+  expect(Object.keys(entries).sort()).toEqual(["portrait-67x100.png", "wide-100x67.png"]);
+  expect((await sharp(Buffer.from(entries["wide-100x67.png"])).metadata()).width).toBe(100);
+
+  await page.getByLabel("Maximum width").fill("50");
+  await expect(results.getByText("Previous results used earlier settings.")).toBeVisible();
+  await expect(outputRows.nth(0)).toContainText("100 × 67");
+  const additional = await imageFile("additional.png", 32, 24);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(additional);
+  await expect(page.getByRole("button", { name: "Save ZIP again" })).toHaveCount(0);
+  await expect(outputRows).toHaveCount(2);
+});
+
+test("ZIP keeps only successful outputs when one image fails", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.toBlob;
+    let failed = false;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      if (!failed && this.width === 900) {
+        failed = true;
+        callback(null);
+        return;
+      }
+      original.call(this, callback, type, quality);
+    };
+  });
+  await openBatch(page, "resize");
+  const images = await Promise.all([
+    imageFile("fails.png", 1200, 800),
+    imageFile("succeeds.png", 600, 400),
+  ]);
+  await page.getByLabel("Maximum width").fill("900");
+  await page.getByLabel("Maximum height").fill("900");
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  await expect(page.getByText("2 ready · 0 invalid · 2 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 1 failed", { exact: true })).toBeVisible();
+  const zip = await downloadFrom(page, results.getByRole("button", { name: "Download ZIP (1 image)" }));
+  expect(Object.keys(unzipSync(zip.buffer))).toEqual(["succeeds-600x400.png"]);
+});
+
+test("files dropped or selected during ZIP creation are ignored and old archives clear after replacement", async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalPostMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (
+      this: Worker,
+      message: unknown,
+      transferOrOptions?: Transferable[] | StructuredSerializeOptions,
+    ) {
+      const send = () => Reflect.apply(originalPostMessage, this, transferOrOptions === undefined ? [message] : [message, transferOrOptions]);
+      if ((message as { type?: string })?.type === "finish") {
+        window.setTimeout(send, 1000);
+        return;
+      }
+      send();
+    };
+  });
+  await openBatch(page, "resize");
+  const source = await imageFile("source.png", 64, 48);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles([source, { ...source, name: "source-copy.png" }]);
+  await expect(page.getByText("2 ready · 0 invalid · 2 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("2 ready · 0 failed", { exact: true })).toBeVisible();
+
+  const zipDownload = page.waitForEvent("download");
+  await results.getByRole("button", { name: "Download ZIP (2 images)" }).click();
+  await expect(results.getByRole("status")).toContainText("Preparing ZIP");
+  await expect(page.locator('input[aria-label="Choose images to resize"]')).toBeDisabled();
+
+  const attemptedDrop = await imageFile("drop-during-zip.png", 20, 12);
+  await page.getByText("Add images to resize").locator("..").evaluate((element, bytes) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([new Uint8Array(bytes)], "drop-during-zip.png", { type: "image/png" }));
+    element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+  }, Array.from(attemptedDrop.buffer));
+  await page.locator('input[aria-label="Choose images to resize"]').evaluate((element, bytes) => {
+    const input = element as HTMLInputElement;
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([new Uint8Array(bytes)], "input-during-zip.png", { type: "image/png" }));
+    Object.defineProperty(input, "files", { configurable: true, get: () => transfer.files });
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    Reflect.deleteProperty(input, "files");
+  }, Array.from(attemptedDrop.buffer));
+  await expect(page.getByText("Wait for ZIP creation to finish before adding images. The current batch was kept unchanged.")).toBeVisible();
+  await expect(page.locator("[data-batch-item]")).toHaveCount(2);
+  await zipDownload;
+  await expect(results.getByRole("button", { name: "Save ZIP again" })).toBeVisible();
+
+  const replacement = await imageFile("replacement.png", 20, 12);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(replacement);
+  await expect(page.getByRole("button", { name: "Save ZIP again" })).toHaveCount(0);
+  await expect(page.locator("[data-batch-item]")).toHaveCount(3);
+});
+
+test("unmount stops queued work after the active image's encode finishes", async ({ page }) => {
+  const encodeEvents: string[] = [];
+  await page.exposeFunction("reportBatchEncode", (event: string) => { encodeEvents.push(event); });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      if (this.width === 900) {
+        const report = (window as unknown as { reportBatchEncode: (event: string) => Promise<void> }).reportBatchEncode;
+        void report("started");
+        window.setTimeout(() => {
+          original.call(this, callback, type, quality);
+          void report("finished");
+        }, 300);
+        return;
+      }
+      original.call(this, callback, type, quality);
+    };
+  });
+  await openBatch(page, "resize");
+  const images = await Promise.all([
+    imageFile("one.png", 1200, 800),
+    imageFile("two.png", 1200, 800),
+    imageFile("three.png", 1200, 800),
+  ]);
+  await page.getByLabel("Maximum width").fill("900");
+  await page.getByLabel("Maximum height").fill("900");
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  await expect(page.getByText("3 ready · 0 invalid · 3 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Resize 3 images", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Processing 1 of 3");
+  await page.evaluate(() => {
+    const island = document.querySelector('[aria-labelledby="batch-tool-heading"]')?.closest("astro-island");
+    if (!island) throw new Error("Batch island was not mounted.");
+    island.remove();
+    document.dispatchEvent(new Event("astro:after-swap"));
+  });
+  await page.waitForTimeout(700);
+  expect(encodeEvents).toEqual(["started", "finished"]);
+  await expect(page.locator('[aria-labelledby="batch-tool-heading"]')).toHaveCount(0);
+});
+
+test("the retained file list rejects additions above 100 and removal frees a slot", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "One browser is enough for the shared retained-list guard.");
+  await openBatch(page, "resize");
+  const invalidSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const initial = Array.from({ length: 100 }, (_, index) => ({
+    name: `retained-${index}.png`,
+    mimeType: "image/png",
+    buffer: invalidSignature,
+  }));
+  const input = page.locator('input[aria-label="Choose images to resize"]');
+  await input.setInputFiles(initial);
+  await expect(page.getByText("0 ready · 100 invalid · 0 selected for this free batch")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("[data-batch-item]")).toHaveCount(100);
+
+  await input.setInputFiles({ name: "rejected.png", mimeType: "image/png", buffer: invalidSignature });
+  await expect(page.getByRole("status").filter({ hasText: "not added" })).toContainText("up to 100 files");
+  await expect(page.locator("[data-batch-item]")).toHaveCount(100);
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "retained-0.png" })).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Remove retained-0.png" }).click();
+  await input.setInputFiles({ name: "replacement.png", mimeType: "image/png", buffer: invalidSignature });
+  await expect(page.getByText("0 ready · 100 invalid · 0 selected for this free batch")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("[data-batch-item]")).toHaveCount(100);
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "retained-0.png" })).toHaveCount(0);
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "replacement.png" })).toHaveCount(1);
+});
+
+test("outputs over the ZIP budget stay available as individual downloads", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "The large real-image fixture is run once to keep browser memory bounded.");
+  await openBatch(page, "convert");
+  await page.getByLabel("Convert all selected images to").selectOption("png");
+  const source = await imageFile("high-entropy.jpg", 3000, 2000, "jpeg", { random: true });
+  expect(source.buffer.byteLength).toBeLessThan(32 * 1024 * 1024);
+  await page.locator('input[aria-label="Choose images to convert"]').setInputFiles(source);
+  await expect(page.getByText("1 ready · 0 invalid · 1 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Convert 1 image", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(results.getByRole("status")).toContainText("too large to package into one ZIP");
+  await expect(results.getByRole("button", { name: "Download ZIP (1 image)" })).toBeDisabled();
+  const output = await downloadFrom(page, results.locator("ul li").getByRole("button", { name: "Download", exact: true }));
+  expect(output.buffer.byteLength).toBeGreaterThan(16 * 1024 * 1024);
+});
+
+test("batch compression preserves already-under-target JPEGs without re-encoding", async ({ page }) => {
+  await openBatch(page, "compress");
+  const source = await imageFile("small.jpg", 240, 160, "jpeg");
+  await page.locator('input[aria-label="Choose images to compress"]').setInputFiles(source);
+  await expect(page.getByText("1 ready · 0 invalid · 1 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Compress 1 image", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "small.jpg" })).toContainText("Already under target. Original file kept.");
+  const output = await downloadFrom(page, results.locator("ul li").getByRole("button", { name: "Download", exact: true }));
+  expect(output.download.suggestedFilename()).toBe("small-compressed.jpg");
+  assert.deepEqual(output.buffer, source.buffer);
+});
+
+test("free batches select at most five eligible images and can continue with the remaining files", async ({ page }) => {
+  await openBatch(page, "resize");
+  const images = await Promise.all(Array.from({ length: 7 }, (_, index) => imageFile(`free-${index + 1}.png`, 24, 16)));
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  await expect(page.getByText("7 ready · 0 invalid · 5 selected for this free batch")).toBeVisible();
+  for (let index = 1; index <= 7; index += 1) {
+    const checkbox = page.getByLabel(`Include free-${index}.png in this batch`);
+    await expect(checkbox).toHaveJSProperty("checked", index <= 5);
+    if (index > 5) await expect(checkbox).toBeDisabled();
+  }
+
+  await page.getByRole("button", { name: "Resize 5 images", exact: true }).click();
+  let results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("5 ready · 0 failed", { exact: true })).toBeVisible();
+  await expect(results.locator("ul li")).toHaveCount(5);
+
+  await page.getByLabel("Include free-6.png in this batch").check();
+  await page.getByLabel("Include free-7.png in this batch").check();
+  await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
+  await expect(page.getByRole("alertdialog", { name: "Replace previous results" })).toContainText("Download them first");
+  await page.getByRole("button", { name: "Replace and start" }).click();
+  results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("2 ready · 0 failed", { exact: true })).toBeVisible();
+  await expect(results.locator("ul li")).toHaveCount(2);
+});
+
+test("six eligible images show Premium plans and the free choice still processes only five", async ({ page }) => {
+  const dodoRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname.endsWith("dodopayments.com")) dodoRequests.push(request.url());
+  });
+  await openBatch(page, "resize");
+  const images = await Promise.all(Array.from({ length: 6 }, (_, index) => imageFile(`gated-${index + 1}.png`, 24, 16)));
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  const premiumOptions = page.getByRole("region", { name: "Premium batch options" });
+  await expect(premiumOptions).toContainText(
+    "6 images ready. Free batches include up to 5 images and ZIP. Premium accounts can process up to 100 images in each ordinary batch.",
+  );
+  await expect(premiumOptions.getByRole("link", { name: "View Premium plans" })).toHaveAttribute("href", /\/sign-in\?/);
+  await expect(premiumOptions.getByRole("button", { name: /purchase|unlock batch pass/i })).toHaveCount(0);
+  expect(dodoRequests).toEqual([]);
+  await premiumOptions.getByRole("button", { name: "Choose up to 5 free" }).click();
+  for (let index = 1; index <= 6; index += 1) {
+    const checkbox = page.getByLabel(`Include gated-${index}.png in this batch`);
+    await expect(checkbox).toHaveJSProperty("checked", index <= 5);
+  }
+  await page.getByRole("button", { name: "Resize 5 images", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("5 ready · 0 failed", { exact: true })).toBeVisible();
+  await expect(results.locator("ul li")).toHaveCount(5);
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "gated-6.png" })).toContainText("Ready");
+  expect(dodoRequests).toEqual([]);
+});
+
+test("batch compression discloses when a target requires dimension reduction", async ({ page }) => {
+  await openBatch(page, "compress");
+  const noisy = await imageFile("high-detail.png", 600, 600, "png", { noise: true });
+  await page.getByLabel("Output format").selectOption("jpeg");
+  await page.locator('input[aria-label="Choose images to compress"]').setInputFiles(noisy);
+  await expect(page.getByText("1 ready · 0 invalid · 1 selected for this free batch")).toBeVisible();
+  await page.getByLabel("Target size per image (KB)").fill("5");
+  await page.getByRole("button", { name: "Compress 1 image", exact: true }).click();
+  const row = page.locator("[data-batch-item]").filter({ hasText: "high-detail.png" });
+  await expect(row).toContainText("Dimensions were reduced to reach the selected file-size target.", { timeout: 30_000 });
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed", { exact: true })).toBeVisible();
+  const output = await downloadFrom(page, results.locator("ul li").getByRole("button", { name: "Download", exact: true }));
+  const metadata = await sharp(output.path).metadata();
+  expect(metadata.width).toBeLessThan(600);
+  expect(metadata.height).toBeLessThan(600);
+  expect(output.buffer.byteLength).toBeLessThanOrEqual(5 * 1024);
+});
+
+test("batch convert keeps same-format originals out of the conversion ZIP and preserves alpha", async ({ page }) => {
+  await openBatch(page, "convert");
+  const transparent = await imageFile("transparent.webp", 64, 48, "webp", { transparent: true });
+  const existingPng = await imageFile("already.png", 64, 48, "png", { transparent: true });
+  await page.getByLabel("Convert all selected images to").selectOption("png");
+  await page.locator('input[aria-label="Choose images to convert"]').setInputFiles([transparent, existingPng]);
+  await expect(page.getByText("2 ready · 0 invalid · 1 selected for this free batch")).toBeVisible();
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "already.png" })).toContainText("Already PNG. No conversion needed.");
+  await expect(page.getByLabel("Include already.png in this batch")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Convert 1 image", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Convert 1 image", exact: true }).click();
+
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed", { exact: true })).toBeVisible();
+  const zip = await downloadFrom(page, results.getByRole("button", { name: "Download ZIP (1 image)" }));
+  const entries = unzipSync(zip.buffer);
+  expect(Object.keys(entries)).toEqual(["transparent-converted.png"]);
+  expect((await sharp(Buffer.from(entries["transparent-converted.png"])).metadata()).hasAlpha).toBe(true);
+
+  const original = await downloadFrom(page, page.locator("[data-batch-item]").filter({ hasText: "already.png" }).getByRole("button", { name: "Download original" }));
+  assert.deepEqual(original.buffer, existingPng.buffer);
+});
+
+test("a batch with only same-format files offers original downloads and asks for another target", async ({ page }) => {
+  await openBatch(page, "convert");
+  const originalSource = await imageFile("already.webp", 48, 32, "webp", { transparent: true });
+  await page.locator('input[aria-label="Choose images to convert"]').setInputFiles(originalSource);
+  await expect(page.getByText("1 ready · 0 invalid · 0 selected for this free batch")).toBeVisible();
+  await expect(page.getByText("All ready images are already WebP. Choose a different output format to create converted files.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Convert 0 images", exact: true })).toBeDisabled();
+  await expect(page.locator('section[aria-labelledby="batch-results-heading"]')).toHaveCount(0);
+  const original = await downloadFrom(page, page.locator("[data-batch-item]").getByRole("button", { name: "Download original" }));
+  assert.deepEqual(original.buffer, originalSource.buffer);
+});
+
+test("WebP conversion either succeeds or shows the browser encoder limitation", async ({ page }) => {
+  await openBatch(page, "convert");
+  const source = await imageFile("webp-check.png", 32, 24, "png", { transparent: true });
+  const supportsWebpEncoding = await page.evaluate(() => new Promise<boolean>((resolve) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    canvas.toBlob((blob) => resolve(blob?.type === "image/webp"), "image/webp", 0.9);
+  }));
+  await page.locator('input[aria-label="Choose images to convert"]').setInputFiles(source);
+  await expect(page.getByText("1 ready · 0 invalid · 1 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Convert 1 image", exact: true }).click();
+  const row = page.locator("[data-batch-item]").filter({ hasText: "webp-check.png" });
+  if (supportsWebpEncoding) {
+    const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+    await expect(results.getByText("1 ready · 0 failed", { exact: true })).toBeVisible();
+    const output = await downloadFrom(page, results.locator("ul li").getByRole("button", { name: "Download", exact: true }));
+    expect(output.download.suggestedFilename()).toBe("webp-check-converted.webp");
+    expect((await sharp(output.path).metadata()).format).toBe("webp");
+  } else {
+    await expect(row).toContainText("The browser could not create a WebP.");
+    await expect(page.locator('section[aria-labelledby="batch-results-heading"]')).toContainText("0 ready · 1 failed");
+  }
+});
+
+test("converting transparency to JPG uses the selected white background", async ({ page }) => {
+  await openBatch(page, "convert");
+  const transparent = await imageFile("clear.png", 32, 32, "png", { transparent: true });
+  await page.locator('input[aria-label="Choose images to convert"]').setInputFiles(transparent);
+  await expect(page.getByText("1 ready · 0 invalid · 1 selected for this free batch")).toBeVisible();
+  await page.getByLabel("Convert all selected images to").selectOption("jpeg");
+  await expect(page.getByText("Background for transparent pixels")).toBeVisible();
+  await page.getByRole("button", { name: "Convert 1 image", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed", { exact: true })).toBeVisible();
+  const output = await downloadFrom(page, results.locator("ul li").getByRole("button", { name: "Download", exact: true }));
+  const pixel = await sharp(output.path).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  expect(pixel.data[0]).toBeGreaterThanOrEqual(245);
+  expect(pixel.data[1]).toBeGreaterThanOrEqual(245);
+  expect(pixel.data[2]).toBeGreaterThanOrEqual(245);
+  expect(pixel.data[3]).toBe(255);
+});
+
+test("retry reruns only failed images with the original settings and preserves successful outputs", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.toBlob;
+    let failed = false;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      if (!failed && this.width > 500 && this.height > 500) {
+        failed = true;
+        callback(null);
+        return;
+      }
+      original.call(this, callback, type, quality);
+    };
+  });
+  await openBatch(page, "resize");
+  const images = await Promise.all([
+    imageFile("first.png", 1200, 800),
+    imageFile("second.png", 1200, 800),
+    imageFile("third.png", 1200, 800),
+  ]);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  await expect(page.getByText("3 ready · 0 invalid · 3 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Resize 3 images", exact: true }).click();
+  let results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("2 ready · 1 failed", { exact: true })).toBeVisible();
+  await expect(results.locator("ul li")).toHaveCount(2);
+  await page.getByRole("button", { name: "Retry 1 failed image with original settings" }).click();
+  results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("3 ready · 0 failed", { exact: true })).toBeVisible();
+  await expect(results.locator("ul li")).toHaveCount(3);
+});
+
+test("Stop waits for the current encode and preserves completed images", async ({ page }) => {
+  await page.addInitScript(() => {
+    type BatchTestWindow = Window & {
+      __batchEncodeStarted?: boolean;
+      __releaseBatchEncode?: () => void;
+    };
+    const batchWindow = window as BatchTestWindow;
+    let releaseEncode: () => void = () => {};
+    const encodeGate = new Promise<void>((resolve) => { releaseEncode = resolve; });
+    batchWindow.__batchEncodeStarted = false;
+    batchWindow.__releaseBatchEncode = () => releaseEncode();
+    const original = HTMLCanvasElement.prototype.toBlob;
+    let heldFirstEncode = false;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      if (!heldFirstEncode && this.width > 500 && this.height > 500) {
+        heldFirstEncode = true;
+        batchWindow.__batchEncodeStarted = true;
+        const encode = original.bind(this);
+        void encodeGate.then(() => encode(callback, type, quality));
+        return;
+      }
+      original.call(this, callback, type, quality);
+    };
+  });
+  await openBatch(page, "resize");
+  const images = await Promise.all([
+    imageFile("one.png", 1200, 800),
+    imageFile("two.png", 1200, 800),
+    imageFile("three.png", 1200, 800),
+  ]);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  await expect(page.getByText("3 ready · 0 invalid · 3 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Resize 3 images", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Processing 1 of 3");
+  await page.waitForFunction(() => (window as Window & { __batchEncodeStarted?: boolean }).__batchEncodeStarted === true);
+  await page.getByRole("button", { name: "Stop after current image" }).click();
+  await expect(page.getByRole("button", { name: "Stopping after current image…" })).toBeVisible();
+  await page.evaluate(() => (window as Window & { __releaseBatchEncode?: () => void }).__releaseBatchEncode?.());
+  await expect(page.getByText(/Stopped after the current image/)).toBeVisible();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed · 2 not processed", { exact: true })).toBeVisible();
+  await expect(results.locator("ul li")).toHaveCount(1);
+  await expect(page.locator("[data-batch-item]").filter({ hasText: "two.png" })).toContainText("Not processed");
+
+  await page.getByLabel("Include two.png in this batch").check();
+  await page.getByLabel("Include three.png in this batch").check();
+  await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
+  await expect(page.getByRole("alertdialog", { name: "Replace previous results" })).toContainText("Download them first");
+  await page.getByRole("button", { name: "Replace and start" }).click();
+  const resumedResults = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(resumedResults.getByText("2 ready · 0 failed", { exact: true })).toBeVisible();
+  await expect(resumedResults.locator("ul li")).toHaveCount(2);
+});
+
+test("batch layout works on a narrow mobile viewport without horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openBatch(page, "convert");
+  const source = await imageFile("mobile.jpg", 240, 160, "jpeg");
+  await page.getByLabel("Convert all selected images to").selectOption("png");
+  await page.locator('input[aria-label="Choose images to convert"]').setInputFiles(source);
+  await expect(page.getByText("1 ready · 0 invalid · 1 selected for this free batch")).toBeVisible();
+  await page.getByRole("button", { name: "Convert 1 image", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(320);
+  await expect(results.getByRole("button", { name: "Download ZIP (1 image)" })).toBeVisible();
+});
+
+for (const premiumActive of [false,true]) test(`signed-in ${premiumActive?'Premium':'free'} batch entitlement settles without old licenses`,async({page})=>{
+ const user={id:'batch-signed-test',name:'Batch test',email:'batch@example.test',emailVerified:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+ await page.route('**/api/auth/get-session',r=>r.fulfill({json:{user,session:{id:'batch-test-session',userId:user.id,expiresAt:new Date(Date.now()+86400000).toISOString(),token:'local-test-session'}}}));
+ await page.route('**/api/billing/status',r=>r.fulfill({json:{data:{userId:user.id,premiumActive,plan:premiumActive?'monthly':null,checkoutBlocked:premiumActive,checkoutEnabled:true,usage:{total:premiumActive?200:0,used:0,reserved:0,remaining:premiumActive?200:0}}}}));
+ await openBatch(page,'resize');
+ if(premiumActive)await expect(page.getByText(/Premium is active for this account/)).toBeVisible();
+ const images=await Promise.all(Array.from({length:6},(_,i)=>imageFile(`signed-${i}.png`,40,30)));
+ await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+ if(premiumActive){
+  await page.getByRole('button',{name:'Resize 6 images',exact:true}).click();
+  await expect(page.locator('section[aria-labelledby="batch-results-heading"]').getByText('6 ready · 0 failed',{exact:true})).toBeVisible();
+ }else{
+  await expect(page.getByRole('link',{name:'View Premium plans'})).toHaveAttribute('href','/pricing');
+  await expect(page.getByRole('button',{name:'Resize 5 images',exact:true})).toBeEnabled();
+ }
+ await expect(page.getByText('Restore a previous Batch Pass')).toHaveCount(0);
+});

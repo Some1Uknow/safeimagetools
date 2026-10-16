@@ -6,6 +6,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
 createServer(async(req,res)=>{
  try{
   const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+  if(path==='/api/auth/get-session'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end('null');return;}
   let file=resolve(root,'.'+(path==='/'?'/index.html':path));
   if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
   if(!extname(file)) file+='.html';

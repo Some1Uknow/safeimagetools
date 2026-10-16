@@ -12,6 +12,26 @@
       "source": "/tools",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/crop-image-1x1",
+      "destination": "/square-image-cropper",
+      "statusCode": 301
+    },
+    {
+      "source": "/resize-image-1080x1080",
+      "destination": "/square-image",
+      "statusCode": 301
+    },
+    {
+      "source": "/resize-image-512x512",
+      "destination": "/square-image",
+      "statusCode": 301
+    },
+    {
+      "source": "/guides/how-to-make-a-photo-square-without-cropping",
+      "destination": "/square-image",
+      "statusCode": 301
     }
   ],
   "headers": [

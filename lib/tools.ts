@@ -45,6 +45,7 @@ export interface ToolDefinition {
   family: string;
   operation: ToolOperation;
   title: string;
+  seoTitle?: string;
   cardTitle: string;
   cardDescription: string;
   description: string;
@@ -69,6 +70,7 @@ export interface ToolDefinition {
     lockedAspectRatio?: AspectRatio;
     compressionTargetKb?: number;
     resizeDimensions?: { width: number; height: number };
+    defaultResizeDimensions?: { width: number; height: number };
     resizeMode?: ResizeMode;
     allowedResizeModes?: ResizeMode[];
     lockedResizeMode?: ResizeMode;
@@ -309,69 +311,57 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "resize",
     operation: "resize",
-    title: "Make a Photo Square Online",
-    cardTitle: "Make a Photo Square",
-    cardDescription: "Make a photo square by cropping it or keeping the whole image with padding.",
+    title: "Make an Image Square",
+    seoTitle: "Square Image Maker – Make Any Image Square Online",
+    cardTitle: "Make an Image Square",
+    cardDescription: "Fit the whole image inside a square canvas without cropping.",
     description:
-      "Make a photo square online without stretching it. Crop to a square or fit the full image with white or transparent padding, then choose the output size.",
-    h1: "Make a photo square online",
+      "Make an image square without cropping. Keep the whole photo, choose a size, and add white, black, or transparent padding. Free online square image maker.",
+    h1: "Make an Image Square",
     intro:
-      "Crop to a square, or keep the whole photo and add padding instead of cutting it off.",
+      "Keep the entire image visible inside a 1:1 canvas. Nothing is cropped; white, black, or transparent padding fills any empty space.",
     uploadHeading: "Choose an image to make square",
-    activeTool: "crop",
-    defaultState: { aspectRatio: "1:1" },
+    activeTool: "resize",
     focus: {
-      allowedTools: ["crop", "resize"],
-      allowedAspectRatios: ["1:1"],
-      lockedAspectRatio: "1:1",
+      allowedTools: ["resize"],
       resizeMode: "fit",
       allowedResizeModes: ["fit"],
       lockedResizeMode: "fit",
       resizeBackground: "white",
       squareOutput: true,
-      continueAfterCrop: true,
+      defaultResizeDimensions: { width: 1080, height: 1080 },
     },
     content: {
       whatItDoes:
-        "Make a square image by cropping it or keeping the whole photo with padding.",
+        "Makes a 1:1 square image by fitting the complete source inside a square canvas and adding padding where needed.",
       bestFor:
-        "Profile photos, square posts, avatars, thumbnails, and upload fields that need a 1:1 image without accidental stretching.",
+        "Profile photos, square posts, avatars, thumbnails, and upload fields that need a square image without losing any part of the original.",
       privacy:
-        "Your image is cropped, resized, and exported locally in your browser; it is not uploaded to us for image processing.",
+        "Your image is fitted, resized, and exported locally in your browser; it is not uploaded to us for image processing.",
       steps: [
         "Select an image from your device.",
-        "Choose Crop to square to select the visible square area, or Fit without cropping to keep the entire image.",
-        "Choose the square output size and background when padding is used, then download the result.",
+        "Choose a square output size. The default is 1080 × 1080, and you can enter a custom size.",
+        "Choose white, black, or transparent padding when the image shape leaves empty space, then download the result.",
       ],
       limitations: [
-        "Crop to fill removes pixels outside the square frame. Fit without cropping adds padding and does not remove any part of the source image.",
-        "Transparent padding is available only for PNG and WebP output; JPEG uses a white background.",
+        "The full source remains visible. When its proportions differ from a square, padding fills the unused canvas area.",
+        "Transparent padding is available only for PNG and WebP output; JPEG uses a solid background.",
       ],
       faqs: [
         {
-          question: "How do I make a photo square without cropping it?",
+          question: "How do I make an image square without cropping it?",
           answer:
-            "Choose Fit without cropping, select a square output size, and choose white or transparent padding. The full source image stays visible inside the square canvas.",
+            "The square image maker fits the complete source inside a 1:1 canvas. Any unused area becomes padding instead of cutting off the image.",
         },
         {
-          question: "What is the difference between square crop and fit?",
+          question: "Can I choose a custom square image size?",
           answer:
-            "Crop to fill removes content outside a square frame. Fit without cropping keeps the full image and adds padding to the shorter side.",
-        },
-        {
-          question: "Can I make a 600 × 600 or 1080 × 1080 image?",
-          answer:
-            "Yes. Enter any square output size within the allowed pixel range, including 600 × 600 or 1080 × 1080.",
-        },
-        {
-          question: "Will making a photo square stretch it?",
-          answer:
-            "No. The square tool uses either a square crop or Fit without cropping, so it never stretches the image.",
+            "Yes. The default output is 1080 × 1080, and you can enter a different square size within the allowed pixel range.",
         },
         {
           question: "Can I use a transparent background?",
           answer:
-            "Yes. Choose transparent padding with PNG or WebP output. JPEG cannot store transparency, so it uses white padding.",
+            "Yes. Choose transparent padding with PNG or WebP output. JPEG cannot store transparency, so it uses a solid background.",
         },
         {
           question: "Is my image uploaded to make it square?",
@@ -503,7 +493,7 @@ const toolDefinitions: ToolDefinition[] = [
         },
       ],
     },
-    indexable: true,
+    indexable: false,
   },
   {
     slug: "resize-image-1080x1920",
@@ -632,7 +622,7 @@ const toolDefinitions: ToolDefinition[] = [
         },
       ],
     },
-    indexable: true,
+    indexable: false,
   },
   {
     slug: "tools",
@@ -818,18 +808,19 @@ const toolDefinitions: ToolDefinition[] = [
     indexable: true,
   },
   {
-    slug: "crop-image-1x1",
+    slug: "square-image-cropper",
     kind: "task",
     family: "crop",
     operation: "crop",
-    title: "Crop Image to 1:1 Online",
-    cardTitle: "Crop Image to 1:1",
+    title: "Square Image Cropper",
+    seoTitle: "Square Image Cropper – Crop Images to 1:1 Online",
+    cardTitle: "Square Image Cropper",
     cardDescription: "Crop a JPG, PNG, or WebP image to a true square 1:1 frame for avatars and posts.",
     description:
-      "Crop an image to a square 1:1 ratio online for free. Move or resize the locked crop area and download a square JPG, PNG, or WebP.",
-    h1: "Crop an image to 1:1 online",
+      "Crop image square online with a locked 1:1 frame. Choose the part to keep and download a square JPG, PNG, or WebP image.",
+    h1: "Square Image Cropper",
     intro:
-      "Make a square image with a locked 1:1 crop.",
+      "Crop an image to a square 1:1 frame. Move the locked crop area to choose what stays; pixels at the edges may be removed.",
     uploadHeading: "Choose an image for a square crop",
     activeTool: "crop",
     defaultState: { aspectRatio: "1:1" },
@@ -840,15 +831,15 @@ const toolDefinitions: ToolDefinition[] = [
     },
     content: {
       whatItDoes:
-        "Move or resize the square crop area over the part of the image you want to keep, then download the result.",
+        "Move or resize the locked square crop area over the part of the image you want to keep, then download the result.",
       bestFor:
         "Profile pictures, avatars, thumbnails, and other square image placements that need a true 1:1 output.",
       privacy:
         "The square crop is calculated in the browser and the original file is not uploaded for processing.",
       steps: [
         "Select an image from your device.",
-        "Move the square frame to choose the part of the image to keep.",
-        "Apply the crop, then download the square image.",
+        "Move the locked 1:1 frame to choose the part of the image to keep.",
+        "Apply the crop and download the square image. Pixels outside the frame are removed.",
       ],
       limitations: [
         "A square crop removes pixels outside the selected frame; it does not letterbox or pad the image.",
@@ -1987,7 +1978,7 @@ const supportedAspectRatios: AspectRatio[] = [
   "2:3",
 ];
 const supportedResizeModes: ResizeMode[] = ["crop", "fit", "stretch"];
-const supportedResizeBackgrounds: ResizeBackground[] = ["white", "transparent"];
+const supportedResizeBackgrounds: ResizeBackground[] = ["white", "black", "transparent"];
 const supportedResizeFormats: ResizeFormat[] = ["png", "jpeg", "webp"];
 const supportedAdjustmentKeys: Array<keyof Adjustments> = [
   "brightness",
@@ -2178,6 +2169,15 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
           !resizeCanBeReachedAfterCrop)
       ) {
         errors.push(`${tool.slug}: resizeDimensions require the resize operation and active tool`);
+      }
+    }
+    if (focus?.defaultResizeDimensions) {
+      const { width, height } = focus.defaultResizeDimensions;
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+        errors.push(`${tool.slug}: defaultResizeDimensions must contain positive integer width and height`);
+      }
+      if (focus.squareOutput && width !== height) {
+        errors.push(`${tool.slug}: square output defaults must have equal width and height`);
       }
     }
     if (focus?.resizeMode && !supportedResizeModes.includes(focus.resizeMode)) {

@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { test, expect, fixture, dimensions, openImage, activate, inViewport, downloadImage, outputPixel, previewPixel, nativeTouch } from "./helpers";
 
-const routes = ["editor", "compress-image", "compress-image-to-50kb", "resize-image", "square-image", "passport-size-photo", "resize-image-1080x1080", "resize-image-1080x1920", "resize-image-1920x1080", "resize-image-512x512", "crop-image", "crop-image-1x1", "crop-image-4x5", "crop-image-3x4", "crop-image-4x3", "crop-image-16x9", "crop-image-9x16", "adjust-image", "brighten-image", "darken-image", "image-filters", "grayscale-image", "invert-image", "sepia-filter", "convert-image", "jpg-to-png", "png-to-jpg", "jpg-to-webp", "png-to-webp", "webp-to-jpg", "webp-to-png", "rotate-image", "flip-image"];
+const routes = ["editor", "compress-image", "compress-image-to-50kb", "resize-image", "square-image", "square-image-cropper", "passport-size-photo", "resize-image-1080x1920", "resize-image-1920x1080", "crop-image", "crop-image-4x5", "crop-image-3x4", "crop-image-4x3", "crop-image-16x9", "crop-image-9x16", "adjust-image", "brighten-image", "darken-image", "image-filters", "grayscale-image", "invert-image", "sepia-filter", "convert-image", "jpg-to-png", "png-to-jpg", "jpg-to-webp", "png-to-webp", "webp-to-jpg", "webp-to-png", "rotate-image", "flip-image"];
 const compactRoutes = ["editor", "resize-image", "compress-image", "adjust-image", "image-filters", "crop-image-9x16", "png-to-jpg", "rotate-image", "square-image"];
 
 for (const slug of routes) test(`${slug}: select → settings → output → download → edit again`, async ({ page, isMobile }, testInfo) => {
@@ -24,7 +24,7 @@ for (const slug of routes) test(`${slug}: select → settings → output → dow
     await page.locator("#resize-width").fill("120");
     await page.locator("#resize-height").fill("90");
   }
-  const action = page.getByRole("button", { name: /^(Crop image|Compress image|Resize image|Resize to |Create result|Convert to |Rotate image|Flip image)/ }).last();
+  const action = page.getByRole("button", { name: /^(Crop image|Compress image|Resize image|Make image square|Resize to |Create result|Convert to |Rotate image|Flip image)/ }).last();
   // Desktop may need to scroll a bounded sidebar; phones must not hide their main action.
   if (!isMobile) await action.scrollIntoViewIfNeeded();
   await inViewport(page, action);
@@ -53,6 +53,7 @@ for (const slug of routes) test(`${slug}: select → settings → output → dow
     const [w, h] = slug.replace("crop-image-", "").split("x").map(Number);
     expect(Math.abs(output.metadata.width! * h - output.metadata.height! * w)).toBeLessThanOrEqual(w + h);
   }
+  if (slug === "square-image-cropper") expect(output.metadata.width).toBe(output.metadata.height);
   if (slug === "rotate-image") {
     expect([output.metadata.width, output.metadata.height]).toEqual([dimensions.height, dimensions.width]);
     expect(outputPixel(output, dimensions.height - 1 - 30, 40)).toEqual([200, 40, 60, 255]);
@@ -116,7 +117,7 @@ test("invalid dimensions show an error and allow correction", async ({ page }) =
 });
 
 test("export failure is visible and retry succeeds", async ({ page }) => {
-  await openImage(page, "crop-image-1x1");
+  await openImage(page, "square-image-cropper");
   await page.evaluate(() => {
     const original = HTMLCanvasElement.prototype.toBlob;
     HTMLCanvasElement.prototype.toBlob = function (...args) {
@@ -140,7 +141,7 @@ test("crop moves/resizes and pinch preserves crop; desktop mouse and mobile touc
       return clear.call(this, x, y, width, height);
     };
   });
-  await openImage(page, "crop-image-1x1");
+  await openImage(page, "square-image-cropper");
   const crop = () => page.evaluate(() => (window as unknown as { crop: number[] }).crop);
   const initial = await crop();
   const canvas = page.locator("canvas").first(), rect = (await canvas.boundingBox())!;
@@ -170,7 +171,7 @@ test("crop moves/resizes and pinch preserves crop; desktop mouse and mobile touc
 });
 
 test("panorama retains a movable crop center and a usable resize corner", async ({ page, isMobile }) => {
-  await openImage(page, "crop-image-1x1", { name: "panorama.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="200"><rect width="2400" height="200" fill="#609cce"/></svg>') });
+  await openImage(page, "square-image-cropper", { name: "panorama.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="200"><rect width="2400" height="200" fill="#609cce"/></svg>') });
   const corner = page.locator("[data-crop-handle=se]"), before = (await corner.boundingBox())!;
   const canvas = page.locator("canvas").first(), rect = (await canvas.boundingBox())!;
   const cropSide = 200 * 0.84 * rect.width / 2400;

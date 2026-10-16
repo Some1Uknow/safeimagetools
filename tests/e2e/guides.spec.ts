@@ -5,7 +5,7 @@ import { test, expect, openImage, activate } from "./helpers";
 
 test("guide grid loads thumbnails and filters topics at every screen size", async ({ page }) => {
   await page.goto("/guides");
-  await expect(page.locator("[data-guide-card]")).toHaveCount(17);
+  await expect(page.locator("[data-guide-card]")).toHaveCount(articles.length + 4);
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
@@ -19,7 +19,7 @@ test("guide grid loads thumbnails and filters topics at every screen size", asyn
   await page.getByRole("button", { name: "File formats", exact: true }).click();
   await expect(page.locator("[data-guide-card]:visible")).toHaveCount(5);
   await page.getByRole("button", { name: "All guides", exact: true }).click();
-  await expect(page.locator("[data-guide-card]:visible")).toHaveCount(17);
+  await expect(page.locator("[data-guide-card]:visible")).toHaveCount(articles.length + 4);
 });
 
 test("question guides render without JavaScript and lead to working tools", async ({ browser, baseURL }) => {

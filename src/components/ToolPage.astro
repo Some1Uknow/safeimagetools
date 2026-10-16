@@ -113,6 +113,13 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
       </header>
 
       <section class="mx-auto max-w-7xl px-3 pb-10 sm:px-6">
+        {(tool.slug === "square-image" || tool.slug === "square-image-cropper") && <p class="mb-3 text-sm leading-6 text-[#555a54]">
+          {tool.slug === "square-image" ? (
+            <>Want to cut the image instead? <a href="/square-image-cropper" class="font-medium text-[#3154c8] underline underline-offset-4">Crop it to a square →</a></>
+          ) : (
+            <>Want to keep the whole photo? <a href="/square-image" class="font-medium text-[#3154c8] underline underline-offset-4">Make it square without cropping →</a></>
+          )}
+        </p>}
         <div class="overflow-hidden border border-[#d9dad4] bg-white">
           {tool.operation === "conversion" ? (
             <FormatConverter task={tool} embedded client:load />

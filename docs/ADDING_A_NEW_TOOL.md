@@ -46,8 +46,6 @@ The current missing-tool queue is directional, not a traffic guarantee:
 | Image to Text | OCR engine | 5/5 | High intent, new engine |
 | Screenshot to Text | Reused OCR engine | 4/5 after OCR | Child/use case after OCR works |
 | AI Alt Text | Vision/caption model | 5/5 | AI intent, with privacy and model costs |
-| Remove Background | Segmentation model | 5/5 | Strong upside, not an easy first build |
-| Blur Background | Segmentation plus blur | 5/5 standalone; 3/5 after segmentation | Depends on a real segmentation engine |
 
 If a capability has been added to the registry, remove it from this queue immediately. The queue must describe missing work, not historical ideas.
 

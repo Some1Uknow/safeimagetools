@@ -37,3 +37,7 @@ The site hosts its IndexNow key at `public/6eac109f5bc542948fd7b789f361deef.txt`
 - `scripts/verify-static-output.mjs` checks generated routes, structured data, sitemap, robots.txt, metadata, catalogue invariants, and the React island bundle.
 - `docs/ADDING_A_NEW_TOOL.md` is the single tool playbook: research, SEO validation, registry/runtime implementation, content, privacy, tests, QA, launch, and Search Console follow-up.
 - `docs/astro-migration-research.md` records the official Astro decisions used during the migration.
+
+## Batch and square tools
+
+Browser batch resize, compress and convert accept five images per free batch and up to 100 with the existing Premium subscription. ZIP and image processing stay on-device. See `lib/batch/limits.ts` for resource limits. Square fitting preserves the whole photo; `/square-image-cropper` crops to 1:1. Old square URLs redirect to the appropriate tool.

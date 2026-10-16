@@ -1,0 +1,17 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import BatchTaskPage from "../../components/batch/BatchTaskPage.astro";
+---
+
+<SiteLayout
+  title="Batch Resize Images Online | iLoveIMG"
+  description="Resize several JPG, PNG, or WebP images together in your browser. Keep each image's proportions, download results individually, or save a ZIP."
+  canonicalPath="/batch-resize"
+>
+  <BatchTaskPage
+    task="resize"
+    title="Batch resize"
+    h1="Resize multiple images at once"
+    intro="Fit a group of images within shared dimensions or scale them by one percentage. Every image keeps its proportions and stays on your device."
+  />
+</SiteLayout>

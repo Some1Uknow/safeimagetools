@@ -6,10 +6,8 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 
 const focusedResizeRoutes = [
-  ["resize-image-1080x1080.html", 1080, 1080],
   ["resize-image-1080x1920.html", 1080, 1920],
   ["resize-image-1920x1080.html", 1920, 1080],
-  ["resize-image-512x512.html", 512, 512],
 ];
 
 for (const [file, width, height] of focusedResizeRoutes) {
@@ -44,15 +42,24 @@ assert.doesNotMatch(
 
 const squareWorkflow = read("square-image.html");
 for (const marker of [
-  "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+  "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
+  "&quot;defaultResizeDimensions&quot;:[0,{&quot;width&quot;:[0,1080],&quot;height&quot;:[0,1080]}]",
   "&quot;resizeMode&quot;:[0,&quot;fit&quot;]",
   "&quot;allowedResizeModes&quot;:[1,[[0,&quot;fit&quot;]]]",
   "&quot;lockedResizeMode&quot;:[0,&quot;fit&quot;]",
   "&quot;resizeBackground&quot;:[0,&quot;white&quot;]",
   "&quot;squareOutput&quot;:[0,true]",
-  "&quot;continueAfterCrop&quot;:[0,true]",
+  "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
 ]) {
   assert.ok(squareWorkflow.includes(marker), `square-image must serialize ${marker}`);
+}
+
+const squareCropper = read("square-image-cropper.html");
+for (const marker of [
+  "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+  "&quot;lockedAspectRatio&quot;:[0,&quot;1:1&quot;]",
+]) {
+  assert.ok(squareCropper.includes(marker), `square-image-cropper must serialize ${marker}`);
 }
 
 const passportWorkflow = read("passport-size-photo.html");
@@ -75,4 +82,4 @@ assert.doesNotMatch(
   "passport-size-photo must not expose a direct resize workflow before the manual crop",
 );
 
-console.log("Verified focused resize routes serialize exact dimensions while the generic route stays editable.");
+console.log("Verified focused resize routes and the split square fit/crop workflows serialize their intended settings.");

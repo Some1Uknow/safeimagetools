@@ -676,6 +676,7 @@ export function Canvas({
   return (
     <div
       ref={containerRef}
+      data-clarity-mask="true"
       className="relative min-h-0 flex-1 w-full overflow-hidden bg-[#e9eae5] touch-none"
       onPointerDown={(event) => { if (!usesTouchGestures || event.pointerType !== "touch") handlePointerDown(event); }}
       onPointerMove={(event) => { if (!usesTouchGestures || event.pointerType !== "touch") handlePointerMove(event); }}

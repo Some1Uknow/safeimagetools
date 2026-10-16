@@ -140,8 +140,9 @@ export function ResizePanel({
   };
 
   return (
-    <PanelShell onAction={onResize} busy={isResizing} error={errorMessage} action={isResizing ? "Resizing…" : exactTarget ? `Resize to ${lockedDimensions?.width} × ${lockedDimensions?.height}` : "Resize image"}>
+    <PanelShell onAction={onResize} busy={isResizing} error={errorMessage} action={isResizing ? (squareOnly && !exactTarget ? "Making square…" : "Resizing…") : exactTarget ? `Resize to ${lockedDimensions?.width} × ${lockedDimensions?.height}` : squareOnly ? "Make image square" : "Resize image"}>
       <div className="space-y-2">
+        {squareOnly && !exactTarget && <p className="text-xs leading-5 text-[#555a54]">The entire image stays visible. Padding fills any empty space around it.</p>}
         <div className={`grid items-end gap-2 ${squareOnly ? "grid-cols-1" : "grid-cols-2"}`}>
           <label className="text-xs text-[#555a54]">
             {squareOnly ? "Square size (px)" : "Width (px)"}
@@ -167,16 +168,16 @@ export function ResizePanel({
               </select>
             </label>}
             {!lockedFormat && <label className="block">Format
-              <select aria-label="Output format" className={fieldClass} value={settings.format} onChange={event => { const format = event.target.value as ResizeSettings["format"]; onSettingsChange({format, ...(format === "jpeg" ? {background: "white"} : {})}); }}>
+              <select aria-label="Output format" className={fieldClass} value={settings.format} onChange={event => { const format = event.target.value as ResizeSettings["format"]; onSettingsChange({format, ...(format === "jpeg" && settings.background === "transparent" ? {background: "white"} : {})}); }}>
                 {FORMATS.map(format => <option key={format.value} value={format.value} disabled={format.value === "webp" && !canEncodeWebp()}>{format.label}</option>)}
               </select>
             </label>}
             {settings.mode === "fit" && <label className="block">Padding
               <select aria-label="Padding background" className={fieldClass} value={settings.background} onChange={event => onSettingsChange({background: event.target.value as ResizeSettings["background"]})}>
-                <option value="white">White</option><option value="transparent" disabled={settings.format === "jpeg"}>Transparent (PNG/WebP)</option>
+                <option value="white">White</option><option value="black">Black</option><option value="transparent" disabled={settings.format === "jpeg"}>Transparent (PNG/WebP)</option>
               </select>
             </label>}
-            <p className="truncate">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>
+            <p className="truncate" data-clarity-mask="true">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>
           </div>
         </details>
       </div>

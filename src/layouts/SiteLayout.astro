@@ -23,7 +23,7 @@ const site = Astro.site;
 const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og-image.png", site);
 const sitemapUrl = new URL("sitemap.xml", site);
-const socialImageAlt = "iLoveIMG free online image tools";
+const socialImageAlt = "iLoveIMG browser image tools for editing, resizing, compressing, cropping, converting, and background edits";
 ---
 
 <!doctype html>
@@ -68,6 +68,7 @@ const socialImageAlt = "iLoveIMG free online image tools";
     <slot />
     <script>
       import "../scripts/tracked-links";
+      import "../scripts/clarity";
     </script>
   </body>
 </html>

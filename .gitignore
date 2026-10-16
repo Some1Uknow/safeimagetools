@@ -51,4 +51,11 @@ yarn-error.log*
 /playwright-report/
 
 .secrets/
-.pnpm-store/
+/.pnpm-store/
+
+# Local dependency cache and debug artifacts
+/:memory:.ses
+/.local-archive/
+
+# Downloaded OAuth client credentials
+**/client_secret_*.json

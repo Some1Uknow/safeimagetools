@@ -21,7 +21,7 @@ const { tool } = Astro.props as Props;
 ---
 
 <SiteLayout
-  title={`${tool.title} | iLoveIMG`}
+  title={tool.seoTitle ?? `${tool.title} | iLoveIMG`}
   description={tool.description}
   canonicalPath={`/${tool.slug}`}
 >

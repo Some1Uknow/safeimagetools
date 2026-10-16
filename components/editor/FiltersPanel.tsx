@@ -92,6 +92,7 @@ export function FiltersPanel({
             >
               {/* Preview image */}
               <div
+                data-clarity-mask="true"
                 className={`${
                   "aspect-square"
                 } w-full overflow-hidden bg-gray-100`}

@@ -113,6 +113,20 @@ assert.ok(
   privacy.includes("They do not include the selected filename, image file or pixels"),
   "privacy page must keep image content separate from product analytics",
 );
+assert.ok(
+  privacy.includes("Microsoft Clarity project ID") && privacy.includes("clicks, scrolling, pointer movement"),
+  "privacy page must disclose Clarity's session and interaction data",
+);
+assert.ok(
+  privacy.includes("not loaded on sign-in, account, password-reset, or billing pages") &&
+    privacy.includes("unrecognized query parameter"),
+  "privacy page must disclose Clarity's sensitive-page and query-string exclusions",
+);
+assert.ok(
+  privacy.includes("the European Economic Area, the United Kingdom, and Switzerland") &&
+    privacy.includes("cookieless, limited mode"),
+  "privacy page must explain Clarity's default consent behavior in relevant regions",
+);
 assert.ok(privacy.includes("Effective date:"), "privacy page must include an effective date");
 assert.ok(privacy.includes("iloveimg@proton.me"), "privacy page must include the privacy support email");
 assert.doesNotMatch(privacy, /Google AdSense|adsbygoogle|advertising technology/i);

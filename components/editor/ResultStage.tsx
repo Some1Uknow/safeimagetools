@@ -10,6 +10,8 @@ interface ResultStageProps {
   onDownload: () => void;
   onEditAgain: () => void;
   onStartOver: () => void;
+  relatedHref?: string;
+  relatedLabel?: string;
 }
 
 function formatBytes(bytes: number) {
@@ -23,6 +25,8 @@ export function ResultStage({
   onDownload,
   onEditAgain,
   onStartOver,
+  relatedHref,
+  relatedLabel,
 }: ResultStageProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const compression = "compression" in result ? result.compression : null;
@@ -58,7 +62,7 @@ export function ResultStage({
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-auto px-4 py-3 md:gap-6 md:py-8 md:px-8">
-        <div className="flex min-h-[120px] w-full max-w-[min(82vw,980px)] flex-1 items-center justify-center overflow-hidden">
+        <div className="flex min-h-[120px] w-full max-w-[min(82vw,980px)] flex-1 items-center justify-center overflow-hidden" data-clarity-mask="true">
           {previewUrl ? (
             <img
               src={previewUrl}
@@ -119,6 +123,14 @@ export function ResultStage({
             Download image
           </button>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+            {relatedHref && relatedLabel && (
+              <a
+                href={relatedHref}
+                className="basis-full text-center font-medium text-[#3154c8] underline decoration-[#b9bcb5] underline-offset-4 transition-colors hover:text-[#1e3b9b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
+              >
+                {relatedLabel}
+              </a>
+            )}
             <a
               href="/"
               className="font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 transition-colors hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"

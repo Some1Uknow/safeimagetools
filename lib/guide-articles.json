@@ -60,7 +60,7 @@
     "answer": "To resize an image on iPhone in your browser, enter the required pixel width and height, choose whether to keep the whole photo or crop its edges, and download the result.",
     "steps": [
       "Open Resize Image in your iPhone browser. Choose a supported JPG, PNG or WebP file using the upload control.",
-      "For an exact width and height, turn off Keep aspect ratio and enter both dimensions. For a fixed square size, the 1080 × 1080 or 512 × 512 tool already sets them.",
+      "For an exact width and height, enter both dimensions. To make a square image, open Make an Image Square and enter the same value for both sides, such as 1080 × 1080 or 512 × 512.",
       "Choose Fit without cropping to retain the complete photo with padding, or Crop to fill when the image should cover the canvas.",
       "Check the preview. Under More options, select the output format and padding background if needed.",
       "Complete the resize and download the image. Follow your browser’s save prompt, then select that downloaded copy when uploading elsewhere."
@@ -99,8 +99,7 @@
     ],
     "relatedTools": [
       "resize-image",
-      "resize-image-1080x1080",
-      "resize-image-512x512",
+      "square-image",
       "resize-image-1080x1920",
       "resize-image-1920x1080"
     ]
@@ -429,57 +428,6 @@
     "relatedTools": [
       "jpg-to-png",
       "convert-image"
-    ]
-  },
-  {
-    "slug": "how-to-make-a-photo-square-without-cropping",
-    "title": "How to make a photo square without cropping",
-    "seoTitle": "How to make a photo square without cropping | iLoveIMG",
-    "description": "Make a photo square without cutting off its edges. Choose fit, set equal dimensions, and use white or transparent padding.",
-    "summary": "Make a photo square without cutting off its edges. Choose fit, set equal dimensions, and use white or transparent padding.",
-    "tool": {
-      "href": "/square-image",
-      "label": "Open square image"
-    },
-    "answer": "To make a photo square without cutting off its edges, place the complete photo inside a square canvas using Fit without cropping. Empty space becomes white or transparent padding.",
-    "steps": [
-      "Open Make a Photo Square and choose your photo.",
-      "Set equal Width and Height, such as 1080 × 1080 or 512 × 512. If Keep aspect ratio is shown and links the fields, turn it off before entering both values.",
-      "Choose Fit without cropping. Check that the entire subject remains visible.",
-      "Under More options, choose the output format and padding. Transparent padding requires PNG or WebP; JPG uses an opaque background.",
-      "Complete the resize and download the square image."
-    ],
-    "sections": [
-      {
-        "heading": "Why are there borders around my photo?",
-        "paragraphs": [
-          "A wide photo and a square canvas have different proportions. Keeping the entire wide picture leaves unused space above and below it. A portrait photo leaves space at the sides. The padding fills that unused area.",
-          "Crop to fill covers the square completely by removing edges. Stretch covers it by changing proportions. Choose the mode based on what you want to keep: the full image, a cropped area, or changed proportions."
-        ]
-      },
-      {
-        "heading": "Which square size should I use?",
-        "paragraphs": [
-          "Use the dimensions required by the receiving service. The 1080 × 1080 and 512 × 512 tools provide direct presets, but a square shape does not guarantee a site will accept a particular pixel size or file format.",
-          "A small source enlarged to 1080 pixels will not gain detail. If the source is large enough, keep a copy at its original resolution and export the size you need."
-        ]
-      }
-    ],
-    "questions": [
-      {
-        "question": "Is a square photo the same as a 1:1 crop?",
-        "answer": "Both have equal width and height. A 1:1 crop removes pixels outside the selected square; fitting retains the whole picture with padding."
-      },
-      {
-        "question": "Can I remove padding without losing anything?",
-        "answer": "When the source and output have different proportions, filling the whole canvas requires cropping or distortion. Keeping the full image without distortion leaves padding."
-      }
-    ],
-    "relatedTools": [
-      "square-image",
-      "crop-image-1x1",
-      "resize-image-1080x1080",
-      "resize-image-512x512"
     ]
   },
   {

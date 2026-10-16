@@ -1,0 +1,94 @@
+import type { CompressionFormat, ResizeFormat } from "../types.ts";
+import type { ConversionFormat } from "../conversion.ts";
+
+export type BatchTask = "resize" | "compress" | "convert";
+
+export type BatchItemStatus =
+  | "checking"
+  | "ready"
+  | "invalid"
+  | "queued"
+  | "processing"
+  | "done"
+  | "failed"
+  | "cancelled";
+
+export type BatchJobStatus =
+  | "empty"
+  | "preflighting"
+  | "configuring"
+  | "processing"
+  | "completed"
+  | "stopped";
+
+export type BatchEntitlement =
+  | { state: "free" }
+  | { state: "checking" }
+  | { state: "active"; product: "premium-subscription" }
+  | { state: "unavailable" };
+
+export type BatchResizeSettings = {
+  task: "resize";
+  method: "fit" | "percentage";
+  maxWidth: number;
+  maxHeight: number;
+  percentage: number;
+  format: "original" | ResizeFormat;
+};
+
+export type BatchCompressSettings = {
+  task: "compress";
+  targetKb: number;
+  format: "auto" | CompressionFormat;
+};
+
+export type BatchConvertSettings = {
+  task: "convert";
+  format: ConversionFormat;
+  quality: number;
+  background: string;
+};
+
+export type BatchSettings =
+  | BatchResizeSettings
+  | BatchCompressSettings
+  | BatchConvertSettings;
+
+export type BatchImageFormat = ConversionFormat;
+
+export interface BatchPreflightResult {
+  format: BatchImageFormat;
+  width: number;
+  height: number;
+  thumbnailUrl?: string;
+}
+
+export interface BatchOperationResult {
+  blob: Blob;
+  filename: string;
+  format: BatchImageFormat;
+  mimeType: string;
+  width: number;
+  height: number;
+  originalWidth: number;
+  originalHeight: number;
+  originalBytes: number;
+  outputBytes: number;
+  alreadyUnderTarget?: boolean;
+  resized?: boolean;
+}
+
+export interface BatchItem {
+  id: string;
+  file: File;
+  name: string;
+  status: BatchItemStatus;
+  selected: boolean;
+  format?: BatchImageFormat;
+  width?: number;
+  height?: number;
+  thumbnailUrl?: string;
+  error?: string;
+  noChange?: boolean;
+  result?: BatchOperationResult;
+}

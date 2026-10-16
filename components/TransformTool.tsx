@@ -307,10 +307,10 @@ export function TransformTool({ task }: TransformToolProps) {
           <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Start over</button>
         </header>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
-          <img src={result.url} alt={isFlipMode ? "Flipped image preview" : "Rotated image preview"} width={result.width} height={result.height} decoding="async" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
+          <img src={result.url} alt={isFlipMode ? "Flipped image preview" : "Rotated image preview"} width={result.width} height={result.height} decoding="async" data-clarity-mask="true" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
           <div className="text-center text-xs tabular-nums text-[#555a54]"><p className="text-base font-semibold text-[#252925]">{result.width} × {result.height}px</p><p className="mt-1">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p></div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <a href={result.url} download={result.filename} onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download image</a>
+            <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download image</a>
             <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button>
           </div>
         </div>
@@ -327,6 +327,7 @@ export function TransformTool({ task }: TransformToolProps) {
               <canvas
                 ref={previewCanvasRef}
                 data-transform-preview
+                data-clarity-mask="true"
                 width={transformedDimensions?.width}
                 height={transformedDimensions?.height}
                 role="img"
@@ -341,7 +342,7 @@ export function TransformTool({ task }: TransformToolProps) {
         <div className="bg-white p-3 lg:p-7">
           <h2 id="transform-editor-title" className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{isFlipMode ? "Flip image" : "Rotate image"}</h2>
           <p className="hidden lg:block mt-2 text-sm leading-6 text-[#626760]">{isFlipMode ? "Mirror the image horizontally or vertically before downloading." : "Correct the image orientation before downloading."}</p>
-          {source && <p className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px{transformedDimensions && (transformedDimensions.width !== source.width || transformedDimensions.height !== source.height) && <><span aria-hidden="true" className="px-1 text-[#a5a8a1]">→</span>{transformedDimensions.width} × {transformedDimensions.height}px</>}</p>}
+          {source && <p data-clarity-mask="true" className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px{transformedDimensions && (transformedDimensions.width !== source.width || transformedDimensions.height !== source.height) && <><span aria-hidden="true" className="px-1 text-[#a5a8a1]">→</span>{transformedDimensions.width} × {transformedDimensions.height}px</>}</p>}
           {isFlipMode ? (
             <div className="mt-2 lg:mt-6 grid grid-cols-2 gap-2">
               <button type="button" data-transform-action="flip-horizontal" onClick={() => setFlipX((value) => !value)} aria-pressed={flipX} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] aria-pressed:border-[#1e211e] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↔ Flip horizontal</button>

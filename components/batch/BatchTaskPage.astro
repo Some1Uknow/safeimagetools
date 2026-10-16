@@ -1,0 +1,45 @@
+---
+import SiteNav from "../../src/components/SiteNav.astro";
+import SiteFooter from "../../src/components/SiteFooter.astro";
+import { BatchProcessor } from "./BatchProcessor";
+import type { BatchTask } from "../../lib/batch/types";
+
+interface Props {
+  task: BatchTask;
+  title: string;
+  h1: string;
+  intro: string;
+}
+
+const { task, title, h1, intro } = Astro.props;
+---
+
+<main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
+  <SiteNav />
+  <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[#626760]">
+      <a href="/" class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[#1e211e]">Home</a>
+      <span aria-hidden="true" class="px-2">/</span>
+      <span>{title}</span>
+    </nav>
+    <h1 id="batch-tool-heading" class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{h1}</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-[#555a54]">{intro}</p>
+  </header>
+
+  <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={`${title} tool`}>
+    <div class="overflow-hidden border border-[#d9dad4] bg-white">
+      <BatchProcessor task={task} client:load />
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
+    <h2 class="text-xl font-semibold tracking-[-0.025em]">How batch {task === "compress" ? "compression" : task === "convert" ? "conversion" : "resizing"} works</h2>
+    <p class="mt-3 text-sm leading-6 text-[#555a54]">
+      Choose JPG, PNG, or WebP images, check the files, and apply the same {task} operation. Images stay on your device. Each free batch handles up to five eligible images. Download results individually or as a ZIP.
+    </p>
+    <p class="mt-3 text-sm leading-6 text-[#555a54]">
+      Failed or unsupported files stay visible in the list. A failure on one image does not remove results from the others. Keep this page open until processing finishes.
+    </p>
+  </section>
+  <SiteFooter />
+</main>

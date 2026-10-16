@@ -22,15 +22,13 @@ const expectedToolRoutes = [
   "/compress-image-to-50kb",
   "/resize-image",
   "/square-image",
+  "/square-image-cropper",
   "/passport-size-photo",
-  "/resize-image-1080x1080",
   "/resize-image-1080x1920",
   "/resize-image-1920x1080",
-  "/resize-image-512x512",
   "/crop-image",
   "/adjust-image",
   "/image-filters",
-  "/crop-image-1x1",
   "/crop-image-4x5",
   "/crop-image-3x4",
   "/crop-image-4x3",
@@ -64,6 +62,18 @@ assert.deepEqual(
   { source: "/tools", destination: "/", permanent: true },
   "/tools must permanently redirect to the homepage",
 );
+for (const [source, destination] of [
+  ["/crop-image-1x1", "/square-image-cropper"],
+  ["/resize-image-1080x1080", "/square-image"],
+  ["/resize-image-512x512", "/square-image"],
+  ["/guides/how-to-make-a-photo-square-without-cropping", "/square-image"],
+]) {
+  assert.deepEqual(
+    vercelConfig.redirects?.find((redirect) => redirect.source === source),
+    { source, destination, statusCode: 301 },
+    `${source} must permanently redirect to ${destination}`,
+  );
+}
 for (const [key, value] of [
   ["X-Content-Type-Options", "nosniff"],
   ["X-Frame-Options", "DENY"],
@@ -125,6 +135,25 @@ for (const route of [...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.ok(routes.includes(route), "sitemap must include route: " + route);
 }
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
+for (const route of [
+  "/crop-image-1x1",
+  "/resize-image-1080x1080",
+  "/resize-image-512x512",
+  "/guides/how-to-make-a-photo-square-without-cropping",
+]) {
+  assert.ok(!routes.includes(route), `sitemap must not include retired square route ${route}`);
+}
+assert.deepEqual(
+  routes.filter((route) => [
+    "/square-image",
+    "/square-image-cropper",
+    "/resize-image-1080x1080",
+    "/resize-image-512x512",
+    "/guides/how-to-make-a-photo-square-without-cropping",
+  ].includes(route)).sort(),
+  ["/square-image", "/square-image-cropper"],
+  "the sitemap must expose exactly two square-specific landing pages",
+);
 assert.doesNotMatch(sitemap, /localhost|127\.0\.0\.1|\[::1\]/i, "sitemap uses a local origin");
 
 const sitemapText = read("sitemap.txt");
@@ -207,7 +236,7 @@ for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "
 }
 assert.match(homepageFooter, /href="\/brand"[^>]*>Brand &amp; assets<\/a>/, "footer is missing the Brand & assets link");
 assert.match(homepageFooter, /href="\/guides"[^>]*>Guides<\/a>/, "footer is missing the Guides link");
-assert.doesNotMatch(homepage, /<h2[^>]*>Related tools<\/h2>/, "the homepage directory must not repeat related tools");
+assert.doesNotMatch(homepage, /<h2[^>]*>Related tools<\/h2>/, "tool pages must use the site footer instead of Related tools sections");
 
 const cropPage = read("crop-image.html");
 assert.match(cropPage, /Select image/, "tool page must expose the upload action in static HTML");
@@ -227,7 +256,7 @@ for (const [file, mode, siblingPath, siblingLabel] of [
 }
 
 for (const [file, parentPath, familyLabel] of [
-  ["crop-image-1x1.html", "/crop-image", "Crop"],
+  ["square-image-cropper.html", "/crop-image", "Crop"],
   ["crop-image-4x5.html", "/crop-image", "Crop"],
   ["crop-image-3x4.html", "/crop-image", "Crop"],
   ["crop-image-4x3.html", "/crop-image", "Crop"],
@@ -238,10 +267,8 @@ for (const [file, parentPath, familyLabel] of [
   ["grayscale-image.html", "/image-filters", "Filters"],
   ["invert-image.html", "/image-filters", "Filters"],
   ["sepia-filter.html", "/image-filters", "Filters"],
-  ["resize-image-1080x1080.html", "/resize-image", "Resize"],
   ["resize-image-1080x1920.html", "/resize-image", "Resize"],
   ["resize-image-1920x1080.html", "/resize-image", "Resize"],
-  ["resize-image-512x512.html", "/resize-image", "Resize"],
   ["jpg-to-png.html", "/convert-image", "Convert"],
   ["png-to-jpg.html", "/convert-image", "Convert"],
   ["jpg-to-webp.html", "/convert-image", "Convert"],
@@ -316,10 +343,8 @@ for (const [slug, variant, effect] of [
   ["/compress-image", "compression", "Smaller file"],
   ["/compress-image-to-50kb", "compression-50kb", "50 KB"],
   ["/resize-image", "resize", "Width × Height"],
-  ["/resize-image-1080x1080", "resize-1080x1080", "1080 × 1080"],
   ["/resize-image-1080x1920", "resize-1080x1920", "1080 × 1920"],
   ["/resize-image-1920x1080", "resize-1920x1080", "1920 × 1080"],
-  ["/resize-image-512x512", "resize-512x512", "512 × 512"],
   ["/convert-image", "conversion", "Input"],
   ["/jpg-to-png", "conversion-jpeg-to-png", "JPG"],
   ["/png-to-jpg", "conversion-png-to-jpeg", "PNG"],
@@ -345,16 +370,14 @@ const expectedTitles = new Map([
   ["/compress-image", "Compress Image Online for Free | iLoveIMG"],
   ["/compress-image-to-50kb", "Compress Image to 50KB Online | iLoveIMG"],
   ["/resize-image", "Resize Image Online for Free | iLoveIMG"],
-  ["/square-image", "Make a Photo Square Online | iLoveIMG"],
+  ["/square-image", "Square Image Maker – Make Any Image Square Online"],
+  ["/square-image-cropper", "Square Image Cropper – Crop Images to 1:1 Online"],
   ["/passport-size-photo", "Crop and Resize a Passport-Size Photo | iLoveIMG"],
-  ["/resize-image-1080x1080", "Resize Image to 1080x1080 Online | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | iLoveIMG"],
   ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | iLoveIMG"],
-  ["/resize-image-512x512", "Resize Image to 512x512 Online | iLoveIMG"],
   ["/crop-image", "Crop Image Online for Free | iLoveIMG"],
   ["/adjust-image", "Adjust Image Online for Free | iLoveIMG"],
   ["/image-filters", "Free Online Photo Filters | iLoveIMG"],
-  ["/crop-image-1x1", "Crop Image to 1:1 Online | iLoveIMG"],
   ["/crop-image-4x5", "Crop Image to 4:5 Online | iLoveIMG"],
   ["/crop-image-3x4", "Crop Image to 3:4 Online | iLoveIMG"],
   ["/crop-image-4x3", "Crop Image to 4:3 Online | iLoveIMG"],
@@ -382,16 +405,14 @@ const expectedApplicationNames = new Map([
   ["/compress-image", "Compress Image | iLoveIMG"],
   ["/compress-image-to-50kb", "Compress Image to 50KB | iLoveIMG"],
   ["/resize-image", "Resize Image | iLoveIMG"],
-  ["/square-image", "Make a Photo Square | iLoveIMG"],
+  ["/square-image", "Make an Image Square | iLoveIMG"],
+  ["/square-image-cropper", "Square Image Cropper | iLoveIMG"],
   ["/passport-size-photo", "Passport-Size Photo | iLoveIMG"],
-  ["/resize-image-1080x1080", "Resize to 1080 × 1080 | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize to 1080 × 1920 | iLoveIMG"],
   ["/resize-image-1920x1080", "Resize to 1920 × 1080 | iLoveIMG"],
-  ["/resize-image-512x512", "Resize to 512 × 512 | iLoveIMG"],
   ["/crop-image", "Crop Image | iLoveIMG"],
   ["/adjust-image", "Adjust Image | iLoveIMG"],
   ["/image-filters", "Image Filters | iLoveIMG"],
-  ["/crop-image-1x1", "Crop Image to 1:1 | iLoveIMG"],
   ["/crop-image-4x5", "Crop Image to 4:5 | iLoveIMG"],
   ["/crop-image-3x4", "Crop Image to 3:4 | iLoveIMG"],
   ["/crop-image-4x3", "Crop Image to 4:3 | iLoveIMG"],
@@ -443,9 +464,20 @@ const focusedStateExpectations = new Map([
   [
     "/square-image",
     [
-      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
       "&quot;operation&quot;:[0,&quot;resize&quot;]",
-      "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;],[0,&quot;resize&quot;]]]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
+      "&quot;defaultResizeDimensions&quot;:[0,{&quot;width&quot;:[0,1080],&quot;height&quot;:[0,1080]}]",
+      "&quot;resizeMode&quot;:[0,&quot;fit&quot;]",
+      "&quot;squareOutput&quot;:[0,true]",
+    ],
+  ],
+  [
+    "/square-image-cropper",
+    [
+      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
+      "&quot;operation&quot;:[0,&quot;crop&quot;]",
+      "&quot;lockedAspectRatio&quot;:[0,&quot;1:1&quot;]",
     ],
   ],
   [
@@ -454,14 +486,6 @@ const focusedStateExpectations = new Map([
       "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
       "&quot;operation&quot;:[0,&quot;resize&quot;]",
       "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;]]]",
-    ],
-  ],
-  [
-    "/resize-image-1080x1080",
-    [
-      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
-      "&quot;operation&quot;:[0,&quot;resize&quot;]",
-      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
     ],
   ],
   [
@@ -474,14 +498,6 @@ const focusedStateExpectations = new Map([
   ],
   [
     "/resize-image-1920x1080",
-    [
-      "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
-      "&quot;operation&quot;:[0,&quot;resize&quot;]",
-      "&quot;allowedTools&quot;:[1,[[0,&quot;resize&quot;]]]",
-    ],
-  ],
-  [
-    "/resize-image-512x512",
     [
       "&quot;activeTool&quot;:[0,&quot;resize&quot;]",
       "&quot;operation&quot;:[0,&quot;resize&quot;]",
@@ -521,14 +537,6 @@ const focusedStateExpectations = new Map([
       "&quot;aspectRatio&quot;:[0,&quot;4:3&quot;]",
       "&quot;lockedAspectRatio&quot;:[0,&quot;4:3&quot;]",
       "&quot;allowedAspectRatios&quot;:[1,[[0,&quot;4:3&quot;]]]",
-    ],
-  ],
-  [
-    "/crop-image-1x1",
-    [
-      "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
-      "&quot;aspectRatio&quot;:[0,&quot;1:1&quot;]",
-      "&quot;lockedAspectRatio&quot;:[0,&quot;1:1&quot;]",
     ],
   ],
   [
@@ -687,17 +695,6 @@ for (const route of indexableToolRoutes) {
   for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
   }
-  const relatedSection = html.match(/<h2[^>]*>Related tools<\/h2>([\s\S]*?)<\/section>/)?.[1];
-  assert.ok(relatedSection, route + " is missing contextual related tools");
-  const relatedLinks = [...relatedSection.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
-  assert.ok(relatedLinks.length >= 2 && relatedLinks.length <= 4, route + " must have 2-4 related tools");
-  const relatedTargets = relatedLinks.map((link) => link[1]);
-  assert.equal(new Set(relatedTargets).size, relatedTargets.length, route + " has duplicate related tools");
-  for (const [ , target, label] of relatedLinks) {
-    assert.notEqual(target, route, route + " links to itself as a related tool");
-    assert.ok(indexableToolRoutes.includes(target), route + " has an invalid related tool: " + target);
-    assert.ok(label.replace(/<[^>]*>/g, "").trim(), route + " has an empty related-tool label");
-  }
   assert.match(
     html,
     /<h2[^>]*>Privacy<\/h2>[\s\S]*href="\/privacy"/,
@@ -767,7 +764,8 @@ for (const ratio of ["1:1", "4:5", "3:4", "4:3", "9:16", "16:9", "3:2", "2:3"]) 
   assert.ok(aspectGuide.includes(ratio), `/guides/image-aspect-ratios is missing ${ratio}`);
 }
 for (const route of [
-  "/crop-image-1x1",
+  "/square-image-cropper",
+  "/square-image",
   "/crop-image-4x5",
   "/crop-image-3x4",
   "/crop-image-4x3",
@@ -781,12 +779,14 @@ for (const route of [
 const cropResizeGuide = read("guides/crop-vs-resize.html");
 for (const route of [
   "/crop-image",
+  "/square-image-cropper",
+  "/square-image",
   "/crop-image-4x5",
   "/crop-image-3x4",
   "/crop-image-4x3",
   "/crop-image-16x9",
   "/resize-image",
-  "/resize-image-1080x1080",
+  "/square-image",
   "/resize-image-1920x1080",
   "/guides/image-aspect-ratios",
 ]) {
@@ -795,7 +795,7 @@ for (const route of [
 
 const cropParent = read("crop-image.html");
 for (const route of [
-  "/crop-image-1x1",
+  "/square-image-cropper",
   "/crop-image-4x5",
   "/crop-image-3x4",
   "/crop-image-4x3",
@@ -809,7 +809,7 @@ for (const route of [
 assert.match(read("compress-image.html"), /href="\/compress-image-to-50kb"/);
 assert.match(read("compress-image-to-50kb.html"), /href="\/compress-image"/);
 assert.match(read("resize-image.html"), /href="\/guides\/crop-vs-resize"/);
-assert.match(read("square-image.html"), /Make a photo square online/);
+assert.match(read("square-image.html"), /Make an Image Square/);
 assert.match(read("passport-size-photo.html"), /Crop and resize a passport-size photo/);
 const passportGuide = read("guides/how-to-make-passport-size-photo.html");
 assert.match(passportGuide, /travel\.state\.gov\/en\/passports\/apply\/help\/photos\.html/);
@@ -908,3 +908,6 @@ for (const staleAsset of ["next.svg", "vercel.svg", "file.svg", "globe.svg", "wi
 console.log(
   "Verified " + routes.length + " canonical routes in matching XML and TXT sitemaps, structured data, restored SEO regressions, and the editor island bundle.",
 );
+
+assert.ok(exists("faq.html"), "General FAQ remains available");
+assert.match(read("faq.html"), /Frequently asked|Questions|questions/);

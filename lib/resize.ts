@@ -210,7 +210,7 @@ export function getResizeCanvasBackground(
   format: ResizeFormat,
   background: ResizeBackground,
 ): ResizeBackground {
-  return format === "jpeg" || background === "white" ? "white" : "transparent";
+  return format === "jpeg" && background === "transparent" ? "white" : background;
 }
 
 export function calculateAspectLockedDimensions(
@@ -271,8 +271,9 @@ function createCanvasEncoder(): ResizeEncoder {
     context.imageSmoothingQuality = "high";
     context.clearRect(0, 0, width, height);
 
-    if (getResizeCanvasBackground(format, background) === "white") {
-      context.fillStyle = "#ffffff";
+    const canvasBackground = getResizeCanvasBackground(format, background);
+    if (canvasBackground !== "transparent") {
+      context.fillStyle = canvasBackground === "black" ? "#000000" : "#ffffff";
       context.fillRect(0, 0, width, height);
     }
 

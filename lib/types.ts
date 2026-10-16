@@ -39,7 +39,7 @@ export type ResizeFormat = ExportFormat;
 
 export type ResizeMode = "crop" | "fit" | "stretch";
 
-export type ResizeBackground = "white" | "transparent";
+export type ResizeBackground = "white" | "black" | "transparent";
 
 export interface Point {
   x: number;

@@ -4,7 +4,7 @@ import React, { useCallback, useState } from "react";
 import { FormatText } from "../FormatText";
 
 interface UploadZoneProps {
-  onFileSelect: (file: File) => void;
+  onFileSelect: (file: File, uploadMethod: "drag_drop") => void;
   onOpenFile: () => void;
   isLoading: boolean;
   taskTitle?: string;
@@ -40,7 +40,7 @@ export function UploadZone({
       event.stopPropagation();
       setIsDragging(false);
       const file = event.dataTransfer.files[0];
-      if (file) onFileSelect(file);
+      if (file) onFileSelect(file, "drag_drop");
     },
     [onFileSelect],
   );

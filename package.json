@@ -13,7 +13,7 @@
     "test:http": "node scripts/verify-http-output.mjs",
     "test:content": "node scripts/verify-content-foundation.mjs",
     "test:tool-depth": "node scripts/verify-tool-depth.mjs",
-    "test:logic": "node --experimental-strip-types --test tests/crop.test.ts tests/compress.test.ts tests/resize.test.ts tests/transform.test.ts tests/conversion.test.ts tests/image-preview.test.ts",
+    "test:logic": "node --experimental-strip-types --test tests/crop.test.ts tests/compress.test.ts tests/resize.test.ts tests/transform.test.ts tests/conversion.test.ts tests/image-preview.test.ts tests/batch.test.ts",
     "test:seo": "node --test tests/seo/*.test.mjs",
     "seo:report": "node scripts/seo/run-weekly.mjs",
     "seo:indexnow": "node scripts/seo/submit-indexnow.mjs",
@@ -52,7 +52,8 @@
     "better-auth": "1.7.7",
     "dodopayments": "2.54.0",
     "onnxruntime-node": "1.30.0",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "fflate": "0.8.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

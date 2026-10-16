@@ -9,7 +9,6 @@ export const guideCovers: Record<string, { image: string; category: GuideCategor
   "how-to-brighten-a-dark-photo": { image: "brighten", category: "Photo edits" },
   "how-to-convert-webp-to-png": { image: "webp-png", category: "File formats" },
   "how-to-convert-jpg-to-png": { image: "jpg-png", category: "File formats" },
-  "how-to-make-a-photo-square-without-cropping": { image: "square", category: "Size & framing" },
   "jpg-png-webp": { image: "formats", category: "File formats" },
   "how-to-adjust-photo-light-and-contrast": { image: "contrast", category: "Photo edits" },
   "grayscale-vs-sepia": { image: "grayscale", category: "Photo edits" },

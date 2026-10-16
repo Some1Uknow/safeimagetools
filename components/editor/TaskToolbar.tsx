@@ -13,6 +13,8 @@ interface TaskToolbarProps {
   allowedTools?: Tool[];
   onToolChange?: (tool: Tool) => void;
   toolLabels?: Partial<Record<"crop" | "resize", string>>;
+  relatedHref?: string;
+  relatedLabel?: string;
 }
 
 export function TaskToolbar({
@@ -25,13 +27,15 @@ export function TaskToolbar({
   allowedTools,
   onToolChange,
   toolLabels,
+  relatedHref,
+  relatedLabel,
 }: TaskToolbarProps) {
   const workflowTools = (allowedTools ?? []).filter(
     (tool): tool is "crop" | "resize" => tool === "crop" || tool === "resize",
   );
 
   return (
-    <div className="absolute inset-x-3 top-3 z-10 flex items-center gap-2 border border-[#d7d8d2] bg-white/95 px-2 py-2 shadow-[0_8px_20px_rgba(25,28,24,0.08)] backdrop-blur-sm sm:inset-x-4 sm:gap-3 sm:px-3">
+    <div className="relative mx-3 my-3 z-10 flex shrink-0 flex-wrap items-center gap-2 border border-[#d7d8d2] bg-white/95 px-2 py-2 shadow-[0_8px_20px_rgba(25,28,24,0.08)] backdrop-blur-sm sm:mx-4 sm:gap-3 sm:px-3">
       <div className="flex min-w-0 shrink-0 items-center gap-1.5">
         <a
           href={returnHref}
@@ -49,7 +53,7 @@ export function TaskToolbar({
       </div>
 
       {workflowTools.length > 1 && onToolChange && (
-        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" role="group" aria-label="Choose how to process the image">
+        <div className="flex min-w-0 basis-full items-center gap-1 sm:basis-auto sm:flex-1" role="group" aria-label="Choose how to process the image">
           {workflowTools.map((tool) => (
             <button
               key={tool}
@@ -68,6 +72,15 @@ export function TaskToolbar({
         </div>
       )}
 
+      {relatedHref && relatedLabel && (
+        <a
+          href={relatedHref}
+          className="basis-full text-xs font-medium text-[#3154c8] underline underline-offset-4 hover:text-[#1e3b9b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:basis-auto sm:ml-auto"
+        >
+          {relatedLabel}
+        </a>
+      )}
+
       <span className="hidden min-w-0 max-w-[22vw] truncate text-xs font-medium text-[#555a54] lg:block">{title}</span>
       {onComplete ? (
         <button
@@ -78,7 +91,7 @@ export function TaskToolbar({
           {completeLabel}
         </button>
       ) : (
-        <span aria-hidden="true" className="w-[74px]" />
+        <span aria-hidden="true" className="hidden w-[74px] lg:block" />
       )}
     </div>
   );
