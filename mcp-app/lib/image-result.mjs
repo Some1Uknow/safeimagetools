@@ -3,7 +3,7 @@ import { OUTPUT_ROUTE } from "./output-store.mjs";
 
 export { imageOutputSchemaJson };
 
-export function createImageToolResult({
+export async function createImageToolResult({
   outputStore,
   publicBaseUrl,
   instruction,
@@ -23,12 +23,10 @@ export function createImageToolResult({
   const expiresAt = new Date(staged.expiresAt).toISOString();
   const bytes = data.byteLength;
   const message = `Done — ${operationLabel} ${outputFileName} (${info.width}×${info.height}, ${bytes} bytes).`;
-  const downloadMessage = `${message}\nDownload the transformed image: ${downloadUrl}`;
   return {
-    // Keep the result host-agnostic: native image bytes for preview, a
-    // materializable resource link, and a plain HTTPS fallback.
+    // Keep the actual output image and its downloadable MCP resource together.
     content: [
-      { type: "text", text: downloadMessage },
+      { type: "text", text: message },
       {
         type: "image",
         data: data.toString("base64"),
@@ -46,7 +44,7 @@ export function createImageToolResult({
     structuredContent: {
       status: "ready",
       instruction,
-      message: downloadMessage,
+      message,
       input_file_id: inputFileId,
       output_format: outputFormat,
       output_mime_type: outputMimeType,

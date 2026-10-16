@@ -39,8 +39,13 @@ const outputStore = createOutputStore({ ttlMs: 60_000, maxItems: 100, directory:
 const context = { publicBaseUrl: "https://test.invalid", outputStore };
 
 for (const definition of toolRegistry.list()) {
-  assert.equal(definition._meta?.ui, undefined, `${definition.name} must not open an MCP App iframe`);
-  assert.equal(definition._meta?.["openai/outputTemplate"], undefined, `${definition.name} must not declare a widget template`);
+  assert.equal(definition._meta?.ui?.resourceUri, "ui://iloveimg/results-v5.html", `${definition.name} must use the shared result card`);
+  assert.deepEqual(definition._meta.ui.visibility, ["model"], "The result card must not run image tools itself");
+  assert.deepEqual(
+    definition.annotations,
+    { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: true },
+    `${definition.name} must advertise annotations that match remote input fetching and temporary output staging`,
+  );
 }
 
 const cases = [
@@ -103,20 +108,18 @@ async function runAndAssert(name, rawArgs) {
   assert.ok(result.structuredContent.output_url, `${name} should return an output URL`);
   assert.ok(result.structuredContent.download_url, `${name} should return a download URL`);
   assert.equal("file_uri" in result.structuredContent, false, `${name} must not fabricate a ChatGPT file reference`);
-  assert.ok(result.content.length >= 3, `${name} should always keep native image, text, and download fallbacks`);
+  assert.equal(result.content.length, 3, `${name} should return text, an inline image, and a previewable resource`);
   const inlineImage = result.content.find((item) => item.type === "image");
-  assert.equal(inlineImage?.mimeType, result.structuredContent.output_mime_type, `${name} inline image should use the output MIME type`);
+  const expectedPreviewMime = result.structuredContent.output_mime_type;
+  assert.equal(inlineImage?.mimeType, expectedPreviewMime, `${name} inline image should preserve the output MIME type`);
   assert.ok(Buffer.from(inlineImage?.data ?? "", "base64").byteLength > 0, `${name} should return inline image bytes`);
-  assert.match(
-    result.content.find((item) => item.type === "text")?.text ?? "",
-    new RegExp(result.structuredContent.download_url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
-    `${name} text fallback should include the download URL`,
-  );
-  assert.equal(
-    result.content.find((item) => item.type === "resource_link")?.uri,
-    result.structuredContent.download_url,
-    `${name} resource link should use the download URL`,
-  );
+  assert.equal(result.content.find((item) => item.type === "text")?.text, result.structuredContent.message);
+  assert.doesNotMatch(result.structuredContent.message, /https?:\/\//);
+  const resource = result.content.find((item) => item.type === "resource_link");
+  assert.equal(resource?.uri, result.structuredContent.download_url,
+    `${name} resource should use the downloadable asset URL`);
+  assert.equal(resource?.mimeType, expectedPreviewMime);
+  assert.equal(resource?.name, result.structuredContent.output_file_name);
   const staged = outputStore.readByUri(result.structuredContent.output_url);
   assert.ok(staged, `${name} output should be staged`);
   assert.deepEqual(outputStore.readByUri(result.structuredContent.download_url), staged, `${name} download URL should resolve to the same output`);
@@ -127,6 +130,11 @@ async function runAndAssert(name, rawArgs) {
 }
 
 for (const [name, rawArgs] of cases) await runAndAssert(name, rawArgs);
+
+const defaultCompressTool = toolRegistry.get("compress_image");
+const defaultCompressArgs = defaultCompressTool.inputSchema.parse({ file, target_kb: 20 });
+assert.equal(defaultCompressArgs.format, "jpeg", "natural-language compression should default to a ChatGPT-safe JPEG");
+await runAndAssert("compress_image", { file, target_kb: 20 });
 
 for (const filterId of Object.keys(WEBSITE_FILTER_PRESETS)) {
   await runAndAssert("apply_filter", { file, filter_id: filterId, format: "webp", quality: 90 });

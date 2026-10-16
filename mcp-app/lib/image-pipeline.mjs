@@ -236,7 +236,7 @@ function mergeAdjustments(filterId, adjustments) {
   return { ...DEFAULT_ADJUSTMENTS, ...preset, ...(adjustments ?? {}) };
 }
 
-function applyAdjustments(image, adjustments) {
+async function applyAdjustments(image, adjustments) {
   const a = adjustments;
   const brightness = clamp((1 + a.brightness / 100) * Math.pow(2, a.exposure / 100), 0.05, 4);
   const saturation = clamp(1 + a.saturation / 100 + a.vibrance / 200 - a.grayscale / 100, 0, 4);
@@ -250,9 +250,27 @@ function applyAdjustments(image, adjustments) {
   if (contrastValue !== 1 || offset !== 0) image = image.linear(contrastValue, offset);
   if (a.sharpness > 0) image = image.sharpen({ sigma: clamp(a.sharpness / 20, 0.1, 10) });
   if (a.blur > 0) image = image.blur(clamp(a.blur / 10, 0.3, 20));
-  if (a.sepia > 0) image = image.tint({ r: 112, g: 66, b: 20 });
   if (a.grayscale >= 100) image = image.grayscale();
-  if (a.invert >= 50) image = image.negate();
+  // Work in encoded sRGB so these percentages match the browser's color effects.
+  // Preserve alpha explicitly rather than relying on Sharp's negate behavior.
+  const sepia = clamp(a.sepia / 100, 0, 1);
+  const invert = clamp(a.invert / 100, 0, 1);
+  if (sepia || invert) {
+    const { data, info } = await image.toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const sepiaR = .393 * r + .769 * g + .189 * b;
+      const sepiaG = .349 * r + .686 * g + .168 * b;
+      const sepiaB = .272 * r + .534 * g + .131 * b;
+      for (let channel = 0; channel < 3; channel++) {
+        const value = channel === 0 ? r : channel === 1 ? g : b;
+        const sepiaValue = channel === 0 ? sepiaR : channel === 1 ? sepiaG : sepiaB;
+        const toned = clamp(value * (1 - sepia) + sepiaValue * sepia, 0, 255);
+        data[i + channel] = Math.round(toned * (1 - invert) + (255 - toned) * invert);
+      }
+    }
+    image = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
+  }
   return image;
 }
 
@@ -299,7 +317,7 @@ async function encodeImage(inputBuffer, options, quality, autoScale = 1) {
   if (options.flipVertical) image = image.flip();
   if (options.flipHorizontal) image = image.flop();
 
-  image = applyAdjustments(image, mergeAdjustments(options.filterId, options.adjustments));
+  image = await applyAdjustments(image, mergeAdjustments(options.filterId, options.adjustments));
 
   const resize = resolveResize(options.resize, currentWidth, currentHeight, autoScale, clamp(options.scale ?? 1, 0.1, 3));
   if (resize) {

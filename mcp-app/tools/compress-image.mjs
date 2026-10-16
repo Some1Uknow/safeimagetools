@@ -12,7 +12,10 @@ import { executeSingleImageTool } from "../lib/image-tool.mjs";
 const inputSchema = z.object({
   file: openAIFileObjectSchema,
   target_kb: z.number().int().min(5).max(10240).default(100),
-  format: z.enum(["jpeg", "webp"]).default("webp"),
+  // JPEG is the safest default for a natural-language compression request:
+  // ChatGPT can preview it everywhere while callers can still explicitly ask
+  // for WebP when they need the smaller output format.
+  format: z.enum(["jpeg", "webp"]).default("jpeg"),
   quality: qualitySchema,
 }).strict();
 
@@ -23,10 +26,10 @@ export const compressImageTool = {
     description: "Compress an attached image to a target file size in KB, using the website's JPEG or WebP compression workflow.",
     inputSchema: makeImageInputSchemaJson({
       target_kb: { type: "integer", minimum: 5, maximum: 10240, default: 100 },
-      format: { ...formatPropertyJson, enum: ["jpeg", "webp"], default: "webp" },
+      format: { ...formatPropertyJson, enum: ["jpeg", "webp"], default: "jpeg" },
       quality: qualityPropertyJson,
     }),
-    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: true },
     execution: { taskSupport: "forbidden" },
     _meta: {
       "openai/fileParams": ["file"],

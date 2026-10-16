@@ -41,7 +41,7 @@ export const cropImageTool = {
       quality: qualityPropertyJson,
       background: backgroundPropertyJson,
     }),
-    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: true },
     execution: { taskSupport: "forbidden" },
     _meta: {
       "openai/fileParams": ["file"],

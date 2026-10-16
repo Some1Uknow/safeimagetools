@@ -29,7 +29,7 @@ export const applyFilterTool = {
       format: { ...formatPropertyJson, default: "webp" },
       quality: qualityPropertyJson,
     }, ["filter_id"]),
-    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: true },
     execution: { taskSupport: "forbidden" },
     _meta: {
       "openai/fileParams": ["file"],

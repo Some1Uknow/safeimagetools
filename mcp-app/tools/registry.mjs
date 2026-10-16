@@ -8,7 +8,15 @@ export function createToolRegistry(toolModules) {
   }
 
   return Object.freeze({
-    list: () => toolModules.map((tool) => tool.definition),
+    list: () => toolModules.map((tool) => ({
+      ...tool.definition,
+      _meta: {
+        ...tool.definition._meta,
+        ui: { resourceUri: RESULT_WIDGET_URI, visibility: ["model"] },
+        "openai/outputTemplate": RESULT_WIDGET_URI,
+      },
+    })),
     get: (name) => toolsByName.get(name),
   });
 }
+import { RESULT_WIDGET_URI } from "../lib/result-widget.mjs";
