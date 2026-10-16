@@ -5,6 +5,8 @@ import type { Tool } from "@/lib/types";
 
 interface TaskToolbarProps {
   title: string;
+  openingDisabled?: boolean;
+  onBack?: () => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   returnHref: string;
   onComplete?: () => void;
@@ -19,6 +21,8 @@ interface TaskToolbarProps {
 
 export function TaskToolbar({
   title,
+  openingDisabled = false,
+  onBack,
   fileInputRef,
   returnHref,
   onComplete,
@@ -39,14 +43,20 @@ export function TaskToolbar({
       <div className="flex min-w-0 shrink-0 items-center gap-1.5">
         <a
           href={returnHref}
+          aria-disabled={openingDisabled || undefined}
+          onClick={(event) => {
+            if (openingDisabled) { event.preventDefault(); return; }
+            if (onBack) { event.preventDefault(); onBack(); }
+          }}
           className="border border-[#d4d5cf] px-2.5 py-1.5 text-xs font-medium text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
           Go back
         </a>
         <button
           type="button"
+          disabled={openingDisabled}
           onClick={() => fileInputRef.current?.click()}
-          className="border border-[#d4d5cf] px-2.5 py-1.5 text-xs font-medium text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          className="border border-[#d4d5cf] px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
           Open another
         </button>

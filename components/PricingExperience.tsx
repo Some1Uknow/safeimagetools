@@ -66,7 +66,7 @@ export default function PricingExperience() {
             <p className="mt-3 text-base leading-7 text-[#676170]">{subscribed ? "Your plan and image allowance, all in one place." : <>Your finished image, in <strong className="font-semibold text-[#292039]">full size</strong>. Choose the plan that works for you.</>}</p>
             {cancelled && <p className="mt-5 rounded-xl bg-[#fff4dd] p-4 text-sm text-[#68552c]" role="status">You left checkout. Choose a plan when you’re ready.</p>}
             {message && <p className="mt-5 rounded-xl bg-[#fff5f2] p-4 text-sm text-[#8b3528]" role="alert">{message}</p>}
-            {subscribed ? <><BillingSummary /><a href="/background-remover" className="mt-7 inline-flex min-h-14 w-full items-center justify-center rounded-xl bg-[#c84834] px-4 text-base font-semibold text-white hover:bg-[#ae3928] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6451a1]">Continue editing</a></> : personalizedPending ? <div className="mt-8 space-y-4" role="status" aria-label="Checking your plan"><div className="h-14 rounded-full bg-[#f2eef6]" /><div className="h-16 rounded-xl bg-[#f2eef6]" /><p className="text-sm text-[#676170]">Checking your plan…</p></div> : <>
+            {subscribed ? <><BillingSummary /><a href="/background-remover" className="mt-7 inline-flex min-h-14 w-full items-center justify-center rounded-xl bg-[#c84834] px-4 text-base font-semibold text-white hover:bg-[#ae3928] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6451a1]">Remove another background</a></> : personalizedPending ? <div className="mt-8 space-y-4" role="status" aria-label="Checking your plan"><div className="h-14 rounded-full bg-[#f2eef6]" /><div className="h-16 rounded-xl bg-[#f2eef6]" /><p className="text-sm text-[#676170]">Checking your plan…</p></div> : <>
             <div className="relative mt-8 grid grid-cols-2 rounded-full bg-[#f2eef6] p-1" role="group" aria-label="Billing frequency">
               <span aria-hidden="true" data-plan-indicator className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-white shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none ${plan === "yearly" ? "translate-x-full" : "translate-x-0"}`} />
               <button type="button" aria-pressed={plan === "monthly"} onClick={() => choose("monthly")} disabled={busy} className="relative min-h-14 rounded-full px-2 text-sm font-semibold text-[#292039] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6451a1] disabled:opacity-55">Monthly</button>
@@ -83,10 +83,10 @@ export default function PricingExperience() {
             {session.data?.user && !personalizedPending && !billing.error && billing.data?.checkoutEnabled === false && <p className="mt-4 text-sm leading-6 text-[#676170]" role="status">Premium isn’t available yet. <a className="font-semibold underline underline-offset-4" href="/background-remover">Try a free preview</a>.</p>}
             {billing.error && <div className="mt-4"><p className="text-sm text-[#676170]" role="status">We can’t check your plan right now.</p><button type="button" onClick={() => void billing.refresh()} disabled={billing.refreshing} className="mt-2 min-h-11 rounded-xl border border-[#cfd4cc] px-4 text-sm font-semibold">{billing.refreshing ? "Checking…" : "Try again"}</button></div>}
             </>}
-            <a href="/background-remover" className="mt-7 inline-flex min-h-11 items-center text-sm font-semibold text-[#604295] underline underline-offset-4">Keep using the free tools</a>
+            {!subscribed && <a href="/" className="mt-7 inline-flex min-h-11 items-center text-sm font-semibold text-[#604295] underline underline-offset-4">Back to tools</a>}
           </div>
         </div>
-        <PremiumBenefits />
+        <PremiumBenefits subscribed={subscribed} />
       </section>
     </>
   );

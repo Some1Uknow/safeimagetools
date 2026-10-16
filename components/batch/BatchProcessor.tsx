@@ -9,7 +9,6 @@ import { getBatchArchiveFilename } from "@/lib/batch/filenames";
 import {
   FREE_BATCH_MAX_FILES,
   PREMIUM_BATCH_MAX_FILES,
-  MAX_BATCH_RETAINED_FILES,
   getBatchFileLimit,
   getBatchRetainedFileLimitError,
   getBatchZipBudgetError,
@@ -484,7 +483,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
             }}
           >
             <p className="text-sm font-semibold text-[#252925]">Add images to {title.toLowerCase()}</p>
-            <p className="mt-1 text-xs leading-5 text-[#626760]">{formatList}. Files stay on this device. Up to {MAX_BATCH_RETAINED_FILES} files can stay in the list; each free batch processes up to 5 eligible images.</p>
+            <p className="mt-1 text-xs leading-5 text-[#626760]">{formatList} · {entitlement.state === "active" ? "Up to 100 images per batch" : "Up to 5 images free"}</p>
             <input
               ref={fileInputRef}
               type="file"
@@ -515,11 +514,11 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                 <div>
                   <h2 className="text-sm font-semibold text-[#252925]">Images</h2>
                   <p className="mt-0.5 text-xs text-[#626760]" aria-live="polite">
-                    {readyItems.length} ready · {items.filter((item) => item.status === "invalid").length} invalid · {selectedCount} selected for {entitlement.state === "active" ? entitlement.product === "premium-subscription" ? "this Premium batch" : "this legacy Batch Pass job" : "this free batch"}
+                    {readyItems.length} ready · {items.filter((item) => item.status === "invalid").length} invalid · {selectedCount} selected for {entitlement.state === "active" ? "this Premium batch" : "this free batch"}
                   </p>
                   {selectedCount >= fileLimit && selectableItems.some((item) => !item.selected) && (
                     <p className="mt-1 text-xs leading-5 text-[#626760]">
-                      {entitlement.state === "active" ? `${entitlement.product === "premium-subscription" ? "Premium batches" : "Legacy Batch Pass jobs"} include up to ${fileLimit} eligible images.` : `Free batches include up to ${fileLimit} images.`} Uncheck one selected image to choose a different file.
+                      {entitlement.state === "active" ? `${"Premium batches"} include up to ${fileLimit} eligible images.` : `Free batches include up to ${fileLimit} images.`} Uncheck one selected image to choose a different file.
                     </p>
                   )}
                 </div>
@@ -596,7 +595,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
 
         <aside className="h-fit rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-settings-heading">
           <h2 id="batch-settings-heading" className="text-base font-semibold text-[#252925]">{title} settings</h2>
-          <p className="mt-1 text-xs leading-5 text-[#626760]">The same settings apply to every selected image. Your browser processes them one at a time.</p>
+          <p className="mt-1 text-xs leading-5 text-[#626760]">Apply to all selected images.</p>
 
           <fieldset disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="disabled:opacity-70">
           {settings.task === "resize" && (
@@ -656,7 +655,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                   <option value="auto">Keep original format</option><option value="jpeg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option>
                 </select>
               </label>
-              <p className="text-xs leading-5 text-[#626760]">Very small targets can require smaller dimensions. Some targets are impossible; those files will be reported separately. Images already under target in the selected format stay unchanged.</p>
+              <p className="text-xs leading-5 text-[#626760]">Small file limits may reduce image dimensions.</p>
             </div>
           )}
 
@@ -688,17 +687,17 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
             </p>
           )}
 
-          <div className="mt-4 rounded-lg bg-[#f5f5f2] p-3 text-xs leading-5 text-[#555a54]">
+          <details className="mt-4 text-xs leading-5 text-[#555a54]"><summary className="min-h-11 cursor-pointer py-3">Limits & details</summary>
             <p>Browser safety limits apply to all users: up to {formatBytes(MAX_BATCH_INPUT_BYTES)} and {MAX_BATCH_INPUT_PIXELS / 1_000_000} megapixels per input image; up to {formatBytes(MAX_BATCH_OUTPUT_BYTES)} of completed outputs per batch. One ZIP can include up to {formatBytes(MAX_BATCH_ZIP_INPUT_BYTES)} so archive creation stays within device memory; larger results stay available individually.</p>
-            <p className="mt-1">Keep this tab open while images process. Nothing is uploaded for image processing.</p>
-          </div>
+            <p className="mt-1">Keep this tab open while images process. Images stay on your device.</p>
+          </details>
 
-          {entitlement.state === "active" && <p className="mt-3 text-xs leading-5 text-[#2f6844]" role="status">Premium is active for this account. Choose up to {PREMIUM_BATCH_MAX_FILES} eligible images. Batch processing stays on this device and does not use the AI allowance.</p>}
+          {entitlement.state === "active" && <p className="mt-3 text-xs leading-5 text-[#2f6844]" role="status">Premium · up to {PREMIUM_BATCH_MAX_FILES} images per batch</p>}
 
           {eligibleItems.length > FREE_BATCH_MAX_FILES && entitlement.state !== "active" && (
             <section className="mt-4 rounded-lg border border-[#d8dad4] bg-white p-3 sm:p-4" aria-label="Premium batch options">
               <p className="text-sm font-semibold leading-6 text-[#252925]">
-                {eligibleItems.length} images ready. Free batches include up to 5 images and ZIP. Premium accounts can process up to 100 images in each ordinary batch.
+                {eligibleItems.length} images ready. Process 5 free, or up to 100 with Premium.
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <a href={billing.session.data?.user ? "/pricing" : `/sign-in?${new URLSearchParams({ returnTo: "/pricing" })}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#1e211e] px-4 py-2 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">View Premium plans</a>
@@ -706,7 +705,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                   Choose up to 5 free
                 </button>
               </div>
-              <p className="mt-2 text-xs leading-5 text-[#626760]">Batch resize, compress and convert stay on this device. They do not use the 200-image AI allowance.</p>
+
 
             </section>
           )}

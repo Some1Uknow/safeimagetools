@@ -803,7 +803,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "JPEG and WebP compression",
         paragraphs: [
-          "JPEG is widely supported and works well for photographs, but it does not preserve transparency; transparent areas receive a white background. WebP can produce a smaller modern image and can preserve transparency when your browser supports WebP encoding. You can open PNG files, but cannot export a PNG to a target file size.",
+          "JPEG is widely supported and works well for photographs, but it does not preserve transparency; transparent areas receive a white background. WebP can produce a smaller modern image and can preserve transparency when your browser supports WebP encoding. PNG output preserves transparency and may need smaller dimensions to meet a file-size target.",
         ],
         links: [
           { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
@@ -834,7 +834,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Which output formats can I use?",
         answer:
-          "The target-size compressor can create JPEG or WebP output. You can open PNG files, but cannot export a PNG to a target file size.",
+          "The compressor can create JPG, PNG or WebP output. By default it keeps the original format. PNG may need smaller dimensions to meet the target.",
       },
       {
         question: "Is my image uploaded to a server?",
@@ -873,7 +873,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "JPEG and WebP output behavior",
         paragraphs: [
-          "The target-size compressor exports JPEG or WebP, not PNG. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
+          "The compressor keeps the original format by default, or exports JPG, PNG or WebP. PNG may need smaller dimensions to reach 50 KB. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
         ],
         links: [
           { href: "/compress-image", label: "Choose another target in the general image compressor" },
@@ -895,7 +895,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Can I create a 50 KB PNG?",
-        answer: "No. You can open a PNG, but this tool exports JPEG or WebP to meet the target size.",
+        answer: "Yes. Keep the original PNG format, or select PNG output. To meet 50 KB, the image may need smaller pixel dimensions.",
       },
       {
         question: "What if my image is already below 50 KB?",
@@ -1790,12 +1790,6 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           "Choose a static JPG, PNG, or WebP photo under 10 MB and 8 megapixels. The free preview has a maximum 900-pixel edge. Premium HD keeps your accepted photo’s original dimensions.",
         ],
       },
-      {
-        heading: "Secure processing and file expiry",
-        paragraphs: [
-          "The selected image is uploaded securely for processing and automatically removed within 24 hours. Free downloads contain only the resized preview; HD output is created only after an eligible Premium account requests it.",
-        ],
-      },
     ],
   },
 
@@ -1822,7 +1816,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         heading: "Check the edges",
         paragraphs: [
           "Blurry photos and clothing that blends into the background can leave uneven edges. Check hair, hands, and nearby objects in the preview. The preview edge is at most 900 pixels; Premium HD keeps the accepted original dimensions.",
-          "The selected image is uploaded securely for processing and automatically removed within 24 hours. Moving the preview slider does not upload another image or repeat the background processing.",
+          "Moving the blur slider updates the preview on your device without repeating the AI processing.",
         ],
       },
     ],

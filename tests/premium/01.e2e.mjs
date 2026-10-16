@@ -55,7 +55,7 @@ async function run() {
   });
   await mkdir(evidenceDirectory, { recursive: true });
   await clearTestLimits();
-  runtime = await startPremiumServer({ port: 4345, root: resolve("dist") });
+  runtime = await startPremiumServer({ port: Number(new URL(baseURL).port), root: resolve("dist") });
 
   chromiumBrowser = await chromium.launch({ headless: true });
   const desktop = await chromiumBrowser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -128,6 +128,9 @@ async function run() {
   for (const path of ["/sign-up", "/forgot-password", "/reset-password"]) {
     await googleOnly.goto(`${baseURL}${path}`, { waitUntil: "networkidle" });
     await googleOnly.getByRole("button", { name: "Continue with Google" }).waitFor();
+    const googleLogo = googleOnly.getByRole("button", { name: "Continue with Google" }).locator('img[src="/brand/google.svg"]');
+    await googleLogo.evaluate(image => image.decode());
+    assert.equal(await googleLogo.getAttribute("alt"), "", "Decorative logo preserves the accessible button name");
     assert.equal(await googleOnly.locator('input[type="email"], input[type="password"]').count(), 0, `${path} must not reveal email/password inputs`);
     assert.equal(await googleOnly.getByRole("link", { name: /forgot password|create an account/i }).count(), 0, `${path} must not link to disabled email flows`);
   }
@@ -165,7 +168,7 @@ async function run() {
     body: JSON.stringify([{ id: "google-only-account", providerId: "google" }]),
   }));
   await googleOnly.goto(`${baseURL}/account`, { waitUntil: "networkidle" });
-  await googleOnly.getByText("google-only@example.test").waitFor();
+  await googleOnly.getByRole("heading", { name: "Your account", exact: true }).locator("..").getByText("google-only@example.test", { exact: true }).waitFor();
   assert.equal(await googleOnly.getByLabel("New email address").count(), 0);
   assert.equal(await googleOnly.getByLabel("New password").count(), 0);
   assert.equal(await googleOnly.getByRole("button", { name: "Save password" }).count(), 0);

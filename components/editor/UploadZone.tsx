@@ -17,7 +17,6 @@ export function UploadZone({
   onOpenFile,
   isLoading,
   taskTitle,
-  taskDescription,
   errorMessage,
 }: UploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -48,7 +47,7 @@ export function UploadZone({
   return (
     <div className="flex h-full w-full items-center justify-center bg-[#f5f5f2] p-4 sm:p-10">
       <div
-        className={`w-full max-w-[640px] rounded-xl border-2 border-dashed bg-white px-6 py-12 text-center shadow-[0_14px_36px_rgba(28,31,27,0.08)] transition-colors sm:px-12 sm:py-16 ${
+        className={`w-full max-w-[640px] rounded-xl border-2 border-dashed bg-white px-6 py-12 text-center transition-colors sm:px-12 sm:py-16 ${
           isDragging ? "border-[#1e211e] bg-[#fafaf7]" : "border-[#bfc1ba]"
         }`}
         onDragOver={handleDragOver}
@@ -66,7 +65,7 @@ export function UploadZone({
               <FormatText>{taskTitle ?? "Select an image"}</FormatText>
             </h2>
             <p className="mt-3 text-base leading-7 text-[#555a54]">
-              <FormatText>{taskDescription ?? "Drop an image here, or choose one from your device."}</FormatText>
+              <FormatText>{"Drop an image here, or choose one from your device."}</FormatText>
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
               <button
@@ -89,11 +88,8 @@ export function UploadZone({
                 Select image
               </button>
             </div>
-            <p className="mt-6 text-sm leading-6 text-[#555a54]">
-              <FormatText>Supports PNG, JPG, JPEG, WebP, GIF, SVG, BMP, and AVIF when your browser can read them.</FormatText>
-              <br />
-              Runs in your browser. Your image is not uploaded to a server.
-            </p>
+            <p className="mt-5 text-sm text-[#555a54]"><FormatText>JPG, PNG, WebP</FormatText></p>
+            <details className="mt-2 text-xs leading-5 text-[#626760]"><summary className="min-h-11 cursor-pointer py-3">Other formats & privacy</summary><p>Also opens GIF, SVG, BMP and AVIF when supported by your browser. Images stay on your device.</p></details>
             {errorMessage && (
               <p role="alert" className="mt-4 text-xs font-medium text-[#a33b33]">
                 {errorMessage}

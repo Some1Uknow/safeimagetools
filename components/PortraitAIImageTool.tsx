@@ -26,6 +26,8 @@ import { useBillingState, clearBillingState } from "@/lib/billing-state";
 import type { PremiumPlan } from "@/lib/premium-pricing";
 import DownloadOptions from "./DownloadOptions";
 import PremiumDialog from "./PremiumDialog";
+import { TaskToolbar } from "./editor/TaskToolbar";
+import { PanelShell } from "./editor/PanelShell";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_SOURCE_PIXELS = 8_000_000;
@@ -517,6 +519,7 @@ export function PortraitAIImageTool({ task, action }: Props) {
     }
   }, [applyReadyPreview, blurStrength, file, jobId, setFromJobStatus, stage]);
 
+
   const startOver = useCallback(() => {
     if (stage === "uploading" || stage === "queued") { void cancelPendingJob(); return; }
     abortRef.current?.abort();
@@ -546,6 +549,7 @@ export function PortraitAIImageTool({ task, action }: Props) {
     submitKeyRef.current = null;
     restoredJobRef.current = null;
   }, [cancelPendingJob, revokeObjectUrl, stage]);
+
 
   const handleStrengthChange = useCallback((value: number) => {
     setBlurStrength(value);
@@ -667,112 +671,76 @@ export function PortraitAIImageTool({ task, action }: Props) {
     }
   }, [blurStrength, jobId, saveContext, session.data?.user, signInForImage]);
 
+  const [showOriginal, setShowOriginal] = useState(false);
+  useEffect(() => { setShowOriginal(false); }, [sourceUrl]);
   const ready = stage === "ready" && resultUrl && previewDimensions && hdDimensions;
-  const busyLabel = stage === "uploading" || stage === "queued" || stage === "processing" || isBusy;
+  const processing = stage === "uploading" || stage === "queued" || stage === "processing";
+  const active = stage !== "empty" || Boolean(jobId);
+  const displayUrl = ready && !showOriginal ? resultUrl : sourceUrl;
+  const toolName = isBlur ? "Blur background" : "Remove background";
+  const help = <details className="mt-3 text-xs leading-5 text-[#626760]">
+    <summary className="min-h-11 cursor-pointer py-3 underline underline-offset-4">Help</summary>
+    <p>Choose a photo, select Proceed, then download your result.</p>
+    {currentStatus?.expiresAt && <p className="mt-2">Available until {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(currentStatus.expiresAt))} UTC.</p>}
+    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacy</a>
+  </details>;
+  const notices = <>
+    {continuityWarning && <p className="mt-2 text-xs leading-5 text-[#626760]" role="status">{continuityWarning}</p>}
+    {restoreNotice && ready && <p className="mt-2 text-xs text-[#4264d8]" role="status">{restoreNotice}</p>}
+  </>;
   return (
-    <section className="min-h-[500px] bg-[#f5f5f2] p-4 sm:p-8" aria-labelledby={`${task.slug}-upload-heading`} data-portrait-ai-action={action} data-image-stage={stage}>
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 id={`${task.slug}-upload-heading`} data-upload-heading className="mt-1 text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{stage === "empty" ? task.uploadHeading : file?.name ?? "Your image"}</h2>
-          {(file || jobId) && stage !== "uploading" && stage !== "queued" && stage !== "processing" && (
-            <button type="button" onClick={startOver} className="min-h-11 rounded-lg border border-[#cfd1c9] bg-white px-3 text-sm font-medium text-[#343934] hover:border-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another photo</button>
-          )}
+    <section className={active ? "fixed inset-0 z-[70] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#f5f5f2]" : "bg-[#f5f5f2] p-4 sm:p-6"} aria-label={toolName} data-portrait-ai-action={action} data-image-stage={stage} data-tool-active={active ? "true" : "false"}>
+      {!active ? (
+        <div className={`mx-auto max-w-3xl rounded-xl border-2 border-dashed bg-white px-5 py-10 text-center transition-colors sm:py-14 ${isDragging ? "border-[#4264d8]" : "border-[#c5c8bf]"}`}
+          onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)} onDrop={(event) => { event.preventDefault(); setIsDragging(false); acceptFiles(event.dataTransfer.files); }}>
+          <h2 data-upload-heading className="text-xl font-semibold text-[#252925]">{task.uploadHeading}</h2>
+          <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-6 min-h-12 rounded-lg bg-[#1e211e] px-6 text-sm font-semibold text-white hover:bg-[#343934] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Select image</button>
+          <p className="mt-4 text-xs text-[#626760]"><strong>JPG, PNG, WebP</strong> · up to <strong>10 MB</strong> · 8 megapixels</p>
+          <a href="/privacy" className="mt-3 inline-flex min-h-11 items-center text-xs text-[#626760] underline underline-offset-4">Privacy</a>
+          {error && <p className="mt-3 text-sm text-[#8b3528]" role="alert">{error}</p>}
         </div>
-
-        {stage === "empty" && !jobId ? (
-          <div
-            className={`rounded-xl border-2 border-dashed bg-white px-5 py-10 text-center transition-colors sm:px-10 sm:py-14 ${isDragging ? "border-[#4264d8] bg-[#f7f8ff]" : "border-[#c5c8bf]"}`}
-            onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(event) => { event.preventDefault(); setIsDragging(false); acceptFiles(event.dataTransfer.files); }}
-          >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#eff0eb] text-[#343934]" aria-hidden="true">
-              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row" data-ai-workspace>
+          <div className="relative flex min-h-0 flex-1 flex-col bg-[#e9eae5]">
+            <TaskToolbar title={toolName} fileInputRef={fileInputRef} returnHref={`/${task.slug}`} openingDisabled={processing || isBusy} onBack={startOver} />
+            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 md:p-8" aria-busy={processing} data-image-frame data-clarity-mask="true">
+              {displayUrl ? <img src={displayUrl} alt={ready && !showOriginal ? isBlur ? "Photo with a blurred background" : "Photo preview with background removed" : "Selected photo"} className="h-full w-full object-contain" style={ready && !showOriginal && !isBlur ? checkerboardStyle() : undefined} /> : <p className="p-4 text-sm text-[#626760]" role="status">{restoreNotice || "Restoring your image…"}</p>}
+              {processing && <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-white/80" role="status" aria-live="polite">
+                <svg aria-hidden="true" viewBox="0 0 48 48" className="h-14 w-14 animate-spin motion-reduce:animate-none" fill="none"><circle cx="24" cy="24" r="20" stroke="#cfd1c9" strokeWidth="4" /><path d="M24 4a20 20 0 0 1 20 20" stroke="#4264d8" strokeWidth="4" strokeLinecap="round" /></svg>
+                <span className="text-sm font-semibold text-[#252925]">Processing image…</span>
+              </div>}
             </div>
-            <h3 className="mt-4 text-lg font-semibold text-[#252925]">Choose a photo</h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#626760]">{isBlur ? "Create a free preview, then adjust the blur before you download." : "Remove the background and preview a transparent PNG."}</p>
-            <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-6 min-h-12 rounded-lg bg-[#1e211e] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#343934] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Choose photo</button>
-            <p className="mt-4 text-xs text-[#73776f]"><strong className="font-semibold">JPG, PNG, WebP</strong> · up to <strong className="font-semibold">10 MB</strong> · 8 megapixels</p>
+            {file?.name && <p className="shrink-0 truncate px-4 pb-3 text-xs text-[#626760]" title={file.name} data-image-filename data-clarity-mask="true">{file.name}</p>}
           </div>
-        ) : (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <div className="rounded-xl border border-[#d9dad4] bg-white p-3 sm:p-4">
-              {ready ? sourceUrl ? (
-                <div className="grid grid-cols-2 gap-3">
-                  <figure>
-                    <figcaption className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[#626760]"><span>Original</span></figcaption>
-                    <div className="flex w-full items-center justify-center overflow-hidden rounded-lg bg-[#eeefea]" style={{aspectRatio: `${hdDimensions.width} / ${hdDimensions.height}`}}><img src={sourceUrl} alt="Original photo" className="h-full w-full object-contain" /></div>
-                  </figure>
-                  <figure>
-                    <figcaption className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[#626760]"><span>{isBlur ? "Blurred" : "Background removed"}</span></figcaption>
-                    <div className="flex w-full items-center justify-center overflow-hidden rounded-lg" style={{...(isBlur ? { backgroundColor: "#eeefea" } : checkerboardStyle()), aspectRatio: `${previewDimensions.width} / ${previewDimensions.height}`}}><img src={resultUrl} alt={isBlur ? "Photo with a blurred background" : "Photo preview with background removed"} className="h-full w-full object-contain" /></div>
-                  </figure>
-                </div>
-              ) : (
-                <figure>
-                  <figcaption className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[#626760]"><span>Transparent cutout</span></figcaption>
-                  <div className="flex w-full items-center justify-center overflow-hidden rounded-lg" style={{...checkerboardStyle(), aspectRatio: `${previewDimensions.width} / ${previewDimensions.height}`}}><img src={resultUrl} alt="Photo preview with background removed" className="h-full w-full object-contain" /></div>
-                </figure>
-              ) : sourceUrl ? (
-                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.75fr)]">
-                  <div className="flex min-h-[270px] items-center justify-center overflow-hidden rounded-lg bg-[#eeefea] sm:min-h-[360px]"><img src={sourceUrl} alt="Selected photo" className="max-h-[480px] w-full object-contain" /></div>
-                  <div className="flex flex-col justify-between rounded-lg bg-[#f6f6f3] p-4">
-                    <div><p className="break-words text-sm font-medium text-[#252925]">{file?.name}</p><p className="mt-2 text-sm text-[#626760]">{isBlur ? "Create a preview, then adjust the blur." : "Try a free preview. Choose HD to download at original size."}</p><p className="mt-2 text-xs text-[#73776f]">{Math.max(1, Math.round((file?.size ?? 0) / 1024))} KB</p></div>
-                    {(stage === "selected" || stage === "error") && <button type="button" onClick={() => void startProcessing()} disabled={busyLabel} className="mt-6 min-h-12 rounded-lg bg-[#1e211e] px-4 text-sm font-semibold text-white hover:bg-[#343934] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{stage === "error" && jobId ? "Try this photo again" : "Create free preview"}</button>}
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl bg-white p-5 text-sm leading-6 text-[#626760]" role="status">{statusMessage || restoreNotice || "Restoring your image…"}</div>
-              )}
-            </div>
-
-            <aside className="rounded-xl border border-[#d9dad4] bg-white p-4 sm:p-5">
-              {ready ? (
-                <>
-                  <h3 className="text-sm font-semibold text-[#343934]">Your preview is ready</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#626760]"><strong className="font-semibold">Preview</strong> is free. <strong className="font-semibold">HD</strong> keeps your photo’s original size.</p>
-                  {isBlur && <div className="mt-5">
-                    <div className="flex items-center justify-between gap-3 text-sm font-medium text-[#343934]"><label htmlFor={`${task.slug}-blur-strength`}>Blur strength</label><span className="tabular-nums">{blurStrength}</span></div>
-                    <input id={`${task.slug}-blur-strength`} type="range" min={MIN_BLUR} max={MAX_BLUR} step="1" value={blurStrength} onChange={(event) => handleStrengthChange(Number(event.currentTarget.value))} className="mt-3 min-h-11 w-full accent-[#4264d8]" aria-valuetext={`${blurStrength} of 40 blur strength`} />
-                    <div className="flex justify-between text-xs text-[#73776f]"><span>Original</span><span>Strong</span></div>
-                  </div>}
-                  <DownloadOptions
-                    previewDimensions={previewDimensions}
-                    hdDimensions={hdDimensions}
-                    access={access}
-                    busy={isBusy}
-                    previewReady={Boolean(resultUrl)}
-                    onPreviewDownload={handlePreviewDownload}
-                    onHdDownload={handleHdClick}
-                    onRetryAccess={() => void refreshAccess()}
-                  />
-                  {premiumActive && allowanceText && <p className="mt-3 text-xs leading-5 text-[#626760]">{allowanceText}</p>}
-                  {currentStatus?.expiresAt && <p className="mt-3 text-xs leading-5 text-[#73776f]">This image is kept until {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(currentStatus.expiresAt))} UTC.</p>}
-                  {statusMessage && <p className="mt-3 text-sm text-[#4264d8]" role="status" aria-live="polite">{statusMessage}</p>}
-                </>
-              ) : (stage === "uploading" || stage === "queued" || stage === "processing" || !sourceUrl) ? (
-                <>
-                  <h3 className="text-sm font-semibold text-[#343934]">{stage === "uploading" ? "Uploading photo" : stage === "queued" ? "In the queue" : "Creating your preview"}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#626760]" role="status" aria-live="polite">{statusMessage || restoreNotice || "Checking your image…"}</p>
-                  <p className="mt-3 text-xs leading-5 text-[#73776f]">Your photo is uploaded securely for processing and automatically removed within 24 hours.</p>
-                  {(stage === "uploading" || stage === "queued") && jobId && <button type="button" onClick={() => void cancelPendingJob()} className="mt-5 min-h-11 w-full rounded-lg border border-[#cfd1c9] px-4 text-sm font-medium text-[#343934] hover:bg-[#f6f6f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Cancel upload</button>}
-                </>
-              ) : (
-                <>
-                  <h3 className="text-sm font-semibold text-[#343934]">A free preview first</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#626760]">Try a <strong className="font-semibold">free preview</strong>. Download at <strong className="font-semibold">original size</strong> with Premium.</p>
-                  <p className="mt-4 text-xs leading-5 text-[#73776f]">Your photo uploads securely for processing and is automatically removed within 24 hours.</p>
-                </>
-              )}
-            </aside>
-          </div>
-        )}
-
-        {error && <p className="mt-4 rounded-lg border border-[#e3b9ae] bg-[#fff5f2] px-4 py-3 text-sm leading-6 text-[#8b3528]" role="alert">{error}</p>}
-        {continuityWarning && <p className="mt-3 text-sm leading-5 text-[#626760]" role="status">{continuityWarning}</p>}
-        {restoreNotice && ready && <p className="mt-3 text-sm text-[#4264d8]" role="status">{restoreNotice}</p>}
-        <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { acceptFiles(event.currentTarget.files); event.currentTarget.value = ""; }} className="sr-only" aria-label="Choose a JPG, PNG, or WebP photo" />
-      </div>
+          <aside className={`flex min-h-0 w-full shrink-0 flex-col md:h-full md:max-h-none md:w-[300px] ${ready ? "max-h-[48dvh]" : "max-h-[min(34dvh,260px)]"}`} aria-label="Image actions">
+            {ready ? <div className="flex min-h-0 flex-1 flex-col border-t border-[#d9dad4] bg-white md:border-l md:border-t-0">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-0 md:p-4">
+                <h2 className="text-sm font-semibold text-[#252925]">Image ready</h2>
+                {sourceUrl && <div className="mt-2 flex gap-1" role="group" aria-label="Compare image">
+                  {[false, true].map((original) => <button key={String(original)} type="button" aria-pressed={showOriginal === original} onClick={() => setShowOriginal(original)} className={`min-h-11 flex-1 rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${showOriginal === original ? "bg-[#1e211e] text-white" : "bg-[#f0f1ed] text-[#343934] hover:bg-[#e5e6e0]"}`}>{original ? "Original" : "Result"}</button>)}
+                </div>}
+                {isBlur && <div className="mt-3">
+                  <div className="flex items-center justify-between gap-3 text-sm font-medium text-[#343934]"><label htmlFor={`${task.slug}-blur-strength`}>Blur strength</label><span className="tabular-nums">{blurStrength}</span></div>
+                  <input id={`${task.slug}-blur-strength`} type="range" min={MIN_BLUR} max={MAX_BLUR} step="1" value={blurStrength} onChange={(event) => { setShowOriginal(false); handleStrengthChange(Number(event.currentTarget.value)); }} className="min-h-11 w-full accent-[#4264d8]" aria-valuetext={`${blurStrength} of 40 blur strength`} />
+                </div>}
+                {premiumActive && allowanceText && <p className="mt-2 text-xs leading-5 text-[#626760]">{allowanceText}</p>}
+                {statusMessage && <p className="mt-2 text-sm text-[#4264d8]" role="status" aria-live="polite">{statusMessage}</p>}
+                {error && <p className="mt-2 text-xs text-[#8b3528]" role="alert">{error}</p>}
+                {notices}{help}
+              </div>
+              <div className="shrink-0 p-3 pt-0 md:p-4 md:pt-0 [&>section]:mt-3">
+                <DownloadOptions previewDimensions={previewDimensions} hdDimensions={hdDimensions} access={access} busy={isBusy} previewReady={Boolean(resultUrl)} onPreviewDownload={handlePreviewDownload} onHdDownload={handleHdClick} onRetryAccess={() => void refreshAccess()} />
+              </div>
+            </div> : <PanelShell action={processing ? "Processing…" : stage === "error" ? "Try again" : "Proceed"} onAction={() => void startProcessing()} busy={processing || isBusy || !sourceUrl} error={error}>
+              <h2 className="text-sm font-semibold text-[#252925]">{toolName}</h2>
+              <p className="mt-2 text-xs text-[#626760]">Output: <strong>PNG</strong></p>
+              {(stage === "uploading" || stage === "queued") && jobId && <button type="button" onClick={() => void cancelPendingJob()} className="mt-2 min-h-11 rounded-md border border-[#cfd1c9] px-3 text-sm font-medium text-[#343934] hover:bg-[#f6f6f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Cancel upload</button>}
+              {notices}{help}
+            </PanelShell>}
+          </aside>
+        </div>
+      )}
+      <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { acceptFiles(event.currentTarget.files); event.currentTarget.value = ""; }} className="sr-only" aria-label="Choose a JPG, PNG, or WebP photo" />
       <PremiumDialog open={dialogOpen} onOpenChange={setDialogOpen} onCheckout={(plan) => void startCheckout(plan)} busy={checkoutBusy} message={checkoutMessage} checkoutEnabled={checkoutEnabled} />
     </section>
   );

@@ -83,7 +83,7 @@ try {
             await page.reload();
             await page.locator('astro-island[component-export="PortraitAIImageTool"]:not([ssr])').waitFor({ state: "attached" });
             const dropFiles = await Promise.all([portrait, landscape].map(async path => ({ name: path.split("/").at(-1), bytes: (await readFile(path)).toString("base64") })));
-            await page.getByRole("button", { name: "Choose photo", exact: true }).evaluate((button, files) => {
+            await page.getByRole("button", { name: "Select image", exact: true }).evaluate((button, files) => {
               const transfer = new DataTransfer();
               for (const file of files) {
                 const bytes = Uint8Array.from(atob(file.bytes), character => character.charCodeAt(0));
@@ -94,15 +94,15 @@ try {
             await page.getByText("Choose one image at a time.", { exact: true }).waitFor();
             assert.equal(await section.getAttribute("data-image-stage"), "empty");
             await uploader.setInputFiles(fixture);
-            await page.getByRole("button", { name: "Create free preview", exact: true }).waitFor();
-            const originalName = await section.locator("[data-upload-heading]").innerText();
+            await page.getByRole("button", { name: "Proceed", exact: true }).waitFor();
+            const originalName = await section.locator("[data-image-filename]").innerText();
             await uploader.setInputFiles([portrait, landscape]);
             await page.getByText("Choose one image at a time.", { exact: true }).waitFor();
-            assert.equal(await section.locator("[data-upload-heading]").innerText(), originalName);
+            assert.equal(await section.locator("[data-image-filename]").innerText(), originalName);
             assert.equal(await section.getAttribute("data-image-stage"), "selected");
             const createBefore = imageRequests.filter(request => request.path === "/api/images/create").length;
-            await page.getByRole("button", { name: "Create free preview", exact: true }).click();
-            await page.getByRole("heading", { name: "Your preview is ready", exact: true }).waitFor({ timeout: 120_000 });
+            await page.getByRole("button", { name: "Proceed", exact: true }).click();
+            await page.getByRole("heading", { name: "Image ready", exact: true }).waitFor({ timeout: 120_000 });
             assert.equal(imageRequests.filter(request => request.path === "/api/images/create").length, createBefore + 1);
             const jobId = imageRequests.filter(request => request.path === "/api/images/submit").at(-1).body.jobId;
             const kinds = (await runtime.pool.query("SELECT kind FROM image_artifacts WHERE job_id = $1 AND deleted_at IS NULL ORDER BY kind", [jobId])).rows.map(row => row.kind);
@@ -124,7 +124,7 @@ try {
               await page.waitForFunction(previous => document.querySelector('img[alt="Photo with a blurred background"]')?.getAttribute("src") !== previous, beforeSrc);
               assert.equal(imageRequests.filter(request => request.path === "/api/images/render").length, rendersBefore);
             }
-            const freeOutput = await download(page, page.getByRole("button", { name: /Preview Free/ }));
+            const freeOutput = await download(page, page.getByRole("button", { name: /Download preview/ }));
             const preview = await sharp(freeOutput).metadata();
             assert.deepEqual({ width: preview.width, height: preview.height }, expected);
             if (tool === "background-remover") {
@@ -133,7 +133,7 @@ try {
             }
             let hd = null;
             if (paid) {
-              const bytes = await download(page, page.getByRole("button", { name: /Download HD PNG/ }));
+              const bytes = await download(page, page.getByRole("button", { name: /Download HD/ }));
               const metadata = await sharp(bytes).metadata();
               hd = { width: metadata.width, height: metadata.height };
               assert.deepEqual(hd, { width: input.width, height: input.height });
@@ -144,7 +144,7 @@ try {
             if (paid) {
               const before = signedPreviews.length;
               await page.reload();
-              await page.getByRole("heading", { name: "Your preview is ready", exact: true }).waitFor({ timeout: 120_000 }).catch(async error => { console.error("Restore failure", await page.locator("main").innerText(), errors, imageRequests.slice(-8)); throw error; });
+              await page.getByRole("heading", { name: "Image ready", exact: true }).waitFor({ timeout: 120_000 }).catch(async error => { console.error("Restore failure", await page.locator("main").innerText(), errors, imageRequests.slice(-8)); throw error; });
               assert.equal(signedPreviews.length, before + 1);
               const restored = signedPreviews.at(-1);
               assert.equal(fetchedUrls.filter(url => url === restored.sourceUrl).length, 1, "reload restores canonical photo once");

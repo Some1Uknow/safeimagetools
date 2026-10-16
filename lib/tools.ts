@@ -169,18 +169,18 @@ const toolDefinitions: ToolDefinition[] = [
     focus: { allowedTools: ["compress"] },
     content: {
       whatItDoes:
-        "Find the highest practical JPEG or WebP quality that stays at or below your selected file-size limit, then show the result before you download it.",
+        "Reduce the file size while keeping the original format, then review the result before downloading. Small limits may reduce image dimensions.",
       bestFor:
         "Upload limits, forms, email attachments, websites, and smaller image storage or downloads.",
       privacy:
         "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
-        "Choose a target in KB and an output format: JPEG or WebP.",
+        "Choose a target in KB. Keep the original format, or select JPG, PNG, or WebP.",
         "Compress the image, review the before-and-after size, and download it.",
       ],
       limitations: [
-        "You can set a file-size target for JPEG and WebP output. PNG output does not support a target size.",
+        "JPG, PNG and WebP support a file-size target. PNG may need smaller dimensions to reach it.",
         "Very small limits can require reducing pixel dimensions, and lossy compression can reduce visual quality.",
       ],
       faqs: [
@@ -207,7 +207,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Which output formats can I use?",
           answer:
-            "Choose JPEG or WebP output. You can open a PNG, but cannot export a PNG to a target file size. Transparent pixels become white in JPEG output.",
+            "Keep the original format, or choose JPG, PNG or WebP. PNG may need smaller dimensions to meet the target. JPG fills transparent pixels with white.",
         },
         {
           question: "Is my image uploaded to a server?",
@@ -225,9 +225,9 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "compression",
     title: "Compress Image to 50KB Online",
     cardTitle: "Compress Image to 50KB",
-    cardDescription: "Compress an image to 50 KB or less with a fixed target and JPEG or WebP output.",
+    cardDescription: "Compress an image to 50 KB or less while keeping its original format.",
     description:
-      "Compress an image to 50 KB or less in your browser. Choose JPEG or WebP, review the achieved size, and see if the dimensions changed.",
+      "Compress an image to 50 KB or less in your browser. Keep its format, review the achieved size, and check any dimension changes.",
     h1: "Compress an image to 50KB or less",
     intro:
       "Compress to 50,000 bytes or less, then check the file size and output dimensions.",
@@ -236,18 +236,18 @@ const toolDefinitions: ToolDefinition[] = [
     focus: { allowedTools: ["compress"], compressionTargetKb: 50, compressionTargetBytes: 50_000 },
     content: {
       whatItDoes:
-        "Compresses the selected image toward a 50 KB maximum using JPEG or WebP output, then shows the achieved size before download.",
+        "Compresses the selected image toward a 50 KB maximum while keeping its format by default, then shows the result before download.",
       bestFor:
         "Preparing an image for a form or destination with a small file-size limit when 50 KB or less is suitable.",
       privacy:
         "The image is read, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
       steps: [
         "Choose an image from your device.",
-        "Keep the 50 KB target and select JPEG or WebP output.",
+        "Keep the 50 KB target and the original format, or choose JPG, PNG or WebP.",
         "Compress the image, review its achieved size and dimensions, then download it.",
       ],
       limitations: [
-        "Choose JPEG or WebP output. PNG output does not support a target file size.",
+        "Keep the original format, or choose JPG, PNG or WebP. PNG may need smaller dimensions to meet the target.",
         "A small target can reduce visual quality and, when needed, pixel dimensions. Some images may not fit the limit at the compressor's minimum dimensions.",
       ],
       faqs: [
@@ -1838,18 +1838,18 @@ const toolDefinitions: ToolDefinition[] = [
       "Remove a photo background and download a free transparent PNG preview. Choose Premium for an original-size download.",
     h1: "Remove background from an image",
     intro:
-      "Cut out a clear subject and preview a transparent PNG. Premium downloads keep your photo’s original size.",
+      "Cut out the subject and download a transparent PNG.",
     uploadHeading: "Choose a photo to remove its background",
     content: {
       whatItDoes:
-        "Remove a photo background and preview a transparent PNG. Premium downloads keep your photo’s original size.",
+        "Remove the background and check the transparent result before downloading.",
       bestFor:
         "Photos with a clear subject. Check the edges of hair and glass before downloading.",
       privacy:
         "The selected photo is uploaded securely for processing and automatically removed within 24 hours. The free result is a resized preview; HD is rendered only when an eligible Premium account requests it.",
       steps: [
         "Choose a JPG, PNG, or WebP photo.",
-        "Create a free preview and check the subject edges.",
+        "Select Proceed and check the subject edges.",
         "Check the transparent preview and download the result as a PNG.",
       ],
       limitations: [
@@ -1861,7 +1861,7 @@ const toolDefinitions: ToolDefinition[] = [
       faqs: [
         {
           question: "How do I remove the background from an image?",
-          answer: "Choose a photo, click Create free preview, and check the result. Download the transparent PNG when you're happy with it.",
+          answer: "Choose a photo, click Proceed, and check the result. Download the transparent PNG when you're happy with it.",
         },
         {
           question: "Can I remove a white background or cut out a product photo?",
@@ -1904,14 +1904,14 @@ const toolDefinitions: ToolDefinition[] = [
     uploadHeading: "Choose a portrait photo to blur its background",
     content: {
       whatItDoes:
-        "Blur the background behind a subject. Adjust the blur in the preview. Premium downloads keep the selected strength and your photo’s original size.",
+        "Blur the background behind your subject, then adjust the strength before downloading.",
       bestFor:
         "Portraits and selfies with a distracting background. This tool works with still photos, not video or calls.",
       privacy:
         "Your photo is uploaded securely for processing and automatically removed within 24 hours. Blur slider changes run locally on the resized preview.",
       steps: [
         "Choose a static JPG, PNG, or WebP photo up to 10 MB and 8 megapixels.",
-        "Create a free preview, then adjust the blur locally with the slider.",
+        "Select Proceed, then adjust the blur with the slider.",
         "Download the resized preview or use Premium for an original-size PNG.",
       ],
       limitations: [
@@ -1923,7 +1923,7 @@ const toolDefinitions: ToolDefinition[] = [
       faqs: [
         {
           question: "How do I blur the background of a photo?",
-          answer: "Choose a portrait photo and click Create free preview. Adjust the slider, then download the PNG.",
+          answer: "Choose a portrait photo and click Proceed. Adjust the slider, then download the PNG.",
         },
         {
           question: "Can I blur the background in a photo I already took?",

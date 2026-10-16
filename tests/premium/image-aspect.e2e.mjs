@@ -17,15 +17,15 @@ try {
     const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`${runtime.baseURL}/${action}`);
     await page.locator('input[type=file]').setInputFiles({name:mime==='image/png'?'portrait.png':'landscape.jpg',mimeType:mime,buffer:bytes});
-    await page.getByRole('button',{name:'Create free preview',exact:true}).click();
-    await page.getByRole('heading',{name:'Your preview is ready'}).waitFor({timeout:120000});
-    const images=page.locator('figure img');
+    await page.getByRole('button',{name:'Proceed',exact:true}).click();
+    await page.getByRole('heading',{name:'Image ready'}).waitFor({timeout:120000});
+    const images=page.locator('[data-image-frame] img');
     await images.last().evaluate(img=>img.decode());
-    const ratios=await images.evaluateAll(imgs=>imgs.map(img=>({natural:img.naturalWidth/img.naturalHeight,frame:img.parentElement.clientWidth/img.parentElement.clientHeight})));
+    const ratios=await images.evaluateAll(imgs=>imgs.map(img=>({natural:img.naturalWidth/img.naturalHeight,fit:getComputedStyle(img).objectFit})));
     const source=await sharp(bytes).metadata();const ratio=source.width/source.height;
-    for(const r of ratios){assert.ok(Math.abs(r.natural-ratio)<0.01,`Natural aspect ${JSON.stringify(r)}`);assert.ok(Math.abs(r.frame-ratio)<0.03,`Frame aspect ${JSON.stringify(r)}`);}
+    for(const r of ratios){assert.ok(Math.abs(r.natural-ratio)<0.01,`Natural aspect ${JSON.stringify(r)}`);assert.equal(r.fit,'contain','Image displays without stretching or cropping');}
     if(action==='blur-background') {await page.locator('input[type=range]').fill('30');await page.waitForTimeout(250);}
-    const waiting=page.waitForEvent('download');await page.getByRole('button',{name:/Preview Free/}).click();
+    const waiting=page.waitForEvent('download');await page.getByRole('button',{name:/Download preview/}).click();
     const file=await waiting;const meta=await sharp(await readFile(await file.path())).metadata();assert.ok(Math.abs(meta.width/meta.height-ratio)<0.01,'Downloaded PNG keeps original ratio');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(errors,[]);

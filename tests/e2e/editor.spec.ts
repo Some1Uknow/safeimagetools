@@ -62,7 +62,7 @@ test("start over accepts a new image instead of retaining the previous result", 
   await openImage(page, "editor");
   await activate(page, page.getByRole("button", { name: "Download (E)", exact: true }));
   await activate(page, page.getByRole("button", { name: "Create result", exact: true }));
-  await activate(page, page.getByRole("button", { name: "Start over", exact: true }));
+  await activate(page, page.getByRole("button", { name: "Choose another image", exact: true }));
   await expect(page.getByRole("button", { name: "Select image", exact: true })).toBeVisible();
   await page.locator("input[type=file]").setInputFiles(await fixture("jpeg"));
   await expect(page.locator("canvas").first()).toBeVisible();

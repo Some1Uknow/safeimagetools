@@ -82,6 +82,10 @@ function AuthShell({ children, title, intro }: { children: ReactNode; title: str
   return <section className="grid bg-white lg:grid-cols-2"><div className="flex min-h-[65vh] items-center px-6 py-12 sm:px-12 lg:min-h-screen lg:py-16">{content}</div><PremiumBenefits login /></section>;
 }
 
+function GoogleSignInButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
+  return <button type="button" onClick={onClick} disabled={busy} className="mt-6 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#cfd4cc] px-4 font-semibold text-[#293128] transition hover:bg-[#f6f7f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6451a1] focus-visible:ring-offset-2 disabled:opacity-60"><img src="/brand/google.svg" width="20" height="20" alt="" aria-hidden="true" className="h-5 w-5 shrink-0" />Continue with Google</button>;
+}
+
 function Message({ text, error = false }: { text: string; error?: boolean }) {
   if (!text) return null;
   return (
@@ -282,17 +286,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
       return <AuthShell title="Your account" intro="Loading your account details."><p className="mt-6 text-sm text-[#626960]" role="status">Loading…</p></AuthShell>;
     }
     return (
-      <AuthShell title="Your account" intro="Manage your sign-in details and connected accounts.">
+      <AuthShell title="Your account" intro="Your profile and Premium plan.">
         <div className="mt-6 rounded-2xl bg-[#f6f7f3] p-4">
           <p className="text-sm text-[#626960]">Signed in as</p>
           <p className="mt-1 break-all font-medium text-[#1e211e]">{user.email}</p>
           <p className="mt-2 text-sm text-[#626960]">{user.emailVerified ? "Email verified" : "Email not verified"}</p>
         </div>
-        <h2 className="mt-7 text-lg font-semibold">Connected sign-in methods</h2>
-        <ul className="mt-2 space-y-2 text-sm text-[#4f584e]">
-          {accounts.map((account) => <li key={account.id}>{account.providerId === "credential" ? "Email and password" : account.providerId}</li>)}
-          {accounts.length === 0 && <li>Loading linked accounts…</li>}
-        </ul>
+        <p className="mt-3 flex items-center gap-2 text-sm text-[#4f584e]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>{accounts.length ? accounts.map(account => account.providerId === "google" ? "Google" : account.providerId === "credential" ? "Email and password" : account.providerId).join(" · ") : "Loading sign-in details…"}</p>
         <BillingSummary />
         {capabilities?.google && !accounts.some((account) => account.providerId === "google") && (
           <button type="button" onClick={linkGoogle} disabled={busy} className="mt-4 min-h-11 w-full rounded-xl border border-[#cfd4cc] px-4 font-medium text-[#293128] hover:bg-[#f6f7f3] disabled:opacity-60">Link Google account</button>
@@ -357,7 +357,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     >
       {capabilities === null && <p className="mt-6 text-sm text-[#626960]" role="status">Checking sign-in options…</p>}
       {capabilities?.google && !signingUp && (
-        <button type="button" onClick={googleSignIn} disabled={busy} className="mt-6 min-h-12 w-full rounded-xl border border-[#cfd4cc] px-4 font-semibold text-[#293128] transition hover:bg-[#f6f7f3] focus:outline-none focus:ring-2 focus:ring-[#557c52] focus:ring-offset-2 disabled:opacity-60">Continue with Google</button>
+        <GoogleSignInButton onClick={googleSignIn} busy={busy} />
       )}
       {capabilities?.emailPassword && <form onSubmit={submit} className="mt-6">
         {signingUp && <Field label="Name" name="name" autoComplete="name" />}
@@ -391,7 +391,7 @@ function SignInOnly({
   return (
     <AuthShell title="Sign in with Google" intro={capabilities === null ? "Checking available sign-in options." : "Use your Google account to continue."}>
       {capabilities === null && <p className="mt-6 text-sm text-[#626960]" role="status">Checking sign-in options…</p>}
-      {capabilities?.google && <button type="button" onClick={onGoogleSignIn} disabled={busy} className="mt-6 min-h-12 w-full rounded-xl border border-[#cfd4cc] px-4 font-semibold text-[#293128] transition hover:bg-[#f6f7f3] disabled:opacity-60">Continue with Google</button>}
+      {capabilities?.google && <GoogleSignInButton onClick={onGoogleSignIn} busy={busy} />}
       {capabilities && !capabilities.google && <p className="mt-6 text-sm text-[#626960]" role="status">Sign-in is currently unavailable.</p>}
       <Message text={message} error={error} />
       <p className="mt-5 text-sm text-[#626960]"><a className="underline" href="/sign-in">Back to sign in</a></p>

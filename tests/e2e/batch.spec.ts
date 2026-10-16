@@ -318,7 +318,7 @@ test("six eligible images show Premium plans and the free choice still processes
   await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
   const premiumOptions = page.getByRole("region", { name: "Premium batch options" });
   await expect(premiumOptions).toContainText(
-    "6 images ready. Free batches include up to 5 images and ZIP. Premium accounts can process up to 100 images in each ordinary batch.",
+    "6 images ready. Process 5 free, or up to 100 with Premium.",
   );
   await expect(premiumOptions.getByRole("link", { name: "View Premium plans" })).toHaveAttribute("href", /\/sign-in\?/);
   await expect(premiumOptions.getByRole("button", { name: /purchase|unlock batch pass/i })).toHaveCount(0);
@@ -538,7 +538,7 @@ for (const premiumActive of [false,true]) test(`signed-in ${premiumActive?'Premi
  await page.route('**/api/auth/get-session',r=>r.fulfill({json:{user,session:{id:'batch-test-session',userId:user.id,expiresAt:new Date(Date.now()+86400000).toISOString(),token:'local-test-session'}}}));
  await page.route('**/api/billing/status',r=>r.fulfill({json:{data:{userId:user.id,premiumActive,plan:premiumActive?'monthly':null,checkoutBlocked:premiumActive,checkoutEnabled:true,usage:{total:premiumActive?200:0,used:0,reserved:0,remaining:premiumActive?200:0}}}}));
  await openBatch(page,'resize');
- if(premiumActive)await expect(page.getByText(/Premium is active for this account/)).toBeVisible();
+ if(premiumActive)await expect(page.getByText(/Premium · up to 100 images per batch/)).toBeVisible();
  const images=await Promise.all(Array.from({length:6},(_,i)=>imageFile(`signed-${i}.png`,40,30)));
  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
  if(premiumActive){

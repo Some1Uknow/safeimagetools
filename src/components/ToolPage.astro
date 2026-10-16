@@ -86,7 +86,7 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
       </header>
       <ToolsDirectory />
       {homepage && <TrustSignals />}
-      <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+      <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
           tool={tool}
           faqs={homepage ? homepageFaqs : undefined}
@@ -96,7 +96,7 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
     </>
   ) : (
     <>
-      <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
+      <header data-tool-intro class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
         <Breadcrumbs items={breadcrumbItems} />
         <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{renderedH1}</h1>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]"><FormatText text={tool.intro} /></p>
@@ -123,7 +123,7 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
         </div>
       </section>
 
-      <section class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+      <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
           tool={tool}
           faqs={toolSeoContent?.faqs}

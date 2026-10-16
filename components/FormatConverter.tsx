@@ -226,7 +226,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
     return (
       <section className="flex min-h-[500px] items-center justify-center bg-[#f5f5f2] p-6 sm:p-10" aria-labelledby={`${idPrefix}-upload-title`}>
         <div
-          className={`w-full max-w-[640px] rounded-xl border-2 border-dashed bg-white px-6 py-12 text-center shadow-[0_14px_36px_rgba(28,31,27,0.08)] transition-colors sm:px-12 sm:py-16 ${isDragging ? "border-[#1e211e] bg-[#fafaf7]" : "border-[#bfc1ba]"}`}
+          className={`w-full max-w-[640px] rounded-xl border-2 border-dashed bg-white px-6 py-12 text-center transition-colors sm:px-12 sm:py-16 ${isDragging ? "border-[#1e211e] bg-[#fafaf7]" : "border-[#bfc1ba]"}`}
           onDragOver={(event) => {
             event.preventDefault();
             setIsDragging(true);
@@ -254,7 +254,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
           >
             <FormatText>{isLoading ? "Opening…" : isFlexibleConverter ? "Select image" : `Select ${inputLabel}`}</FormatText>
           </button>
-          <p className="mt-6 text-sm leading-6 text-[#555a54]">Runs in your browser. Your image is not uploaded to a server.</p>
+          <details className="mt-3 text-xs leading-5 text-[#626760]"><summary className="min-h-11 cursor-pointer py-3">Privacy</summary><p>Your image stays on your device.</p></details>
           {error && <p role="alert" className="mt-4 text-sm font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
         </div>
       </section>
@@ -264,13 +264,13 @@ export function FormatConverter({ task }: FormatConverterProps) {
   if (stage === "result" && result) {
     const resultLabel = getConversionLabel(result.format);
     return (
-      <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto lg:min-h-[520px]" aria-labelledby={`${idPrefix}-result-title`}>
+      <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto lg:min-h-[520px]" data-tool-active="true" aria-labelledby={`${idPrefix}-result-title`}>
         <header className="flex items-center justify-between border-b border-[#d9dad4] bg-white px-4 py-4 sm:px-6">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#555a54]">Ready to download</p>
+
             <h2 id={`${idPrefix}-result-title`} className="mt-0.5 text-sm font-semibold text-[#252925]">Your {resultLabel} is ready</h2>
           </div>
-          <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Start over</button>
+          <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
         </header>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
           <img src={result.url} alt={`Converted ${resultLabel} preview`} width={result.width} height={result.height} decoding="async" data-clarity-mask="true" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
@@ -290,7 +290,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
   if (!source) return null;
 
   return (
-    <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto" aria-labelledby={`${idPrefix}-settings-title`}>
+    <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto" data-tool-active="true" aria-labelledby={`${idPrefix}-settings-title`}>
       <div className="flex min-h-0 flex-1 flex-col gap-0 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
         <div className="flex min-h-[120px] flex-1 lg:min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-3 lg:p-8 lg:border-b-0 lg:border-r">
           <GesturePreview className="flex h-[min(32dvh,260px)] lg:h-auto lg:max-h-[min(62dvh,620px)] lg:min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4" style={{ backgroundImage: "linear-gradient(45deg, #c9cbc5 25%, transparent 25%), linear-gradient(-45deg, #c9cbc5 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #c9cbc5 75%), linear-gradient(-45deg, transparent 75%, #c9cbc5 75%)", backgroundSize: "24px 24px", backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0" }}>
@@ -329,7 +329,7 @@ export function FormatConverter({ task }: FormatConverterProps) {
           {error && <p role="alert" className="mt-5 text-xs font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
           <button type="button" onClick={() => void convert()} disabled={isConverting || (targetFormat === "webp" && !canEncodeWebp())} className="mt-3 lg:mt-8 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isConverting ? "Converting…" : `Convert to ${targetLabel}`}</button>
           <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another {inputLabel}</button>
-          <p className="hidden lg:block mt-6 border-t border-[#e4e5df] pt-4 text-xs leading-5 text-[#777b74]" role="status">Nothing leaves your device. Conversion happens locally in this browser.</p>
+
         </div>
       </div>
     </section>

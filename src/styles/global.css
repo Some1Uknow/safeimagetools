@@ -36,3 +36,13 @@ body {
   .filter-indicator { width: 16px; height: 16px; top: 2px; right: 2px; }
   .filter-action { padding-bottom: 4px; }
 }
+
+/* A selected image gets a focused workspace; the landing guide remains linkable. */
+main:has([data-tool-active="true"]) [data-tool-intro] { display: none; }
+main:has([data-tool-active="true"]) #tool-help:not(:target) { display: none; }
+main:has([data-tool-active="true"]) footer nav[aria-label="All image tools"],
+main:has([data-tool-active="true"]) footer > div > div:first-child { display: none; }
+main:has([data-tool-active="true"]) footer > div { padding-block: 1rem; }
+main:has([data-tool-active="true"]) footer > div > div:last-child { margin-top: 0; border: 0; padding-top: 0; }
+::selection { background: #e4dcf4; color: #292039; }
+input, textarea { caret-color: #4264d8; }

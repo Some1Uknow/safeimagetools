@@ -698,7 +698,7 @@ for (const route of indexableToolRoutes) {
   }
   assert.match(
     html,
-    /<h2[^>]*>Privacy<\/h2>[\s\S]*href="\/privacy"/,
+    /<(?:h2|summary)[^>]*>Privacy<\/(?:h2|summary)>[\s\S]*href="\/privacy"/,
     route + " privacy section must link to the privacy policy",
   );
 }

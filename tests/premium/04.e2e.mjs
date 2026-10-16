@@ -48,10 +48,12 @@ async function smokeBrowser(browserType, { name, viewport, mobile = false, scree
   ]) {
     process.stdout.write(`Browser smoke: ${name} ${path}\n`);
     await page.goto(`${test.baseURL}/${path}`);
+    await page.locator('astro-island[component-export="PortraitAIImageTool"]:not([ssr])').waitFor({ state: "attached" });
     await page.locator('input[type="file"]').setInputFiles(fixture);
-    await page.getByRole("button", { name: "Create free preview" }).click();
+    if (name === "WebKit mobile") await page.screenshot({ path: `/private/tmp/iluvimg-ux-review/mobile-${path}-selected.png` });
+    await page.getByRole("button", { name: "Proceed" }).click();
     try {
-      await page.getByRole("heading", { name: "Your preview is ready" }).waitFor({ timeout: 120_000 });
+      await page.getByRole("heading", { name: "Image ready" }).waitFor({ timeout: 120_000 });
     } catch (error) {
       const section = page.locator("section[data-portrait-ai-action]");
       const stage = await section.getAttribute("data-image-stage").catch(() => "missing");
@@ -64,7 +66,8 @@ async function smokeBrowser(browserType, { name, viewport, mobile = false, scree
     if (screenshotPrefix) {
       await page.screenshot({ path: `specs/premium/evidence/${screenshotPrefix}-${path}.png`, fullPage: true });
     }
-    const file = await downloadedBytes(page, page.getByRole("button", { name: /Preview Free/ }));
+    if (name === "WebKit mobile") await page.screenshot({ path: `/private/tmp/iluvimg-ux-review/mobile-${path}-result.png` });
+    const file = await downloadedBytes(page, page.getByRole("button", { name: /Download preview/ }));
     const metadata = await sharp(file.bytes).metadata();
     assert.equal(metadata.format, "png", `${name} ${path} preview decodes as PNG`);
     assert.ok(metadata.width > 0 && metadata.height > 0, `${name} ${path} preview has dimensions`);
@@ -78,6 +81,7 @@ async function smokeBrowser(browserType, { name, viewport, mobile = false, scree
   return { browser: name, viewport, outputs, pageErrors };
 }
 
+await mkdir("/private/tmp/iluvimg-ux-review", { recursive: true });
 const test = await prepareImagePremiumTest({ autoProcessImages: true });
 let browser;
 const errors = [];
@@ -105,9 +109,29 @@ try {
   const portraitMetadata = await sharp(portraitBytes).metadata();
   await page.goto(`${test.baseURL}/background-remover`);
   await page.locator('input[type="file"]').setInputFiles(portraitPath);
-  await page.getByRole("button", { name: "Create free preview" }).click();
-  await page.getByRole("heading", { name: "Your preview is ready" }).waitFor({ timeout: 120_000 });
-  const freeDownload = await downloadedBytes(page, page.getByRole("button", { name: /Preview Free/ }));
+  const selected = page.locator("section[data-portrait-ai-action]");
+  await selected.locator("[data-image-filename]").waitFor();
+  assert.equal(await selected.locator("[data-image-filename]").count(), 1, "selected filename appears once");
+  assert.equal(await selected.getByText("A free preview first").count(), 0);
+  await page.screenshot({ path: "/private/tmp/iluvimg-ux-review/desktop-selected.png" });
+  let releaseCreate;
+  const createGate = new Promise(resolve => { releaseCreate = resolve; });
+  await page.route("**/api/images/create", async route => { await createGate; await route.continue(); }, { times: 1 });
+  await page.getByRole("button", { name: "Proceed" }).click();
+  try {
+    await selected.getByText("Processing image…", { exact: true }).waitFor();
+    assert.equal(await selected.locator("[data-image-frame][aria-busy=true]").count(), 1);
+    assert.equal(await selected.getByRole("button", { name: "Proceed", exact: true }).count(), 0);
+    await page.screenshot({ path: "/private/tmp/iluvimg-ux-review/desktop-processing.png" });
+  } finally { releaseCreate(); }
+
+  await page.getByRole("heading", { name: "Image ready" }).waitFor({ timeout: 120_000 });
+  assert.equal(await selected.locator("[data-image-frame] img").count(), 1);
+  await selected.getByRole("button", { name: "Original", exact: true }).click();
+  assert.equal(await selected.getByRole("button", { name: "Original", exact: true }).getAttribute("aria-pressed"), "true");
+  await selected.getByRole("button", { name: "Result", exact: true }).click();
+  await page.screenshot({ path: "/private/tmp/iluvimg-ux-review/desktop-free-result.png" });
+  const freeDownload = await downloadedBytes(page, page.getByRole("button", { name: /Download preview/ }));
   const freeMetadata = await sharp(freeDownload.bytes).metadata();
   assert.equal(freeMetadata.format, "png");
   assert.equal(freeMetadata.channels, 4);
@@ -118,10 +142,13 @@ try {
   assert.equal(requests.filter((request) => request.path === "/api/images/render").length, 0, "anonymous preview never requests HD rendering");
   assert.equal(requests.filter((request) => request.path === "/api/images/download" && request.body?.kind === "hd").length, 0, "anonymous preview never requests an HD URL");
 
+  await page.getByRole("link", { name: "Go back", exact: true }).click();
+  await page.getByRole("button", { name: "Select image", exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("iloveimg.premium-image.v1")), null, "Go back clears the completed image context");
   await page.goto(`${test.baseURL}/blur-background`);
   await page.locator('input[type="file"]').setInputFiles("reports/background-quality-2026-10-10/fixtures/05-plant.jpg");
-  await page.getByRole("button", { name: "Create free preview" }).click();
-  await page.getByRole("heading", { name: "Your preview is ready" }).waitFor({ timeout: 120_000 });
+  await page.getByRole("button", { name: "Proceed" }).click();
+  await page.getByRole("heading", { name: "Image ready" }).waitFor({ timeout: 120_000 });
   const previewImage = page.locator('img[alt="Photo with a blurred background"]');
   const firstPreviewUrl = await previewImage.getAttribute("src");
   const slider = page.getByRole("slider", { name: "Blur strength" });
@@ -141,14 +168,14 @@ try {
   await page.goto(`${test.baseURL}/blur-background`);
   await page.waitForResponse((response) => response.url().includes("/api/billing/status") && response.status() === 200, { timeout: 15_000 });
   await page.locator('input[type="file"]').setInputFiles("reports/background-quality-2026-10-10/fixtures/05-plant.jpg");
-  await page.getByRole("button", { name: "Create free preview" }).click({ timeout: 120_000 });
-  await page.getByRole("heading", { name: "Your preview is ready" }).waitFor({ timeout: 120_000 });
-  await page.getByRole("button", { name: "Download HD PNG" }).waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Proceed" }).click({ timeout: 120_000 });
+  await page.getByRole("heading", { name: "Image ready" }).waitFor({ timeout: 120_000 });
+  await page.getByRole("button", { name: /^Download HD(?! Premium)/ }).waitFor({ timeout: 15_000 });
   const paidSlider = page.getByRole("slider", { name: "Blur strength" });
   await paidSlider.focus();
   for (let move = 0; move < 10; move += 1) await paidSlider.press("ArrowRight");
   const plantMetadata = await sharp(await readFile("reports/background-quality-2026-10-10/fixtures/05-plant.jpg")).metadata();
-  const hdDownload = await downloadedBytes(page, page.getByRole("button", { name: "Download HD PNG" }));
+  const hdDownload = await downloadedBytes(page, page.getByRole("button", { name: /^Download HD(?! Premium)/ }));
   const hdMetadata = await sharp(hdDownload.bytes).metadata();
   assert.equal(hdMetadata.format, "png");
   assert.deepEqual({ width: hdMetadata.width, height: hdMetadata.height }, { width: plantMetadata.width, height: plantMetadata.height }, "Premium HD preserves original dimensions");

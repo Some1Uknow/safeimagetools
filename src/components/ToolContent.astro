@@ -34,7 +34,7 @@ const relatedTools = getRelatedTools(tool);
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Best for</h2>
       <p class="mt-3 text-sm leading-6 text-[#626760]"><FormatText text={tool.content.bestFor} /></p>
-      <h2 class="mt-7 text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Privacy</h2>
+      <details class="mt-5"><summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#343934]">Privacy</summary>
       <p class="mt-3 text-sm leading-6 text-[#626760]">
         <FormatText text={tool.content.privacy} />{" "}
         <a
@@ -43,7 +43,7 @@ const relatedTools = getRelatedTools(tool);
         >
           Read our privacy policy
         </a>
-      </p>
+      </p></details>
     </section>
   </div>
 
