@@ -69,6 +69,7 @@ export interface ToolDefinition {
     allowedAspectRatios?: AspectRatio[];
     lockedAspectRatio?: AspectRatio;
     compressionTargetKb?: number;
+    compressionTargetBytes?: number;
     resizeDimensions?: { width: number; height: number };
     defaultResizeDimensions?: { width: number; height: number };
     resizeMode?: ResizeMode;
@@ -229,10 +230,10 @@ const toolDefinitions: ToolDefinition[] = [
       "Compress an image to 50 KB or less in your browser. Choose JPEG or WebP, review the achieved size, and see if the dimensions changed.",
     h1: "Compress an image to 50KB or less",
     intro:
-      "Use a fixed 50 KB target, then check the achieved file size and output dimensions.",
+      "Compress to 50,000 bytes or less, then check the file size and output dimensions.",
     uploadHeading: "Choose an image to compress to 50KB",
     activeTool: "compress",
-    focus: { allowedTools: ["compress"], compressionTargetKb: 50 },
+    focus: { allowedTools: ["compress"], compressionTargetKb: 50, compressionTargetBytes: 50_000 },
     content: {
       whatItDoes:
         "Compresses the selected image toward a 50 KB maximum using JPEG or WebP output, then shows the achieved size before download.",
@@ -377,14 +378,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "resize",
     operation: "resize",
-    title: "Crop and Resize a Passport-Size Photo",
-    cardTitle: "Passport-Size Photo",
+    title: "Passport Photo Cropper: 600 × 600 JPEG",
+    cardTitle: "Passport Photo Cropper",
     cardDescription: "Crop a photo to a square and export a 600 × 600 JPEG preset.",
     description:
-      "Crop and resize a passport-size photo in your browser. Use a 1:1 square crop, reposition it, and export a 600 × 600 JPEG preset.",
-    h1: "Crop and resize a passport-size photo",
+      "Crop a photo to a square and download a 600 × 600 JPEG. Check your application's requirements before using this preset.",
+    h1: "Crop a passport photo to 600 × 600 pixels",
     intro:
-      "Use a square crop and a 600 × 600 JPEG output preset. Requirements vary by country and application.",
+      "Position a square crop and download a 600 × 600 JPEG. Use this preset only when your application accepts that size.",
     uploadHeading: "Choose a photo to crop and resize",
     activeTool: "crop",
     defaultState: { aspectRatio: "1:1" },
@@ -2153,6 +2154,14 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
           `${tool.slug}: compressionTargetKb requires the compress tool to be allowed`,
         );
       }
+    }
+    if (focus?.compressionTargetBytes !== undefined && (
+      focus.compressionTargetKb === undefined ||
+      !Number.isInteger(focus.compressionTargetBytes) ||
+      focus.compressionTargetBytes < MIN_COMPRESSION_TARGET_KB * 1024 ||
+      focus.compressionTargetBytes > focus.compressionTargetKb * 1024
+    )) {
+      errors.push(`${tool.slug}: compressionTargetBytes requires a valid fixed compression ceiling`);
     }
     const resizeCanBeReachedAfterCrop = Boolean(
       focus?.continueAfterCrop && focus.allowedTools?.includes("crop"),

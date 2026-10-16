@@ -81,6 +81,17 @@ export function ResizePanel({
       (!hideStretch || mode.value !== "stretch"),
   );
   const showModeSelector = visibleModes.length > 1 && !lockedResizeMode;
+  const showSquareOptions = squareOnly && !exactTarget;
+  const formatControl = !lockedFormat && <label className="block text-xs text-[#555a54]">Format
+    <select aria-label="Output format" className={fieldClass} value={settings.format} onChange={event => { const format = event.target.value as ResizeSettings["format"]; onSettingsChange({format, ...(format === "jpeg" && settings.background === "transparent" ? {background: "white"} : {})}); }}>
+      {FORMATS.map(format => <option key={format.value} value={format.value} disabled={format.value === "webp" && !canEncodeWebp()}>{format.label}</option>)}
+    </select>
+  </label>;
+  const paddingControl = settings.mode === "fit" && <label className="block text-xs text-[#555a54]">Padding
+    <select aria-label="Padding background" className={fieldClass} value={settings.background} onChange={event => onSettingsChange({background: event.target.value as ResizeSettings["background"]})}>
+      <option value="white">White</option><option value="black">Black</option><option value="transparent" disabled={settings.format === "jpeg"}>Transparent (PNG/WebP)</option>
+    </select>
+  </label>;
 
   const updateDimension = (changed: "width" | "height", rawValue: string) => {
     if (exactTarget) return;
@@ -158,6 +169,7 @@ export function ResizePanel({
             {visibleModes.map(mode => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
           </select>
         </label>}
+        {showSquareOptions && <div className="grid grid-cols-2 gap-2">{formatControl}{paddingControl}</div>}
         <details className="text-xs text-[#555a54]">
           <summary className="min-h-9 cursor-pointer py-2">More options</summary>
           <div className="space-y-2 pb-1">
@@ -167,16 +179,7 @@ export function ResizePanel({
                 {RESIZE_PRESETS.filter(preset => !squareOnly || preset.width === preset.height).map(preset => <option key={preset.label} value={`${preset.width}x${preset.height}`}>{preset.label}</option>)}
               </select>
             </label>}
-            {!lockedFormat && <label className="block">Format
-              <select aria-label="Output format" className={fieldClass} value={settings.format} onChange={event => { const format = event.target.value as ResizeSettings["format"]; onSettingsChange({format, ...(format === "jpeg" && settings.background === "transparent" ? {background: "white"} : {})}); }}>
-                {FORMATS.map(format => <option key={format.value} value={format.value} disabled={format.value === "webp" && !canEncodeWebp()}>{format.label}</option>)}
-              </select>
-            </label>}
-            {settings.mode === "fit" && <label className="block">Padding
-              <select aria-label="Padding background" className={fieldClass} value={settings.background} onChange={event => onSettingsChange({background: event.target.value as ResizeSettings["background"]})}>
-                <option value="white">White</option><option value="black">Black</option><option value="transparent" disabled={settings.format === "jpeg"}>Transparent (PNG/WebP)</option>
-              </select>
-            </label>}
+            {!showSquareOptions && <>{formatControl}{paddingControl}</>}
             <p className="truncate" data-clarity-mask="true">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>
           </div>
         </details>

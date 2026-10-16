@@ -72,10 +72,10 @@ test("keeps a focused compression target fixed regardless of source file size", 
   );
 });
 
-test("uses the fixed 50 KB target with the existing compressor and stays at or below it", async () => {
+test("keeps a 50,000-byte upload ceiling", async () => {
   const sourceFile = makeFile(600_000, "image/jpeg", "photo.jpg");
   const targetKb = getInitialCompressionTargetKb(sourceFile, 50);
-  const targetBytes = targetKb * 1024;
+  const targetBytes = 50_000;
 
   const result = await compressImageToTarget({
     image,
@@ -90,7 +90,7 @@ test("uses the fixed 50 KB target with the existing compressor and stays at or b
   });
 
   assert.equal(targetKb, 50);
-  assert.equal(result.compression.targetBytes, 50 * 1024);
+  assert.equal(result.compression.targetBytes, 50_000);
   assert.ok(result.blob.size <= targetBytes);
   assert.equal(result.format, "jpeg");
 });

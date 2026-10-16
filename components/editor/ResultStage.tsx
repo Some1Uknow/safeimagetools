@@ -80,7 +80,7 @@ export function ResultStage({
               <p className="text-base font-semibold tabular-nums text-[#252925]">
                 {formatBytes(compression.originalBytes)} <span className="px-1 text-[#a5a8a1]">→</span> {formatBytes(compression.outputBytes)}
               </p>
-              <p className="tabular-nums">Target: ≤{formatBytes(compression.targetBytes)} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {result.format.toUpperCase()}</p>
+              <p className="tabular-nums">{compression.outputBytes.toLocaleString("en-US")} bytes · Limit: {compression.targetBytes.toLocaleString("en-US")} bytes · {result.format.toUpperCase()}</p>
               <p className="tabular-nums">
                 {compression.originalWidth} × {compression.originalHeight}px
                 {compression.resized && <> <span className="px-1 text-[#a5a8a1]">→</span> {compression.outputWidth} × {compression.outputHeight}px</>}

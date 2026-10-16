@@ -89,7 +89,7 @@ try {
     ["/compress-image-to-50kb", "Compress an image to 50KB or less"],
     ["/square-image", "Make an Image Square"],
     ["/square-image-cropper", "Square Image Cropper"],
-    ["/passport-size-photo", "Crop and resize a passport-size photo"],
+    ["/passport-size-photo", "Crop a passport photo to 600 × 600 pixels"],
     ["/guides", "Guides"],
     ["/guides/image-aspect-ratios", "Image aspect ratios explained"],
     ["/guides/crop-vs-resize", "Cropping vs resizing an image"],

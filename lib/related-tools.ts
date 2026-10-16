@@ -5,9 +5,9 @@ const relatedSlugs: Record<string, readonly string[]> = {
   editor: ["crop-image", "resize-image", "compress-image"],
   "resize-image": ["square-image", "crop-image", "compress-image"],
   "square-image": ["square-image-cropper", "resize-image"],
-  "passport-size-photo": ["resize-image", "crop-image-3x4", "compress-image-to-50kb"],
+  "passport-size-photo": ["resize-image", "crop-image"],
   "compress-image": ["compress-image-to-50kb", "resize-image", "convert-image"],
-  "compress-image-to-50kb": ["compress-image", "resize-image", "passport-size-photo"],
+  "compress-image-to-50kb": ["compress-image", "resize-image", "convert-image"],
   "crop-image": ["square-image-cropper", "crop-image-3x4", "crop-image-16x9", "resize-image"],
   "square-image-cropper": ["crop-image", "square-image"],
   "crop-image-3x4": ["crop-image", "crop-image-4x5", "resize-image"],
@@ -19,6 +19,12 @@ const relatedSlugs: Record<string, readonly string[]> = {
   "resize-image-1080x1920": ["resize-image", "crop-image-9x16", "resize-image-1920x1080"],
   "resize-image-1920x1080": ["resize-image", "crop-image-16x9", "resize-image-1080x1920"],
   "resize-image-512x512": ["resize-image", "square-image", "square-image-cropper"],
+  "jpg-to-png": ["convert-image", "jpg-to-webp", "compress-image"],
+  "png-to-jpg": ["convert-image", "png-to-webp", "compress-image"],
+  "jpg-to-webp": ["convert-image", "jpg-to-png", "compress-image"],
+  "png-to-webp": ["convert-image", "png-to-jpg", "compress-image"],
+  "webp-to-jpg": ["convert-image", "webp-to-png", "compress-image"],
+  "webp-to-png": ["convert-image", "webp-to-jpg", "compress-image"],
 };
 
 export function getRelatedTools(tool: ToolDefinition): ToolDefinition[] {

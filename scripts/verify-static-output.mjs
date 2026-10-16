@@ -372,7 +372,7 @@ const expectedTitles = new Map([
   ["/resize-image", "Resize Image Online for Free | iLoveIMG"],
   ["/square-image", "Square Image Maker – Make Any Image Square Online"],
   ["/square-image-cropper", "Square Image Cropper – Crop Images to 1:1 Online"],
-  ["/passport-size-photo", "Crop and Resize a Passport-Size Photo | iLoveIMG"],
+  ["/passport-size-photo", "Passport Photo Cropper: 600 × 600 JPEG | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | iLoveIMG"],
   ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | iLoveIMG"],
   ["/crop-image", "Crop Image Online for Free | iLoveIMG"],
@@ -407,7 +407,7 @@ const expectedApplicationNames = new Map([
   ["/resize-image", "Resize Image | iLoveIMG"],
   ["/square-image", "Make an Image Square | iLoveIMG"],
   ["/square-image-cropper", "Square Image Cropper | iLoveIMG"],
-  ["/passport-size-photo", "Passport-Size Photo | iLoveIMG"],
+  ["/passport-size-photo", "Passport Photo Cropper | iLoveIMG"],
   ["/resize-image-1080x1920", "Resize to 1080 × 1920 | iLoveIMG"],
   ["/resize-image-1920x1080", "Resize to 1920 × 1080 | iLoveIMG"],
   ["/crop-image", "Crop Image | iLoveIMG"],
@@ -451,6 +451,7 @@ const focusedStateExpectations = new Map([
       "&quot;operation&quot;:[0,&quot;compression&quot;]",
       "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
       "&quot;compressionTargetKb&quot;:[0,50]",
+      "&quot;compressionTargetBytes&quot;:[0,50000]",
     ],
   ],
   [
@@ -810,7 +811,7 @@ assert.match(read("compress-image.html"), /href="\/compress-image-to-50kb"/);
 assert.match(read("compress-image-to-50kb.html"), /href="\/compress-image"/);
 assert.match(read("resize-image.html"), /href="\/guides\/crop-vs-resize"/);
 assert.match(read("square-image.html"), /Make an Image Square/);
-assert.match(read("passport-size-photo.html"), /Crop and resize a passport-size photo/);
+assert.match(read("passport-size-photo.html"), /Crop a passport photo to 600 × 600 pixels/);
 const passportGuide = read("guides/how-to-make-passport-size-photo.html");
 assert.match(passportGuide, /travel\.state\.gov\/en\/passports\/apply\/help\/photos\.html/);
 assert.match(passportGuide, /href="\/passport-size-photo"/);

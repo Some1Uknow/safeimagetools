@@ -702,6 +702,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "Invert changes the entire image. You cannot select one object or color to change on its own.",
         ],
+        links: [{ href: "/image-filters", label: "Browse other image filters" }],
       },
     ],
     faqs: [
@@ -848,7 +849,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Check a 50 KB upload before submitting it",
         paragraphs: [
-          "This tool treats 50 KB as 51,200 bytes. If your destination uses a strict 50,000-byte limit, use the general compressor with a 48 KB target instead. Check the downloaded file's actual bytes rather than relying on a rounded size label.",
+          "The limit on this page is 50,000 bytes. Check the downloaded file's size and the destination's requirements before submitting it.",
           "A form may also require exact pixel dimensions or JPG output. Resize to those dimensions first, choose an accepted output format, then inspect the compressed download. If compression changed the dimensions, the file may fit the size limit but still fail the form's dimension check.",
         ],
         links: [
@@ -953,6 +954,8 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         },
         links: [
           { href: "/square-image", label: "Make a photo square" },
+          { href: "/resize-image-1080x1920", label: "Create a 1080 × 1920 image" },
+          { href: "/resize-image-1920x1080", label: "Create a 1920 × 1080 image" },
           { href: "/guides/how-to-resize-photo-for-a-form", label: "Resize a photo for a form" },
         ],
       },
@@ -964,7 +967,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Can I resize an image to exact pixels?",
-        answer: "Yes. Enter an exact width and height, or use one of the dedicated exact-size pages for a fixed output such as 1080 × 1080 or 1920 × 1080 pixels.",
+        answer: "Yes. Enter the width and height you need, or use a fixed preset for 1080 × 1920 or 1920 × 1080 pixels.",
       },
       {
         question: "How do I resize an image without stretching it?",
@@ -1052,10 +1055,13 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Passport-size requirements vary",
         paragraphs: [
-          "Passport photo rules depend on the country and application. Before submitting a photo, check the current instructions from the authority receiving it. For U.S. passport applications, use the official U.S. Department of State guidance.",
+          "Check the receiving authority's rules before cropping. A 600 × 600 square does not suit every passport application.",
         ],
         links: [
-          { href: "https://travel.state.gov/en/passports/apply/help/photos.html", label: "Check U.S. State Department passport-photo requirements" },
+          { href: "https://travel.state.gov/en/passports/apply/help/photos.html", label: "U.S. passport photo requirements" },
+          { href: "https://www.gov.uk/photos-for-passports", label: "UK passport photo requirements" },
+          { href: "https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-passports/photos.html", label: "Canadian passport photo requirements" },
+          { href: "https://www.passports.gov.au/help/passport-photos", label: "Australian passport photo requirements" },
         ],
       },
       {

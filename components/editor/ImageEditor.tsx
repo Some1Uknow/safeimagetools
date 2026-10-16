@@ -1285,6 +1285,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       compression_format: format,
       target_kb: targetKb,
     };
+    const targetBytes = task?.focus?.compressionTargetBytes ?? Math.round(targetKb * 1024);
     setCompressionError(null);
     setIsCompressing(true);
     const exportAttempt = beginExport(analyticsProperties);
@@ -1293,14 +1294,14 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       const nextResult = await compressImageToTarget({
         image,
         sourceFile,
-        targetBytes: Math.round(targetKb * 1024),
+        targetBytes,
         format,
       });
       setResult(nextResult);
       setStage("result");
       completeExport(nextResult, exportAttempt, {
         ...analyticsProperties,
-        target_met: nextResult.blob.size <= targetKb * 1024,
+        target_met: nextResult.blob.size <= targetBytes,
       });
     } catch (error) {
       setCompressionError(getCompressionErrorMessage(error));
@@ -1317,6 +1318,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
     getTaskAttemptId,
     image,
     sourceFile,
+    task,
     toolContext,
   ]);
 
@@ -1693,6 +1695,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             imageWidth={image.naturalWidth || image.width}
             imageHeight={image.naturalHeight || image.height}
             fixedTargetKb={task?.focus?.compressionTargetKb}
+            fixedTargetBytes={task?.focus?.compressionTargetBytes}
           />
         );
       case "resize":

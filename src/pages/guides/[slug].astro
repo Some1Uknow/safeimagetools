@@ -16,6 +16,7 @@ const example = [
   { slug: "how-to-brighten-a-dark-photo", image: "brighten-image.webp", label: "Brightened" },
 ].find((item) => item.slug === guide.slug);
 const relatedGuides = articles.filter((other) => other.slug !== guide.slug && other.relatedTools.some((tool) => guide.relatedTools.includes(tool))).slice(0, 3);
+const linksToFramingGuide = guide.relatedTools.some((tool) => tool === "resize-image" || tool === "crop-image" || tool === "square-image");
 const schema = {
   "@context": "https://schema.org",
   "@type": "Article",
@@ -59,7 +60,7 @@ const schema = {
       <ul class="mt-3 list-disc space-y-2 pl-5">
         {guide.relatedTools.map((tool) => <li><a class="underline underline-offset-4" href={`/${tool}`}>{tool.replaceAll("-", " ")}</a></li>)}
         {relatedGuides.map((other) => <li><a class="underline underline-offset-4" href={`/guides/${other.slug}`}>{other.title}</a></li>)}
-        <li><a class="underline underline-offset-4" href="/guides/crop-vs-resize">Cropping vs resizing images</a></li>
+        {linksToFramingGuide && <li><a class="underline underline-offset-4" href="/guides/crop-vs-resize">Cropping vs resizing images</a></li>}
       </ul>
     </section>
   </InfoPage>

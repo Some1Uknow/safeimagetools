@@ -19,6 +19,7 @@ interface CompressionPanelProps {
   imageWidth: number;
   imageHeight: number;
   fixedTargetKb?: number;
+  fixedTargetBytes?: number;
 }
 
 const FORMATS: Array<{
@@ -53,8 +54,10 @@ export function CompressionPanel({
   imageWidth,
   imageHeight,
   fixedTargetKb,
+  fixedTargetBytes,
 }: CompressionPanelProps) {
   const targetInputValue = Number.isFinite(settings.targetKb) ? settings.targetKb : "";
+  const targetBytes = fixedTargetBytes ?? Math.round((fixedTargetKb ?? settings.targetKb) * 1024);
 
   return (
     <PanelShell onAction={onCompress} busy={isCompressing} error={errorMessage} action={isCompressing ? "Compressing…" : "Compress image"}>
@@ -63,6 +66,10 @@ export function CompressionPanel({
           <label className="block text-xs text-[#555a54]">Target size (KB)
             <input id="compression-target-kb" className={fieldClass} type="number" inputMode="numeric" min={MIN_COMPRESSION_TARGET_KB} step="1" value={targetInputValue} onChange={event => onSettingsChange({targetKb: event.currentTarget.value === "" ? Number.NaN : Number(event.currentTarget.value)})} />
           </label>}
+        <p className="text-xs leading-5 text-[#555a54]">
+          {Number.isFinite(targetBytes) && <>{targetBytes.toLocaleString("en-US")} bytes maximum. </>}
+          Small limits may reduce dimensions.
+        </p>
         <details className="text-xs text-[#555a54]">
           <summary className="min-h-9 cursor-pointer py-2">More options</summary>
           <div className="space-y-2">
