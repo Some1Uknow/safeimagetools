@@ -816,6 +816,36 @@ test("Premium specification 02 integration gate", async (t) => {
       }
     });
 
+    await t.test("owner coupon is server scoped and zero-price settlement remains required", async () => {
+      const user = await createVerifiedUser("owner_coupon");
+      const ownerTestDiscount = {userId:user.id, code:"OWNERZERO", discountId:"dsc_owner_zero"};
+      process.env.PREMIUM_OWNER_TEST_DISCOUNT = JSON.stringify(ownerTestDiscount);
+      billing.setBillingProviderForTests(fakeProvider);
+      try {
+        const checkout = await apiRequest("/api/billing/checkout", {body:{plan:"monthly"},cookie:user.cookie,idempotencyKey:randomUUID()});
+        assert.equal(checkout.status,200);
+        assert.equal(providerState.lastCheckoutBody.discount_code,"OWNERZERO");
+        assert.equal(providerState.lastCheckoutBody.feature_flags.allow_discount_code,false);
+        const attemptId=(await readJson(checkout)).data.attemptId;
+        const customerId=(await pool.query("SELECT customer_id FROM billing_customers WHERE user_id=$1",[user.id])).rows[0].customer_id;
+        const id="sub_owner_zero";
+        const subscription={...makeSubscription({id,customerId,attemptId,userId:user.id}),recurring_pre_tax_amount:0,discount_id:"dsc_owner_zero"};
+        providerState.subscriptions.set(id,subscription);
+        const config={...checkoutConfig,ownerTestDiscount};
+        const run=()=>billingEvents.reconcileBillingEvent({event:{event_type:"subscription.active",provider_event_at:new Date("2026-10-15T00:00:00Z"),resource_type:"subscription",resource_id:id,subscription_id:id},provider:fakeProvider,config,pool,now:new Date("2026-10-15T00:00:00Z")});
+        await assert.rejects(run,/subscription_payment_not_confirmed/);
+        providerState.payments.set("pay_owner_zero",{...makePayment({id:"pay_owner_zero",subscriptionId:id}),total_amount:0});
+        subscription.discount_id="dsc_wrong";
+        await assert.rejects(run,/subscription_contract_mismatch/);
+        subscription.discount_id="dsc_owner_zero";
+        config.ownerTestDiscount={...ownerTestDiscount,userId:"another_account"};
+        await assert.rejects(run,/subscription_contract_mismatch/);
+        config.ownerTestDiscount=ownerTestDiscount;
+        await run();
+        assert.equal((await entitlements.getAccessSnapshot(pool,user.id,new Date("2026-10-15T00:00:00Z"))).premiumActive,true);
+      } finally {delete process.env.PREMIUM_OWNER_TEST_DISCOUNT;billing.setBillingProviderForTests(fakeProvider);}
+    });
+
     await t.test("B13 status is private, account-scoped, and cannot grant access from a local flag", async () => {
       resetProviderCalls();
       const anonymous = await apiRequest("/api/billing/status", { method: "GET" });

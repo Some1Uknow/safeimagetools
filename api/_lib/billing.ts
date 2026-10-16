@@ -7,6 +7,8 @@ import { getAccessSnapshot } from "./entitlements.ts";
 import { reconcileBillingEvent } from "./billing-events.ts";
 import { PREMIUM_PLANS, PREMIUM_SUBSCRIPTION_TERM } from "../../lib/premium-pricing.ts";
 
+import { readOwnerTestDiscount, ownerDiscountForCheckout, type OwnerTestDiscount } from "./owner-test-discount.ts";
+
 const PROVIDER_SESSION_TTL_MS = 24 * 60 * 60 * 1_000;
 const LEASE_MS = 30_000;
 const CHECKOUT_VERIFICATION_COOLDOWN_MS = 30_000;
@@ -46,6 +48,7 @@ export interface BillingConfig {
   siteOrigin: string;
   checkoutEnabled: boolean;
   checkoutAccountAllowlist: string[];
+  ownerTestDiscount?: OwnerTestDiscount;
 }
 
 export type BillingProvider = Pick<DodoPayments, "products" | "customers" | "checkoutSessions" | "subscriptions" | "payments" | "refunds" | "disputes" | "webhooks">;
@@ -78,6 +81,7 @@ function readBillingConfig(env: Record<string, string | undefined>): BillingConf
     throw new BillingError(503, "billing_unavailable", "Billing is temporarily unavailable.");
   }
   return {
+    ownerTestDiscount: readOwnerTestDiscount(env.PREMIUM_OWNER_TEST_DISCOUNT),
     businessId: env.DODO_BUSINESS_ID,
     environment,
     monthlyProductId: env.DODO_PREMIUM_MONTHLY_PRODUCT_ID,
@@ -434,6 +438,7 @@ export function createBillingService({
         product_cart: [{ product_id: productId, quantity: 1 }],
         customer: { customer_id: customerId },
         metadata: { iloveimg_user_id: user.id, iloveimg_attempt_id: claim.id },
+        ...ownerDiscountForCheckout(config.ownerTestDiscount, user.id, rawPlan),
         billing_currency: "USD",
         subscription_data: { trial_period_days: 0 },
         return_url: `${config.siteOrigin}/billing/success?attemptId=${claim.id}`,

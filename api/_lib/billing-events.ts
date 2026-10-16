@@ -1,6 +1,7 @@
-import { PREMIUM_PLANS, PREMIUM_SUBSCRIPTION_TERM } from "../../lib/premium-pricing.ts";
+import { PREMIUM_SUBSCRIPTION_TERM } from "../../lib/premium-pricing.ts";
 import type { Pool, PoolClient } from "pg";
 import type DodoPayments from "dodopayments";
+import { isApprovedSubscriptionPrice } from "./owner-test-discount.ts";
 import { getDatabasePool } from "./db.ts";
 import type { BillingConfig } from "./billing.ts";
 
@@ -255,8 +256,7 @@ export async function reconcileBillingEvent({
     !plan || !customerId || !previousBillingDate || !nextBillingDate || !status ||
     subscription.currency !== "USD" || subscription.quantity !== 1 || subscription.trial_period_days !== 0 ||
     subscription.on_demand === true || subscription.subscription_period_count !== PREMIUM_SUBSCRIPTION_TERM.count ||
-    subscription.subscription_period_interval !== PREMIUM_SUBSCRIPTION_TERM.interval ||
-    subscription.recurring_pre_tax_amount !== PREMIUM_PLANS[plan].amountCents
+    subscription.subscription_period_interval !== PREMIUM_SUBSCRIPTION_TERM.interval
   ) {
     throw new PermanentBillingEventError("subscription_contract_mismatch");
   }
@@ -273,6 +273,9 @@ export async function reconcileBillingEvent({
   );
   const mapping = customerMapping.rows[0];
   if (!mapping) throw new PermanentBillingEventError("customer_not_mapped");
+  if (!isApprovedSubscriptionPrice(subscription, plan, mapping.user_id, config.ownerTestDiscount)) {
+    throw new PermanentBillingEventError("subscription_contract_mismatch");
+  }
   const customerMetadata = object(providerCustomer.metadata);
   if (customerMetadata?.iloveimg_user_id !== mapping.user_id) throw new PermanentBillingEventError("customer_owner_mismatch");
 
