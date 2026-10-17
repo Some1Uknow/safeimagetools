@@ -2,6 +2,11 @@ import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { test, expect, activate, downloadImage, inViewport } from "./helpers";
 
+async function openHeic(page: import("@playwright/test").Page) {
+  await page.goto("/heic-to-jpg");
+  await page.locator('astro-island[component-url*="HeicConverter"]:not([ssr])').waitFor();
+}
+
 async function chooseHeic(page: import("@playwright/test").Page, path: string) {
   const chooser = page.waitForEvent("filechooser");
   await activate(page, page.getByRole("button", { name: "Select photo", exact: true }));
@@ -10,8 +15,8 @@ async function chooseHeic(page: import("@playwright/test").Page, path: string) {
 
 test("converts a full-size iPhone photo locally with the expected orientation", async ({ page }) => {
   const uploads: string[] = [];
-  page.on("request", request => { if (["POST", "PUT"].includes(request.method())) uploads.push(request.url()); });
-  await page.goto("/heic-to-jpg");
+  page.on("request", request => { if (["POST", "PUT"].includes(request.method()) && new URL(request.url()).origin === new URL(page.url()).origin) uploads.push(request.url()); });
+  await openHeic(page);
   await expect(page.getByRole("button", { name: "Select photo" })).toBeEnabled();
   // The decoder should not load before a photo is selected.
   expect(await page.evaluate(() => performance.getEntriesByType("resource").some(entry => /heic\.worker/.test(entry.name)))).toBe(false);
@@ -31,7 +36,7 @@ test("converts a full-size iPhone photo locally with the expected orientation", 
 });
 
 test("converts the main photo of a collection and explains the limitation", async ({ page }) => {
-  await page.goto("/heic-to-jpg");
+  await openHeic(page);
   await chooseHeic(page, "tests/fixtures/heic/collection.heic");
   await expect(page.getByRole("heading", { name: "Your JPG is ready" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Only the main photo was converted.", { exact: false })).toBeVisible();
@@ -42,7 +47,7 @@ test("converts the main photo of a collection and explains the limitation", asyn
 });
 
 test("rejects renamed and oversized files, then accepts a valid photo", async ({ page }) => {
-  await page.goto("/heic-to-jpg");
+  await openHeic(page);
   const input = page.locator('input[type="file"]');
   await input.setInputFiles({ name: "renamed.heic", mimeType: "image/heic", buffer: Buffer.from("not an image") });
   await expect(page.getByRole("alert")).toContainText("Choose a HEIC or HEIF photo");
@@ -57,7 +62,7 @@ test("rejects renamed and oversized files, then accepts a valid photo", async ({
 });
 
 test("can cancel decoding and start again", async ({ page }) => {
-  await page.goto("/heic-to-jpg");
+  await openHeic(page);
   await chooseHeic(page, "tests/fixtures/heic/iphone.heic");
   await activate(page, page.getByRole("button", { name: "Cancel", exact: true }));
   await expect(page.getByRole("button", { name: "Select photo" })).toBeEnabled();
@@ -71,7 +76,7 @@ test("applies rotation stored in the HEIF container", async ({ page }) => {
   expect(rotation).toBeGreaterThan(0);
   expect(buffer.readUInt32BE(rotation - 4)).toBe(9);
   buffer[rotation + 4] = 1; // HEIF irot: one quarter-turn counterclockwise.
-  await page.goto("/heic-to-jpg");
+  await openHeic(page);
   await page.locator('input[type="file"]').setInputFiles({ name: "rotated.heic", mimeType: "image/heic", buffer });
   await expect(page.getByRole("heading", { name: "Your JPG is ready" })).toBeVisible({ timeout: 30_000 });
   const output = await downloadImage(page);
