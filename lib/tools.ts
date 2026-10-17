@@ -1,7 +1,7 @@
 import { FILTER_PRESETS } from "./filters";
 import { MIN_COMPRESSION_TARGET_KB } from "./compress";
 import { CONVERSION_FORMATS } from "./conversion";
-import type { ConversionConfig, ConversionFormat } from "./conversion";
+import type { ConversionConfig, ConversionInputFormat } from "./conversion";
 import { DEFAULT_ADJUSTMENTS } from "./types";
 import type {
   Adjustments,
@@ -1359,6 +1359,43 @@ const toolDefinitions: ToolDefinition[] = [
     indexable: true,
   },
   {
+    slug: "heic-to-jpg",
+    kind: "task",
+    family: "convert",
+    operation: "conversion",
+    conversion: { inputFormat: "heic", outputFormat: "jpeg" },
+    title: "HEIC to JPG Converter",
+    seoTitle: "HEIC to JPG Converter | iLoveIMG",
+    cardTitle: "HEIC to JPG",
+    cardDescription: "Turn a HEIC photo into a JPG without uploading it.",
+    description: "Convert a HEIC or HEIF photo to JPG in your browser. No upload or account needed. Convert one still photo at a time, up to 20 MB and 24 megapixels.",
+    h1: "HEIC to JPG",
+    intro: "Convert a HEIC photo to JPG. Your photo stays on your device.",
+    uploadHeading: "Choose a HEIC photo",
+    content: {
+      whatItDoes: "Creates a JPG from the main still photo in a HEIC or HEIF file. Your original file stays unchanged.",
+      bestFor: "Photos from an iPhone or another device that need to open in an app or form that accepts JPG.",
+      privacy: "Your browser decodes the photo and creates the JPG on your device. The photo is not uploaded to our servers.",
+      steps: [
+        "Choose a HEIC or HEIF photo, or drop it into the tool.",
+        "Wait for conversion, then check the JPG preview.",
+        "Download the JPG. Keep your original HEIC if you may need it later.",
+      ],
+      limitations: [
+        "One file at a time, up to 20 MB and 24 megapixels, with neither edge above 8,192 pixels.",
+        "Only the main still photo is converted. Live Photo motion, additional images, HDR data, and source metadata are not copied to the JPG.",
+        "JPG uses lossy compression. Colors may differ from the original HDR or wide-color photo. Transparent areas become white.",
+      ],
+      faqs: [
+        { question: "Can I convert HEIF as well as HEIC?", answer: "Yes, if the file uses a HEVC image encoding supported by the decoder. An unreadable or unsupported file shows an error instead of a download." },
+        { question: "Will this convert a Live Photo?", answer: "It converts the main still photo only. The JPG does not include motion or sound." },
+        { question: "Does this keep the photo's dimensions?", answer: "The JPG uses the decoded main photo's dimensions, including its stored rotation or crop. The tool does not resize it to reduce file size." },
+        { question: "What if my photo is too large?", answer: "Export it as JPG from your device's Photos app instead. This browser tool limits photo size to reduce memory use." },
+      ],
+    },
+    indexable: true,
+  },
+  {
     slug: "jpg-to-png",
     kind: "task",
     family: "convert",
@@ -2080,14 +2117,15 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
       errors.push(`${tool.slug}: unsupported active tool "${tool.activeTool}"`);
     }
 
-    const conversionFormats: Array<ConversionFormat | undefined> = [
-      tool.conversion?.inputFormat,
-      tool.conversion?.outputFormat,
-    ];
-    for (const conversionFormat of conversionFormats) {
-      if (conversionFormat && !CONVERSION_FORMATS.includes(conversionFormat)) {
-        errors.push(`${tool.slug}: unsupported conversion format "${conversionFormat}"`);
-      }
+    const inputFormats: readonly ConversionInputFormat[] = [...CONVERSION_FORMATS, "heic"];
+    if (tool.conversion?.inputFormat && !inputFormats.includes(tool.conversion.inputFormat)) {
+      errors.push(`${tool.slug}: unsupported conversion input format "${tool.conversion.inputFormat}"`);
+    }
+    if (tool.conversion?.outputFormat && !CONVERSION_FORMATS.includes(tool.conversion.outputFormat)) {
+      errors.push(`${tool.slug}: unsupported conversion output format "${tool.conversion.outputFormat}"`);
+    }
+    if (tool.conversion?.inputFormat === "heic" && tool.conversion.outputFormat !== "jpeg") {
+      errors.push(`${tool.slug}: the HEIC converter currently supports JPG output only`);
     }
     if (
       tool.operation === "conversion" &&

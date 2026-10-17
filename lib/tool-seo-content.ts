@@ -1349,6 +1349,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           { href: "/png-to-webp", label: "PNG to WebP" },
           { href: "/webp-to-jpg", label: "WebP to JPG" },
           { href: "/webp-to-png", label: "WebP to PNG" },
+          { href: "/heic-to-jpg", label: "Convert an iPhone HEIC photo to JPG" },
         ],
       },
       {

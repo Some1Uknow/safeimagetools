@@ -12,6 +12,8 @@ interface ResultStageProps {
   onStartOver: () => void;
   relatedHref?: string;
   relatedLabel?: string;
+  onCompressResized?: () => void;
+  startOverLabel?: string;
 }
 
 function formatBytes(bytes: number) {
@@ -27,6 +29,8 @@ export function ResultStage({
   onStartOver,
   relatedHref,
   relatedLabel,
+  onCompressResized,
+  startOverLabel = "Choose another image",
 }: ResultStageProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const compression = "compression" in result ? result.compression : null;
@@ -57,7 +61,7 @@ export function ResultStage({
           onClick={onStartOver}
           className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#252925] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          Choose another image
+          {startOverLabel}
         </button>
       </header>
 
@@ -123,6 +127,7 @@ export function ResultStage({
             Download image
           </button>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+            {onCompressResized && <button type="button" data-compress-resized onClick={onCompressResized} className="min-h-11 font-medium text-[#4d514c] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]">Make the file smaller</button>}
             {relatedHref && relatedLabel && (
               <a
                 href={relatedHref}

@@ -19,12 +19,13 @@ const relatedSlugs: Record<string, readonly string[]> = {
   "resize-image-1080x1920": ["resize-image", "crop-image-9x16", "resize-image-1920x1080"],
   "resize-image-1920x1080": ["resize-image", "crop-image-16x9", "resize-image-1080x1920"],
   "resize-image-512x512": ["resize-image", "square-image", "square-image-cropper"],
-  "jpg-to-png": ["convert-image", "jpg-to-webp", "compress-image"],
-  "png-to-jpg": ["convert-image", "png-to-webp", "compress-image"],
-  "jpg-to-webp": ["convert-image", "jpg-to-png", "compress-image"],
-  "png-to-webp": ["convert-image", "png-to-jpg", "compress-image"],
-  "webp-to-jpg": ["convert-image", "webp-to-png", "compress-image"],
-  "webp-to-png": ["convert-image", "webp-to-jpg", "compress-image"],
+  "jpg-to-png": ["convert-image", "jpg-to-webp", "compress-image", "png-to-jpg"],
+  "png-to-jpg": ["convert-image", "png-to-webp", "compress-image", "jpg-to-png"],
+  "jpg-to-webp": ["convert-image", "jpg-to-png", "compress-image", "webp-to-jpg"],
+  "png-to-webp": ["convert-image", "png-to-jpg", "compress-image", "webp-to-png"],
+  "webp-to-jpg": ["convert-image", "webp-to-png", "compress-image", "jpg-to-webp"],
+  "webp-to-png": ["convert-image", "webp-to-jpg", "compress-image", "png-to-webp"],
+  "heic-to-jpg": ["convert-image", "compress-image", "resize-image"],
 };
 
 export function getRelatedTools(tool: ToolDefinition): ToolDefinition[] {

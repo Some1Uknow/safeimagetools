@@ -46,6 +46,7 @@ const expectedToolRoutes = [
   "/png-to-webp",
   "/webp-to-jpg",
   "/webp-to-png",
+  "/heic-to-jpg",
   "/rotate-image",
   "/flip-image",
   "/background-remover",
@@ -389,6 +390,7 @@ const expectedTitles = new Map([
   ["/invert-image", "Invert Image Colors Online for Free | iLoveIMG"],
   ["/sepia-filter", "Free Online Sepia Filter | iLoveIMG"],
   ["/convert-image", "Convert Image Online for Free | iLoveIMG"],
+  ["/heic-to-jpg", "HEIC to JPG Converter | iLoveIMG"],
   ["/jpg-to-png", "JPG to PNG Converter - Convert Images Online | iLoveIMG"],
   ["/png-to-jpg", "PNG to JPG Converter - Convert Images Online | iLoveIMG"],
   ["/jpg-to-webp", "JPG to WebP Converter - Convert Images Online | iLoveIMG"],
@@ -424,6 +426,7 @@ const expectedApplicationNames = new Map([
   ["/invert-image", "Invert Image | iLoveIMG"],
   ["/sepia-filter", "Sepia Filter | iLoveIMG"],
   ["/convert-image", "Convert Image | iLoveIMG"],
+  ["/heic-to-jpg", "HEIC to JPG | iLoveIMG"],
   ["/jpg-to-png", "JPG to PNG | iLoveIMG"],
   ["/png-to-jpg", "PNG to JPG | iLoveIMG"],
   ["/jpg-to-webp", "JPG to WebP | iLoveIMG"],
@@ -684,7 +687,7 @@ for (const route of indexableToolRoutes) {
   const uploadHeading = uploadHeadingMarkup?.replace(/<[^>]*>/g, "");
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   assert.ok(uploadHeading, route + " is missing a rendered upload heading");
-  assert.match(uploadHeading, /^Choose (?:an image|a (?:JPG|PNG|WebP)|a (?:portrait )?photo)\b/, route + " upload heading must be a task-focused instruction");
+  assert.match(uploadHeading, /^Choose (?:an image|a (?:JPG|PNG|WebP|HEIC)|a (?:portrait )?photo)\b/, route + " upload heading must be a task-focused instruction");
   assert.notEqual(uploadHeading, h1, route + " upload heading must not repeat the page H1");
   assert.ok(
     !seenUploadHeadings.has(uploadHeading),

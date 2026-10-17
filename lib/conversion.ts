@@ -1,9 +1,10 @@
 import type { ExportFormat } from "./types";
 
 export type ConversionFormat = ExportFormat;
+export type ConversionInputFormat = ConversionFormat | "heic";
 
 export interface ConversionConfig {
-  inputFormat?: ConversionFormat;
+  inputFormat?: ConversionInputFormat;
   outputFormat?: ConversionFormat;
 }
 
@@ -27,8 +28,8 @@ const formatExtensions: Record<ConversionFormat, readonly string[]> = {
   webp: ["webp"],
 };
 
-export function getConversionLabel(format: ConversionFormat): string {
-  return formatLabels[format];
+export function getConversionLabel(format: ConversionInputFormat): string {
+  return format === "heic" ? "HEIC" : formatLabels[format];
 }
 
 export function getConversionMimeType(format: ConversionFormat): string {
@@ -52,7 +53,8 @@ export function getConversionFormat(file: Pick<File, "name" | "type">): Conversi
   );
 }
 
-export function getConversionAccept(inputFormat?: ConversionFormat): string {
+export function getConversionAccept(inputFormat?: ConversionInputFormat): string {
+  if (inputFormat === "heic") return ".heic,.heif,image/heic,image/heif";
   const formats = inputFormat ? [inputFormat] : [...CONVERSION_FORMATS];
   return formats
     .flatMap((format) => [getConversionMimeType(format), ...formatExtensions[format].map((extension) => `.${extension}`)])

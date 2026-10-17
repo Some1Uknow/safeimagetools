@@ -60,7 +60,7 @@ function loadImage(url: string, format: ConversionFormat) {
 
 export function FormatConverter({ task }: FormatConverterProps) {
   const toolContext = useMemo(() => getToolAnalyticsContext(task), [task]);
-  const lockedInputFormat = task?.conversion?.inputFormat;
+  const lockedInputFormat = task?.conversion?.inputFormat === "heic" ? undefined : task?.conversion?.inputFormat;
   const lockedOutputFormat = task?.conversion?.outputFormat;
   const isFlexibleConverter = !lockedInputFormat || !lockedOutputFormat;
   const inputLabel = lockedInputFormat

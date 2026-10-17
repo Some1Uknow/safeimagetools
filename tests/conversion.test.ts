@@ -27,6 +27,7 @@ test("uses a safe default output format for the general converter", () => {
 
 test("builds accept attributes for focused and general conversion pages", () => {
   assert.equal(getConversionAccept("jpeg"), "image/jpeg,.jpg,.jpeg");
+  assert.equal(getConversionAccept("heic"), ".heic,.heif,image/heic,image/heif");
   assert.equal(
     getConversionAccept(),
     "image/png,.png,image/jpeg,.jpg,.jpeg,image/webp,.webp",

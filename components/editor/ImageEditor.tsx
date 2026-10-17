@@ -47,6 +47,7 @@ import {
 import { UploadZone } from "./UploadZone";
 import { TaskToolbar } from "./TaskToolbar";
 import { ResultStage } from "./ResultStage";
+import { ResizeCompression } from "./ResizeCompression";
 import { CompressionPanel } from "./CompressionPanel";
 import { ResizePanel } from "./ResizePanel";
 import { getTaskInitialState } from "@/lib/tools";
@@ -194,6 +195,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [stage, setStage] = useState<WorkflowStage>("upload");
+  const [compressResized, setCompressResized] = useState(false);
   const [result, setResult] = useState<ExportResult | CompressionResult | ResizeResult | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -1741,7 +1743,12 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         className="hidden"
       />
 
-      {stage === "result" && result ? (
+      {compressResized && result && "resize" in result ? (
+        <ResizeCompression source={result} onReturn={() => {
+          setCompressResized(false);
+          requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-compress-resized]")?.focus());
+        }} />
+      ) : stage === "result" && result ? (
         <ResultStage
           result={result}
           onDownload={handleDownload}
@@ -1749,6 +1756,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
           onStartOver={handleStartOver}
           relatedHref={relatedSquareTool?.href}
           relatedLabel={relatedSquareTool?.label}
+          onCompressResized={task?.slug === "resize-image" && "resize" in result ? () => setCompressResized(true) : undefined}
         />
       ) : (
         <>
