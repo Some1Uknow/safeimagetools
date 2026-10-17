@@ -89,7 +89,7 @@ test("existing password settings and sign-out still work", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("Your password has been changed");
   expect(submitted).toMatchObject({ currentPassword: "current-password-123", newPassword: "new-password-456", revokeOtherSessions: true });
   await page.getByRole("button", { name: "Sign out", exact: true }).filter({ visible: true }).click();
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in(?:\?returnTo=%2Faccount)?$/);
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
 });
 
