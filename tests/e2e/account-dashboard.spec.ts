@@ -1,0 +1,124 @@
+import { mkdir } from "node:fs/promises";
+import { test, expect, inViewport } from "./helpers";
+import type { Page } from "@playwright/test";
+
+const user = { id: "dashboard-user", name: "Alex Morgan", email: "alex.morgan.with.a.long.address@example.test", emailVerified: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+async function account(page: Page, emailPassword = false) {
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: { user, session: { id: "dashboard-session", userId: user.id, token: "test-token", expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
+  await page.route("**/api/auth/list-accounts", route => route.fulfill({ json: [{ id: "google-account", providerId: "google" }] }));
+  await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: true, emailPassword } }));
+  await page.route("**/api/billing/status", route => route.fulfill({ json: { data: { userId: user.id, premiumActive: true, accessFresh: true, plan: "monthly", checkoutBlocked: true, checkoutEnabled: false, paidThrough: null, renewalAt: null, usage: { total: 200, used: 2, reserved: 0, remaining: 198, resetsAt: null } } } }));
+}
+async function screenshot(page: Page, project: string, state: string) {
+  await mkdir("/private/tmp/iluvimg-account-review", { recursive: true });
+  await page.screenshot({ path: `/private/tmp/iluvimg-account-review/${project}-${state}.png`, fullPage: true, animations: "disabled" });
+}
+
+test("account sections remain accessible on desktop and mobile", async ({ page }, info) => {
+  await account(page);
+  await page.goto("/account");
+  const navigation = page.getByRole("navigation", { name: "Account settings" });
+  await expect(navigation).toBeVisible();
+  await expect(page.locator("#profile")).toContainText(user.email);
+  for (const link of await navigation.getByRole("link").all()) {
+    await inViewport(page, link);
+    await expect(link.locator("svg")).toHaveCount(1);
+  }
+  await screenshot(page, info.project.name, "profile");
+  await navigation.getByRole("link", { name: "Premium", exact: true }).click();
+  await expect(navigation.getByRole("link", { name: "Premium", exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(navigation.getByRole("link", { name: "Profile", exact: true })).not.toHaveAttribute("aria-current", "location");
+  await expect(page.locator("#profile")).toBeHidden();
+  await expect(page.locator("#premium")).toContainText("198 of 200");
+  await expect(page.getByRole("button", { name: "Manage subscription" })).toBeVisible();
+  expect(page.url()).toContain("#premium");
+  await screenshot(page, info.project.name, "premium");
+  await navigation.getByRole("link", { name: "Sign-in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign-in options" })).toBeVisible();
+  await expect(page.locator("#security")).toContainText("Google");
+  await expect(page.locator("#security")).toContainText("Connected");
+  await expect(page.getByLabel("New email address")).toHaveCount(0);
+  await expect(page.getByLabel("New password")).toHaveCount(0);
+  await screenshot(page, info.project.name, "security");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sign-in options" })).toBeVisible();
+});
+
+test("account menu uses shared icons and opens the correct sections", async ({ page }) => {
+  await account(page);
+  await page.goto("/");
+  const trigger = page.getByLabel("Your account", { exact: true });
+  await trigger.click();
+  const settings = page.getByRole("link", { name: "Account settings", exact: true });
+  await expect(settings.locator("svg")).toHaveCount(1);
+  const premium = page.getByRole("link", { name: "Manage Premium", exact: true });
+  await expect(premium).toHaveAttribute("href", "/account#premium");
+  await premium.click();
+  await expect(page.getByRole("heading", { name: "Premium", exact: true })).toBeVisible();
+  await trigger.click();
+  await page.keyboard.press("Escape");
+  await expect(trigger.locator("..")).not.toHaveAttribute("open", "");
+  await expect(trigger).toBeFocused();
+});
+
+test("existing email settings remain capability-gated and functional", async ({ page }) => {
+  await account(page, true);
+  let submitted: unknown;
+  await page.route("**/api/auth/change-email", async route => { submitted = route.request().postDataJSON(); await route.fulfill({ json: { status: true } }); });
+  await page.goto("/account#security");
+  await page.getByLabel("New email address").fill("new@example.test");
+  await page.getByRole("button", { name: "Send confirmation" }).click();
+  await expect(page.getByRole("status")).toContainText("Check the new email address");
+  expect(submitted).toMatchObject({ newEmail: "new@example.test", callbackURL: "/account" });
+});
+
+test("existing password settings and sign-out still work", async ({ page }) => {
+  await account(page, true);
+  let signedOut = false;
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: signedOut ? null : { user, session: { id: "dashboard-session", userId: user.id, token: "test-token", expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
+  await page.route("**/api/auth/list-accounts", route => route.fulfill({ json: [{ id: "credential-account", providerId: "credential" }] }));
+  let submitted: unknown;
+  await page.route("**/api/auth/change-password", async route => { submitted = route.request().postDataJSON(); await route.fulfill({ json: { token: null, user } }); });
+  await page.route("**/api/auth/sign-out", route => { signedOut = true; return route.fulfill({ json: { success: true } }); });
+  await page.goto("/account#security");
+  await page.getByLabel("Current password").fill("current-password-123");
+  await page.getByLabel("New password").fill("new-password-456");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page.getByRole("status")).toContainText("Your password has been changed");
+  expect(submitted).toMatchObject({ currentPassword: "current-password-123", newPassword: "new-password-456", revokeOtherSessions: true });
+  await page.getByRole("button", { name: "Sign out", exact: true }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+});
+
+test("wordmark artwork is centered and batch tools are easy to find", async ({ page }, info) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav.getByRole("link", { name: "Login", exact: true })).toBeVisible();
+  const centerOffset = await nav.locator(".brand-wordmark img").evaluate(async image => {
+    const img = image as HTMLImageElement;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d")!; ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let first = canvas.height, last = 0;
+    for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+      const i = (y * canvas.width + x) * 4;
+      if (pixels[i + 3] > 20 && Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) < 235) { first = Math.min(first, y); last = Math.max(last, y); }
+    }
+    const box = img.getBoundingClientRect(), nav = img.closest("nav")!.getBoundingClientRect();
+    return Math.abs(box.y + (first + last) / 2 * box.width / canvas.width - (nav.y + nav.height / 2));
+  });
+  expect(centerOffset).toBeLessThan(1.5);
+  for (const action of ["resize", "compress", "convert"]) {
+    await expect(page.locator("#batch-tools").getByRole("link", { name: `Batch ${action}`, exact: true })).toBeVisible();
+    expect((await page.request.get(`/batch-${action}`)).status()).toBe(200);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await nav.getByLabel("Browse image tools").click();
+  await expect(nav.getByRole("link", { name: "Batch resize", exact: true })).toBeVisible();
+  await screenshot(page, info.project.name, "navigation");
+});

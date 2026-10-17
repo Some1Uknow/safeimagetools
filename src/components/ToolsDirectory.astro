@@ -2,6 +2,7 @@
 import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
 import TrackedLink from "./TrackedLink.astro";
 import ToolDemo from "./ToolDemo.astro";
+import ToolIcon from "./ToolIcon.astro";
 
 const catalogueTools = getCatalogueToolDefinitions();
 const families = getToolFamilyDefinitions()
@@ -49,6 +50,10 @@ const formatCardDescription = (description: string) =>
       ))}
     </div>
 
+    <section id="batch-tools" aria-labelledby="batch-tools-heading" class="mb-7 flex scroll-mt-6 flex-wrap items-center justify-center gap-x-6 gap-y-1 border-y border-[#e4dfe9] py-3">
+      <h2 id="batch-tools-heading" class="w-full text-center text-sm font-semibold text-[#343934] lg:w-auto">Working with several images?</h2>
+      {["resize", "compress", "convert"].map(action => <a href={`/batch-${action}`} class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#604295] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1]"><ToolIcon name="batch" class="h-5 w-5 shrink-0" />Batch {action}</a>)}
+    </section>
     <div class="grid items-stretch gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
       {catalogueEntries.map(({ tool, primary }, index) => (
         <TrackedLink

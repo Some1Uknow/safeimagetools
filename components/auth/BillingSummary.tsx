@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useBillingState } from "../../lib/billing-state";
+import { AccountIcon } from "../icons/AccountIcon";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -7,7 +8,7 @@ function formatDate(value: string | null): string {
   return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(date) : "—";
 }
 
-export default function BillingSummary() {
+export default function BillingSummary({ dashboard = false }: { dashboard?: boolean }) {
   const billing = useBillingState();
   const status = billing.data;
   const loading = billing.loading;
@@ -87,10 +88,10 @@ export default function BillingSummary() {
 
   const active = status?.premiumActive === true;
   return (
-    <section className="mt-7 border-t border-[#e6e8e2] pt-6" aria-labelledby="billing-summary-heading">
-      <h2 id="billing-summary-heading" className="text-lg font-semibold">Premium</h2>
+    <section className={dashboard ? undefined : "mt-7 border-t border-[#e6e8e2] pt-6"} aria-labelledby="billing-summary-heading">
+      <h2 id="billing-summary-heading" className="flex items-center gap-3 text-xl font-semibold text-[#292039]"><AccountIcon kind="premium" />Premium</h2>
       {loading ? <p className="mt-3 text-sm text-[#626960]" role="status">Loading billing details…</p> : status ? <>
-        <div className="mt-3 rounded-2xl bg-[#f6f7f3] p-4">
+        <div className={dashboard ? "mt-5 border-b border-[#eeeaf2] pb-5" : "mt-3 rounded-2xl bg-[#f6f7f3] p-4"}>
           <p className="font-medium text-[#1e211e]">{active ? `Premium ${status.plan === "yearly" ? "yearly" : "monthly"}` : status.checkoutBlocked ? "Your plan needs attention" : "No active Premium plan"}</p>
           <p className="mt-1 text-sm text-[#626960]">
             {active

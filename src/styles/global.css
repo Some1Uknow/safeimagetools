@@ -19,6 +19,10 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* Crop only the PNG's transparent padding; center the visible artwork, not its canvas. */
+.brand-wordmark { display: block; position: relative; aspect-ratio: 320 / 70; overflow: hidden; flex-shrink: 0; }
+.brand-wordmark img { position: absolute; display: block; top: -14.285714%; left: 0; width: 100%; max-width: none; height: auto; }
+
 *,
 *::before,
 *::after {

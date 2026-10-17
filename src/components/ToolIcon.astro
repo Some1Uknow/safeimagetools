@@ -97,7 +97,9 @@ const color = colors[iconName] ?? "#475569";
 ---
 
 <span class={className} style={`color: ${color}`} aria-hidden="true">
-  {iconName === "remove-background" ? (
+  {iconName === "batch" ? (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="2" /><path d="M7 3h12a2 2 0 0 1 2 2v12M6 17l3-4 3 3 2-2" /></svg>
+  ) : iconName === "remove-background" ? (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H4a1 1 0 0 0-1 1v5M15 3h5a1 1 0 0 1 1 1v5M3 15v5a1 1 0 0 0 1 1h5M21 15v5a1 1 0 0 1-1 1h-5"/><circle cx="12" cy="9" r="3"/><path d="M7 18v-1a5 5 0 0 1 10 0v1M2 2l20 20"/></svg>
   ) : iconName === "blur-background" ? (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="9" r="3"/><path d="M7 19v-2a5 5 0 0 1 10 0v2M3 5h1M20 5h1M2 10h1M21 10h1M3 15h1M20 15h1M4 20h1M19 20h1"/></svg>

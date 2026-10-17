@@ -8,8 +8,8 @@ import AuthForm from "../../components/auth/AuthForm";
 
 <SiteLayout title="Your account | iLoveIMG" description="Manage your iLoveIMG sign-in details and connected accounts." noindex={true}>
   <SiteNav />
-  <main class="min-h-[calc(100vh-4rem)] px-4 py-12 sm:py-16">
+  <main class="bg-[#f8f6fa]">
     <AuthForm client:load mode="account" />
   </main>
-  <SiteFooter />
+  <SiteFooter compact />
 </SiteLayout>

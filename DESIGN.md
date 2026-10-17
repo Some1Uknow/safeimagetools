@@ -2,7 +2,7 @@
 
 Scope: authentication pages, pricing, Premium dialog. User-pinned split layout: 50/50 desktop at 1024px and above; stacked on smaller screens. White action panel, deep plum #292039 benefits panel, warm peach #ffbd75 headlines, coral #c84834 primary purchase action, lavender and mint checks. Use the existing wordmark and system typography. Large plain headings, generous whitespace, 12–16px control radii, visible keyboard focus, 44px minimum actions. Decorations are simple geometric rings; no fake app screenshots, certification badges, invented guarantees or unlimited claims.
 
-Pricing communicates billed totals and cadence before purchase. Google authentication precedes hosted checkout; no local card collection. Native dialogs preserve Escape and focus return. Loading and release-disabled states never enable purchases. Auth is task-oriented; Premium is persuasive. Account management retains its existing compact layout.
+Pricing communicates billed totals and cadence before purchase. Google authentication precedes hosted checkout; no local card collection. Native dialogs preserve Escape and focus return. Loading and release-disabled states never enable purchases. Auth is task-oriented; Premium is persuasive. Account management uses a white desktop sidebar and a warm neutral content area with Profile, Premium, and Sign-in sections. On mobile, the sidebar becomes compact horizontal section navigation. Preserve existing account actions and billing behavior.
 
 # Full editor layout
 

@@ -1,8 +1,11 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "../../lib/auth-client";
 import { clearBillingState } from "../../lib/billing-state";
 import BillingSummary from "./BillingSummary";
 import PremiumBenefits from "../PremiumBenefits";
+import { BrandWordmark } from "../BrandWordmark";
+import { AccountIcon } from "../icons/AccountIcon";
+import { AccountDashboard, type AccountSection } from "./AccountDashboard";
 
 type AuthMode = "sign-in" | "sign-up" | "forgot-password" | "reset-password" | "account";
 
@@ -73,7 +76,7 @@ function errorMessage(error: unknown): string {
 
 function AuthShell({ children, title, intro }: { children: ReactNode; title: string; intro: string }) {
   const content = <div className="mx-auto w-full max-w-md">
-    <a href="/" className="inline-flex min-h-11 items-center"><img src="/brand/iluvimage-wordmark.png" alt="iLoveIMG home" className="h-auto w-40" /></a>
+    <a href="/" className="inline-flex min-h-11 items-center"><BrandWordmark className="w-40" alt="iLoveIMG home" /></a>
     <h1 className="mt-10 text-3xl font-semibold tracking-tight text-[#292039] sm:text-4xl">{title}</h1>
     <p className="mt-3 text-base leading-7 text-[#676170]">{intro}</p>
     {children}
@@ -142,6 +145,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [hasError, setHasError] = useState(false);
+  const [accountSection, setAccountSection] = useState<AccountSection>("profile");
+  const [accountsLoading, setAccountsLoading] = useState(true);
+  const [accountsError, setAccountsError] = useState(false);
   const [accounts, setAccounts] = useState<Array<{ id: string; providerId: string }>>([]);
   const [capabilities, setCapabilities] = useState<AuthCapabilities | null>(null);
   const sessionState = authClient.useSession();
@@ -172,8 +178,30 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   }, []);
 
+  const loadAccountMethods = useCallback(async () => {
+    setAccountsLoading(true);
+    setAccountsError(false);
+    try {
+      const result = await authClient.listAccounts();
+      if (result.error) throw result.error;
+      setAccounts(result.data ?? []);
+    } catch { setAccountsError(true); }
+    finally { setAccountsLoading(false); }
+  }, []);
+
   useEffect(() => {
-    if (mode !== "account" || sessionState.isPending) return;
+    if (mode !== "account") return;
+    const syncSection = () => {
+      const hash = window.location.hash.slice(1);
+      setAccountSection(hash === "premium" || hash === "security" ? hash : new URL(window.location.href).searchParams.has("checkoutAttempt") && !hash ? "premium" : "profile");
+    };
+    syncSection();
+    window.addEventListener("hashchange", syncSection);
+    return () => window.removeEventListener("hashchange", syncSection);
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== "account" || sessionState.isPending || sessionState.error) return;
     if (!user) {
       const current = new URL(window.location.href);
       const redirect = new URLSearchParams({ returnTo: "/account" });
@@ -182,8 +210,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
       window.location.replace(`/sign-in?${redirect.toString()}`);
       return;
     }
-    void authClient.listAccounts().then(({ data }) => setAccounts(data ?? []));
-  }, [mode, sessionState.isPending, user?.id]);
+    void loadAccountMethods();
+  }, [mode, sessionState.isPending, sessionState.error, user?.id, loadAccountMethods]);
 
   const run = async (action: () => Promise<unknown>, successText: string) => {
     setBusy(true);
@@ -282,39 +310,41 @@ export default function AuthForm({ mode }: AuthFormProps) {
   };
 
   if (mode === "account") {
-    if (sessionState.isPending || !user) {
-      return <AuthShell title="Your account" intro="Loading your account details."><p className="mt-6 text-sm text-[#626960]" role="status">Loading…</p></AuthShell>;
-    }
-    return (
-      <AuthShell title="Your account" intro="Your profile and Premium plan.">
-        <div className="mt-6 rounded-2xl bg-[#f6f7f3] p-4">
-          <p className="text-sm text-[#626960]">Signed in as</p>
-          <p className="mt-1 break-all font-medium text-[#1e211e]">{user.email}</p>
-          <p className="mt-2 text-sm text-[#626960]">{user.emailVerified ? "Email verified" : "Email not verified"}</p>
-        </div>
-        <p className="mt-3 flex items-center gap-2 text-sm text-[#4f584e]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>{accounts.length ? accounts.map(account => account.providerId === "google" ? "Google" : account.providerId === "credential" ? "Email and password" : account.providerId).join(" · ") : "Loading sign-in details…"}</p>
-        <BillingSummary />
-        {capabilities?.google && !accounts.some((account) => account.providerId === "google") && (
-          <button type="button" onClick={linkGoogle} disabled={busy} className="mt-4 min-h-11 w-full rounded-xl border border-[#cfd4cc] px-4 font-medium text-[#293128] hover:bg-[#f6f7f3] disabled:opacity-60">Link Google account</button>
-        )}
-        <Message text={message} error={hasError} />
-        {capabilities?.emailPassword && <>
-          <form onSubmit={submit} className="mt-7 border-t border-[#e6e8e2] pt-6">
-            <h2 className="text-lg font-semibold">Change email</h2>
-            <Field label="New email address" name="newEmail" type="email" autoComplete="email" />
-            <button type="submit" disabled={busy} className="mt-3 min-h-11 rounded-xl border border-[#cfd4cc] px-4 font-medium text-[#293128] hover:bg-[#f6f7f3] disabled:opacity-60">Send confirmation</button>
-          </form>
-          <form onSubmit={submit} className="mt-7 border-t border-[#e6e8e2] pt-6">
-            <h2 className="text-lg font-semibold">{accounts.some((account) => account.providerId === "credential") ? "Change password" : "Add a password"}</h2>
-            {accounts.some((account) => account.providerId === "credential") && <Field label="Current password" name="password" type="password" autoComplete="current-password" />}
-            <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={12} />
-            <button type="submit" disabled={busy || !user.emailVerified} className="mt-3 min-h-11 rounded-xl border border-[#cfd4cc] px-4 font-medium text-[#293128] hover:bg-[#f6f7f3] disabled:opacity-60">Save password</button>
-            {!user.emailVerified && <p className="mt-2 text-xs text-[#626960]">Verify your email before setting a password.</p>}
-          </form>
+    if (sessionState.error) return <section className="mx-auto max-w-lg px-5 py-16"><h1 className="text-3xl font-semibold text-[#292039]">Your account</h1><p role="alert" className="mt-4 text-sm text-[#676170]">Your account could not be loaded.</p><button type="button" onClick={() => void sessionState.refetch()} className="mt-5 min-h-11 rounded-lg border border-[#ded9e6] px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#6451a1]">Try again</button></section>;
+    if (sessionState.isPending || !user) return <section className="mx-auto max-w-7xl px-5 py-12"><h1 className="text-3xl font-semibold text-[#292039]">Your account</h1><p className="mt-4 text-sm text-[#676170]" role="status">Loading your account…</p></section>;
+    const hasPassword = accounts.some(account => account.providerId === "credential");
+    return <AccountDashboard name={user.name || "Your account"} section={accountSection} onSectionChange={setAccountSection} onSignOut={() => void signOut()} busy={busy}>
+      <section id="profile" hidden={accountSection !== "profile"} aria-labelledby="account-profile-title">
+        <h2 id="account-profile-title" className="flex items-center gap-3 text-xl font-semibold text-[#292039]"><AccountIcon kind="user" />Profile</h2>
+        <dl className="mt-6 divide-y divide-[#eeeaf2]" data-clarity-mask="true">
+          <div className="py-4 first:pt-0"><dt className="text-sm text-[#676170]">Name</dt><dd className="mt-2 break-words font-medium text-[#292039]">{user.name || "Not provided"}</dd></div>
+          <div className="py-4"><dt className="flex items-center gap-2 text-sm text-[#676170]"><AccountIcon kind="mail" className="h-4 w-4 shrink-0" />Email address</dt><dd className="mt-2 break-all font-medium text-[#292039]">{user.email}</dd><dd className="mt-2 inline-flex items-center gap-1.5 text-sm text-[#676170]">{user.emailVerified && <AccountIcon kind="check" className="h-4 w-4 shrink-0" />}{user.emailVerified ? "Email verified" : "Email not verified"}</dd></div>
+        </dl>
+      </section>
+      <div id="premium" hidden={accountSection !== "premium"} className="account-billing-panel"><BillingSummary dashboard /></div>
+      <section id="security" hidden={accountSection !== "security"} aria-labelledby="account-security-title">
+        <h2 id="account-security-title" className="flex items-center gap-3 text-xl font-semibold text-[#292039]"><AccountIcon kind="security" />Sign-in options</h2>
+        {accountsLoading ? <p role="status" className="mt-5 text-sm text-[#676170]">Loading sign-in details…</p> : accountsError ? <div className="mt-5"><p role="alert" className="text-sm text-[#9c3428]">Your sign-in details could not be loaded.</p><button type="button" onClick={() => void loadAccountMethods()} className="mt-3 min-h-11 rounded-lg border border-[#ded9e6] px-4 text-sm">Try again</button></div> : <>
+          <ul className="mt-5 divide-y divide-[#eeeaf2]">{accounts.map(account => <li key={account.id} className="flex items-center justify-between gap-3 py-4"><span className="flex items-center gap-3 text-sm font-medium text-[#292039]">{account.providerId === "google" ? <img src="/brand/google.svg" width="20" height="20" alt="" /> : <AccountIcon kind="security" />}{account.providerId === "google" ? "Google" : account.providerId === "credential" ? "Email and password" : account.providerId}</span><span className="flex items-center gap-1.5 text-xs text-[#676170]"><AccountIcon kind="check" className="h-4 w-4 shrink-0" />Connected</span></li>)}</ul>
+          {capabilities?.google && !accounts.some(account => account.providerId === "google") && <button type="button" onClick={linkGoogle} disabled={busy} className="mt-4 inline-flex min-h-11 items-center gap-3 rounded-xl border border-[#ded9e6] px-4 text-sm font-medium hover:bg-[#f7f3fa] focus-visible:ring-2 focus-visible:ring-[#6451a1] disabled:opacity-60"><img src="/brand/google.svg" width="20" height="20" alt="" />Link Google account</button>}
+          {capabilities?.emailPassword && <>
+            <form onSubmit={submit} className="mt-7 border-t border-[#eeeaf2] pt-6">
+              <h3 className="flex items-center gap-2 text-base font-semibold"><AccountIcon kind="mail" />Change email</h3>
+              <Field label="New email address" name="newEmail" type="email" autoComplete="email" />
+              <button type="submit" disabled={busy} className="mt-4 min-h-11 rounded-xl border border-[#ded9e6] px-4 text-sm font-medium hover:bg-[#f7f3fa] focus-visible:ring-2 focus-visible:ring-[#6451a1] disabled:opacity-60">Send confirmation</button>
+            </form>
+            <form onSubmit={submit} className="mt-7 border-t border-[#eeeaf2] pt-6">
+              <h3 className="flex items-center gap-2 text-base font-semibold"><AccountIcon kind="security" />{hasPassword ? "Change password" : "Add a password"}</h3>
+              {hasPassword && <Field label="Current password" name="password" type="password" autoComplete="current-password" />}
+              <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={12} />
+              <button type="submit" disabled={busy || !user.emailVerified} className="mt-4 min-h-11 rounded-xl border border-[#ded9e6] px-4 text-sm font-medium hover:bg-[#f7f3fa] focus-visible:ring-2 focus-visible:ring-[#6451a1] disabled:opacity-60">Save password</button>
+              {!user.emailVerified && <p className="mt-2 text-xs text-[#676170]">Verify your email before setting a password.</p>}
+            </form>
+          </>}
         </>}
-        <button type="button" onClick={signOut} disabled={busy} className="mt-7 min-h-11 w-full rounded-xl border border-[#cfd4cc] px-4 font-medium text-[#293128] hover:bg-[#f6f7f3] disabled:opacity-60">Sign out</button>
-      </AuthShell>
-    );
+      </section>
+      <Message text={message} error={hasError} />
+    </AccountDashboard>;
   }
 
   if (mode === "forgot-password") {
