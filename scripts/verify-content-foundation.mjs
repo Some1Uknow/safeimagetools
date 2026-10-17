@@ -129,7 +129,8 @@ assert.ok(
 );
 assert.ok(privacy.includes("Effective date:"), "privacy page must include an effective date");
 assert.ok(privacy.includes("iloveimg@proton.me"), "privacy page must include the privacy support email");
-assert.doesNotMatch(privacy, /Google AdSense|adsbygoogle|advertising technology/i);
+assert.match(privacy, /Google AdSense/, "privacy page must disclose advertising");
+assert.match(privacy, /https:\/\/policies\.google\.com\/technologies\/partner-sites/);
 
 assert.ok(brand.includes("Brand &amp; assets"), "brand page must expose its heading");
 assert.ok(brand.includes("Sekora Studios"), "brand page must identify the product operator");

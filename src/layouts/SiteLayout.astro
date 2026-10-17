@@ -20,6 +20,7 @@ if (!Astro.site) {
 }
 const staging = import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 const site = Astro.site;
+const loadAdsense = import.meta.env.PROD && !staging && !noindex && site.origin === "https://www.iloveimg.fun";
 const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og-image.png", site);
 const sitemapUrl = new URL("sitemap.xml", site);
@@ -37,6 +38,7 @@ const socialImageAlt = "iLoveIMG browser image tools for editing, resizing, comp
     <meta name="theme-color" content="#f6f6f3" />
     <meta name="application-name" content="iLoveIMG" />
     <title>{title}</title>
+    {loadAdsense && <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532" crossorigin="anonymous"></script>}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="sitemap" href={sitemapUrl} />
     <link rel="icon" href="/favicon.ico" sizes="any" />

@@ -5,12 +5,12 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout
   title="Privacy Policy | iLoveIMG"
-  description="Read how iLoveIMG handles local image editing, secure AI image processing, account data, Mixpanel and Clarity analytics, and hosting logs."
+  description="Read how iLoveIMG handles image processing, account data, analytics, Google AdSense advertising, and hosting logs."
   canonicalPath="/privacy"
 >
   <InfoPage title="Privacy policy" path="/privacy" schemaType="WebPage">
     <section>
-      <p><strong>Effective date:</strong> October 12, 2026</p>
+      <p><strong>Effective date:</strong> October 17, 2026</p>
       <p class="mt-2">iLoveIMG is built and maintained by Sekora Studios, an independent software studio. Privacy questions can be sent to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:iloveimg@proton.me">iloveimg@proton.me</a>.</p>
       <p class="mt-2">Most browser-based iLoveIMG editing tools process selected images locally on your device. Background removal and background blur are server-processed AI tools: the selected photo is uploaded securely for processing, and files are automatically removed within 24 hours. Account features are used only where needed for sign-in, billing, or Premium downloads.</p>
     </section>
@@ -34,6 +34,11 @@ import SiteLayout from "../layouts/SiteLayout.astro";
       <p class="mt-2">Mixpanel stores a random, pseudonymous browser identifier in a first-party cookie for up to 365 days so visits from the same browser can be counted together. The session identifier lasts only for the browser tab session. This does not require an account or Google sign-in and does not identify a visitor by name or email. Mixpanel may use the IP address received with an event to infer an approximate city, region, and country; this is network-based location, not GPS, and may be affected by VPNs or proxies. Analytics is not initialized when no Mixpanel token is configured.</p>
       <p class="mt-2">When a Microsoft Clarity project ID is configured for the production site, Clarity collects pseudonymous page and interaction data such as clicks, scrolling, pointer movement, and page structure to provide usage reports, heatmaps, and session playback. We do not connect Clarity sessions to account IDs. Clarity is not loaded on sign-in, account, password-reset, or billing pages, or when a page URL has an unrecognized query parameter. Names and email addresses shown in the site interface, image previews, the image editor canvas, batch file rows, displayed file names, and generated download names are masked in the page markup; Clarity also masks form inputs by default. Clarity is not loaded on local development, preview deployments, or staging.</p>
       <p class="mt-2">Clarity may use cookies to recognize the same anonymous browser on later visits where its consent settings permit. Microsoft enables Clarity Consent Mode by default for visits from the European Economic Area, the United Kingdom, and Switzerland. Because this site does not send a consent signal, those visits stay in Clarity's cookieless, limited mode; unique-user and return-visit reports for those visits may be incomplete or counted per page view. Analytics tools are used for product measurement, not advertising.</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Advertising</h2>
+      <p class="mt-2">Public pages load Google AdSense. Google and other advertising providers may use cookies, web beacons, and IP addresses to serve and measure ads, including personalized ads based on visits to this and other websites. Read <a href="https://policies.google.com/technologies/partner-sites" class="underline">how Google uses information from partner sites</a>. You can manage personalized advertising in <a href="https://myadcenter.google.com/" class="underline">Google's ad settings</a> and other providers' choices at <a href="https://www.aboutads.info/choices/" class="underline">YourAdChoices</a>.</p>
     </section>
 
     <section>

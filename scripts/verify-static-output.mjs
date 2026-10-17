@@ -6,6 +6,14 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://www.iloveimg.fun";
+function assertAdSense(html, expected = true) {
+  const scripts = [...html.matchAll(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/g)];
+  assert.equal(scripts.length, expected ? 1 : 0, "AdSense must load once on public production pages only");
+  if (!expected) return;
+  assert.ok(scripts[0][0].includes('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532"'));
+  assert.match(scripts[0][0], /\sasync(?:\s|=|>)/);
+  assert.match(scripts[0][0], /crossorigin="anonymous"/);
+}
 const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"];
 const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
 const guideRoutes = [
@@ -223,7 +231,7 @@ assert.doesNotMatch(homepage, /"@type":"BreadcrumbList"/, "homepage should not e
 assert.match(homepage, /"alternateName":"iloveimg\.fun"/);
 assert.match(homepage, /"applicationCategory":"MultimediaApplication"/);
 assert.match(homepage, /"isAccessibleForFree":true/);
-assert.doesNotMatch(homepage, /pagead2\.googlesyndication\.com|ca-pub-3296648661856532|adsbygoogle/i);
+assertAdSense(homepage);
 for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
 }
@@ -629,7 +637,7 @@ for (const { route, file } of pageEntries) {
   assert.doesNotMatch(html, /raghav\.codes/i, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
-  assert.doesNotMatch(html, /pagead2\.googlesyndication\.com|ca-pub-3296648661856532|adsbygoogle/i, route + " still loads AdSense");
+  assertAdSense(html);
   assert.doesNotMatch(html, /iLuvImage/, route + " still exposes the previous brand spelling");
   if (route !== "/") {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
@@ -841,7 +849,10 @@ for (const asset of [
   assert.match(brand, new RegExp(`href="${asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `brand page is missing asset link: ${asset}`);
 }
 const privacy = read("privacy.html");
-assert.doesNotMatch(privacy, /Google AdSense|advertising technology/i, "privacy page still claims AdSense is loaded");
+assert.match(privacy, /Google AdSense/, "privacy page must disclose AdSense");
+for (const page of ["sign-in", "sign-up", "forgot-password", "reset-password", "account", "pricing", "billing/success", "404"]) {
+  assertAdSense(read(`${page}.html`), false);
+}
 
 const notFound = read("404.html");
 assert.match(notFound, /<meta name="robots" content="noindex,nofollow"/);
