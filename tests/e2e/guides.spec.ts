@@ -17,7 +17,7 @@ test("guide grid loads thumbnails and filters topics at every screen size", asyn
     await expect.poll(() => img.evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
   }
   await page.getByRole("button", { name: "File formats", exact: true }).click();
-  await expect(page.locator("[data-guide-card]:visible")).toHaveCount(5);
+  await expect(page.locator("[data-guide-card]:visible")).toHaveCount(6);
   await page.getByRole("button", { name: "All guides", exact: true }).click();
   await expect(page.locator("[data-guide-card]:visible")).toHaveCount(articles.length + 4);
 });

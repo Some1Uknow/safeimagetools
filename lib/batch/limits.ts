@@ -69,3 +69,7 @@ export function getBatchZipBudgetError(totalBytes: number): string | null {
     ? `These completed outputs are too large to package into one ZIP (maximum ${MAX_BATCH_ZIP_INPUT_BYTES / (1024 * 1024)} MB). Download the images individually.`
     : null;
 }
+
+export function isBatchItemPremiumLocked(item: Pick<BatchItem, "format">, entitlement: BatchEntitlement): boolean {
+  return item.format === "heic" && entitlement.state !== "active";
+}

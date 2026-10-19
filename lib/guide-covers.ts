@@ -1,6 +1,8 @@
 export type GuideCategory = "Size & framing" | "File formats" | "Photo edits" | "Privacy";
 
 export const guideCovers: Record<string, { image: string; category: GuideCategory }> = {
+  "how-to-batch-resize-images": { image: "", category: "Size & framing" },
+  "how-to-batch-convert-heic-to-jpg": { image: "", category: "File formats" },
   "how-to-remove-metadata-from-photos": { image: "", category: "Privacy" },
   "how-to-check-photo-metadata-after-removal": { image: "", category: "Privacy" },
   "how-to-flip-an-image": { image: "flip", category: "Photo edits" },

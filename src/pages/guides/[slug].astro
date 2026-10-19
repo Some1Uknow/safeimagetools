@@ -53,6 +53,13 @@ const schema = {
       </div>
       <figcaption class="mt-3 text-xs">The same photo before and after an edit in this tool. Source photo: <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline">Unsplash</a>.</figcaption>
     </figure>}
+    {"examples" in guide && guide.examples && <section>
+      <h2 class="text-xl font-semibold text-[#1e211e]">Downloaded example</h2>
+      <div class:list={["mt-4 grid items-start gap-5", guide.examples.length > 1 && "sm:grid-cols-3"]}>
+        {guide.examples.map(item => <figure class="min-w-0"><img src={item.src} width={item.width} height={item.height} alt={item.alt} loading="lazy" class="h-auto max-h-80 max-w-full object-contain" /><figcaption class="mt-2 text-xs leading-5">{item.caption}</figcaption></figure>)}
+      </div>
+      <p class="mt-3 text-sm">{guide.exampleCaption}</p>
+    </section>}
     {guide.sections.map((section) => <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">{section.heading}</h2>
       {section.paragraphs.map((paragraph) => <p class="mt-3">{paragraph}</p>)}

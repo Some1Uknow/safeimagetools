@@ -55,9 +55,10 @@ export type BatchSettings =
   | BatchConvertSettings;
 
 export type BatchImageFormat = ConversionFormat;
+export type BatchInputFormat = BatchImageFormat | "heic";
 
 export interface BatchPreflightResult {
-  format: BatchImageFormat;
+  format: BatchInputFormat;
   width: number;
   height: number;
   thumbnailUrl?: string;
@@ -84,7 +85,7 @@ export interface BatchItem {
   name: string;
   status: BatchItemStatus;
   selected: boolean;
-  format?: BatchImageFormat;
+  format?: BatchInputFormat;
   width?: number;
   height?: number;
   thumbnailUrl?: string;

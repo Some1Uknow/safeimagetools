@@ -1,13 +1,14 @@
 import { BATCH_THUMBNAIL_EDGE, getInputResourceError, MAX_BATCH_INPUT_BYTES } from "./limits.ts";
 import { decodeBatchImage } from "./decode.ts";
-import type { BatchImageFormat, BatchPreflightResult } from "./types.ts";
+import { hasHeicHeader, MAX_HEIC_BYTES } from "../heic-validation.ts";
+import type { BatchImageFormat, BatchInputFormat, BatchPreflightResult } from "./types.ts";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const MAX_JPEG_HEADER_SEGMENTS = 1024;
 const MAX_WEBP_HEADER_CHUNKS = 128;
 
 export interface FileSignatureResult {
-  format: BatchImageFormat | null;
+  format: BatchInputFormat | null;
   animated: boolean;
 }
 
@@ -140,6 +141,7 @@ export async function readBatchImageDimensions(file: File, format: BatchImageFor
 }
 
 export function detectBatchFileSignature(bytes: Uint8Array): FileSignatureResult {
+  if (hasHeicHeader(bytes)) return { format: "heic", animated: false };
   if (matches(bytes, 0, [0xff, 0xd8, 0xff])) return { format: "jpeg", animated: false };
   if (matches(bytes, 0, PNG_SIGNATURE)) {
     let offset = 8;
@@ -177,6 +179,7 @@ export function detectBatchFileSignature(bytes: Uint8Array): FileSignatureResult
 }
 
 export interface PreflightOptions {
+  allowHeic?: boolean;
   decode?: typeof decodeBatchImage;
   createThumbnail?: (image: HTMLImageElement, width: number, height: number) => Promise<string | undefined>;
 }
@@ -217,12 +220,21 @@ export async function preflightBatchFile(
 
   const header = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
   const signature = detectBatchFileSignature(header);
-  if (!signature.format) throw new Error("Choose a static JPG, PNG, or WebP image.");
+  if (!signature.format) throw new Error(options.allowHeic ? "Choose a still HEIC, JPG, PNG, or WebP image." : "Choose a static JPG, PNG, or WebP image.");
+  if (signature.format === "heic" && !options.allowHeic) {
+    throw new Error("HEIC is supported in Batch Convert. Choose JPG, PNG, or WebP here.");
+  }
+  if (signature.format === "heic" && file.size > MAX_HEIC_BYTES) {
+    throw new Error("Choose a HEIC photo under 20 MB.");
+  }
   if (signature.animated) throw new Error("Animated images are not supported. Choose a still JPG, PNG, or WebP image.");
 
-  const headerDimensions = await readBatchImageDimensions(file, signature.format);
-  const headerResourceError = getInputResourceError(file.size, headerDimensions.width, headerDimensions.height);
-  if (headerResourceError) throw new Error(headerResourceError);
+  // HEIC's worker validates dimensions before allocating the RGBA output.
+  if (signature.format !== "heic") {
+    const headerDimensions = await readBatchImageDimensions(file, signature.format);
+    const headerResourceError = getInputResourceError(file.size, headerDimensions.width, headerDimensions.height);
+    if (headerResourceError) throw new Error(headerResourceError);
+  }
 
   const decode = options.decode ?? decodeBatchImage;
   const decoded = await decode(file);

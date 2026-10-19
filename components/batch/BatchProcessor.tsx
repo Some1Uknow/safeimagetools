@@ -10,6 +10,7 @@ import {
   FREE_BATCH_MAX_FILES,
   PREMIUM_BATCH_MAX_FILES,
   getBatchFileLimit,
+  isBatchItemPremiumLocked,
   getBatchRetainedFileLimitError,
   getBatchZipBudgetError,
   MAX_BATCH_INPUT_BYTES,
@@ -49,7 +50,7 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 }
 
-function fileFormatName(format?: BatchImageFormat) {
+function fileFormatName(format?: BatchImageFormat | "heic") {
   if (!format) return "Unknown format";
   return getConversionLabel(format);
 }
@@ -112,8 +113,10 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   itemsRef.current = items;
 
   const fileLimit = getBatchFileLimit(entitlement);
+  const isPremiumLocked = useCallback((item: Pick<BatchItem, "format">) => isBatchItemPremiumLocked(item, entitlement), [entitlement.state]);
+  const hasLockedHeic = items.some(item => item.format === "heic" && isPremiumLocked(item));
   const title = task === "resize" ? "Resize" : task === "compress" ? "Compress" : "Convert";
-  const formatList = "JPG, PNG and WebP";
+  const formatList = task === "convert" ? entitlement.state === "active" ? "HEIC, JPG, PNG and WebP" : "HEIC (Premium), JPG, PNG and WebP" : "JPG, PNG and WebP";
 
   useEffect(() => {
     mountedRef.current = true;
@@ -143,12 +146,12 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
 
   const readyItems = useMemo(() => items.filter((item) => item.status === "ready"), [items]);
   const eligibleItems = useMemo(
-    () => readyItems.filter((item) => !isBatchItemNoChange(item, settings)),
-    [readyItems, settings],
+    () => readyItems.filter((item) => !isBatchItemNoChange(item, settings) && !isPremiumLocked(item)),
+    [readyItems, settings, isPremiumLocked],
   );
   const selectableItems = useMemo(
-    () => items.filter((item) => (item.status === "ready" || item.status === "cancelled") && !isBatchItemNoChange(item, settings)),
-    [items, settings],
+    () => items.filter((item) => (item.status === "ready" || item.status === "cancelled") && !isBatchItemNoChange(item, settings) && !isPremiumLocked(item)),
+    [items, settings, isPremiumLocked],
   );
   const selectedCount = useMemo(() => eligibleItems.filter((item) => item.selected).length, [eligibleItems]);
   const selectionError = selectedCount > fileLimit
@@ -209,7 +212,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     const additions: BatchItem[] = files.map((file) => ({
       id: newId(), file, name: file.name || "image", status: "checking", selected: false,
     }));
-    let selectedSlots = existing.filter((item) => item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings)).length;
+    let selectedSlots = existing.filter((item) => item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings) && !isPremiumLocked(item)).length;
     const nextItems = [...existing, ...additions];
     itemsRef.current = nextItems;
     setItems(nextItems);
@@ -217,7 +220,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
 
     for (const item of additions) {
       try {
-        const result = await preflightBatchFile(item.file);
+        const result = await preflightBatchFile(item.file, { allowHeic: task === "convert" });
         if (result.thumbnailUrl) ownedThumbnailUrlsRef.current.add(result.thumbnailUrl);
         if (!mountedRef.current) {
           if (result.thumbnailUrl) {
@@ -227,7 +230,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
           return;
         }
         const readyItem = { ...item, ...result, status: "ready" as const, selected: false };
-        const selected = !isBatchItemNoChange(readyItem, settings) && selectedSlots < fileLimit;
+        const selected = !isBatchItemNoChange(readyItem, settings) && !isPremiumLocked(readyItem) && selectedSlots < fileLimit;
         if (selected) selectedSlots += 1;
         setItems((current) => current.map((existingItem) => existingItem.id === item.id
           ? { ...readyItem, selected }
@@ -245,7 +248,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
       }
     }
     if (mountedRef.current) setJobStatus("configuring");
-  }, [fileLimit, invalidateZip, jobStatus, settings, zipStatus]);
+  }, [fileLimit, invalidateZip, isPremiumLocked, jobStatus, settings, task, zipStatus]);
 
   const updateSettings = useCallback((update: (current: BatchSettings) => BatchSettings) => {
     setSettings((current) => update(current));
@@ -255,21 +258,22 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     const current = itemsRef.current;
     const item = current.find((candidate) => candidate.id === id);
     if (!item || (item.status !== "ready" && item.status !== "cancelled")) return;
+    if (selected && isPremiumLocked(item)) return;
     if (selected) {
       const eligibleSelected = current.filter((candidate) =>
-        candidate.status === "ready" && candidate.selected && !isBatchItemNoChange(candidate, settings),
+        candidate.status === "ready" && candidate.selected && !isBatchItemNoChange(candidate, settings) && !isPremiumLocked(candidate),
       ).length;
-      if (!isBatchItemNoChange(item, settings) && eligibleSelected >= fileLimit) return;
+      if (!isBatchItemNoChange(item, settings) && !isPremiumLocked(item) && eligibleSelected >= fileLimit) return;
     }
     setItems((previous) => previous.map((candidate) => candidate.id === id
       ? { ...candidate, status: selected && candidate.status === "cancelled" ? "ready" : candidate.status, selected }
       : candidate));
-  }, [fileLimit, settings]);
+  }, [fileLimit, settings, isPremiumLocked]);
 
   const selectFreeImages = useCallback(() => {
     let selected = 0;
     setItems((current) => current.map((item) => {
-      if ((item.status !== "ready" && item.status !== "cancelled") || isBatchItemNoChange(item, settings)) {
+      if ((item.status !== "ready" && item.status !== "cancelled") || isBatchItemNoChange(item, settings) || isPremiumLocked(item)) {
         return { ...item, selected: false };
       }
       const nextSelected = selected < FREE_BATCH_MAX_FILES;
@@ -280,13 +284,13 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         selected: nextSelected,
       };
     }));
-  }, [settings]);
+  }, [settings, isPremiumLocked]);
 
   const selectAllEligible = useCallback(() => {
     if (entitlement.state !== "active") return;
     let selected = 0;
     setItems((current) => current.map((item) => {
-      if ((item.status !== "ready" && item.status !== "cancelled") || isBatchItemNoChange(item, settings)) {
+      if ((item.status !== "ready" && item.status !== "cancelled") || isBatchItemNoChange(item, settings) || isPremiumLocked(item)) {
         return { ...item, selected: false };
       }
       const nextSelected = selected < PREMIUM_BATCH_MAX_FILES;
@@ -297,7 +301,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         selected: nextSelected,
       };
     }));
-  }, [entitlement.state, settings]);
+  }, [entitlement.state, settings, isPremiumLocked]);
 
   const removeItem = useCallback((id: string) => {
     const item = itemsRef.current.find((candidate) => candidate.id === id);
@@ -335,7 +339,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     const summary = await runSequentialBatch({
       items: queueItems,
       settings: snapshot,
-      processItem: processBatchItem,
+      processItem: (item, savedSettings) => processBatchItem(item, savedSettings, entitlement),
       updateItem: applyQueueUpdate,
       shouldStop: () => stopRef.current,
       initialOutputBytes: countOutputBytes(alreadyDone),
@@ -344,11 +348,11 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     if (!mountedRef.current) return;
     setJobStatus(summary.stopped ? "stopped" : "completed");
     setStopRequested(false);
-  }, [applyQueueUpdate, invalidateZip]);
+  }, [applyQueueUpdate, invalidateZip, entitlement]);
 
   const startNewBatch = useCallback(() => {
     const selected = itemsRef.current.filter((item) =>
-      item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings),
+      item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings) && !isPremiumLocked(item),
     );
     if (selected.length === 0 || selected.length > fileLimit) return;
     const snapshot = Object.freeze({ ...settings }) as BatchSettings;
@@ -366,7 +370,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     }));
     setShowReplaceNotice(false);
     void runQueue(selected, snapshot, false);
-  }, [fileLimit, runQueue, settings]);
+  }, [fileLimit, runQueue, settings, isPremiumLocked]);
 
   const requestStart = useCallback(() => {
     if (selectionError || selectedCount === 0) return;
@@ -376,13 +380,13 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
 
   const retryFailed = useCallback(() => {
     const snapshot = snapshotRef.current;
-    const retryItems = itemsRef.current.filter((item) => item.status === "failed");
+    const retryItems = itemsRef.current.filter((item) => item.status === "failed" && !isPremiumLocked(item));
     if (!snapshot || retryItems.length === 0) return;
     setItems((current) => current.map((item) => retryItems.some((retryItem) => retryItem.id === item.id)
       ? { ...item, status: "queued", error: undefined }
       : item));
     void runQueue(retryItems, snapshot, true);
-  }, [runQueue]);
+  }, [runQueue, isPremiumLocked]);
 
   const stopAfterCurrent = useCallback(() => {
     stopRef.current = true;
@@ -456,9 +460,9 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   }, [addFiles]);
 
   const showJpegBackground = settings.task === "resize"
-    ? settings.format === "jpeg" && items.some((item) => item.format === "png" || item.format === "webp")
+    ? settings.format === "jpeg" && items.some((item) => item.format === "png" || item.format === "webp" || item.format === "heic")
     : settings.task === "convert"
-      ? settings.format === "jpeg" && items.some((item) => item.format === "png" || item.format === "webp")
+      ? settings.format === "jpeg" && items.some((item) => item.format === "png" || item.format === "webp" || item.format === "heic")
       : false;
 
   const aggregateCompression = useMemo(() => {
@@ -488,7 +492,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               ref={fileInputRef}
               type="file"
               multiple
-              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              accept={task === "convert" ? "image/heic,image/heif,.heic,.heif,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" : "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"}
               className="sr-only"
               onChange={handleFilesChange}
               disabled={isBusy}
@@ -532,7 +536,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                 {items.map((item) => {
                   const noChange = isBatchItemNoChange(item, settings);
                   const previewDimensions = getResizePreview(item, settings);
-                  const canSelect = (item.status === "ready" || item.status === "cancelled") && !noChange && jobStatus !== "processing" && jobStatus !== "preflighting" && zipStatus !== "creating";
+                  const canSelect = (item.status === "ready" || item.status === "cancelled") && !noChange && !isPremiumLocked(item) && jobStatus !== "processing" && jobStatus !== "preflighting" && zipStatus !== "creating";
                   const downloadable = item.status === "done" && Boolean(item.result) || noChange && item.status === "ready";
                   return (
                     <li key={item.id} data-batch-item={item.id} data-clarity-mask="true" className="flex min-w-0 gap-3 px-3 py-3 sm:px-4">
@@ -567,7 +571,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                                   item.status === "done" ? item.result?.alreadyUnderTarget ? "Already under target. Original file kept." : `Done · ${formatBytes(item.result?.outputBytes ?? 0)}` :
                                     item.status === "failed" ? (item.error ?? "Could not process this image.") :
                                       item.status === "cancelled" ? (item.error ?? "Not processed. You can start another batch.") :
-                                        noChange ? `Already ${fileFormatName(item.format)}. No conversion needed.` : "Ready"}
+                                        isPremiumLocked(item) ? "Premium required for batch HEIC conversion" : noChange ? `Already ${fileFormatName(item.format)}. No conversion needed.` : "Ready"}
                         </p>
                         {item.status === "done" && item.result?.resized && (
                           <p className="mt-1 text-xs text-[#7a5b0b]">Dimensions were reduced to reach the selected file-size target.</p>
@@ -597,6 +601,10 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
           <h2 id="batch-settings-heading" className="text-base font-semibold text-[#252925]">{title} settings</h2>
           <p className="mt-1 text-xs leading-5 text-[#626760]">Apply to all selected images.</p>
 
+          {hasLockedHeic && <section aria-label="Premium HEIC conversion" className="mb-4 border border-[#d8dad4] bg-white p-4">
+            <p className="text-sm font-semibold">Batch HEIC conversion is included with Premium.</p>
+            <div className="mt-3 flex flex-wrap gap-3 text-sm"><a className="underline underline-offset-4" href="/pricing">View Premium plans</a><a className="underline underline-offset-4" href="/heic-to-jpg">Convert one HEIC photo free</a></div>
+          </section>}
           <fieldset disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="disabled:opacity-70">
           {settings.task === "resize" && (
             <div className="mt-4 space-y-4">
@@ -671,7 +679,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                   <input type="range" min={10} max={100} value={settings.quality} onChange={(event) => updateSettings((current) => current.task === "convert" ? { ...current, quality: Number(event.target.value) } : current)} className="mt-2 block w-full accent-[#1e211e]" />
                 </label>
               )}
-              {settings.format === "jpeg" && items.some((item) => item.format === "png" || item.format === "webp") && (
+              {settings.format === "jpeg" && items.some((item) => item.format === "png" || item.format === "webp" || item.format === "heic") && (
                 <label className="flex items-center justify-between gap-3 text-xs font-medium text-[#343832]">Background for transparent pixels
                   <input type="color" value={settings.background} onChange={(event) => updateSettings((current) => current.task === "convert" ? { ...current, background: event.target.value } : current)} className="h-10 w-14 cursor-pointer rounded border border-[#c9cbc5] bg-white p-1" />
                 </label>

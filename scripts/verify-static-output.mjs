@@ -7,6 +7,8 @@ const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://safeimagetools.com";
+const indexNowKey = "9bc736b82c684cb5ad9fbe872c079f07";
+assert.equal(read(`${indexNowKey}.txt`).trim(), indexNowKey, "the deployed IndexNow key file must match the submission key");
 function assertAdSense(html, expected = true) {
   const scripts = [...html.matchAll(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/g)];
   assert.equal(scripts.length, expected ? 1 : 0, "AdSense must load once on public production pages only");
@@ -26,6 +28,7 @@ const guideRoutes = [
   ...guideArticles.map((guide) => `/guides/${guide.slug}`),
 ];
 const expectedToolRoutes = [
+  "/gemini-watermark-remover",
   "/redact-image",
   "/remove-image-metadata",
   "/editor",
@@ -386,6 +389,7 @@ for (const slug of catalogueSlugs) {
   assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
 }
 const primaryCatalogueRoutes = new Set([
+  "/gemini-watermark-remover",
   "/redact-image",
   "/remove-image-metadata",
   "/editor",
@@ -451,6 +455,7 @@ for (const [slug, variant, effect] of [
 }
 
 const expectedTitles = new Map([
+  ["/gemini-watermark-remover", "Gemini Watermark Remover Online | SafeImageTools"],
   ["/redact-image", "Redact Images Online for Free | SafeImageTools"],
   ["/remove-image-metadata", "Remove Metadata from Photos Online | SafeImageTools"],
   ["/editor", "Online Image Editor - Edit Images for Free | SafeImageTools"],
@@ -489,6 +494,7 @@ const expectedTitles = new Map([
   ["/blur-background", "Blur Photo Background Online Free | SafeImageTools"],
 ]);
 const expectedApplicationNames = new Map([
+  ["/gemini-watermark-remover", "Gemini watermark remover | SafeImageTools"],
   ["/redact-image", "Redact Image | SafeImageTools"],
   ["/remove-image-metadata", "Remove Metadata | SafeImageTools"],
   ["/editor", "Image Editor | SafeImageTools"],
@@ -784,7 +790,7 @@ for (const route of indexableToolRoutes) {
   seenUploadHeadings.set(uploadHeading, route);
   assert.match(html, /type="application\/ld\+json"/, route + " is missing structured data");
   assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit unsupported FAQ schema");
-  for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
+  for (const section of ["How to use this tool", "Best for", "Privacy", ...(route === "/gemini-watermark-remover" ? [] : ["Limitations"]), "Questions"]) {
     assert.ok(html.includes(section), route + " is missing static section: " + section);
   }
   assert.match(

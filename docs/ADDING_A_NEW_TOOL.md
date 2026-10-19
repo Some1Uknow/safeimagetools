@@ -32,6 +32,8 @@ Do not create an SEO page for behavior the product cannot actually perform. Do n
 - Rotate and flip
 - Photo metadata removal: `/remove-image-metadata` (JPG, PNG and WebP; keeps display orientation and colour profiles by default, with optional profile removal)
 - Solid-box image redaction: `/redact-image` (manual selections, flattened PNG download)
+- Gemini visible-watermark removal: `/gemini-watermark-remover` (JPG, PNG and WebP inputs; PNG output)
+- Batch conversion: `/batch-convert` also accepts HEIC/HEIF via the disposable worker decoder.
 - The conversion family: `/convert-image`, `/png-to-jpg`, `/jpg-to-png`, `/jpg-to-webp`, `/png-to-webp`, `/webp-to-jpg`, and `/webp-to-png`
 
 The current missing-tool queue is directional, not a traffic guarantee:
@@ -336,7 +338,7 @@ Use `kind: "parent"` for a broad family page and `kind: "task"` for a focused jo
 }
 ```
 
-Every definition needs accurate `content`, at least three steps, at least one limitation, and a fallback FAQ. Set `indexable: true` only after runtime, content, and tests are ready.
+Every definition needs accurate `content`, at least three steps, and a fallback FAQ. The `limitations` array may be empty; keep public copy focused on the task and explain input errors where they occur. Set `indexable: true` only after runtime, content, and tests are ready.
 
 For a family parent, configure `parentSlug` in `toolFamilyDefinitions` only when the parent is useful. The registry validator requires exactly one parent in that family.
 

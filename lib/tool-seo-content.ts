@@ -7,6 +7,13 @@ export interface ToolSeoContent {
 }
 
 const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
+  "gemini-watermark-remover": {
+    sections: [
+      { heading: "Choose your Gemini image", paragraphs: ["Select a JPG, PNG or WebP still image downloaded from Gemini. The tool processes the visible mark near the bottom-right corner."] },
+      { heading: "Compare the result", paragraphs: ["After processing, the original and processed copy appear together. Check the corner and the surrounding detail, then save the PNG."] },
+      { heading: "Save a PNG copy", paragraphs: ["The result uses the decoded image dimensions. You can convert the downloaded PNG to another format when needed."], links: [{ href: "/convert-image", label: "Convert an image" }, { href: "https://github.com/GargantuaX/gemini-watermark-remover", label: "Image-processing engine" }, { href: "/licenses/gemini-watermark-remover.txt", label: "Engine license" }] }
+    ],
+  },
   "redact-image": {
     sections: [
       {

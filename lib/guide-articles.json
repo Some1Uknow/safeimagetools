@@ -813,5 +813,178 @@
         "label": "ExifTool: preserving colour when removing metadata"
       }
     ]
+  },
+  {
+    "slug": "how-to-batch-resize-images",
+    "title": "How to batch resize images without changing their proportions",
+    "seoTitle": "How to batch resize images | SafeImageTools",
+    "description": "Batch resize JPG, PNG and WebP images by maximum dimensions or percentage. Compare mixed image shapes, check the results and download a ZIP.",
+    "summary": "Resize a mixed group of images, keep their proportions and save the results together.",
+    "updated": "2026-10-19",
+    "tool": {
+      "href": "/batch-resize",
+      "label": "Open batch resize"
+    },
+    "answer": "To batch resize images, choose your files in Batch Resize, set maximum dimensions or a percentage, then download the results. Each image keeps its own proportions. A shared width and height limit does not make every output the same size.",
+    "steps": [
+      "Open Batch Resize and choose JPG, PNG or WebP images. Wait for the file checks to finish.",
+      "Review the list and select the images to process. Each free batch handles up to five eligible images; Premium allows up to 100.",
+      "Choose Fit within and enter Maximum width and Maximum height, or choose Percentage and enter the scale.",
+      "Choose an output format. Select \"Keep each original format\" to export each resized copy in its source format.",
+      "Select Resize, then check the dimensions shown for each completed result. Download a result individually or choose Download ZIP for the completed images."
+    ],
+    "sections": [
+      {
+        "heading": "Fit within keeps the whole image",
+        "paragraphs": [
+          "Fit within treats the width and height as upper limits. The tool reduces each image until it fits inside both limits, keeps its aspect ratio and adds no padding. It does not crop the edges or enlarge images that already fit.",
+          "For a 600 × 600 limit, a 1200 × 800 landscape becomes 600 × 400. An 800 × 1200 portrait becomes 400 × 600. A 300 × 200 image stays 300 × 200. Choose the single-image resize tool if you need a fixed canvas with cropping or padding."
+        ]
+      },
+      {
+        "heading": "Percentage applies the same scale to every file",
+        "paragraphs": [
+          "At 50%, each image has half its original width and half its original height, with dimensions rounded to whole pixels. A 1200 × 800 image becomes 600 × 400, while a 600 × 600 square becomes 300 × 300.",
+          "A percentage above 100 enlarges the image. Use Fit within when smaller images should stay at their original dimensions."
+        ]
+      },
+      {
+        "heading": "Choose the format before processing",
+        "paragraphs": [
+          "\"Keep each original format\" keeps JPG as JPG, PNG as PNG and WebP as WebP. Selecting one output format applies it to the whole selected batch. Transparent areas become white in JPG. Use PNG or WebP when the output needs transparency.",
+          "Resizing sets pixel dimensions. If an upload form also asks for a file-size target in KB, use Batch Compress after resizing."
+        ]
+      },
+      {
+        "heading": "Save completed results before starting again",
+        "paragraphs": [
+          "Download a completed result individually or save the completed images together as a ZIP. Files that fail remain in the list so you can identify them.",
+          "Changing settings does not update earlier results. Save the files you want before starting another batch."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can batch resize make every image exactly 600 × 600?",
+        "answer": "Fit within does not create a fixed square canvas. It keeps each image's shape within the 600 × 600 limit. Use the single-image crop or square-image tool when you need to change the shape."
+      },
+      {
+        "question": "Can I batch resize HEIC photos?",
+        "answer": "Batch Resize accepts JPG, PNG and WebP. With Premium, convert HEIC photos in Batch Convert first, then add the converted files here. For one photo, use the free HEIC-to-JPG tool."
+      },
+      {
+        "question": "Can I use batch resize on my phone?",
+        "answer": "Yes, in a modern mobile browser. Keep the tab open, start with a small batch and use the browser's download controls to save the images or ZIP."
+      }
+    ],
+    "relatedTools": [
+      "batch-resize",
+      "resize-image",
+      "square-image",
+      "batch-compress",
+      "batch-convert"
+    ],
+    "examples": [
+      {
+        "src": "/examples/guides/batch/landscape-600x400.png",
+        "width": 600,
+        "height": 400,
+        "alt": "Resized landscape illustration with a green rectangle and orange circle",
+        "caption": "1200 × 800 source → 600 × 400 download"
+      },
+      {
+        "src": "/examples/guides/batch/portrait-400x600.png",
+        "width": 400,
+        "height": 600,
+        "alt": "Resized portrait illustration with the same shapes",
+        "caption": "800 × 1200 source → 400 × 600 download"
+      },
+      {
+        "src": "/examples/guides/batch/small-300x200.png",
+        "width": 300,
+        "height": 200,
+        "alt": "Small illustration exported at its original dimensions",
+        "caption": "300 × 200 source → 300 × 200 download"
+      }
+    ],
+    "exampleCaption": "These original illustrations were exported from Batch Resize with a 600 × 600 Fit within setting. The smaller source kept its dimensions."
+  },
+  {
+    "slug": "how-to-batch-convert-heic-to-jpg",
+    "title": "How to batch convert HEIC photos to JPG",
+    "seoTitle": "How to batch convert HEIC to JPG | SafeImageTools",
+    "description": "Convert multiple HEIC or HEIF photos to JPG. Choose quality, process the selected images and download the converted files individually or as a ZIP.",
+    "summary": "Convert the main still photo from each HEIC file and save the JPG copies together.",
+    "updated": "2026-10-19",
+    "tool": {
+      "href": "/batch-convert",
+      "label": "Open batch convert"
+    },
+    "answer": "Batch HEIC-to-JPG conversion is included with Premium. Add your photos to Batch Convert, choose JPG as the shared output format and process the selected files. Download the completed JPGs individually or together in a ZIP.",
+    "steps": [
+      "Sign in with Premium, open Batch Convert and choose your HEIC or HEIF photos.",
+      "Wait for the checks to finish and select the photos to convert. Premium batches handle up to 100 eligible images.",
+      "Set Convert all selected images to JPG. Choose the quality setting, then select Convert.",
+      "Download a completed JPG and open it, or select Download ZIP to save the completed images together."
+    ],
+    "sections": [
+      {
+        "heading": "Choose JPG as the shared format",
+        "paragraphs": [
+          "Set Convert all selected images to JPG. The same quality setting applies to each selected photo. Each HEIC file produces one JPG from its main still image.",
+          "You can include HEIC, PNG and WebP images in the same conversion batch. Files already in JPG stay available as originals and are excluded from the conversion ZIP."
+        ]
+      },
+      {
+        "heading": "Save the converted photos",
+        "paragraphs": [
+          "Use Download beside a completed image, or Download ZIP for the completed conversions. Duplicate output names receive distinct filenames.",
+          "Open a downloaded JPG to see the saved result. Your source HEIC files remain separate from the downloads."
+        ]
+      },
+      {
+        "heading": "Convert one photo or change the output format",
+        "paragraphs": [
+          "For one file, use HEIC to JPG. For a group, keep using Batch Convert. The same batch tool also has PNG and WebP output options.",
+          "If the receiving app asks for smaller pixel dimensions, add the converted images to Batch Resize."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can I add HEIF files?",
+        "answer": "Yes. Choose your HEIC or HEIF still photos in Batch Convert and select JPG as the output."
+      },
+      {
+        "question": "Can I convert HEIC photos to PNG or WebP instead?",
+        "answer": "Yes. Choose PNG or WebP as the shared output format in Batch Convert."
+      },
+      {
+        "question": "Is batch HEIC conversion free?",
+        "answer": "Batch HEIC conversion requires Premium. Use the single-image HEIC-to-JPG tool to convert one photo for free."
+      }
+    ],
+    "relatedTools": [
+      "batch-convert",
+      "heic-to-jpg",
+      "batch-resize",
+      "compress-image"
+    ],
+    "sources": [
+      {
+        "label": "Apple: Using HEIF or HEVC media on Apple devices",
+        "href": "https://support.apple.com/en-us/116944"
+      }
+    ],
+    "examples": [
+      {
+        "src": "/examples/guides/batch/heic-converted.jpg",
+        "width": 1200,
+        "height": 800,
+        "alt": "JPG downloaded after converting an HEIC illustration with a rectangle and circle",
+        "caption": "HEIC input: 1200 × 800. JPG download: 1200 × 800."
+      }
+    ],
+    "exampleCaption": "JPG downloaded from a mixed HEIC/PNG batch. The source illustration was encoded as HEIC at 1200 × 800 pixels."
   }
 ]

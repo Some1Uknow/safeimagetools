@@ -6,12 +6,12 @@ import {
   isLossyConversionFormat,
   needsConversionBackground,
 } from "./conversion.ts";
-import type { ConversionFormat } from "./conversion.ts";
+import type { ConversionFormat, ConversionInputFormat } from "./conversion.ts";
 
 export interface ConvertImageOptions {
   file: Pick<File, "name" | "type">;
   image: HTMLImageElement;
-  inputFormat?: ConversionFormat;
+  inputFormat?: ConversionInputFormat;
   outputFormat: ConversionFormat;
   quality?: number;
   background?: string;

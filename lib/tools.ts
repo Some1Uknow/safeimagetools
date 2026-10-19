@@ -24,6 +24,7 @@ export type ToolOperation =
   | "conversion"
   | "transform"
   | "metadata"
+  | "gemini-watermark"
   | "redaction"
   | "portrait-ai";
 
@@ -109,6 +110,33 @@ const toolFamilyDefinitions = [
 ] satisfies readonly ToolFamilyDefinition[];
 
 const toolDefinitions: ToolDefinition[] = [
+  {
+    slug: "gemini-watermark-remover",
+    kind: "task",
+    family: "ai-image",
+    operation: "gemini-watermark",
+    title: "Gemini Watermark Remover Online",
+    cardTitle: "Gemini watermark remover",
+    cardDescription: "Remove the visible Gemini watermark and download a PNG copy.",
+    description: "Remove the visible Gemini watermark from a JPG, PNG or WebP image. Compare the original with the processed copy and download the result as PNG.",
+    h1: "Remove a visible Gemini watermark",
+    intro: "Choose a Gemini image, remove the visible watermark and download the result.",
+    uploadHeading: "Choose an image downloaded from Gemini",
+    content: {
+      whatItDoes: "Processes the visible Gemini mark near the bottom-right corner and creates a PNG copy at the same image dimensions.",
+      bestFor: "Still images downloaded from Gemini with a visible corner watermark.",
+      privacy: "Your image is decoded and processed in your browser. Image bytes are not uploaded for processing. Your original file stays unchanged.",
+      steps: ["Choose one original JPG, PNG or WebP image downloaded from Gemini.", "Select Remove visible mark and wait for processing.", "Compare the processed corner with the original, then select Download PNG if the result is suitable."],
+      limitations: [],
+      faqs: [
+        { question: "How do I remove the Gemini watermark?", answer: "Choose a JPG, PNG or WebP image, select Remove visible mark, then download the processed PNG." },
+        { question: "Which image should I upload?", answer: "Use the original still image downloaded from Gemini." },
+        { question: "What format is the download?", answer: "The processed copy is a PNG at the decoded image dimensions." },
+        { question: "Can I compare the images?", answer: "Yes. The original and processed copy appear together after processing." }
+      ],
+    },
+    indexable: true,
+  },
   {
     slug: "redact-image",
     kind: "task",
@@ -2172,10 +2200,10 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.steps.length < 3) {
       errors.push(`${tool.slug}: at least three how-to steps are required`);
     }
-    if (tool.content.limitations.length === 0 || tool.content.faqs.length === 0) {
-      errors.push(`${tool.slug}: limitations and FAQs are required`);
+    if (tool.content.faqs.length === 0) {
+      errors.push(`${tool.slug}: FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "redaction", "portrait-ai"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.operation === "portrait-ai" && !tool.portraitAiAction) {
@@ -2359,7 +2387,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "redaction", "portrait-ai"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

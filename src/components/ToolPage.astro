@@ -8,6 +8,7 @@ import { ImageEditor } from "../../components/editor/ImageEditor";
 import { FormatConverter } from "../../components/FormatConverter";
 import { HeicConverter } from "../../components/HeicConverter";
 import { MetadataRemover } from "../../components/MetadataRemover";
+import { GeminiWatermarkRemover } from "../../components/GeminiWatermarkRemover";
 import { ImageRedactor } from "../../components/ImageRedactor";
 import { TransformTool } from "../../components/TransformTool";
 import { PortraitAIImageTool } from "../../components/PortraitAIImageTool";
@@ -114,7 +115,9 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
           )}
         </p>}
         <div class="overflow-hidden border border-[#d9dad4] bg-white">
-        {tool.operation === "redaction" ? (
+        {tool.operation === "gemini-watermark" ? (
+          <GeminiWatermarkRemover task={tool} client:load />
+        ) : tool.operation === "redaction" ? (
           <ImageRedactor task={tool} client:load />
         ) : tool.operation === "metadata" ? (
           <MetadataRemover task={tool} client:load />

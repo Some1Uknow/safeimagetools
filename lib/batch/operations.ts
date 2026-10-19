@@ -2,8 +2,8 @@ import { compressImageToTarget } from "../compress.ts";
 import { convertImage } from "../convert-image.ts";
 import { resizeImage } from "../resize.ts";
 import { decodeBatchImage } from "./decode.ts";
-import { getOutputResourceError } from "./limits.ts";
-import type { BatchImageFormat, BatchItem, BatchOperationResult, BatchResizeSettings, BatchSettings } from "./types.ts";
+import { getOutputResourceError, isBatchItemPremiumLocked } from "./limits.ts";
+import type { BatchEntitlement, BatchInputFormat, BatchItem, BatchOperationResult, BatchResizeSettings, BatchSettings } from "./types.ts";
 
 export interface BatchDimensions {
   width: number;
@@ -44,7 +44,7 @@ export function isBatchItemNoChange(item: Pick<BatchItem, "format">, settings: B
   return settings.task === "convert" && item.format === settings.format;
 }
 
-function assertReady(item: BatchItem): asserts item is BatchItem & { format: BatchImageFormat; width: number; height: number } {
+function assertReady(item: BatchItem): asserts item is BatchItem & { format: BatchInputFormat; width: number; height: number } {
   if (!item.format || !item.width || !item.height) {
     throw new Error("This image did not finish checking. Remove it and choose it again.");
   }
@@ -72,17 +72,21 @@ function normalizeResult(
   };
 }
 
-export async function processBatchItem(item: BatchItem, settings: BatchSettings): Promise<BatchOperationResult> {
+export async function processBatchItem(item: BatchItem, settings: BatchSettings, entitlement: BatchEntitlement = { state: "free" }): Promise<BatchOperationResult> {
   assertReady(item);
+  if (isBatchItemPremiumLocked(item, entitlement)) throw new Error("Batch HEIC conversion requires Premium. Use HEIC to JPG for a single photo.");
   if (isBatchItemNoChange(item, settings)) throw new Error(`Already ${settings.format.toUpperCase()} — no conversion needed.`);
 
+  if (item.format === "heic" && settings.task !== "convert") {
+    throw new Error("Use Batch Convert for HEIC photos.");
+  }
   const decoded = await decodeBatchImage(item.file);
   try {
     if (settings.task === "resize") {
       const dimensions = calculateBatchResizeDimensions(decoded.width, decoded.height, settings);
       const resourceError = getOutputResourceError(dimensions.width, dimensions.height);
       if (resourceError) throw new Error(resourceError);
-      const format = settings.format === "original" ? item.format : settings.format;
+      const format = settings.format === "original" ? (item.format === "heic" ? "jpeg" : item.format) : settings.format;
       const result = await resizeImage({
         image: decoded.image,
         sourceFile: item.file,

@@ -1,8 +1,10 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertImage } from "../lib/convert-image.ts";
 import {
   PREMIUM_BATCH_MAX_FILES,
+  isBatchItemPremiumLocked,
   FREE_BATCH_MAX_FILES,
   getBatchRetainedFileLimitError,
   getBatchZipBudgetError,
@@ -17,6 +19,7 @@ import {
 } from "../lib/batch/limits.ts";
 import {
   calculateBatchResizeDimensions,
+  processBatchItem,
   isBatchItemNoChange,
 } from "../lib/batch/operations.ts";
 import {
@@ -443,4 +446,31 @@ test("conversion rejects same-format work and mismatched encoder output", async 
       /could not create a WebP/,
     );
   });
+});
+
+
+test("HEIC signature is content-based and preflight requires an explicit conversion opt-in", async () => {
+  const bytes = new Uint8Array(await readFile("tests/fixtures/batch-guides/landscape.heic"));
+  assert.equal(detectBatchFileSignature(bytes).format, "heic");
+  const file = makeFile(bytes, "renamed.jpg", "image/jpeg");
+  let decoded = 0;
+  const decode = async () => { decoded++; return { image: fakeImage(1200, 800), width: 1200, height: 800, release() {} }; };
+  await assert.rejects(preflightBatchFile(file, { decode }), /HEIC is supported in Batch Convert/);
+  assert.equal(decoded, 0);
+  const result = await preflightBatchFile(file, { allowHeic: true, decode, createThumbnail: async () => undefined });
+  assert.equal(result.format, "heic"); assert.equal(decoded, 1);
+  const oversized = new Uint8Array(20 * 1024 * 1024 + 1); oversized.set(bytes.subarray(0, 128));
+  await assert.rejects(preflightBatchFile(makeFile(oversized), { allowHeic: true, decode }), /under 20 MB/);
+  assert.equal(decoded, 1);
+});
+
+
+test("HEIC batch processing requires an active Premium entitlement", async () => {
+  for (const state of ["free", "checking", "unavailable"] as const) {
+    assert.equal(isBatchItemPremiumLocked({ format: "heic" }, { state }), true);
+    assert.equal(isBatchItemPremiumLocked({ format: "jpeg" }, { state }), false);
+  }
+  assert.equal(isBatchItemPremiumLocked({ format: "heic" }, { state: "active", product: "premium-subscription" }), false);
+  const file = makeFile(new Uint8Array([1]), "photo.heic", "image/heic");
+  await assert.rejects(processBatchItem({ id: "locked", name: file.name, file, format: "heic", width: 1200, height: 800, status: "ready", selected: true }, { task: "convert", format: "jpeg", quality: 90, background: "#ffffff" }), /requires Premium/);
 });

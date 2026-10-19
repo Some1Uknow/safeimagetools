@@ -72,7 +72,7 @@ export function isLossyConversionFormat(format: ConversionFormat): boolean {
 }
 
 export function needsConversionBackground(
-  inputFormat: ConversionFormat,
+  inputFormat: ConversionInputFormat,
   outputFormat: ConversionFormat,
 ): boolean {
   return inputFormat !== "jpeg" && outputFormat === "jpeg";
