@@ -4,12 +4,19 @@ on:
   pull_request:
     paths:
       - ".github/workflows/production-checks.yml"
+      - ".github/workflows/indexnow-production.yml"
       - "mcp-app/**"
       - "components/**"
       - "lib/**"
       - "tests/**"
+      - "scripts/seo/**"
       - "src/**"
       - "api/**"
+      - "public/**"
+      - "cloudflare/**"
+      - "wrangler.jsonc"
+      - "astro.config.ts"
+      - "vercel.json"
       - "src/pages/about.astro"
       - "src/pages/privacy.astro"
       - "src/pages/llms.txt.ts"
@@ -23,12 +30,19 @@ on:
       - experiment-official-sdk
     paths:
       - ".github/workflows/production-checks.yml"
+      - ".github/workflows/indexnow-production.yml"
       - "mcp-app/**"
       - "components/**"
       - "lib/**"
       - "tests/**"
+      - "scripts/seo/**"
       - "src/**"
       - "api/**"
+      - "public/**"
+      - "cloudflare/**"
+      - "wrangler.jsonc"
+      - "astro.config.ts"
+      - "vercel.json"
       - "src/pages/about.astro"
       - "src/pages/privacy.astro"
       - "src/pages/llms.txt.ts"
@@ -84,5 +98,40 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build and verify website
         env:
-          PUBLIC_SITE_URL: https://www.iloveimg.fun
+          PUBLIC_SITE_URL: https://safeimagetools.com
         run: pnpm build
+      - name: Upload production assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: safeimagetools-site-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  cloudflare-deploy:
+    name: Cloudflare production deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [mcp, site]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download verified site assets
+        uses: actions/download-artifact@v4
+        with:
+          name: safeimagetools-site-dist
+          path: dist/
+      - name: Check Cloudflare deployment credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add the CLOUDFLARE_API_TOKEN repository secret before deploying."; exit 1; }
+      - name: Deploy Worker and static assets
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          wranglerVersion: "4.151.1"
+          command: deploy
