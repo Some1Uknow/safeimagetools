@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { databasePoolOptions } from "../../api/_lib/db.ts";
+import { isPremiumCheckoutAllowedForUser, parsePremiumCheckoutAccountAllowlist } from "../../api/_lib/billing.ts";
 import { createDodoClient } from "../../api/_lib/dodo-client.ts";
 
 test("all production database pools verify TLS despite URL sslmode overrides", () => {
@@ -52,4 +53,14 @@ test("subscription product validation rejects a one-cycle total term", async () 
     product.product.price.subscription_period_interval = product.plan === "monthly" ? "Month" : "Year";
     assert.throws(() => validatePlanProducts([product], "bus_test"));
   }
+});
+
+
+test("public checkout rollout allows ordinary verified customers while preserving auth and flag checks", () => {
+  const config = { checkoutEnabled: true, checkoutAccountAllowlist: parsePremiumCheckoutAccountAllowlist("*") };
+  assert.equal(isPremiumCheckoutAllowedForUser({ id: "ordinary-customer", emailVerified: true }, config), true);
+  assert.equal(isPremiumCheckoutAllowedForUser({ id: "ordinary-customer", emailVerified: false }, config), false);
+  assert.equal(isPremiumCheckoutAllowedForUser(null, config), false);
+  assert.equal(isPremiumCheckoutAllowedForUser({ id: "ordinary-customer", emailVerified: true }, { ...config, checkoutEnabled: false }), false);
+  assert.equal(isPremiumCheckoutAllowedForUser({ id: "ordinary-customer", emailVerified: true }, { ...config, checkoutAccountAllowlist: ["canary-only"] }), false);
 });
