@@ -25,8 +25,8 @@ const current = tools.find(tool => `/${tool.slug}` === pathname);
 const active = (href: string, family?: string) => pathname === href || (family !== undefined && current?.family === family);
 ---
 <nav class="relative z-40 border-b border-[#e4dfe9] bg-white" aria-label="Primary">
-  <div class="mx-auto flex min-h-[72px] max-w-[1600px] items-center gap-1 px-3 sm:gap-6 sm:px-6 xl:gap-3">
-    <a href="/" class="flex min-h-11 shrink-0 items-center" aria-label="iLoveIMG home"><BrandWordmark className="w-26 sm:w-36" /></a>
+  <div class="mx-auto flex min-h-[72px] max-w-[1600px] items-center gap-1 px-3 max-[360px]:px-2 sm:gap-6 sm:px-6 xl:gap-3">
+    <a href="/" class="flex min-h-11 shrink-0 items-center gap-1 max-[360px]:gap-0" aria-label="SafeImageTools home"><img src="/brand/safeimagetools-mark.png" alt="" aria-hidden="true" width="192" height="192" class="size-8 shrink-0 max-[360px]:size-7" /><BrandWordmark className="w-32 max-[360px]:w-24 sm:w-36" /></a>
     <div class="hidden items-center gap-1 xl:flex xl:gap-1">
       {primary.map(link => <a href={link.href} aria-current={pathname === link.href ? "page" : undefined} class:list={["inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm font-semibold transition-colors hover:text-[#c84834] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1]", active(link.href,link.family) ? "text-[#c84834]" : "text-[#343934]"]}><ToolIcon name={link.family} class="h-5 w-5 shrink-0" />{link.label}</a>)}
       <a href="/#batch-tools" class="inline-flex min-h-11 items-center gap-2 whitespace-nowrap px-2 text-sm font-semibold text-[#343934] hover:text-[#c84834] focus-visible:outline-2 focus-visible:outline-[#6451a1]"><ToolIcon name="batch" class="h-5 w-5 shrink-0" />Batch tools</a>

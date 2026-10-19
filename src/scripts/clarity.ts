@@ -14,7 +14,7 @@ declare global {
 
 const projectId = import.meta.env.PUBLIC_CLARITY_PROJECT_ID?.trim();
 const hostname = window.location.hostname.toLowerCase();
-const isProductionHost = hostname === "iloveimg.fun" || hostname === "www.iloveimg.fun";
+const isProductionHost = hostname === "safeimagetools.com" || hostname === "www.safeimagetools.com";
 const isStaging = import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 const privateRoute = /^\/(?:account|billing|sign-in|sign-up|forgot-password|reset-password)(?:\/|$)/.test(
   window.location.pathname,

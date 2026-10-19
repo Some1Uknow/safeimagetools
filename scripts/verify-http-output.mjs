@@ -110,7 +110,7 @@ try {
   assert.equal(notFound.status, 404, "an unknown route must return HTTP 404");
   assert.doesNotMatch(
     notFoundBody,
-    /<title>iLoveIMG \| Free Online Image Tools<\/title>/,
+    /<title>Free Online Image Tools \| SafeImageTools<\/title>/,
     "an unknown route must not return the homepage shell",
   );
   assert.doesNotMatch(notFoundBody, /<nav\b/i, "the 404 page should not render the primary navigation shell");

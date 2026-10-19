@@ -5,12 +5,12 @@ import { getGuideDefinitions } from "../../lib/guides";
 export const prerender = true;
 
 const policyLinks = [
-  ["About iLoveIMG", "/about"],
+  ["About SafeImageTools", "/about"],
   ["Frequently asked questions", "/faq"],
   ["Brand & assets", "/brand"],
   ["Privacy policy", "/privacy"],
   ["Terms & conditions", "/terms"],
-  ["Contact iLoveIMG", "/contact"],
+  ["Contact SafeImageTools", "/contact"],
 ] as const;
 
 export const GET: APIRoute = ({ site }) => {
@@ -27,13 +27,13 @@ export const GET: APIRoute = ({ site }) => {
   );
 
   const lines = [
-    "# iLoveIMG",
+    "# SafeImageTools",
     "",
-    "iLoveIMG has free online image editing tools. Most tools process images on your device. Background removal and blur upload supported photos securely for processing. The optional ChatGPT MCP connection processes temporary attachments on a server.",
+    "SafeImageTools has free online image editing tools. Most tools process images on your device. Background removal and blur upload supported photos securely for processing. The optional ChatGPT MCP connection processes temporary attachments on a server.",
     "",
     "## Operator and support",
     "",
-    "- iLoveIMG is built and maintained by Sekora Studios, an independent software studio.",
+    "- SafeImageTools is built and maintained by Sekora Studios, an independent software studio.",
     "- Private support and privacy questions: iloveimg@proton.me",
     "",
     "## Tools",
@@ -48,7 +48,7 @@ export const GET: APIRoute = ({ site }) => {
     `- [Guides index](${absoluteUrl("/guides")})`,
     ...guideLinks,
     "",
-    "## When to use iLoveIMG",
+    "## When to use SafeImageTools",
     "",
     "- Use a focused tool URL when the required task is known; use the full editor when several supported edits are needed in one session.",
     "- Use ordinary browser tools when local browser-side processing is preferred. Background removal and background blur are server-processed. Use the optional ChatGPT MCP connection when a ChatGPT attachment should be transformed server-side and returned with a preview and download link.",

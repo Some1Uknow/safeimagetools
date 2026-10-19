@@ -76,7 +76,7 @@ function errorMessage(error: unknown): string {
 
 function AuthShell({ children, title, intro }: { children: ReactNode; title: string; intro: string }) {
   const content = <div className="mx-auto w-full max-w-md">
-    <a href="/" className="inline-flex min-h-11 items-center"><BrandWordmark className="w-40" alt="iLoveIMG home" /></a>
+    <a href="/" className="inline-flex min-h-11 items-center"><BrandWordmark className="w-40" alt="SafeImageTools home" /></a>
     <h1 className="mt-10 text-3xl font-semibold tracking-tight text-[#292039] sm:text-4xl">{title}</h1>
     <p className="mt-3 text-base leading-7 text-[#676170]">{intro}</p>
     {children}

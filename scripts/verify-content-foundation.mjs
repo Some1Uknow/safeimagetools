@@ -29,7 +29,7 @@ assert.match(
 assert.match(
   homepage,
   /<meta name="twitter:site" content="@iloveimgdotfun"/,
-  "homepage must identify the iLoveIMG X account in Twitter card metadata",
+  "homepage must identify the SafeImageTools X account in Twitter card metadata",
 );
 assert.doesNotMatch(
   homepage,
@@ -37,7 +37,7 @@ assert.doesNotMatch(
   "product pages should not invent an individual twitter:creator identity",
 );
 const xProfileLinks = [...homepage.matchAll(/href="https:\/\/x\.com\/iloveimgdotfun"/g)];
-assert.equal(xProfileLinks.length, 1, "homepage footer must contain exactly one iLoveIMG X profile link");
+assert.equal(xProfileLinks.length, 1, "homepage footer must contain exactly one SafeImageTools X profile link");
 assert.match(
   homepage,
   /<a href="https:\/\/x\.com\/iloveimgdotfun" rel="me noopener noreferrer"[^>]*>X<\/a>/,
@@ -60,7 +60,7 @@ const homepageFaqQuestions = [
   "Do I need to create an account?",
   "Are my images uploaded to a server for editing?",
   "Which image formats can I download?",
-  "Can I use iLoveIMG on my phone?",
+  "Can I use SafeImageTools on my phone?",
   "Should I use the full image editor or an individual tool?",
 ];
 for (const question of homepageFaqQuestions) {
@@ -81,14 +81,14 @@ assert.match(about, /href="\/privacy"/, "about page must link to the privacy pol
 assert.match(
   about,
   /href="https:\/\/x\.com\/iloveimgdotfun"/,
-  "about page must link to the official iLoveIMG X account",
+  "about page must link to the official SafeImageTools X account",
 );
 assert.doesNotMatch(about, /github\.com|GitHub/i, "about page must not expose a private source repository");
 
 assert.match(
   contact,
   /href="https:\/\/x\.com\/iloveimgdotfun"/,
-  "contact page must link to the official iLoveIMG X account",
+  "contact page must link to the official SafeImageTools X account",
 );
 assert.match(contact, /href="mailto:iloveimg@proton\.me"/, "contact page must expose private email support");
 assert.ok(contact.includes("iloveimg@proton.me"), "contact page must display private email support");
@@ -134,7 +134,7 @@ assert.match(privacy, /https:\/\/policies\.google\.com\/technologies\/partner-si
 
 assert.ok(brand.includes("Brand &amp; assets"), "brand page must expose its heading");
 assert.ok(brand.includes("Sekora Studios"), "brand page must identify the product operator");
-assert.match(brand, /href="\/brand\/iluvimage-wordmark\.png"/, "brand page must link the wordmark asset");
+assert.match(brand, /href="\/brand\/safeimagetools-wordmark\.png"/, "brand page must link the wordmark asset");
 assert.match(brand, /href="\/og-image\.png"/, "brand page must link the Open Graph asset");
 assert.match(brand, /href="\/icons\/pwa-512x512\.png"/, "brand page must link the app icon asset");
 assert.match(brand, /href="mailto:iloveimg@proton\.me"/, "brand page must expose the support email");
@@ -168,7 +168,7 @@ for (const route of [
   "/guides/crop-vs-resize",
 ]) {
   assert.ok(
-    llms.includes(`https://www.iloveimg.fun${route}`),
+    llms.includes(`https://safeimagetools.com${route}`),
     `llms.txt is missing the guide link: ${route}`,
   );
 }

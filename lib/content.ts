@@ -38,7 +38,7 @@ export const homepageFaqs: ToolFaq[] = [
       "You can export supported edits as PNG, JPG, or WebP files.",
   },
   {
-    question: "Can I use iLoveIMG on my phone?",
+    question: "Can I use SafeImageTools on my phone?",
     answer:
       "Yes. The tools are designed for modern desktop and mobile browsers. Very large images may exceed your device’s memory or your browser’s limits.",
   },

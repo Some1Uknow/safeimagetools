@@ -61,7 +61,7 @@ export default function PricingExperience() {
       <section className="grid min-h-screen bg-white lg:grid-cols-2">
         <div className="flex items-center px-6 py-12 sm:px-12 lg:py-16">
           <div className="mx-auto w-full max-w-md">
-            <a href="/" className="inline-flex min-h-11 items-center"><img src="/brand/iluvimage-wordmark.png" alt="iLoveIMG home" className="h-auto w-40" /></a>
+            <a href="/" className="inline-flex min-h-11 items-center"><img src="/brand/safeimagetools-wordmark.svg" alt="SafeImageTools home" className="h-auto w-40" /></a>
             <h1 className="mt-10 text-4xl font-semibold tracking-tight text-[#292039]">{subscribed ? billing.data?.premiumActive ? "You have Premium" : "Manage your plan" : personalizedPending ? "Premium" : "Upgrade to Premium"}</h1>
             <p className="mt-3 text-base leading-7 text-[#676170]">{subscribed ? "Your plan and image allowance, all in one place." : <>Your finished image, in <strong className="font-semibold text-[#292039]">full size</strong>. Choose the plan that works for you.</>}</p>
             {cancelled && <p className="mt-5 rounded-xl bg-[#fff4dd] p-4 text-sm text-[#68552c]" role="status">You left checkout. Choose a plan when you’re ready.</p>}

@@ -86,7 +86,7 @@ test("batch resize keeps mixed proportions, isolates a corrupt image, and export
   expect(singleMetadata.height).toBe(67);
 
   const zip = await downloadFrom(page, results.getByRole("button", { name: "Download ZIP (2 images)" }));
-  expect(zip.download.suggestedFilename()).toBe("iloveimg-batch-resize.zip");
+  expect(zip.download.suggestedFilename()).toBe("safeimagetools-batch-resize.zip");
   const entries = unzipSync(zip.buffer);
   expect(Object.keys(entries).sort()).toEqual(["portrait-67x100.png", "wide-100x67.png"]);
   expect((await sharp(Buffer.from(entries["wide-100x67.png"])).metadata()).width).toBe(100);

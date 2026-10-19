@@ -17,8 +17,7 @@ const structuredData = {
     {
       "@type": "WebSite",
       "@id": `${homepageUrl}#website`,
-      name: "iLoveIMG",
-      alternateName: "iloveimg.fun",
+      name: "SafeImageTools",
       url: homepageUrl,
       description,
       inLanguage: "en",
@@ -36,7 +35,7 @@ const structuredData = {
       logo: {
         "@type": "ImageObject",
         "@id": `${homepageUrl}#logo`,
-        url: new URL("/brand/iluvimage-wordmark.png", Astro.site).toString(),
+        url: new URL("/safeimagetools-logo.png", Astro.site).toString(),
       },
       contactPoint: {
         "@type": "ContactPoint",
@@ -49,7 +48,7 @@ const structuredData = {
     {
       "@type": "WebApplication",
       "@id": `${homepageUrl}#application`,
-      name: "iLoveIMG",
+      name: "SafeImageTools",
       url: homepageUrl,
       description,
       provider: {

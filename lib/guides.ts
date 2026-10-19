@@ -16,7 +16,7 @@ const guideDefinitions = [
   {
     slug: "image-aspect-ratios",
     title: "Image aspect ratios explained",
-    seoTitle: "Image Aspect Ratios Explained | iLoveIMG",
+    seoTitle: "Image Aspect Ratios Explained | SafeImageTools",
     description:
       "Learn how width-to-height ratios work, compare common portrait and landscape formats, and see pixel dimensions that preserve each image ratio.",
     summary: "Compare square, portrait, and landscape ratios with matching pixel dimensions.",
@@ -25,7 +25,7 @@ const guideDefinitions = [
   {
     slug: "crop-vs-resize",
     title: "Cropping vs resizing images",
-    seoTitle: "Cropping vs Resizing Images | iLoveIMG",
+    seoTitle: "Cropping vs Resizing Images | SafeImageTools",
     description:
       "Understand how cropping changes the visible frame and resizing changes pixel dimensions, then choose the right order for exact image sizes.",
     summary: "Learn which action changes the visible frame and which changes pixel dimensions.",
@@ -34,7 +34,7 @@ const guideDefinitions = [
   {
     slug: "how-to-make-passport-size-photo",
     title: "How to make a passport-size photo",
-    seoTitle: "How to Make a Passport-Size Photo | iLoveIMG",
+    seoTitle: "How to Make a Passport-Size Photo | SafeImageTools",
     description:
       "Learn how to prepare a passport-size photo by checking the official requirements, choosing the right crop, and resizing the image without distortion.",
     summary: "Check official requirements, crop the photo, and resize it without assuming one size works everywhere.",
@@ -43,7 +43,7 @@ const guideDefinitions = [
   {
     slug: "how-to-resize-photo-for-a-form",
     title: "How to resize a photo for an online form",
-    seoTitle: "How to Resize a Photo for an Online Form | iLoveIMG",
+    seoTitle: "How to Resize a Photo for an Online Form | SafeImageTools",
     description:
       "Find the right image tool for an online form: resize exact dimensions, crop or fit a different shape, compress a KB limit, or combine those steps in the right order.",
     summary: "Match a form's wording to resize, crop, fit, or compress the image.",

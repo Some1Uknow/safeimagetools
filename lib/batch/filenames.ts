@@ -39,5 +39,5 @@ export function createUniqueBatchFilename(filename: string, usedNames: Set<strin
 }
 
 export function getBatchArchiveFilename(task: BatchTask): string {
-  return `iloveimg-batch-${task}.zip`;
+  return `safeimagetools-batch-${task}.zip`;
 }

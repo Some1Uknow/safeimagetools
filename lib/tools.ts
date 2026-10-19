@@ -212,7 +212,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Is my image uploaded to a server?",
           answer:
-            "No. The image is read, encoded, and previewed in your browser. Image pixels and file blobs are not sent to an iLoveIMG server.",
+            "No. The image is read, encoded, and previewed in your browser. Image pixels and file blobs are not sent to a SafeImageTools server.",
         },
       ],
     },
@@ -367,7 +367,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Is my image uploaded to make it square?",
           answer:
-            "No. The image is processed locally in your browser and is not uploaded to an iLoveIMG image-processing server.",
+            "No. The image is processed locally in your browser and is not uploaded to a SafeImageTools image-processing server.",
         },
       ],
     },
@@ -478,7 +478,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Forms, upload fields, or designs that need a 1080 × 1080 pixel square image.",
       privacy:
-        "The 1080 × 1080 resize runs locally in your browser without uploading the source image to an iLoveIMG server.",
+        "The 1080 × 1080 resize runs locally in your browser without uploading the source image to a SafeImageTools server.",
       steps: [
         "Select an image from your device.",
         "Choose PNG, JPEG, or WebP for the resized file.",
@@ -521,7 +521,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Vertical designs or uploads that need exactly 1080 × 1920 pixels.",
       privacy:
-        "The exact-size resize runs in your browser and the selected image is not uploaded to an iLoveIMG server.",
+        "The exact-size resize runs in your browser and the selected image is not uploaded to a SafeImageTools server.",
       steps: [
         "Select an image from your device.",
         "Choose PNG, JPEG, or WebP output.",
@@ -564,7 +564,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Displays, upload fields, presentations, or thumbnails that need exactly 1920 × 1080 pixels.",
       privacy:
-        "The selected image is resized locally in your browser and is not uploaded to an iLoveIMG server.",
+        "The selected image is resized locally in your browser and is not uploaded to a SafeImageTools server.",
       steps: [
         "Select an image from your device.",
         "Choose PNG, JPEG, or WebP for the output.",
@@ -607,7 +607,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Icons, avatars, or upload fields that need exactly 512 × 512 pixels.",
       privacy:
-        "The 512 × 512 resize is processed locally in your browser without uploading the image to an iLoveIMG server.",
+        "The 512 × 512 resize is processed locally in your browser without uploading the image to a SafeImageTools server.",
       steps: [
         "Select an image from your device.",
         "Choose PNG, JPEG, or WebP output.",
@@ -651,7 +651,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Make the edit and download the result.",
       ],
       limitations: [
-        "Only the image tools currently available in iLoveIMG are listed here.",
+        "Only the image tools currently available in SafeImageTools are listed here.",
       ],
       faqs: [
         {
@@ -1242,7 +1242,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Negative-style effects, reversed graphics, and checking how artwork looks with opposite colors.",
       privacy:
-        "Color inversion is processed locally in the browser, and iLoveIMG does not store the image.",
+        "Color inversion is processed locally in the browser, and SafeImageTools does not store the image.",
       steps: [
         "Select an image from your device.",
         "Check the inverted-color preview.",
@@ -1286,7 +1286,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Giving portraits, landscapes, and old-photo-style images a warm, classic look.",
       privacy:
-        "The sepia preview and export are created locally in the browser; iLoveIMG does not store the image.",
+        "The sepia preview and export are created locally in the browser; SafeImageTools does not store the image.",
       steps: [
         "Select an image from your device.",
         "Check the sepia preview.",
@@ -1323,7 +1323,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Changing formats for websites, upload forms, editors, or apps that require a specific file type.",
       privacy:
-        "Your image is decoded, converted, and encoded locally in your browser and is not uploaded to iLoveIMG.",
+        "Your image is decoded, converted, and encoded locally in your browser and is not uploaded to SafeImageTools.",
       steps: [
         "Choose a JPG, PNG, or WebP image from your device.",
         "Select the output format and adjust quality when JPG or WebP output supports it.",
@@ -1365,7 +1365,7 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "conversion",
     conversion: { inputFormat: "heic", outputFormat: "jpeg" },
     title: "HEIC to JPG Converter",
-    seoTitle: "HEIC to JPG Converter | iLoveIMG",
+    seoTitle: "HEIC to JPG Converter | SafeImageTools",
     cardTitle: "HEIC to JPG",
     cardDescription: "Turn a HEIC photo into a JPG without uploading it.",
     description: "Convert a HEIC or HEIF photo to JPG in your browser. No upload or account needed. Convert one still photo at a time, up to 20 MB and 24 megapixels.",
@@ -1470,7 +1470,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Smaller photo files, email attachments, upload forms, and websites that require JPG images.",
       privacy:
-        "Your PNG is processed locally in your browser and is not uploaded to iLoveIMG.",
+        "Your PNG is processed locally in your browser and is not uploaded to SafeImageTools.",
       steps: [
         "Choose a PNG image from your device.",
         "Pick a background for transparent pixels and set JPG quality.",
@@ -1640,7 +1640,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Apps, forms, email attachments, or older software that accepts JPG but not WebP.",
       privacy:
-        "Your WebP is processed locally in your browser and is not uploaded to iLoveIMG.",
+        "Your WebP is processed locally in your browser and is not uploaded to SafeImageTools.",
       steps: [
         "Choose a WebP image from your device.",
         "Pick a background for transparent pixels and set JPG quality.",
@@ -1909,7 +1909,7 @@ const toolDefinitions: ToolDefinition[] = [
           answer: "You can create and download a resized preview for free. An account with Premium access is required for the original-size HD result.",
         },
         {
-          question: "Does iLoveIMG upload my photo to remove the background?",
+          question: "Does SafeImageTools upload my photo to remove the background?",
           answer: "Yes. It is uploaded securely for processing and automatically removed within 24 hours. Only a resized preview is available without Premium; full-size output is generated after an authorized HD request.",
         },
         {

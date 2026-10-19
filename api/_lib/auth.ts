@@ -149,7 +149,7 @@ const rateLimitHooks = createAuthMiddleware(async (ctx) => {
 });
 
 const auth = betterAuth({
-  appName: "iLoveIMG",
+  appName: "SafeImageTools",
   baseURL,
   basePath: "/api/auth",
   secret,

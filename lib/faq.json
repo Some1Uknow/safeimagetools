@@ -5,14 +5,14 @@
     "questions": [
       {
         "id": "getting-started-1",
-        "question": "What can I do with iLoveIMG?",
+        "question": "What can I do with SafeImageTools?",
         "answer": "You can resize, crop, compress, convert, rotate, flip, adjust, and filter images. Use a focused tool for one task or the image editor to combine several edits.",
         "href": "/editor",
         "label": "Open the image editor"
       },
       {
         "id": "getting-started-2",
-        "question": "Is iLoveIMG free to use?",
+        "question": "Is SafeImageTools free to use?",
         "answer": "The image tools on this website are free to use. You can choose an image, edit it, and download the result without creating an account.",
         "href": "/",
         "label": "Browse all tools"
@@ -219,7 +219,7 @@
       {
         "id": "privacy-2",
         "question": "Do you store my photos?",
-        "answer": "The browser tools do not send your selected image to an iLoveIMG image-processing server or provide account-based cloud storage. The separate ChatGPT MCP workflow stages transformed results temporarily.",
+        "answer": "The browser tools do not send your selected image to a SafeImageTools image-processing server or provide account-based cloud storage. The separate ChatGPT MCP workflow stages transformed results temporarily.",
         "href": "/privacy",
         "label": "Read the processing details"
       },
@@ -232,10 +232,10 @@
       },
       {
         "id": "privacy-4",
-        "question": "Who runs iLoveIMG?",
-        "answer": "iLoveIMG is built and maintained by Sekora Studios, an independent software studio. You can learn more about the site and contact its maintainer through the About and Contact pages.",
+        "question": "Who runs SafeImageTools?",
+        "answer": "SafeImageTools is built and maintained by Sekora Studios, an independent software studio. You can learn more about the site and contact its maintainer through the About and Contact pages.",
         "href": "/about",
-        "label": "About iLoveIMG"
+        "label": "About SafeImageTools"
       },
       {
         "id": "privacy-5",

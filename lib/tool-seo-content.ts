@@ -13,7 +13,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         heading: "What can you do in the image editor?",
         paragraphs: [
           "The full editor is for jobs that need more than one change. You can crop an image, adjust light and color, apply a filter, draw, add text or shapes, and then export the finished result from the same editing session.",
-          "If you only need one specific change, a focused iLoveIMG tool can be faster because it opens with the relevant control or preset already selected.",
+          "If you only need one specific change, a focused SafeImageTools tool can be faster because it opens with the relevant control or preset already selected.",
         ],
       },
       {
@@ -28,7 +28,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     faqs: [
       {
         question: "Is the online image editor free?",
-        answer: "Yes. The current iLoveIMG editor is free to use and does not require payment to edit or export an image.",
+        answer: "Yes. The current SafeImageTools editor is free to use and does not require payment to edit or export an image.",
       },
       {
         question: "Do I need an account to edit an image?",
@@ -505,7 +505,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Are image adjustments processed locally?",
-        answer: "Yes. Adjustments run in your browser. Your image is not uploaded to iLoveIMG.",
+        answer: "Yes. Adjustments run in your browser. Your image is not uploaded to SafeImageTools.",
       },
       {
         question: "Which formats can I export after adjusting an image?",
@@ -839,7 +839,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Is my image uploaded to a server?",
         answer:
-          "No. Image pixels stay in your browser while the image is compressed, and the selected image is not uploaded to an iLoveIMG server.",
+          "No. Image pixels stay in your browser while the image is compressed, and the selected image is not uploaded to a SafeImageTools server.",
       },
     ],
   },
@@ -1142,7 +1142,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Is the 1080 × 1080 resize processed locally?",
-        answer: "Yes. The resize and output encoding happen in your browser without uploading the image to an iLoveIMG server.",
+        answer: "Yes. The resize and output encoding happen in your browser without uploading the image to a SafeImageTools server.",
       },
     ],
   },

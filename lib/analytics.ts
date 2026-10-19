@@ -177,7 +177,7 @@ function getAnalyticsEnvironment(hostname: string): AnalyticsEnvironment {
     return "development";
   }
   if (hostname.endsWith(".vercel.app")) return "preview";
-  if (hostname === "iloveimg.fun" || hostname === "www.iloveimg.fun") return "production";
+  if (hostname === "safeimagetools.com" || hostname === "www.safeimagetools.com" || hostname === "iloveimg.fun" || hostname === "www.iloveimg.fun") return "production";
   return "other";
 }
 
@@ -188,6 +188,8 @@ function getExternalReferrerDomain(hostname: string): string | undefined {
     const referrerHostname = new URL(document.referrer).hostname.toLowerCase();
     if (
       referrerHostname === hostname ||
+      referrerHostname === "safeimagetools.com" ||
+      referrerHostname === "www.safeimagetools.com" ||
       referrerHostname === "iloveimg.fun" ||
       referrerHostname === "www.iloveimg.fun" ||
       referrerHostname.endsWith(".iloveimg.fun")

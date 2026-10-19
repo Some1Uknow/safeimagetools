@@ -1,5 +1,5 @@
-export function BrandWordmark({ className = "w-36", alt = "iLoveIMG" }: { className?: string; alt?: string }) {
+export function BrandWordmark({ className = "w-36", alt = "SafeImageTools" }: { className?: string; alt?: string }) {
   return <span className={`brand-wordmark ${className}`}>
-    <img src="/brand/iluvimage-wordmark.png" alt={alt} width="320" height="101" decoding="async" />
+    <img src="/brand/safeimagetools-wordmark.svg" alt={alt} width="508" height="76" decoding="async" />
   </span>;
 }
