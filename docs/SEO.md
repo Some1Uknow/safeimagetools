@@ -4,7 +4,7 @@ Use [Adding a new tool](ADDING_A_NEW_TOOL.md) for research, distinct-intent chec
 
 ## Research to retain
 
-- [New-tool opportunities](../reports/tool-opportunities-2026-10-17/README.md): US, UK, Canadian and Australian keyword research for privacy, watermark removal and image enhancement, with Google intent samples and OSS findings.
+- [New-tool opportunities](../archive/research-2026-10/tool-opportunities-2026-10-17/README.md): US, UK, Canadian and Australian keyword research for privacy, watermark removal and image enhancement, with Google intent samples and OSS findings.
 - [Content research](image-tool-saas-content-research.md): keep tools easy to start and supporting copy useful.
 - [FAQ research](FAQ-RESEARCH-2026-10-12.md): US keyword observations and question-selection decisions.
 - [Keyword opportunities](../reports/keyword-opportunities-2026-10-09/README.md): dated US, UK, Canada, Australia and New Zealand research. Some linked raw evidence files are missing from the repository. Check the current guide registry before treating a brief as new work.

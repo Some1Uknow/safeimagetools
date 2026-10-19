@@ -9,7 +9,7 @@ The fixes are implemented and verified; see [release evidence and residual gates
 
 The Railway source now includes the authenticated API gateway, trusted-proxy handling and metrics that were already deployed but missing from this repository. Deployed source hashes were read back before reconciliation. No new database migration, secret or admission-flag change is required.
 
-MCP keeps `mcp.iloveimg.fun`, `iloveimg-image-transform`, the `iloveimg` connector alias and `iloveimg-chatgpt` package identity. Only visible branding/listing assets change. The alternate renamed package remains an unpublished local draft.
+MCP keeps `mcp.iloveimg.fun`, `iloveimg-image-transform`, the `iloveimg` connector alias and `iloveimg-chatgpt` package identity. Only visible branding/listing assets change. The alternate renamed package was removed in the subsequent 19 October cleanup.
 
 Remaining external acceptance: GitHub's Search Console refresh token was expired/revoked in the last scheduled run. The verified property is now `sc-domain:safeimagetools.com`; the OAuth credentials need renewal before live scheduled reporting can pass. Plugin publisher attestations/review and physical-device multi-touch acceptance remain separate checks. Public checkout remains disabled.
 

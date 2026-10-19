@@ -1,0 +1,12 @@
+{
+  "railway": {
+    "hardLimitUsd": 10,
+    "currentUsageUsd": 0.7441916319490124,
+    "estimatedPeriodBillUsd": 2.765890231416987,
+    "scope": "whole workspace",
+    "period": {
+      "end": "2026-11-13T12:20:30+00:00",
+      "start": "2026-10-13T12:20:30+00:00"
+    }
+  }
+}

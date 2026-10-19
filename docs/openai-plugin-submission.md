@@ -48,6 +48,6 @@ and the domain challenge token is not committed or exposed in source.
 
 ## Compatibility decision — 19 October 2026
 
-Use the existing package identifier `iloveimg-chatgpt`, connection key `iloveimg`, server identity `iloveimg-image-transform`, widget resource URI and production endpoint. These are stable technical identifiers; visible branding is SafeImageTools. Version 1.0.2 updates listing copy/icons without a new connection namespace. The separate `plugins/safeimagetools-chatgpt/` directory is an unpublished rename draft, not the bundle to submit.
+Use the existing package identifier `iloveimg-chatgpt`, connection key `iloveimg`, server identity `iloveimg-image-transform`, widget resource URI and production endpoint. These are stable technical identifiers; visible branding is SafeImageTools. Version 1.0.2 updates listing copy/icons without a new connection namespace. The alternate `plugins/safeimagetools-chatgpt/` rename draft was removed during the 19 October cleanup; use only the stable-identity bundle above.
 
 The website build no longer depends on either plugin bundle. MCP package checks validate the existing-identity update separately. Portal attestations, actual ChatGPT review cases and final publication still require the publisher; do not claim those actions were completed by source validation.

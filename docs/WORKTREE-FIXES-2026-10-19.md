@@ -77,4 +77,8 @@ The [complete file accounting](WORKTREE-FILE-ACCOUNTING-2026-10-19.csv) covers a
 
 ## Preserved residual worktree
 
-After the release/documentation commits, 73 untracked local research, security, screenshot/log and unpublished-plugin files remain. No tracked source modification or deletion remains. Previously inventoried browser/design captures are retained under narrow ignores. The accounting CSV contains 283 rows: all 253 original dirty paths plus follow-up additions, with no unclassified residual path. It assigns operational SEO files BLOCKED until OAuth renewal.
+Immediately after the release/documentation commits, 73 untracked local research, security, screenshot/log and unpublished-plugin files remained. No tracked source modification or deletion remains. Previously inventoried browser/design captures are retained under narrow ignores. The accounting CSV contains 283 rows: all 253 original dirty paths plus follow-up additions, with no unclassified residual path. It assigns operational SEO files BLOCKED until OAuth renewal.
+
+### Subsequent cleanup — 19 October 2026
+
+At the owner’s request, 64 obsolete untracked files and 55 ignored generated capture/report files were removed (16,695,006 bytes total). Nine useful research, brand and security evidence files were retained in the [archive index](../archive/README.md). Historical security concerns remain documented rather than silently discarded. This supersedes the earlier local-artifact retention status above; production source and the active MCP bundle were unchanged. The accounting CSV records each removed or archived path.

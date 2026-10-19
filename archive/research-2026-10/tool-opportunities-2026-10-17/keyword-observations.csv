@@ -1,0 +1,102 @@
+country,seed,report,keyword,kd,monthly_volume_band
+US,metadata remover,phrase,metadata remover,Hard,>1000
+US,metadata remover,phrase,image metadata remover,Medium,>100
+US,metadata remover,questions,what is metadata remover,N/A,<100
+US,exif remover,phrase,exif remover,Medium,>100
+US,remove metadata,phrase,remove metadata from photo,Easy,>1000
+UK,remove metadata,phrase,remove metadata from photo,Medium,>100
+CA,remove metadata,phrase,remove metadata from photo,Medium,>100
+AU,remove metadata,phrase,remove metadata from photo,Easy,<100
+US,remove metadata,questions,how to remove metadata from photos,Easy,>100
+UK,remove metadata,questions,how to remove metadata from photos,Easy,<100
+CA,remove metadata,questions,how to remove metadata from photos,Easy,<100
+AU,remove metadata,questions,how to remove metadata from photos,Easy,<100
+US,remove metadata,questions,how to remove metadata from photos iphone,Easy,<100
+US,remove metadata,questions,how to remove ai metadata from photos,N/A,<100
+US,redact image,phrase,redact image,Easy,>100
+UK,redact image,phrase,redact image,Easy,<100
+CA,redact image,phrase,redact image,N/A,<100
+AU,redact image,phrase,redact image,N/A,<100
+US,redact image,phrase,redact image online,Easy,<100
+US,redact image,questions,what does redact image mean,Easy,<100
+US,redact image,questions,how to redact an image,Hard,<100
+UK,redact image,questions,how to redact an image,N/A,<100
+CA,redact image,questions,how to redact a jpeg image,N/A,<100
+AU,redact image,questions,how to redact image,N/A,<100
+US,ai denoiser,phrase,ai denoiser,Hard,>100
+US,ai denoiser,phrase,free ai denoiser,Easy,<100
+US,ai denoiser,questions,which ai denoiser is fastest on a macbook?,N/A,<100
+US,image denoiser,phrase,image denoiser,Hard,>100
+UK,image denoiser,phrase,image denoiser,Medium,<100
+CA,image denoiser,phrase,image denoiser,Easy,<100
+AU,image denoiser,phrase,image denoiser,Medium,<100
+US,image denoiser,phrase,ai image denoiser free,Medium,<100
+US,denoise image,phrase,denoise image,Easy,>100
+UK,denoise image,phrase,denoise image,Medium,<100
+CA,denoise image,phrase,denoise image,Medium,<100
+AU,denoise image,phrase,denoise image,Medium,<100
+US,denoise image,phrase,denoise image online,Easy,<100
+US,denoise image,questions,how to denoise an image,N/A,<100
+US,denoise image,questions,what is image denoise,N/A,<100
+US,gemini watermark remover,phrase,gemini watermark remover,Hard,>1000
+UK,gemini watermark remover,phrase,gemini watermark remover,Medium,>1000
+CA,gemini watermark remover,phrase,gemini watermark remover,Medium,>100
+AU,gemini watermark remover,phrase,gemini watermark remover,N/A,>100
+US,remove gemini watermark,phrase,remove gemini watermark,Medium,>1000
+US,remove gemini watermark,questions,how to remove gemini watermark from image,N/A,>100
+US,remove gemini watermark,questions,how to remove gemini watermark,N/A,>100
+US,remove gemini watermark,questions,how to remove the gemini watermark,N/A,>100
+US,grok watermark remover,phrase,grok watermark remover,N/A,<100
+UK,grok watermark remover,phrase,grok watermark remover,N/A,<100
+CA,grok watermark remover,phrase,grok watermark remover,N/A,<100
+AU,grok watermark remover,phrase,grok watermark remover,N/A,<100
+US,remove grok watermark,phrase,remove grok watermark,N/A,<100
+US,remove grok watermark,questions,how to remove grok watermark from images,N/A,<100
+US,remove grok watermark,questions,how to remove grok watermark from video,N/A,<100
+US,synthid remover,phrase,synthid remover,N/A,>100
+UK,synthid remover,phrase,synthid remover,N/A,<100
+CA,synthid remover,phrase,synthid remover,N/A,<100
+AU,synthid remover,phrase,synthid remover,N/A,<100
+US,remove synthid,phrase,remove synthid,N/A,>100
+US,remove synthid,questions,how to remove synthid,N/A,<100
+US,remove synthid,questions,how to remove synthid watermark,N/A,<100
+US,remove synthid,phrase,can you remove synthid,N/A,<100
+US,image upscaler,phrase,image upscaler,Medium,">10,000"
+UK,image upscaler,phrase,image upscaler,Hard,">10,000"
+CA,image upscaler,phrase,image upscaler,Hard,">10,000"
+AU,image upscaler,phrase,image upscaler,Hard,>1000
+US,image upscaler,phrase,ai image upscaler,Hard,">10,000"
+US,image upscaler,phrase,free image upscaler,Hard,>1000
+UK,image upscaler,phrase,free image upscaler,Easy,>1000
+AU,image upscaler,phrase,free image upscaler,Easy,>100
+US,image upscaler,phrase,image upscaler ai,Easy,>1000
+UK,image upscaler,phrase,image upscaler ai,Hard,>100
+AU,image upscaler,phrase,image upscaler ai,Hard,>100
+US,image upscaler,phrase,image upscaler 4k,Easy,>100
+UK,image upscaler,phrase,image upscaler 4k,Hard,>100
+CA,image upscaler,phrase,image upscaler 4k,Hard,>100
+AU,image upscaler,phrase,image upscaler 4k,Hard,>100
+US,image upscaler,questions,what is the best free image upscaler?,N/A,<100
+US,image upscaler,questions,how does an ai image upscaler work?,N/A,<100
+CA,image upscaler,questions,how does an ai image upscaler work?,N/A,<100
+CA,image upscaler,questions,how to enhance image quality to 4k ai upscaler,N/A,<100
+US,image enhancer,phrase,image enhancer,Hard,">10,000"
+UK,image enhancer,phrase,image enhancer,Hard,">10,000"
+CA,image enhancer,phrase,image enhancer,Hard,>1000
+AU,image enhancer,phrase,image enhancer,Hard,>1000
+US,image enhancer,questions,what is an ai image enhancer?,N/A,<100
+US,image enhancer,questions,how does an ai image enhancer work?,Not shown,<100
+US,resolution enhancer,phrase,resolution enhancer,Hard,>1000
+US,resolution enhancer,phrase,image resolution enhancer,Hard,>1000
+US,resolution enhancer,questions,what's the best image resolution enhancer?,N/A,<100
+US,resolution enhancer,questions,how to clear resolution enhancer on sony tv,N/A,<100
+US,batch resize,phrase,batch resize images,Hard,>100
+US,batch resize,questions,how to batch resize images,Easy,<100
+US,batch resize,questions,how to batch resize photos,Easy,<100
+US,batch resize,questions,how to batch resize images in windows 11,N/A,<100
+US,batch compress,phrase,batch compress images,Hard,<100
+US,batch compress,questions,how to batch compress images,N/A,<100
+US,batch convert,phrase,batch convert heic to jpg,Easy,>100
+US,batch convert,questions,how to batch convert heic to jpg,Easy,<100
+US,batch convert,phrase,batch convert webp to jpg,Medium,<100
+US,batch convert,phrase,batch convert png to jpg,Medium,<100
