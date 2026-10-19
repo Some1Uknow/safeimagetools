@@ -1,8 +1,8 @@
 path,workstream,verdict,disposition,note,original_verdict
-.dockerignore,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-.github/workflows/production-checks.yml,Cloudflare CI,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,OBSOLETE
-.github/workflows/weekly-seo-report.yml,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-.gitignore,Release follow-up,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+.dockerignore,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+.github/workflows/production-checks.yml,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,OBSOLETE
+.github/workflows/weekly-seo-report.yml,SEO reporting,BLOCKED,Committed release source,Source/property fixes committed; live workflow fails Google OAuth. Renew GitHub credentials before operational acceptance.,NEW
+.gitignore,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
 .impeccable/review/desktop-done.png,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
 .impeccable/review/desktop-ready.png,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
 .impeccable/review/desktop.png,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
@@ -55,15 +55,15 @@ path,workstream,verdict,disposition,note,original_verdict
 .playwright-mcp/page-2026-10-18T16-49-38-039Z.yml,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
 ACTION-PLAN.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
 ACTION-PLAN.pdf,Superseded historical artifacts,OBSOLETE,Accept existing deletion in documentation batch,"Generated PDF, withdrawn draft or superseded release instruction; retained source/history explains removal.",OBSOLETE
-DESIGN.md,Repository documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
+DESIGN.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
 FULL-AUDIT-REPORT.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-README.md,Repository documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
-api/_handlers/auth/[...all].ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-api/_lib/auth.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-api/_lib/image-http.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-api/_lib/staging-access.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-api/_lib/trusted-proxy.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-api/router.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+README.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
+api/_handlers/auth/[...all].ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+api/_lib/auth.ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+api/_lib/image-http.ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+api/_lib/staging-access.ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+api/_lib/trusted-proxy.ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+api/router.ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
 archive/seo-2026-10/ACTION-PLAN.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
 archive/seo-2026-10/FULL-AUDIT-REPORT.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
 archive/seo-2026-10/README.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
@@ -82,81 +82,81 @@ archive/seo-2026-10/reports/geo-ai-readiness-2026-10-07.md,Historical archive,LO
 archive/seo-2026-10/reports/guides-implementation-2026-10-10/README.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
 archive/seo-2026-10/reports/humanizer-audit-2026-10-10/AUDIT.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
 archive/seo-2026-10/reports/mixpanel-growth-2026-10-06.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-background-service/Dockerfile,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-background-service/api-gateway.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-background-service/index.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-background-service/package-lock.json,Internal rebrand maintenance,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-background-service/package.json,Internal rebrand maintenance,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-background-service/resource-metrics.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-components/BillingReturn.tsx,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/HeicConverter.tsx,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-components/ImageRedactor.tsx,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-components/MetadataRemover.tsx,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-components/PremiumBenefits.tsx,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/PremiumDialog.tsx,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/PricingExperience.tsx,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/auth/AccountDashboard.tsx,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/auth/AuthForm.tsx,Cosmetic UI,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/auth/BillingSummary.tsx,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/auth/NavAccount.tsx,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/editor/ImageEditor.tsx,Cosmetic UI,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-components/editor/Toolbar.tsx,Cosmetic UI,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-docs/ADDING_A_NEW_TOOL.md,Repository documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
-docs/PREMIUM-PRODUCTION-READINESS.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-docs/SEO.md,Repository documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
-docs/WORKTREE-BLOCKER-PLAN-2026-10-19.md,Release follow-up,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-docs/WORKTREE-FILE-ACCOUNTING-2026-10-19.csv,Release follow-up,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-docs/WORKTREE-FIXES-2026-10-19.md,Release follow-up,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+background-service/Dockerfile,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+background-service/api-gateway.mjs,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+background-service/index.mjs,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+background-service/package-lock.json,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+background-service/package.json,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+background-service/resource-metrics.mjs,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+components/BillingReturn.tsx,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/HeicConverter.tsx,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+components/ImageRedactor.tsx,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+components/MetadataRemover.tsx,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+components/PremiumBenefits.tsx,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/PremiumDialog.tsx,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/PricingExperience.tsx,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/auth/AccountDashboard.tsx,Authentication and billing compatibility,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/auth/AuthForm.tsx,Authentication and billing compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/auth/BillingSummary.tsx,Authentication and billing compatibility,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/auth/NavAccount.tsx,Authentication and billing compatibility,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/editor/ImageEditor.tsx,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+components/editor/Toolbar.tsx,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+docs/ADDING_A_NEW_TOOL.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
+docs/PREMIUM-PRODUCTION-READINESS.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+docs/SEO.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
+docs/WORKTREE-BLOCKER-PLAN-2026-10-19.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+docs/WORKTREE-FILE-ACCOUNTING-2026-10-19.csv,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+docs/WORKTREE-FIXES-2026-10-19.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
 docs/astro-migration-research.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-docs/openai-plugin-submission.md,MCP and plugin rebrand,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-lib/analytics.ts,Analytics identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/faq.json,Public copy,LOCAL ONLY,Retained locally or restored unchanged; excluded from release,Original audit evidence retained; no unclassified path.,NEEDS FIXES
-lib/guide-articles.json,Privacy guides,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/guide-covers.ts,Privacy guides,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/image-metadata.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/image-metadata.worker.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/metadata-details.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/redaction.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/related-tools.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/tool-seo-content.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-lib/tools.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-mcp-app/README.md,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-mcp-app/package.json,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-mcp-app/server.mjs,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-mcp-app/test-http.mjs,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-mcp-app/test-plugin.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-mcp-app/test-tools.mjs,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-mcp-app/tools/edit-image.mjs,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-mcp-app/web/result.mjs,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-middleware.ts,Internal rebrand maintenance,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-package.json,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-plugins/iloveimg-chatgpt/README.md,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-plugins/iloveimg-chatgpt/assets/composer-icon.png,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-plugins/iloveimg-chatgpt/assets/logo.png,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-plugins/iloveimg-chatgpt/mcp.json,MCP stable identity,READY,Restored stable connector file; unchanged from HEAD,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-plugins/iloveimg-chatgpt/plugin.json,MCP and plugin rebrand,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+docs/openai-plugin-submission.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+lib/analytics.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/faq.json,Repository documentation and developer tooling,LOCAL ONLY,Retained locally or restored unchanged; excluded from release,Original audit evidence retained; no unclassified path.,NEEDS FIXES
+lib/guide-articles.json,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/guide-covers.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/image-metadata.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/image-metadata.worker.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/metadata-details.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/redaction.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/related-tools.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/tool-seo-content.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+lib/tools.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+mcp-app/README.md,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+mcp-app/package.json,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+mcp-app/server.mjs,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+mcp-app/test-http.mjs,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+mcp-app/test-plugin.mjs,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+mcp-app/test-tools.mjs,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+mcp-app/tools/edit-image.mjs,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+mcp-app/web/result.mjs,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+middleware.ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+package.json,Dependency security and integrated release scripts,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+plugins/iloveimg-chatgpt/README.md,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+plugins/iloveimg-chatgpt/assets/composer-icon.png,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+plugins/iloveimg-chatgpt/assets/logo.png,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+plugins/iloveimg-chatgpt/mcp.json,MCP display branding with stable identity,READY,Restored stable connector file; unchanged from HEAD,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+plugins/iloveimg-chatgpt/plugin.json,MCP display branding with stable identity,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
 plugins/safeimagetools-chatgpt/README.md,Unpublished MCP rename draft,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,BLOCKED
 plugins/safeimagetools-chatgpt/assets/composer-icon.png,Unpublished MCP rename draft,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,BLOCKED
 plugins/safeimagetools-chatgpt/assets/logo.png,Unpublished MCP rename draft,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,BLOCKED
 plugins/safeimagetools-chatgpt/mcp.json,Unpublished MCP rename draft,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,BLOCKED
 plugins/safeimagetools-chatgpt/plugin.json,Unpublished MCP rename draft,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,BLOCKED
-pnpm-lock.yaml,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-public/brand/safeimagetools-wordmark.svg,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-reports/batch-processing-ux-competitive-research-2026-10-07.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/batch-tools-implementation-plan-2026-10-07.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/bhw-growth-2026-10-09/GOOGLE-API-REPORT-iloveimg.fun.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/bhw-growth-2026-10-09/RELEASE.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/bhw-growth-2026-10-09/distribution-drafts.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/bhw-growth-2026-10-09/implementation-result.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+pnpm-lock.yaml,Dependency security and integrated release scripts,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+public/brand/safeimagetools-wordmark.svg,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+reports/batch-processing-ux-competitive-research-2026-10-07.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/batch-tools-implementation-plan-2026-10-07.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/bhw-growth-2026-10-09/GOOGLE-API-REPORT-iloveimg.fun.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/bhw-growth-2026-10-09/RELEASE.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/bhw-growth-2026-10-09/distribution-drafts.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/bhw-growth-2026-10-09/implementation-result.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
 reports/bhw-growth-2026-10-09/implementation-result.withdrawn.md,Superseded historical artifacts,OBSOLETE,Accept existing deletion in documentation batch,"Generated PDF, withdrawn draft or superseded release instruction; retained source/history explains removal.",OBSOLETE
-reports/bhw-growth-2026-10-09/placement-shortlist.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/bhw-growth-2026-10-09/publication-pack.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/bhw-targeted-growth-plan-2026-10-09.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/compression-resize-growth-plan-2026-10-07.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/geo-ai-readiness-2026-10-07.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/guides-implementation-2026-10-10/README.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/humanizer-audit-2026-10-10/AUDIT.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
-reports/mixpanel-growth-2026-10-06.md,Historical archive,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/bhw-growth-2026-10-09/placement-shortlist.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/bhw-growth-2026-10-09/publication-pack.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/bhw-targeted-growth-plan-2026-10-09.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/compression-resize-growth-plan-2026-10-07.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/geo-ai-readiness-2026-10-07.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/guides-implementation-2026-10-10/README.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/humanizer-audit-2026-10-10/AUDIT.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
+reports/mixpanel-growth-2026-10-06.md,Local research and QA,LOCAL ONLY,Repository archive; excluded from production assets,Paired archive move preserves source; five relative links corrected; missing original evidence disclosed.,LOCAL ONLY
 reports/rebrand-replacement-inventory-2026-10-18.md,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
 reports/security-2026-10-16/AUDIT.md,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
 reports/security-2026-10-16/cost-controls.json,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
@@ -228,57 +228,57 @@ reports/ux-cleanup-2026-10-16/ux-matched-impeccable.json,Local research and QA,L
 reports/ux-cleanup-2026-10-16/ux-preview-policy.log,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
 reports/ux-cleanup-2026-10-16/ux-review-idle-check.log,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
 reports/ux-cleanup-2026-10-16/ux-revoked.log,Local research and QA,LOCAL ONLY,"Retained locally, excluded from release",Research/capture/security evidence or unpublished connector rename draft. No deletion.,LOCAL ONLY
-scripts/dev-ux-review.mjs,Local developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
-scripts/generate-brand-assets.mjs,Brand asset tooling,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-scripts/generate_action_plan_pdf.py,Local developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
-scripts/prepare-premium-release.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-scripts/seo/auth.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-scripts/seo/check-site-health.mjs,SEO reporting origin,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-scripts/seo/render-report.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-scripts/seo/run-weekly.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-scripts/verify-content-foundation.mjs,Static verification,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-scripts/verify-metadata-privacy.mjs,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-scripts/verify-static-output.mjs,Static verification,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-seo-agent/README.md,SEO reporting origin,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-seo-agent/brief.md,SEO reporting origin,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-seo-agent/config.json,SEO reporting origin,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-specs/premium/01-accounts-and-runtime.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-specs/premium/09-production-completion-plan.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-specs/premium/CONTRACTS.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-specs/premium/FOLLOW-UP-PROMPT.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-specs/premium/MANUAL-LAUNCH-CHECKLIST.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-specs/premium/PRODUCTION-READINESS.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-specs/premium/RUNBOOK.md,Operational documentation,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-src/components/InfoPage.astro,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-src/components/SiteNav.astro,Navigation layout,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-src/components/ToolDemo.astro,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-src/components/ToolIcon.astro,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-src/components/ToolPage.astro,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-src/components/ToolStructuredData.astro,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-src/components/ToolsDirectory.astro,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-src/pages/account.astro,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-src/pages/faq.astro,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-src/pages/guides/[slug].astro,Privacy guides,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-src/pages/guides/index.astro,Privacy guides,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-src/pages/privacy.astro,Internal rebrand maintenance,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-src/pages/sign-up.astro,Public copy,LOCAL ONLY,Retained locally or restored unchanged; excluded from release,Original audit evidence retained; no unclassified path.,NEEDS FIXES
-src/pages/terms.astro,Public copy,LOCAL ONLY,Retained locally or restored unchanged; excluded from release,Original audit evidence retained; no unclassified path.,NEEDS FIXES
-src/styles/global.css,Cosmetic UI,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-tests/api-gateway.test.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-tests/e2e/README.md,Operational documentation,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-tests/e2e/editor.spec.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-tests/e2e/growth.spec.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-tests/e2e/guides.spec.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-tests/e2e/heic.spec.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-tests/e2e/metadata-guides.spec.ts,Privacy guides,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-tests/e2e/metadata-remover.spec.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-tests/e2e/navigation.spec.ts,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-tests/e2e/redactor.spec.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-tests/fixtures/metadata.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-tests/image-metadata.test.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-tests/premium/02.e2e.mjs,Release follow-up,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
-tests/premium/05.test.mjs,Internal rebrand maintenance,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-tests/redaction.test.ts,Privacy tools,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
-tests/seo/seo-agent.test.mjs,SEO reporting origin,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
-tests/staging-access.test.ts,Internal rebrand maintenance,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
-tests/support/premium-server.mjs,Internal rebrand maintenance,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+scripts/dev-ux-review.mjs,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
+scripts/generate-brand-assets.mjs,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+scripts/generate_action_plan_pdf.py,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,LOCAL ONLY
+scripts/prepare-premium-release.mjs,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+scripts/seo/auth.mjs,SEO reporting,BLOCKED,Committed release source,Source/property fixes committed; live workflow fails Google OAuth. Renew GitHub credentials before operational acceptance.,NEW
+scripts/seo/check-site-health.mjs,SEO reporting,BLOCKED,Committed release source,Source/property fixes committed; live workflow fails Google OAuth. Renew GitHub credentials before operational acceptance.,BLOCKED
+scripts/seo/render-report.mjs,SEO reporting,BLOCKED,Committed release source,Source/property fixes committed; live workflow fails Google OAuth. Renew GitHub credentials before operational acceptance.,NEW
+scripts/seo/run-weekly.mjs,SEO reporting,BLOCKED,Committed release source,Source/property fixes committed; live workflow fails Google OAuth. Renew GitHub credentials before operational acceptance.,NEW
+scripts/verify-content-foundation.mjs,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+scripts/verify-metadata-privacy.mjs,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+scripts/verify-static-output.mjs,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+seo-agent/README.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+seo-agent/brief.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+seo-agent/config.json,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,BLOCKED
+specs/premium/01-accounts-and-runtime.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+specs/premium/09-production-completion-plan.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+specs/premium/CONTRACTS.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+specs/premium/FOLLOW-UP-PROMPT.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+specs/premium/MANUAL-LAUNCH-CHECKLIST.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+specs/premium/PRODUCTION-READINESS.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+specs/premium/RUNBOOK.md,Repository documentation and developer tooling,LOCAL ONLY,Repository documentation/developer tooling; excluded from deployed assets,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+src/components/InfoPage.astro,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+src/components/SiteNav.astro,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+src/components/ToolDemo.astro,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+src/components/ToolIcon.astro,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+src/components/ToolPage.astro,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+src/components/ToolStructuredData.astro,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+src/components/ToolsDirectory.astro,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+src/pages/account.astro,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+src/pages/faq.astro,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+src/pages/guides/[slug].astro,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+src/pages/guides/index.astro,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+src/pages/privacy.astro,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+src/pages/sign-up.astro,Repository documentation and developer tooling,LOCAL ONLY,Retained locally or restored unchanged; excluded from release,Original audit evidence retained; no unclassified path.,NEEDS FIXES
+src/pages/terms.astro,Repository documentation and developer tooling,LOCAL ONLY,Retained locally or restored unchanged; excluded from release,Original audit evidence retained; no unclassified path.,NEEDS FIXES
+src/styles/global.css,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+tests/api-gateway.test.mjs,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+tests/e2e/README.md,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+tests/e2e/editor.spec.ts,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+tests/e2e/growth.spec.ts,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+tests/e2e/guides.spec.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+tests/e2e/heic.spec.ts,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+tests/e2e/metadata-guides.spec.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+tests/e2e/metadata-remover.spec.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+tests/e2e/navigation.spec.ts,Browser layout and image compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+tests/e2e/redactor.spec.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+tests/fixtures/metadata.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+tests/image-metadata.test.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+tests/premium/02.e2e.mjs,Authentication and billing compatibility,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEW
+tests/premium/05.test.mjs,Authentication and billing compatibility,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+tests/redaction.test.ts,Website privacy tools and supporting content,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,NEEDS FIXES
+tests/seo/seo-agent.test.mjs,SEO reporting,BLOCKED,Committed release source,Source/property fixes committed; live workflow fails Google OAuth. Renew GitHub credentials before operational acceptance.,BLOCKED
+tests/staging-access.test.ts,Cloudflare and Railway runtime,READY,Committed release source,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY
+tests/support/premium-server.mjs,Website privacy tools and supporting content,READY,Already shipped in 888719e,Verified in the release batches; see WORKTREE-FIXES-2026-10-19.md.,READY

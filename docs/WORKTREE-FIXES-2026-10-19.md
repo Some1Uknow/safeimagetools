@@ -74,3 +74,7 @@ The full nine-project matrix was not rerun wholesale after every fix. Final focu
 | Generated PDF, withdrawn draft, old release manifests | OBSOLETE | Existing deletions accepted; originals remain in Git history, retained research archived |
 
 The [complete file accounting](WORKTREE-FILE-ACCOUNTING-2026-10-19.csv) covers all 253 original dirty paths and added follow-up files, with one verdict and disposition per path. Precise local ignores retain captures on disk. The initial full matrix failures, planned skips, sandbox denial, missing local Wrangler binary, unconfigured intermediate build and failed first worker deployment are disclosed above.
+
+## Preserved residual worktree
+
+After the release/documentation commits, 73 untracked local research, security, screenshot/log and unpublished-plugin files remain. No tracked source modification or deletion remains. Previously inventoried browser/design captures are retained under narrow ignores. The accounting CSV contains 283 rows: all 253 original dirty paths plus follow-up additions, with no unclassified residual path. It assigns operational SEO files BLOCKED until OAuth renewal.
