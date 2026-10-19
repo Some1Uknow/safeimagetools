@@ -1,19 +1,19 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "iloveimg-chatgpt",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Transform attached images in ChatGPT and return preview and download links.",
   "author": {
     "name": "Sekora Studios",
-    "url": "https://www.iloveimg.fun"
+    "url": "https://safeimagetools.com"
   },
-  "homepage": "https://www.iloveimg.fun",
+  "homepage": "https://safeimagetools.com",
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "iLoveIMG Image Tools",
+        "displayName": "SafeImageTools",
         "shortDescription": "Edit images in ChatGPT",
-        "longDescription": "Use iLoveIMG's image tools in ChatGPT to resize, crop, convert, compress, rotate, filter, annotate, and batch-transform attached images. Results include an inline preview and a temporary download link.",
+        "longDescription": "Resize, crop, convert, compress, rotate, filter, annotate, and batch-transform attached images with SafeImageTools in ChatGPT. Results include an inline preview and a temporary download link.",
         "developerName": "Sekora Studios",
         "category": "Creativity",
         "capabilities": [
@@ -26,15 +26,14 @@
           "Convert this attached image to WebP and give me a download.",
           "Compress these attached images and return the results."
         ],
-        "websiteURL": "https://www.iloveimg.fun",
-        "supportURL": "https://www.iloveimg.fun/contact",
-        "privacyPolicyURL": "https://www.iloveimg.fun/privacy",
-        "termsOfServiceURL": "https://www.iloveimg.fun/terms",
+        "websiteURL": "https://safeimagetools.com",
+        "supportURL": "https://safeimagetools.com/contact",
+        "privacyPolicyURL": "https://safeimagetools.com/privacy",
+        "termsOfServiceURL": "https://safeimagetools.com/terms",
         "logo": "./assets/logo.png",
         "composerIcon": "./assets/composer-icon.png"
       },
       "review": {
-        "demo_recording_url": "https://www.iloveimg.fun/review/iloveimg-demo-20261005-8a82648.mp4",
         "test_cases": {
           "positive": [
             {
@@ -86,7 +85,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "Initial public release of the iLoveIMG ChatGPT image tools."
+        "release_notes": "Rebranded the ChatGPT image tools as SafeImageTools and refreshed the listing icons."
       }
     }
   }

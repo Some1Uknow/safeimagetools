@@ -26,7 +26,7 @@ async function waitForServer(child) {
 
     if (result.type === "output") {
       output += result.chunk;
-      if (output.includes("iLoveIMG MCP server listening")) return;
+      if (output.includes("SafeImageTools MCP server listening")) return;
     } else if (result.type === "exit") {
       throw new Error(`MCP server exited before becoming ready (${result.code ?? result.signal}).\n${output}`);
     }
@@ -57,7 +57,7 @@ const inputServer = createServer((request, response) => {
 });
 
 const inputPort = await listen(inputServer);
-const outputDirectory = mkdtempSync(join(tmpdir(), "iloveimg-http-output-"));
+const outputDirectory = mkdtempSync(join(tmpdir(), "safeimagetools-http-output-"));
 const serverPort = await (async () => {
   const probe = createServer();
   const port = await listen(probe);

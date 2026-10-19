@@ -62,7 +62,7 @@ export const editImageTool = {
   definition: {
     name: "edit_image",
     title: "Edit image",
-    description: "Run multiple existing iLoveIMG editor operations in one call: crop, resize, rotate, flip, adjustments, filters, drawing, text, shapes, and export to PNG, JPEG, or WebP.",
+    description: "Run multiple existing SafeImageTools editor operations in one call: crop, resize, rotate, flip, adjustments, filters, drawing, text, shapes, and export to PNG, JPEG, or WebP.",
     inputSchema: makeImageInputSchemaJson({
       instruction: { type: "string", minLength: 1 },
       aspect_ratio: aspectRatioPropertyJson,

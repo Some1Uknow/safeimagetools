@@ -1,4 +1,4 @@
-# iLoveIMG ChatGPT MCP — V1 direct image output
+# SafeImageTools ChatGPT MCP — V1 direct image output
 
 This is the actual MCP server prototype, separate from the static Astro website.
 

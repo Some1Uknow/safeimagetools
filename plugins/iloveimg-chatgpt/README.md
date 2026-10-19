@@ -1,8 +1,5 @@
-# iLoveIMG Image Tools
+# SafeImageTools Image Tools
 
-This public upload bundle connects ChatGPT to the production iLoveIMG image
-transformation MCP server at `https://mcp.iloveimg.fun/mcp`.
+This is the update bundle for the existing `iloveimg-chatgpt` submission. The package name and `iloveimg` MCP connection key are stable compatibility identifiers; the display name and icons use SafeImageTools.
 
-The bundle contains only the portable plugin manifest, MCP connection manifest,
-and listing icons. It intentionally contains no credentials, private app
-binding, or local server code.
+The endpoint remains `https://mcp.iloveimg.fun/mcp`. This bundle contains no credentials or private app binding. Update the existing publisher listing rather than creating a replacement integration.

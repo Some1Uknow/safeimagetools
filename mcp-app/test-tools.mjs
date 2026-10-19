@@ -34,7 +34,7 @@ const file = {
   mime_type: "image/png",
   download_url: `http://127.0.0.1:${port}/sample.png`,
 };
-const outputDirectory = mkdtempSync(join(tmpdir(), "iloveimg-output-test-"));
+const outputDirectory = mkdtempSync(join(tmpdir(), "safeimagetools-output-test-"));
 const outputStore = createOutputStore({ ttlMs: 60_000, maxItems: 100, directory: outputDirectory });
 const context = { publicBaseUrl: "https://test.invalid", outputStore };
 
@@ -184,7 +184,7 @@ const restartedStore = createOutputStore({ ttlMs: 60_000, maxItems: 100, directo
 assert.ok(restartedStore.readByUri(firstOutput.output_url), "staged output should survive a server restart");
 console.log("persistent output store: ok (survives restart)");
 
-const expiringDirectory = mkdtempSync(join(tmpdir(), "iloveimg-expiry-test-"));
+const expiringDirectory = mkdtempSync(join(tmpdir(), "safeimagetools-expiry-test-"));
 const expiringStore = createOutputStore({ ttlMs: 1, maxItems: 2, directory: expiringDirectory });
 const expiring = expiringStore.stage(Buffer.from("expired"), "image/png", "expired.png");
 await new Promise((resolve) => setTimeout(resolve, 5));

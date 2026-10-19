@@ -12,6 +12,7 @@ const STANDARD_PROTOCOL_VERSION = "2025-06-18";
 const STANDARD_PROTOCOL_VERSIONS = new Set(["2025-06-18", "2024-11-05"]);
 
 const SERVER_INFO = {
+  // Stable protocol identity: preserve installed-client and health-monitor compatibility.
   name: "iloveimg-image-transform",
   version: "0.3.0",
 };
@@ -436,7 +437,7 @@ const httpServer = createServer(async (request, response) => {
 
   if (request.method === "GET" && url.pathname === "/") {
     response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
-    response.end("iLoveIMG ChatGPT MCP image transform server");
+    response.end("SafeImageTools ChatGPT MCP image transform server");
     return;
   }
 
@@ -532,7 +533,7 @@ const httpServer = createServer(async (request, response) => {
 });
 
 httpServer.listen(port, () => {
-  console.log(`iLoveIMG MCP server listening on http://localhost:${port}${MCP_PATH}`);
+  console.log(`SafeImageTools MCP server listening on http://localhost:${port}${MCP_PATH}`);
 });
 
 function shutdown(signal) {

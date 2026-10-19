@@ -1,6 +1,6 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 
-const app = new App({ name: "iLoveIMG results", version: "1.0.0" }, {});
+const app = new App({ name: "SafeImageTools results", version: "1.0.0" }, {});
 const root = document.getElementById("results");
 const status = document.getElementById("status");
 

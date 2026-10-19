@@ -1,5 +1,5 @@
 {
-  "name": "iloveimg-chatgpt-mcp",
+  "name": "safeimagetools-chatgpt-mcp",
   "version": "0.3.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "test": "node --test test-input.mjs && node test-tools.mjs && node --test test-pixels.mjs",
+    "test": "node --test test-input.mjs && node test-tools.mjs && node --test test-pixels.mjs && node test-plugin.mjs",
     "test:pixels": "node --test test-pixels.mjs",
     "test:http": "node test-http.mjs"
   },

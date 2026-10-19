@@ -1,4 +1,4 @@
-# iLoveIMG OpenAI plugin submission handoff
+# SafeImageTools OpenAI plugin submission handoff
 
 This note tracks the public OpenAI plugin submission work for the package in
 `plugins/iloveimg-chatgpt/`. It is preparation material, not a publication
@@ -8,10 +8,10 @@ confirmation.
 
 - Production MCP endpoint: `https://mcp.iloveimg.fun/mcp`
 - Production health endpoint: `https://mcp.iloveimg.fun/health`
-- Listing pages: `https://www.iloveimg.fun`, `/contact`, `/privacy`, and `/terms`
+- Listing pages: `https://safeimagetools.com`, `/contact`, `/privacy`, and `/terms`
 - Portable package manifests: `plugin.json` and `mcp.json`
 - No root `.app.json`, credentials, or private app binding in the public bundle
-- Square PNG logo and composer icon copied from the existing iLoveIMG brand asset
+- Square PNG logo and composer icon copied from the existing SafeImageTools brand asset
 - Exactly five positive and three negative MCP review cases
 - All 11 tools advertise explicit annotations. Each transform fetches the
   user-supplied file URL and stages a temporary output artifact, so the current
@@ -45,3 +45,9 @@ confirmation.
 The package is intentionally stopped before final publication. The
 `review.demo_recording_url` field is omitted until a real recording is hosted,
 and the domain challenge token is not committed or exposed in source.
+
+## Compatibility decision — 19 October 2026
+
+Use the existing package identifier `iloveimg-chatgpt`, connection key `iloveimg`, server identity `iloveimg-image-transform`, widget resource URI and production endpoint. These are stable technical identifiers; visible branding is SafeImageTools. Version 1.0.2 updates listing copy/icons without a new connection namespace. The separate `plugins/safeimagetools-chatgpt/` directory is an unpublished rename draft, not the bundle to submit.
+
+The website build no longer depends on either plugin bundle. MCP package checks validate the existing-identity update separately. Portal attestations, actual ChatGPT review cases and final publication still require the publisher; do not claim those actions were completed by source validation.
