@@ -66,7 +66,7 @@ export function compareSitemapInventories(xmlUrls, textUrls, siteOrigin) {
 
 async function fetchText(fetchImpl, url) {
   const response = await fetchImpl(url, {
-    headers: { "user-agent": "iloveimg-seo-control-room/1.0" },
+    headers: { "user-agent": "safeimagetools-seo-control-room/1.0" },
   });
   const text = await response.text();
   return {

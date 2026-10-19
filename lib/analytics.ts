@@ -177,7 +177,12 @@ function getAnalyticsEnvironment(hostname: string): AnalyticsEnvironment {
     return "development";
   }
   if (hostname.endsWith(".vercel.app")) return "preview";
-  if (hostname === "safeimagetools.com" || hostname === "www.safeimagetools.com" || hostname === "iloveimg.fun" || hostname === "www.iloveimg.fun") return "production";
+  if (
+    hostname === "safeimagetools.com" ||
+    hostname === "www.safeimagetools.com" ||
+    hostname === "iloveimg.fun" ||
+    hostname === "www.iloveimg.fun"
+  ) return "production";
   return "other";
 }
 
@@ -285,6 +290,7 @@ function getCommonAnalyticsProperties(): Partial<AnalyticsProperties> {
   }
 
   return {
+    // Stable product identifier preserves historical dashboard/cohort continuity.
     site_id: "iloveimg.fun",
     hostname,
     page_path: window.location.pathname,

@@ -6,7 +6,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 
 const definitions = getGuideDefinitions();
 const guides = [...definitions.slice(4), ...definitions.slice(0, 4)];
-const categories = ["All guides", "Size & framing", "File formats", "Photo edits"];
+const categories = ["All guides", "Size & framing", "File formats", "Photo edits", "Privacy"];
 ---
 
 <SiteLayout
@@ -25,7 +25,7 @@ const categories = ["All guides", "Size & framing", "File formats", "Photo edits
         return <section data-guide-card data-category={cover.category}>
           <a href={`/guides/${guide.slug}`} class="guide-card group flex h-full flex-col overflow-hidden rounded-lg border border-[#e0e1dc] bg-white transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(30,33,30,0.08)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4264d8]">
             <div class="aspect-[8/5] overflow-hidden bg-[#e9eae4]">
-              <img src={`/blog/thumbnails/${cover.image}.webp`} srcset={`/blog/thumbnails/${cover.image}-480.webp 480w, /blog/thumbnails/${cover.image}.webp 800w`} sizes="(min-width: 1024px) 390px, (min-width: 640px) 50vw, 100vw" alt="" width="800" height="500" loading={index < 3 ? "eager" : "lazy"} decoding="async" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] motion-reduce:transform-none" />
+              {cover.image ? <img src={`/blog/thumbnails/${cover.image}.webp`} srcset={`/blog/thumbnails/${cover.image}-480.webp 480w, /blog/thumbnails/${cover.image}.webp 800w`} sizes="(min-width: 1024px) 390px, (min-width: 640px) 50vw, 100vw" alt="" width="800" height="500" loading={index < 3 ? "eager" : "lazy"} decoding="async" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] motion-reduce:transform-none" /> : <div class="flex h-full items-center justify-center text-[#0f766e]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" class="h-20 w-20"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg></div>}
             </div>
             <div class="flex flex-1 flex-col px-5 pb-6 pt-5 sm:px-6">
               <p class="text-xs font-medium leading-5 text-[#7a7e77]">{cover.category}</p>

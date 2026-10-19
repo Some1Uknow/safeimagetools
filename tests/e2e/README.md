@@ -10,7 +10,8 @@ pnpm exec playwright install chromium firefox webkit
 Run the complete release check:
 
 ```sh
-PUBLIC_SITE_URL=https://www.iloveimg.fun pnpm test:e2e
+PUBLIC_SITE_URL=https://safeimagetools.com pnpm build
+pnpm test:e2e:built
 ```
 
 This builds production output, runs type/lint/logic/SEO checks, and starts a dedicated static server on 127.0.0.1:4345 for browser testing. It does not reuse or stop the phone's LAN preview. Browser tests block external requests so test activity is not sent to analytics.

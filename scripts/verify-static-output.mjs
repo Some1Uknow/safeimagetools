@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
@@ -25,6 +26,8 @@ const guideRoutes = [
   ...guideArticles.map((guide) => `/guides/${guide.slug}`),
 ];
 const expectedToolRoutes = [
+  "/redact-image",
+  "/remove-image-metadata",
   "/editor",
   "/compress-image",
   "/compress-image-to-50kb",
@@ -107,7 +110,13 @@ assert.ok(!exists("sitemap-index.xml"), "legacy sitemap-index.xml must not be ge
 assert.ok(!exists("sitemap-0.xml"), "legacy sitemap-0.xml must not be generated");
 assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is the tools catalogue");
 for (const asset of [
+  "safeimagetools-logo.png",
+  "brand/safeimagetools-mark.png",
+  "brand/safeimagetools-wordmark.png",
+  "brand/safeimagetools-wordmark.svg",
+  "brand/safeimagetools-icon.svg",
   "brand/iluvimage-wordmark.png",
+  "og-image.svg",
   "favicon.ico",
   "favicon-16x16.png",
   "favicon-32x32.png",
@@ -119,6 +128,65 @@ for (const asset of [
 ]) {
   assert.ok(exists(asset), "required production asset is missing: " + asset);
 }
+
+function pngDimensions(file) {
+  const image = fs.readFileSync(path.join(dist, file));
+  assert.deepEqual(
+    [...image.subarray(0, 8)],
+    [137, 80, 78, 71, 13, 10, 26, 10],
+    `${file} must be a PNG`,
+  );
+  assert.equal(image.toString("ascii", 12, 16), "IHDR", `${file} must include a PNG IHDR`);
+  return [image.readUInt32BE(16), image.readUInt32BE(20)];
+}
+
+for (const [file, width, height] of [
+  ["safeimagetools-logo.png", 1254, 1254],
+  ["brand/safeimagetools-mark.png", 192, 192],
+  ["favicon-16x16.png", 16, 16],
+  ["favicon-32x32.png", 32, 32],
+  ["apple-touch-icon.png", 180, 180],
+  ["icons/pwa-192x192.png", 192, 192],
+  ["icons/pwa-512x512.png", 512, 512],
+  ["icons/pwa-maskable-512x512.png", 512, 512],
+  ["og-image.png", 1200, 630],
+]) {
+  assert.deepEqual(pngDimensions(file), [width, height], `${file} must be ${width}×${height}`);
+}
+
+for (const file of [
+  "favicon-16x16.png",
+  "favicon-32x32.png",
+  "apple-touch-icon.png",
+  "icons/pwa-192x192.png",
+  "icons/pwa-512x512.png",
+  "brand/safeimagetools-mark.png",
+]) {
+  const imagePath = path.join(dist, file);
+  const metadata = await sharp(imagePath).metadata();
+  const stats = await sharp(imagePath).stats();
+  assert.equal(metadata.hasAlpha, true, `${file} must preserve the logo's transparent background`);
+  assert.equal(stats.channels[3]?.min, 0, `${file} must contain transparent pixels around the mark`);
+}
+
+const maskableStats = await sharp(path.join(dist, "icons/pwa-maskable-512x512.png")).stats();
+assert.equal(maskableStats.channels[3]?.min, 255, "maskable app icon must have an opaque background");
+const maskableCorner = await sharp(path.join(dist, "icons/pwa-maskable-512x512.png"))
+  .extract({ left: 0, top: 0, width: 1, height: 1 })
+  .removeAlpha()
+  .raw()
+  .toBuffer();
+assert.deepEqual([...maskableCorner], [246, 246, 243], "maskable app icon background must match the app surface");
+
+const ico = fs.readFileSync(path.join(dist, "favicon.ico"));
+assert.equal(ico.readUInt16LE(0), 0, "favicon.ico must have a valid reserved field");
+assert.equal(ico.readUInt16LE(2), 1, "favicon.ico must have the icon type");
+const icoFrameCount = ico.readUInt16LE(4);
+const icoSizes = Array.from({ length: icoFrameCount }, (_, index) => {
+  const width = ico[6 + index * 16];
+  return width === 0 ? 256 : width;
+});
+assert.deepEqual(icoSizes, [16, 32, 48], "favicon.ico must contain 16, 32, and 48px frames");
 
 const sitemap = read("sitemap.xml");
 assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
@@ -218,13 +286,17 @@ assert.match(homepage, /<meta property="og:image" content="https:\/\/safeimageto
 assert.match(homepage, /<meta property="og:image:width" content="1200"/);
 assert.match(homepage, /<meta property="og:image:height" content="630"/);
 assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
-assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest(?:\?v=2)?"/);
-assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png(?:\?v=2)?"/);
+assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest\?v=2"/);
+assert.match(homepage, /<link rel="icon" type="image\/svg\+xml" href="\/brand\/safeimagetools-icon\.svg\?v=2"/);
+assert.match(homepage, /<link rel="icon" type="image\/x-icon" href="\/favicon\.ico\?v=2" sizes="16x16 32x32 48x48"/);
+assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=2"/);
 assert.match(homepage, /<link rel="sitemap" href="https:\/\/safeimagetools\.com\/sitemap\.xml"/);
 assert.match(homepage, /"@type":"WebSite"/, "homepage is missing WebSite JSON-LD");
 assert.match(homepage, /"@type":"WebApplication"/, "homepage is missing WebApplication JSON-LD");
 assert.match(homepage, /"@type":"Organization"/, "homepage is missing Organization JSON-LD");
+assert.match(homepage, /"@id":"https:\/\/safeimagetools\.com\/#logo","url":"https:\/\/safeimagetools\.com\/safeimagetools-logo\.png"/, "Organization logo must use the master image mark");
 assert.match(homepage, /"name":"Sekora Studios"/, "homepage is missing the operator identity");
+assert.match(homepage, /"name":"SafeImageTools"/, "homepage is missing the SafeImageTools product identity");
 assert.match(homepage, /"email":"iloveimg@proton\.me"/, "homepage is missing the support email in Organization JSON-LD");
 assert.match(homepage, /"publisher":\{"@id":"https:\/\/safeimagetools\.com\/#organization"\}/, "WebSite must reference the Organization entity");
 assert.doesNotMatch(homepage, /"@type":"FAQPage"/, "homepage must not emit unsupported FAQPage JSON-LD");
@@ -314,6 +386,8 @@ for (const slug of catalogueSlugs) {
   assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
 }
 const primaryCatalogueRoutes = new Set([
+  "/redact-image",
+  "/remove-image-metadata",
   "/editor",
   "/compress-image",
   "/resize-image",
@@ -333,12 +407,13 @@ for (const route of indexableToolRoutes) {
   const cardStart = homepage.lastIndexOf("<a", markerIndex);
   const cardEnd = homepage.indexOf("</a>", markerIndex);
   const card = homepage.slice(cardStart, cardEnd);
+  const cardTag = homepage.slice(cardStart, homepage.indexOf(">", cardStart) + 1);
   if (primaryCatalogueRoutes.has(route)) {
     assert.match(card, /data-catalogue-primary="true"/, route + " must be visible in the default catalogue");
-    assert.doesNotMatch(card, /\shidden(?:=|\s|>)/, route + " must not be hidden in the default catalogue");
+    assert.doesNotMatch(cardTag, /\shidden(?:=|\s|>)/, route + " must not be hidden in the default catalogue");
   } else {
     assert.match(card, /data-catalogue-primary="false"/, route + " must be marked as a category variant");
-    assert.match(card, /\shidden(?:=|\s|>)/, route + " must be hidden until its category is selected");
+    assert.match(cardTag, /\shidden(?:=|\s|>)/, route + " must be hidden until its category is selected");
   }
 }
 for (const [slug, variant, effect] of [
@@ -376,6 +451,8 @@ for (const [slug, variant, effect] of [
 }
 
 const expectedTitles = new Map([
+  ["/redact-image", "Redact Images Online for Free | SafeImageTools"],
+  ["/remove-image-metadata", "Remove Metadata from Photos Online | SafeImageTools"],
   ["/editor", "Online Image Editor - Edit Images for Free | SafeImageTools"],
   ["/compress-image", "Compress Image Online for Free | SafeImageTools"],
   ["/compress-image-to-50kb", "Compress Image to 50KB Online | SafeImageTools"],
@@ -412,6 +489,8 @@ const expectedTitles = new Map([
   ["/blur-background", "Blur Photo Background Online Free | SafeImageTools"],
 ]);
 const expectedApplicationNames = new Map([
+  ["/redact-image", "Redact Image | SafeImageTools"],
+  ["/remove-image-metadata", "Remove Metadata | SafeImageTools"],
   ["/editor", "Image Editor | SafeImageTools"],
   ["/compress-image", "Compress Image | SafeImageTools"],
   ["/compress-image-to-50kb", "Compress Image to 50KB | SafeImageTools"],
@@ -639,7 +718,7 @@ for (const { route, file } of pageEntries) {
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
   assertAdSense(html);
-  assert.doesNotMatch(html, /iLoveIMG|iLuvImage/, route + " still exposes the previous brand spelling");
+  assert.doesNotMatch(html, /iLoveIMG|iLuvImage/, route + " still exposes a previous brand spelling");
   if (route !== "/" && !batchRoutes.includes(route)) {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
   }
@@ -739,7 +818,7 @@ for (const guide of guideArticles) {
   guidePageExpectations.set(`/guides/${guide.slug}`, [guide.seoTitle, guide.title]);
   const html = read(`guides/${guide.slug}.html`);
   assert.match(html, /"@type":"Article"/, `${guide.slug} needs Article schema`);
-  assert.ok(html.includes('datetime="2026-10-10"'), `${guide.slug} needs its visible update date`);
+  assert.ok(html.includes(`datetime="${guide.updated ?? "2026-10-10"}"`), `${guide.slug} needs its visible update date`);
   assert.ok(read("llms.txt").includes(`/guides/${guide.slug}`), `${guide.slug} is absent from llms.txt`);
   for (const [, href] of html.matchAll(/href="(\/[a-z0-9/-]+)"/g)) {
     assert.ok(href === "/" || exists(`${href.slice(1)}.html`), `${guide.slug} links to missing route ${href}`);
@@ -840,9 +919,16 @@ assert.match(read("brand.html"), /"@type":"WebPage"/, "brand page is missing Web
 assert.match(read("terms.html"), /"@type":"WebPage"/, "terms page is missing WebPage schema");
 const brand = read("brand.html");
 for (const asset of [
+  "/safeimagetools-logo.png",
+  "/brand/safeimagetools-mark.png",
   "/brand/safeimagetools-wordmark.png",
+  "/brand/safeimagetools-wordmark.svg",
+  "/brand/safeimagetools-icon.svg",
   "/og-image.png",
   "/favicon.ico",
+  "/favicon-16x16.png",
+  "/favicon-32x32.png",
+  "/apple-touch-icon.png",
   "/icons/pwa-192x192.png",
   "/icons/pwa-512x512.png",
   "/icons/pwa-maskable-512x512.png",

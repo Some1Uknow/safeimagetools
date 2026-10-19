@@ -13,7 +13,7 @@ import { normalizeInspection } from "../../scripts/seo/inspect-indexing.mjs";
 import { renderMarkdown } from "../../scripts/seo/render-report.mjs";
 
 const config = {
-  siteOrigin: "https://www.iloveimg.fun",
+  siteOrigin: "https://safeimagetools.com",
   candidateMinImpressions: 10,
   recentChangeCooldownDays: 21,
   maxCandidates: 5,
@@ -48,16 +48,16 @@ test("builds non-overlapping 28-day and 7-day windows with reporting lag", () =>
 
 test("parses XML and text sitemaps and detects inventory problems", () => {
   const xmlUrls = parseXmlSitemap(`<?xml version="1.0"?><urlset>
-    <url><loc>https://www.iloveimg.fun/</loc></url>
-    <url><loc>https://www.iloveimg.fun/invert-image</loc></url>
+    <url><loc>https://safeimagetools.com/</loc></url>
+    <url><loc>https://safeimagetools.com/invert-image</loc></url>
   </urlset>`);
   const textUrls = parseTextSitemap(
-    "https://www.iloveimg.fun/\nhttps://www.iloveimg.fun/invert-image\n",
+    "https://safeimagetools.com/\nhttps://safeimagetools.com/invert-image\n",
   );
   const comparison = compareSitemapInventories(
     xmlUrls,
     textUrls,
-    "https://www.iloveimg.fun",
+    "https://safeimagetools.com",
   );
 
   assert.equal(comparison.inventoriesMatch, true);
@@ -67,13 +67,13 @@ test("parses XML and text sitemaps and detects inventory problems", () => {
 
 test("flags duplicate text sitemap URLs as an inventory problem", () => {
   const comparison = compareSitemapInventories(
-    ["https://www.iloveimg.fun/"],
-    ["https://www.iloveimg.fun/", "https://www.iloveimg.fun/"],
-    "https://www.iloveimg.fun",
+    ["https://safeimagetools.com/"],
+    ["https://safeimagetools.com/", "https://safeimagetools.com/"],
+    "https://safeimagetools.com",
   );
 
   assert.equal(comparison.inventoriesMatch, false);
-  assert.deepEqual(comparison.duplicateText, ["https://www.iloveimg.fun/"]);
+  assert.deepEqual(comparison.duplicateText, ["https://safeimagetools.com/"]);
 });
 
 test("experiment parser reports malformed JSON with a line number", () => {
@@ -118,14 +118,14 @@ test("candidate engine excludes low-data noise and blocks recent experiments", (
   const candidates = buildCandidates({
     currentPages: [
       {
-        page: "https://www.iloveimg.fun/invert-image",
+        page: "https://safeimagetools.com/invert-image",
         clicks: 2,
         impressions: 60,
         ctr: 0.033,
         position: 18,
       },
       {
-        page: "https://www.iloveimg.fun/noise",
+        page: "https://safeimagetools.com/noise",
         clicks: 0,
         impressions: 3,
         ctr: 0,
@@ -134,7 +134,7 @@ test("candidate engine excludes low-data noise and blocks recent experiments", (
     ],
     previousPages: [
       {
-        page: "https://www.iloveimg.fun/invert-image",
+        page: "https://safeimagetools.com/invert-image",
         clicks: 1,
         impressions: 20,
         ctr: 0.05,
@@ -157,7 +157,7 @@ test("candidate engine finds newly visible pages without inventing a winner", ()
   const candidates = buildCandidates({
     currentPages: [
       {
-        page: "https://www.iloveimg.fun/square-image",
+        page: "https://safeimagetools.com/square-image",
         clicks: 0,
         impressions: 14,
         ctr: 0,
@@ -179,7 +179,7 @@ test("excludes configured path sections from the candidate shortlist", () => {
   const candidates = buildCandidates({
     currentPages: [
       {
-        page: "https://www.iloveimg.fun/guides/crop-vs-resize",
+        page: "https://safeimagetools.com/guides/crop-vs-resize",
         clicks: 1,
         impressions: 20,
         ctr: 0.05,
@@ -199,7 +199,7 @@ test("excludes configured path sections from the candidate shortlist", () => {
 
 test("normalizes URL Inspection output", () => {
   const normalized = normalizeInspection(
-    "https://www.iloveimg.fun/invert-image",
+    "https://safeimagetools.com/invert-image",
     {
       inspectionResult: {
         indexStatusResult: {
@@ -208,8 +208,8 @@ test("normalizes URL Inspection output", () => {
           indexingState: "INDEXING_ALLOWED",
           pageFetchState: "SUCCESSFUL",
           robotsTxtState: "ALLOWED",
-          googleCanonical: "https://www.iloveimg.fun/invert-image",
-          userCanonical: "https://www.iloveimg.fun/invert-image",
+          googleCanonical: "https://safeimagetools.com/invert-image",
+          userCanonical: "https://safeimagetools.com/invert-image",
         },
       },
     },
@@ -233,8 +233,8 @@ test("renders a deterministic report with manual-review warning", () => {
     },
     liveHealth: {
       robots: { status: 200, mentionsSitemap: true },
-      sitemapXml: { status: 200, urls: ["https://www.iloveimg.fun/"] },
-      sitemapText: { status: 200, urls: ["https://www.iloveimg.fun/"] },
+      sitemapXml: { status: 200, urls: ["https://safeimagetools.com/"] },
+      sitemapText: { status: 200, urls: ["https://safeimagetools.com/"] },
       comparison: {
         inventoriesMatch: true,
         wrongOrigin: [],
@@ -244,7 +244,7 @@ test("renders a deterministic report with manual-review warning", () => {
     gscSitemaps: { ok: true, sitemaps: [] },
     inspections: [
       {
-        url: "https://www.iloveimg.fun/",
+        url: "https://safeimagetools.com/",
         verdict: "PASS",
         coverageState: "Submitted and indexed",
         lastCrawlTime: null,
@@ -273,4 +273,10 @@ test("renders a deterministic report with manual-review warning", () => {
   assert.match(unavailable, /XML\/TXT inventories match: unavailable/);
   assert.match(unavailable, /wrong-origin URLs: n\/a/);
   assert.match(unavailable, /duplicate TXT URLs: n\/a/);
+});
+
+test("reporting rejects a different-domain property before querying Search Console", async () => {
+  const { assertPropertyMatchesSiteOrigin } = await import("../../scripts/seo/auth.mjs");
+  for (const property of ["sc-domain:safeimagetools.com", "https://safeimagetools.com/"]) assert.doesNotThrow(() => assertPropertyMatchesSiteOrigin(property, "https://safeimagetools.com"));
+  for (const property of ["sc-domain:iloveimg.fun", "https://www.iloveimg.fun/", "https://safeimagetools.com/other", "sc-domain:imagetools.com", "invalid"]) assert.throws(() => assertPropertyMatchesSiteOrigin(property, "https://safeimagetools.com"), /does not cover/);
 });

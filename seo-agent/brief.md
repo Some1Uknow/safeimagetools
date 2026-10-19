@@ -1,6 +1,6 @@
-# iLoveIMG SEO brief
+# SafeImageTools SEO brief
 
-Site: https://www.iloveimg.fun
+Site: https://safeimagetools.com
 
 Goal: grow useful organic search traffic to working browser-based image tools.
 

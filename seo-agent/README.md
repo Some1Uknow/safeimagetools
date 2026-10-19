@@ -22,7 +22,7 @@ Configure these before enabling the scheduled workflow:
 - `GSC_REFRESH_TOKEN`
 - `GSC_PROPERTY`
 
-`GSC_PROPERTY` must exactly match the Search Console property, for example `sc-domain:iloveimg.fun` or `https://www.iloveimg.fun/`.
+`GSC_PROPERTY` must exactly match the Search Console property, for example `sc-domain:safeimagetools.com` or `https://safeimagetools.com/`.
 
 Use a Google OAuth refresh token authorized only for the read-only Search Console scope:
 
@@ -35,6 +35,8 @@ Never commit OAuth credentials.
 ```bash
 SEO_USE_FIXTURES=1 pnpm seo:report
 ```
+
+Fixture mode uses saved `iloveimg.fun` Search Console and sitemap snapshots. It is a deterministic historical example, not current performance data for `safeimagetools.com`.
 
 Generated files go to `.seo-output/`:
 

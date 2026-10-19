@@ -1,7 +1,7 @@
 **
 !api/
-!api/_lib/
-!api/_lib/**
+!api/**
+!middleware.ts
 !lib/
 !lib/premium-pricing.ts
 !lib/image-preview-settings.ts

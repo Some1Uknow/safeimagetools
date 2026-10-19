@@ -213,6 +213,7 @@ const auth = betterAuth({
   plugins: [],
   hooks: { before: rateLimitHooks },
   advanced: {
+    ...(process.env.RAILWAY_API_ENABLED === "1" ? { ipAddress: { ipAddressHeaders: ["x-premium-client-ip"] } } : {}),
     backgroundTasks: { handler: enqueueAuthBackgroundTask },
     useSecureCookies: baseURL.startsWith("https://"),
     defaultCookieAttributes: {

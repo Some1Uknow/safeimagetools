@@ -1,5 +1,7 @@
 # Production completion plan — 12 October 2026
 
+> Deployment status updated 19 October 2026: Cloudflare serves the website and proxies API requests to the existing Railway production service. Google-only auth is deployed; public checkout is disabled. Use [the current runbook](RUNBOOK.md) for runtime IDs, deployment, flags and rollback. Older launch/resource-provisioning statements below are historical acceptance requirements, not instructions to recreate or reconfigure production. This repair adds no database migration and does not establish live payment acceptance.
+
 Status: **not released to production.** Account/login, Premium billing/Dodo and batch are pre-release development/staging work; production remains the existing image-tools site. This plan is not deployment authorization. Keep checkout and image processing off until the candidate, infrastructure, cost, provider and manual review gates pass and a release decision is made. Complete essential margin/load work before launch; defer only optional optimization until real usage provides evidence. The requested Railway $4 workspace cap was rejected by the provider and remains unset. Current release evidence: reports/premium-cache-2026-10-12/STATUS.md.
 
 ## First release stays small
@@ -21,7 +23,7 @@ Exit: matching hosted API/worker acceptance recorded; provider cases clearly pas
 
 ## 2. Prepare separate production resources
 
-Use the existing Vercel project prj_8GnXMCp6KyFA2lvEbFmGYDNUKLYw and canonical https://www.iloveimg.fun. Keep Singapore functions only if the production database is also in Singapore.
+The public website uses `https://safeimagetools.com` through the existing Cloudflare Worker `safeimagetools`. Keep the existing Vercel project `prj_8GnXMCp6KyFA2lvEbFmGYDNUKLYw` for Premium API functions only if its current routes still target it; verify that mapping before release. Keep Singapore functions only if the production database is also in Singapore.
 
 - Confirm commercial hosting eligibility and the exact Vercel invoice before upgrading. Current production only has PUBLIC_SITE_URL and PUBLIC_MIXPANEL_TOKEN.
 - Create a separate production PostgreSQL database/branch with isolated credentials and no staging users/payments. Prefer the existing database provider; select a plan after capacity, backup and restore requirements are checked. A free tier is acceptable only if its verified limits support this release.
@@ -34,7 +36,7 @@ Exit: production resources health-checked, migrations/restore/capacity verified,
 
 ## 3. Finish live authentication and Dodo configuration
 
-- Production Google OAuth client, consent-screen status and callback https://www.iloveimg.fun/api/auth/callback/google. Verify sign-in, cancellation, logout and HTTPS cookies. Email/password and SSO remain disabled.
+- Production Google OAuth client, consent-screen status and callback https://safeimagetools.com/api/auth/callback/google. Verify sign-in, cancellation, logout and HTTPS cookies. Email/password and SSO remain disabled.
 - Confirm Dodo live merchant approval, payout setup, supported countries and actual fees. Create separate live products: 199/1999 USD cents, quantity one, monthly/yearly frequency and reviewed total term/tax category. Do not reuse Test Mode product IDs.
 - Configure live-mode API key, live business/product IDs and separate webhook secret securely. Register the publicly reachable signed production webhook and production return URLs. Never disable signature verification or mix live keys into staging.
 - Inventory every required runtime variable against actual configuration validators. Keep PREMIUM_CHECKOUT_ENABLED=false, PREMIUM_IMAGE_PROCESSING_ENABLED=false and AUTH_EMAIL_PASSWORD_ENABLED=false during preparation. Verify server-built prices match live products before enabling any tester.

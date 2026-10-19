@@ -1,6 +1,8 @@
-export type GuideCategory = "Size & framing" | "File formats" | "Photo edits";
+export type GuideCategory = "Size & framing" | "File formats" | "Photo edits" | "Privacy";
 
 export const guideCovers: Record<string, { image: string; category: GuideCategory }> = {
+  "how-to-remove-metadata-from-photos": { image: "", category: "Privacy" },
+  "how-to-check-photo-metadata-after-removal": { image: "", category: "Privacy" },
   "how-to-flip-an-image": { image: "flip", category: "Photo edits" },
   "how-to-resize-an-image-on-iphone": { image: "iphone", category: "Size & framing" },
   "how-to-convert-png-to-jpg": { image: "png-jpg", category: "File formats" },

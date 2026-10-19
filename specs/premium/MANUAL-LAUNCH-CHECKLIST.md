@@ -1,6 +1,8 @@
 # Premium manual launch checklist
 
-Production is not deployed or enabled. This checklist separates code verification from live provider acceptance. Deployment is authorized. Keep paid checkout off until the critical live configuration and access checks below pass. Extended cost optimization is deferred by the owner.
+> Deployment status updated 19 October 2026: Cloudflare serves the website and proxies API requests to the existing Railway production service. Google-only auth is deployed; public checkout is disabled. Use [the current runbook](RUNBOOK.md) for runtime IDs, deployment, flags and rollback. Older launch/resource-provisioning statements below are historical acceptance requirements, not instructions to recreate or reconfigure production. This repair adds no database migration and does not establish live payment acceptance.
+
+Production website/API runtime is deployed; public paid checkout remains disabled. This checklist separates code verification from live provider acceptance. Deployment is authorized. Keep paid checkout off until the critical live configuration and access checks below pass. Extended cost optimization is deferred by the owner.
 
 ## Approved first release
 
@@ -17,15 +19,15 @@ Production is not deployed or enabled. This checklist separates code verificatio
 
 ## Production environment
 
-- Use the existing production Vercel project, Node 24, and `EXPERIMENTAL_NODE_TYPESCRIPT_ERRORS=1` for strict API builds.
+- Use the existing Cloudflare site and Railway API/worker on Node 24; verify the current runbook and gateway checks. Vercel-only packaging instructions are historical.
 - Configure secrets securely in provider environment managers. Do not commit `.secrets`, OAuth JSON files, backups, tokens or signed storage URLs.
-- Set the production site/auth origin to `https://www.iloveimg.fun`. Register `https://www.iloveimg.fun/api/auth/callback/google` on the production Google OAuth client. Confirm consent-screen publishing and HTTPS cookie round trips.
-- Configure a separate production PostgreSQL database, verified TLS, connection limits, backups and a restore test on the selected PostgreSQL version. Apply migrations in order, including 007-cancelled-subscription-history.sql before enabling checkout; never reuse the staging database.
+- Set the production site/auth origin to `https://safeimagetools.com`. Register `https://safeimagetools.com/api/auth/callback/google` on the production Google OAuth client. Confirm consent-screen publishing and HTTPS cookie round trips.
+- Preserve the existing isolated production PostgreSQL database; verify verified TLS, connection limits, backups and a restore test on the selected PostgreSQL version. Apply migrations in order, including 007-cancelled-subscription-history.sql before enabling checkout; never reuse the staging database.
 - Configure private production object storage, exact allowed browser origins, upload limits and expiry/cleanup. Verify objects cannot be read anonymously.
-- Deploy the pinned worker Dockerfile with one replica and documented memory/CPU limits. Use the normal worker command, not the staging 900-second launcher. Verify model health, queue processing, restart recovery and maintenance scheduling.
+- Deploy the reviewed minimal API/worker bundle with its Dockerfile and one replica and documented memory/CPU limits. Use the normal worker command, not the staging 900-second launcher. Verify model health, queue processing, restart recovery and maintenance scheduling.
 - Configure production Dodo API key, business ID, monthly/yearly product IDs and a separate signed webhook secret. Require `DODO_PAYMENTS_ENVIRONMENT=live_mode` and the production deployment environment. Never use sandbox values or a custom provider URL in production.
 - Product base amounts: 199 and 1999 USD cents, quantity one, monthly/yearly payment frequency. Total subscription term: 10 years, separate from payment frequency. Existing subscriptions do not automatically change price after catalog edits. Schedule contract-term review before year ten.
-- Keep email/password disabled and checkout/paid processing disabled during preparation. Inventory all required environment variable names against the runbook; production previously had only public site and analytics values.
+- Keep email/password disabled and checkout/paid processing disabled during preparation. Inventory all required environment variable names against the runbook; the current production runtime already has server-side configuration; do not overwrite it.
 
 ## Engineering acceptance before deployment
 

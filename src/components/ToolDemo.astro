@@ -88,6 +88,20 @@ const conversionHint = conversion?.outputFormat === "jpeg"
     : "Choose an output format";
 ---
 
+{operation === "redaction" && (
+  <div class={`flex flex-col justify-center gap-2 overflow-hidden rounded-lg bg-[#eef4f1] p-5 ${heightClass}`} data-demo-variant="redaction" aria-hidden="true">
+    <span class="text-xs text-[#555a54]">Private details covered</span>
+    <span class="h-3 w-3/4 bg-black"></span><span class="h-3 w-1/2 bg-black"></span>
+  </div>
+)}
+
+{operation === "metadata" && (
+  <div class={`flex items-center gap-3 overflow-hidden rounded-lg bg-[#eef4f1] p-3 ${heightClass}`} data-demo-variant="metadata" aria-hidden="true">
+    <Image src={editorPreview} alt="" widths={[240, 480]} sizes="120px" class="h-full w-1/2 min-w-0 rounded object-cover" />
+    <div class="min-w-0 text-xs leading-5 text-[#0f645a]"><p class="font-semibold">Photo kept</p><p class="mt-1 line-through">EXIF / GPS</p><p>Details removed</p></div>
+  </div>
+)}
+
 {operation === "crop" && (
   <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
     <Image

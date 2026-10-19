@@ -37,7 +37,9 @@ const structuredData = {
       description: tool.description,
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Any",
-      browserRequirements: tool.operation === "portrait-ai"
+      browserRequirements: tool.operation === "metadata"
+        ? "Requires a modern browser with JavaScript and Web Worker support."
+        : tool.operation === "portrait-ai"
         ? "Requires a modern browser with JavaScript, WebAssembly, and Canvas support."
         : "Requires a modern browser with JavaScript and Canvas support.",
       isAccessibleForFree: true,

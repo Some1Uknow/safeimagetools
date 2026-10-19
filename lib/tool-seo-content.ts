@@ -7,6 +7,42 @@ export interface ToolSeoContent {
 }
 
 const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
+  "redact-image": {
+    sections: [
+      {
+        heading: "What should you cover?",
+        paragraphs: ["Check the whole image for names, addresses, numbers, faces and identifying details. Include repeated information, reflections, notification previews and text near the edges. A box only hides the area you select."],
+      },
+      {
+        heading: "Redaction or metadata removal?",
+        paragraphs: ["Redaction changes what people can see in the picture. Metadata removal handles information stored inside the file, such as GPS tags and camera details. Use the metadata remover when you want to keep the picture unchanged."],
+        links: [{ href: "/remove-image-metadata", label: "Remove embedded photo details without recompressing" }],
+      },
+    ],
+  },
+  "remove-image-metadata": {
+    sections: [
+      {
+        heading: "What photo information is removed?",
+        paragraphs: ["Remove GPS coordinates, camera and lens details, serial numbers, dates, author names, captions and comments from JPG, PNG and WebP photos. The tool removes whole EXIF, XMP and IPTC blocks rather than just a list of known tags, while keeping a minimal orientation tag when needed. Embedded previews, PNG text and appended file data are removed too."],
+      },
+      {
+        heading: "What stays in the photo?",
+        paragraphs: ["The image is not recompressed. Colour profiles and display settings are kept by default so the photo looks right. If a colour profile is found, you can choose to remove it too; that may change colours. Removing metadata does not hide faces, street signs, watermarks or information encoded in the picture itself."],
+        links: [{ href: "/redact-image", label: "Cover private details visible in the picture" }, { href: "/crop-image", label: "Crop out details near the edge of a photo" }],
+      },
+      {
+        heading: "Starting with an iPhone HEIC photo?",
+        paragraphs: ["This tool accepts JPG, PNG and WebP. Convert a HEIC photo to JPG first if your phone has saved it in that format. Conversion is a separate step and can change the image encoding."],
+        links: [{ href: "/heic-to-jpg", label: "Convert an HEIC photo to JPG" }],
+      },
+      {
+        heading: "Check the downloaded copy",
+        paragraphs: ["The details panel shows what was found in your chosen photo. Large or unreadable blocks are summarized and still removed. Your original file stays unchanged, so share the downloaded copy. A file manager may show a new creation date or file size even after private metadata has gone."],
+        links: [{ href: "/guides/how-to-remove-metadata-from-photos", label: "Remove photo metadata before sharing" }, { href: "/guides/how-to-check-photo-metadata-after-removal", label: "Check which details remain after cleaning" }],
+      },
+    ],
+  },
   editor: {
     sections: [
       {

@@ -56,6 +56,7 @@ test("rejects renamed and oversized files, then accepts a valid photo", async ({
   const corrupt = (await readFile("tests/fixtures/heic/collection.heic")).subarray(0, 80);
   await input.setInputFiles({ name: "broken.heic", mimeType: "image/heic", buffer: corrupt });
   await expect(page.getByRole("alert")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Select photo" }).scrollIntoViewIfNeeded();
   await inViewport(page, page.getByRole("button", { name: "Select photo" }));
   await chooseHeic(page, "tests/fixtures/heic/collection.heic");
   await expect(page.getByRole("heading", { name: "Your JPG is ready" })).toBeVisible({ timeout: 30_000 });

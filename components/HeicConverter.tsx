@@ -65,7 +65,7 @@ export function HeicConverter({ task }: { task: ToolDefinition }) {
     <button type="button" onClick={reset} className="min-h-11 text-sm underline focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another photo</button>
   </section>;
 
-  return <section className="flex min-h-[340px] flex-col items-center justify-center border border-[#dedfd9] bg-white p-5 text-center sm:min-h-[400px] sm:p-8" aria-labelledby="heic-upload-title"
+  return <section className="flex min-h-[min(340px,80dvh)] flex-col items-center justify-center border border-[#dedfd9] bg-white p-5 text-center sm:min-h-[min(400px,80dvh)] sm:p-8" aria-labelledby="heic-upload-title"
     onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
     onDragLeave={() => setDragging(false)}
     onDrop={event => { event.preventDefault(); setDragging(false); const file = event.dataTransfer.files[0]; if (file && !busy) void choose(file); }}>

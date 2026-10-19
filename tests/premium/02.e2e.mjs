@@ -159,7 +159,7 @@ try {
   const desktopContext = await chromiumBrowser.newContext({ viewport: { width: 1280, height: 900 } });
   await desktopContext.addCookies(cookies);
   const desktop = await desktopContext.newPage();
-  await desktop.goto(`${baseURL}/account`, { waitUntil: "networkidle" });
+  await desktop.goto(`${baseURL}/account#premium`, { waitUntil: "networkidle" });
   await desktop.getByRole("heading", { name: "Your account" }).waitFor();
   await desktop.getByRole("heading", { name: "Premium", exact: true }).waitFor();
   await desktop.getByText("No active Premium plan").waitFor();
@@ -198,7 +198,7 @@ try {
   });
   await mobileContext.addCookies(cookies);
   const mobile = await mobileContext.newPage();
-  await mobile.goto(`${baseURL}/account`, { waitUntil: "networkidle" });
+  await mobile.goto(`${baseURL}/account#premium`, { waitUntil: "networkidle" });
   await mobile.getByText("No active Premium plan").waitFor();
   const dimensions = await mobile.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
   assert.ok(dimensions.document <= 320 && dimensions.body <= 320, JSON.stringify(dimensions));

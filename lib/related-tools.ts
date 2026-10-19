@@ -2,6 +2,8 @@ import { getCatalogueToolDefinitions, getToolDefinition, getToolFamilyDefinition
 import type { ToolDefinition } from "./tools";
 
 const relatedSlugs: Record<string, readonly string[]> = {
+  "remove-image-metadata": ["redact-image", "crop-image", "heic-to-jpg"],
+  "redact-image": ["remove-image-metadata", "crop-image", "resize-image"],
   editor: ["crop-image", "resize-image", "compress-image"],
   "resize-image": ["square-image", "crop-image", "compress-image"],
   "square-image": ["square-image-cropper", "resize-image"],

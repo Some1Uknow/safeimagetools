@@ -660,5 +660,158 @@
       "rotate-image",
       "flip-image"
     ]
+  },
+  {
+    "slug": "how-to-remove-metadata-from-photos",
+    "updated": "2026-10-17",
+    "title": "How to remove metadata from photos before sharing",
+    "seoTitle": "How to Remove Metadata from Photos | SafeImageTools",
+    "description": "Remove GPS location, camera details, dates and author information from JPG, PNG and WebP photos. Check the cleaned copy before sharing it.",
+    "summary": "Remove hidden location and camera details, then check the copy you plan to share.",
+    "tool": {
+      "href": "/remove-image-metadata",
+      "label": "Remove metadata from a photo"
+    },
+    "answer": "To remove metadata from a photo, open the metadata remover, choose a JPG, PNG or WebP file, review the details found and select Remove metadata. Download the cleaned copy and share that file. Your original stays unchanged, and the photo is processed on your device.",
+    "steps": [
+      "Choose one JPG, PNG or WebP photo, up to 25 MB. HEIC needs conversion first; animated images are not supported.",
+      "Read the open details panel. It shows the values found in your file, including any camera, date or location fields. Large or unreadable blocks are summarized.",
+      "Leave Also remove colour profiles unchecked to preserve colours. Select it only if you also want the profile removed, then check the downloaded photo for colour changes.",
+      "Select Remove metadata, then Download clean photo. If nothing removable is found, use Prepare a clean copy.",
+      "Reopen the downloaded file in the remover or inspect it with ExifTool. Check that private details are gone, then share the downloaded copy instead of the original."
+    ],
+    "sections": [
+      {
+        "heading": "What can a photo reveal?",
+        "paragraphs": [
+          "Embedded metadata can include where and when a picture was taken, the camera and lens used, device serial numbers, author names, captions and editing information. Not every photo contains these fields. A missing GPS tag does not mean the picture has no other private details.",
+          "This remover clears whole EXIF, XMP and IPTC blocks, including unfamiliar fields inside them. It rebuilds a minimal display-orientation tag when needed. Comments, PNG text, embedded previews and data appended after the image are removed too."
+        ]
+      },
+      {
+        "heading": "Will removing metadata change the picture?",
+        "paragraphs": [
+          "The tool copies the encoded picture data without recompressing it. It keeps the file format, dimensions and display orientation. Colour profiles are kept by default because removing one may change how colours appear.",
+          "The optional colour-profile control removes the embedded ICC profile too. Display settings needed to render the image can remain, so the result is not a file with literally no descriptive data."
+        ]
+      },
+      {
+        "heading": "What this does not hide",
+        "paragraphs": [
+          "A face, house number or street sign is part of the picture, not its metadata. Cover visible private details with the redaction tool or crop them out before sharing. Metadata removal also does not remove invisible watermarks or other information encoded in the pixels.",
+          "The downloaded copy has a neutral filename. Your device may give it a new creation or modification date. This tool does not erase the original, previous uploads, backups or filesystem attributes attached to other copies."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Does it remove GPS location from photos?",
+        "answer": "Yes, it removes the EXIF and XMP blocks that can contain GPS coordinates in supported files. Check the downloaded copy as well as the original; a recognisable place in the picture can still reveal its location."
+      },
+      {
+        "question": "Can I remove photo metadata on my phone?",
+        "answer": "Yes. Use a modern mobile browser and choose a supported still image. The current limits are 25 MB, 24 megapixels and 12,000 pixels on either side. The browser handles saving the download."
+      },
+      {
+        "question": "Should I rely on a social network to remove it?",
+        "answer": "Check the exact file you intend to share rather than assuming an upload service will clean it. Keep a separate cleaned copy when you need to share the same photo elsewhere."
+      }
+    ],
+    "relatedTools": [
+      "remove-image-metadata",
+      "redact-image",
+      "heic-to-jpg"
+    ],
+    "sources": [
+      {
+        "href": "https://exiftool.org/faq.html#Q32",
+        "label": "ExifTool: metadata removal and colour preservation"
+      },
+      {
+        "href": "https://imageoptim.com/color-profiles.html",
+        "label": "ImageOptim: how colour profiles affect image display"
+      }
+    ]
+  },
+  {
+    "slug": "how-to-check-photo-metadata-after-removal",
+    "updated": "2026-10-17",
+    "title": "How to check photo metadata after removal",
+    "seoTitle": "Check Photo Metadata After Removal | SafeImageTools",
+    "description": "Check a cleaned photo for GPS, camera, author and date fields. Learn why dimensions, orientation, colour profiles and file dates may still appear.",
+    "summary": "Verify the downloaded photo and distinguish private tags from file and display information.",
+    "tool": {
+      "href": "/remove-image-metadata",
+      "label": "Check a photo for removable details"
+    },
+    "answer": "Inspect the downloaded copy, not the original. Look for GPS, camera, serial-number, author, caption and date fields. Width, height, file size or a filesystem date can still appear without those private tags being present. For an independent check, use ExifTool to list the file’s metadata.",
+    "steps": [
+      "Find the downloaded photo-clean file. Keep it separate from the original so you inspect the right copy.",
+      "Choose that copy in the metadata remover. The details panel lists supported removable information found in it. A clean result covers this tool’s removal policy; it cannot establish anonymity.",
+      "For a separate check, run ExifTool with the read-only command below. Include group names and duplicate tags so you can distinguish embedded dates from filesystem dates.",
+      "Look for private EXIF, GPS, XMP, IPTC and comment fields. Review any remaining ICC profile or orientation tag against the choices you made.",
+      "Open the photo normally and check its colours and rotation. Also inspect the picture for visible names, addresses or other details you meant to hide."
+    ],
+    "commands": [
+      {
+        "label": "Read metadata with ExifTool; replace the filename with your downloaded file",
+        "code": "exiftool -a -G1 -s \"photo-clean.jpg\""
+      }
+    ],
+    "sections": [
+      {
+        "heading": "Why does a cleaned photo still have metadata?",
+        "paragraphs": [
+          "Some inspection results describe the image structure: dimensions, compression type, bit depth or transparency. A viewer can report these even when personal EXIF information is gone. A minimal orientation tag can keep a rotated photo upright.",
+          "Our remover keeps ICC colour profiles by default. A profile can include its own description, copyright or creation information. Choose Also remove colour profiles if you want that block removed too, accepting that colours may change. Other rendering settings can remain."
+        ]
+      },
+      {
+        "heading": "A file date is not necessarily the date the photo was taken",
+        "paragraphs": [
+          "ExifTool groups such as System describe the local file, including filesystem creation, access or modification times. A browser download can create new filesystem dates. These are different from an embedded DateTimeOriginal tag recording when the camera took the photo.",
+          "Check the group and field names alongside the value. File size, filename and MIME type describe the current file; their presence does not show that camera or GPS tags survived."
+        ]
+      },
+      {
+        "heading": "How much does a clean result prove?",
+        "paragraphs": [
+          "Reopening the file in the same tool is a useful check, but a separate parser gives you another view. We tested JPG, PNG and WebP outputs independently with ExifTool 13.55 using seeded camera, date, GPS, serial-number, caption and comment fields.",
+          "That check does not establish forensic anonymity or cover every possible image. Unknown, binary or unusually large metadata may appear only as a block summary in the browser. Information in the picture itself, including invisible pixel watermarks, is outside this remover’s scope."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Why is EXIF orientation still present?",
+        "answer": "Values that rotate or mirror a photo can be kept as a single minimal tag so the picture displays correctly. The original EXIF block is replaced; other camera and GPS fields are not copied along with that tag."
+      },
+      {
+        "question": "Does a clean file need to be smaller?",
+        "answer": "No. The size change depends on how much removable data the original contained. A small change, or no change for an already clean file, does not tell you whether private tags remain."
+      },
+      {
+        "question": "Is removing metadata enough to anonymise a photo?",
+        "answer": "No. Visible clues, the pixels themselves, filenames on other copies and information held by services where the photo was shared can still identify it. Metadata removal handles embedded file information within its supported formats."
+      }
+    ],
+    "relatedTools": [
+      "remove-image-metadata",
+      "redact-image"
+    ],
+    "sources": [
+      {
+        "href": "https://exiftool.org/exiftool_pod.html",
+        "label": "ExifTool documentation: reading metadata and displaying groups"
+      },
+      {
+        "href": "https://exiftool.org/faq.html#Q24",
+        "label": "ExifTool: embedded dates and filesystem dates"
+      },
+      {
+        "href": "https://exiftool.org/faq.html#Q32",
+        "label": "ExifTool: preserving colour when removing metadata"
+      }
+    ]
   }
 ]

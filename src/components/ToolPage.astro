@@ -7,6 +7,8 @@ import { getToolFamilyDefinition } from "../../lib/tools";
 import { ImageEditor } from "../../components/editor/ImageEditor";
 import { FormatConverter } from "../../components/FormatConverter";
 import { HeicConverter } from "../../components/HeicConverter";
+import { MetadataRemover } from "../../components/MetadataRemover";
+import { ImageRedactor } from "../../components/ImageRedactor";
 import { TransformTool } from "../../components/TransformTool";
 import { PortraitAIImageTool } from "../../components/PortraitAIImageTool";
 import Breadcrumbs from "./Breadcrumbs.astro";
@@ -80,7 +82,7 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
 
   {tool.kind === "directory" ? (
     <>
-      <header class:list={["mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8", homepage ? "text-center" : "border-b border-[#dedfd9]"]}>
+      <header class:list={["mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-6 sm:pb-8 sm:pt-5", homepage ? "text-center" : "border-b border-[#dedfd9]"]}>
         {!homepage && <Breadcrumbs items={breadcrumbItems} />}
         <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{renderedH1}</h1>
         <p class:list={["mt-1.5 max-w-xl text-sm leading-6 text-[#6c706a]", homepage && "mx-auto"]}><FormatText text={tool.intro} /></p>
@@ -97,7 +99,7 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
     </>
   ) : (
     <>
-      <header data-tool-intro class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
+      <header data-tool-intro class="mx-auto max-w-7xl px-4 pb-5 pt-4 sm:px-6 sm:pt-5">
         <Breadcrumbs items={breadcrumbItems} />
         <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{renderedH1}</h1>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-[#6c706a]"><FormatText text={tool.intro} /></p>
@@ -112,7 +114,11 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
           )}
         </p>}
         <div class="overflow-hidden border border-[#d9dad4] bg-white">
-        {tool.conversion?.inputFormat === "heic" ? (
+        {tool.operation === "redaction" ? (
+          <ImageRedactor task={tool} client:load />
+        ) : tool.operation === "metadata" ? (
+          <MetadataRemover task={tool} client:load />
+        ) : tool.conversion?.inputFormat === "heic" ? (
           <HeicConverter task={tool} client:load />
         ) : tool.operation === "conversion" ? (
             <FormatConverter task={tool} embedded client:load />

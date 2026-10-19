@@ -4,6 +4,7 @@ import { toNodeHandler } from "better-auth/node";
 import { withAuthBackgroundTasks } from "../../_lib/auth-background-tasks.ts";
 import { auth, baseURL } from "../../_lib/auth.ts";
 import { isEmailPasswordEnabled } from "../../_lib/email.ts";
+import { trustedProxyClientIp } from "../../_lib/trusted-proxy.ts";
 
 const nativeHandler = toNodeHandler(auth.handler);
 
@@ -55,6 +56,7 @@ function allowedRoute(method: string, pathname: string): boolean {
 }
 
 function trustedIp(request: IncomingMessage): string | undefined {
+  if (process.env.RAILWAY_API_ENABLED === "1") return trustedProxyClientIp(request);
   if (process.env.VERCEL === "1") {
     const value = request.headers["x-forwarded-for"];
     if (typeof value === "string" && value.length <= 64 && !value.includes(",")) return value;

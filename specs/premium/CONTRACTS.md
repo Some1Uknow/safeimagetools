@@ -1,5 +1,7 @@
 # Shared contracts — v1
 
+> Deployment status updated 19 October 2026: Cloudflare serves the website and proxies API requests to the existing Railway production service. Google-only auth is deployed; public checkout is disabled. Use [the current runbook](RUNBOOK.md) for runtime IDs, deployment, flags and rollback. Older launch/resource-provisioning statements below are historical acceptance requirements, not instructions to recreate or reconfigure production. This repair adds no database migration and does not establish live payment acceptance.
+
 ## Initial release scope — user decision, 2026-10-10
 
 Initial live release is Google sign-in only (Gmail and other Google accounts). Email/password remains implemented and tested locally, but is disabled server-side and hidden from production UI until a real sender is configured and verified. Company SSO/OIDC and live email delivery are outside the initial release scope.
@@ -86,7 +88,7 @@ Introduce `background-service/` in spec 2. Parent loop has indexed due-work quer
 
 ## Test command contract
 
-Each spec adds `test:premium:NN` for its deterministic node/integration tests and `test:e2e:premium:NN` for its API-runtime Playwright subset. Integration tests need `TEST_DATABASE_URL`; abort if it equals live/staging DB or has no explicit test marker. `dev:premium` starts the real API/static harness; `dev:premium:worker` starts the one worker when required. `db:migrate` applies checked SQL. Scripts are to be implemented, not currently available. Use `PUBLIC_SITE_URL=https://www.iloveimg.fun pnpm build` for existing production checks. Evidence includes exact command, exit code and provider/manual results. No passing mock substitutes for a required real payment or IdP check.
+Each spec adds `test:premium:NN` for its deterministic node/integration tests and `test:e2e:premium:NN` for its API-runtime Playwright subset. Integration tests need `TEST_DATABASE_URL`; abort if it equals live/staging DB or has no explicit test marker. `dev:premium` starts the real API/static harness; `dev:premium:worker` starts the one worker when required. `db:migrate` applies checked SQL. Scripts are to be implemented, not currently available. Use `PUBLIC_SITE_URL=https://safeimagetools.com pnpm build` for existing production checks. Evidence includes exact command, exit code and provider/manual results. No passing mock substitutes for a required real payment or IdP check.
 
 ## Parent availability and row retention
 

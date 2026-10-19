@@ -23,6 +23,8 @@ export type ToolOperation =
   | "resize"
   | "conversion"
   | "transform"
+  | "metadata"
+  | "redaction"
   | "portrait-ai";
 
 export type PortraitAIAction = "remove-background" | "blur-background";
@@ -102,10 +104,82 @@ const toolFamilyDefinitions = [
   { id: "resize", label: "Resize", parentSlug: "resize-image" },
   { id: "convert", label: "Convert", parentSlug: "convert-image" },
   { id: "transform", label: "Transform" },
+  { id: "privacy", label: "Privacy" },
   { id: "ai-image", label: "AI image tools" },
 ] satisfies readonly ToolFamilyDefinition[];
 
 const toolDefinitions: ToolDefinition[] = [
+  {
+    slug: "redact-image",
+    kind: "task",
+    family: "privacy",
+    operation: "redaction",
+    title: "Redact Images Online for Free",
+    cardTitle: "Redact Image",
+    cardDescription: "Cover private text, faces or numbers with solid black boxes.",
+    description: "Redact an image online for free. Cover names, faces and private details with solid black boxes, then download a flat PNG. Your image stays on your device.",
+    h1: "Redact an image",
+    intro: "Cover private details with solid black boxes. Download a PNG with those pixels replaced, ready to share.",
+    uploadHeading: "Choose an image to redact",
+    content: {
+      whatItDoes: "Draw boxes over the parts you want to hide. Download a flat PNG with those areas replaced by solid black pixels.",
+      bestFor: "Screenshots and photos containing names, addresses, faces, account numbers or other details you do not want to share.",
+      privacy: "Your image is opened and edited on your device. Image contents and filenames are not uploaded or included in product analytics.",
+      steps: ["Choose one JPG, PNG or WebP image.", "Drag over each private detail. Cover its edges too, and review the whole image.", "Select Prepare download, then download the redacted PNG. Your original stays unchanged."],
+      limitations: [
+        "Supports still JPG, PNG and WebP images up to 25 MB and 12 megapixels. HEIC, GIF, animated images and PDFs are not supported.",
+        "You choose what to cover. The tool does not detect private information automatically or check whether you have missed anything.",
+        "The output is a new PNG at the displayed image's original dimensions. Browser rendering can change colour slightly; this is not a lossless file rewrite.",
+        "Only the downloaded copy is redacted. Review it before sharing and keep the original private.",
+      ],
+      faqs: [
+        { question: "How do I redact text in an image?", answer: "Upload the image and drag a box over the full text, including its edges. Repeat for other details, prepare the download and save the PNG. Undo last box removes your most recent selection if you need to try again." },
+        { question: "Can someone remove the black boxes from the download?", answer: "The PNG contains black pixels in the covered areas, not editable boxes or hidden layers. It does not retain the covered source pixels. Information elsewhere in the image can still reveal what you meant to hide, so review the whole result." },
+        { question: "Is redacting an image the same as blurring it?", answer: "No. This tool replaces selected areas with solid black. Blur and pixelation leave altered versions of the original detail, which can remain readable. Use a box large enough to cover the entire detail." },
+        { question: "Does the download keep the original metadata?", answer: "No original EXIF, GPS, comments or editing layers are copied into the PNG. The image is rendered into a new file. For metadata removal without changing the picture encoding, use the photo metadata remover instead." },
+        { question: "Can I redact an image on my phone?", answer: "Yes. Select a supported image, drag with one finger to add each box, then prepare and download the PNG. You can undo a box and draw it again if needed." },
+        { question: "Is this free, and does it change the original?", answer: "It is free and requires no account. The original file stays unchanged. Download the redacted copy and share that file." },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "remove-image-metadata",
+    kind: "task",
+    family: "privacy",
+    operation: "metadata",
+    title: "Remove Metadata from Photos Online",
+    cardTitle: "Remove Metadata",
+    cardDescription: "Remove GPS, camera details and hidden photo information. Keep the image quality.",
+    description: "Remove metadata from JPG, PNG and WebP photos for free. Strip GPS, camera details and comments in your browser while keeping photo quality and orientation.",
+    h1: "Remove metadata from photos",
+    intro: "Remove GPS location, camera details and other embedded information from your photo. Everything runs on your device.",
+    uploadHeading: "Choose a photo to remove metadata",
+    content: {
+      whatItDoes: "Remove supported photo details without recompressing the image. The downloaded copy keeps its format, dimensions and transparency.",
+      bestFor: "Photos you want to share without embedded location, camera details, captions or editing information.",
+      privacy: "Your photo and its metadata stay in your browser. They are not uploaded or included in product analytics.",
+      steps: [
+        "Choose one JPG, PNG or WebP photo from your device.",
+        "Review the information found, then select Remove metadata.",
+        "Download the cleaned copy. Your original file stays unchanged.",
+      ],
+      limitations: [
+        "Supports still JPG, PNG and WebP images up to 25 MB and 24 megapixels, with a maximum of 12,000 pixels on either side. HEIC, GIF and animated images are not supported.",
+        "Colour profiles are kept by default and can contain descriptive text. You can remove them too, but colours may change. Display orientation and rendering settings are retained.",
+        "Metadata removal does not hide visible text, faces or landmarks, remove watermarks embedded in pixels, or make a photo anonymous.",
+      ],
+      faqs: [
+        { question: "How do I remove metadata from a photo?", answer: "Choose your photo, review the detected information, select Remove metadata and download the cleaned copy. It is free and does not require an account." },
+        { question: "Does this remove GPS location and EXIF data?", answer: "It removes supported EXIF photo details, including GPS tags, camera information and embedded previews. A minimal orientation tag is kept when needed to display the photo correctly." },
+        { question: "Will removing metadata reduce photo quality?", answer: "The picture data is copied without recompression. Dimensions, transparency and display orientation stay the same. Colour profiles are kept by default; removing them with the optional control may change colours." },
+        { question: "Can I remove photo metadata on my phone?", answer: "Yes. Open this page in a modern mobile browser, select a supported photo and download the cleaned copy. iPhone HEIC files need to be converted to JPG first." },
+        { question: "Does this remove visible watermarks or SynthID?", answer: "No. Visible watermarks and invisible signals embedded in image pixels are separate from file metadata. This tool leaves the picture data unchanged." },
+        { question: "Is the photo uploaded, and what happens to the original?", answer: "The photo is read and cleaned on your device. Downloading creates a new file called photo-clean. Your original is not changed, and closing the page clears the working copy from the tool." },
+      ],
+    },
+    indexable: true,
+  },
   {
     slug: "editor",
     kind: "editor",
@@ -2101,7 +2175,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.limitations.length === 0 || tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: limitations and FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "portrait-ai"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "redaction", "portrait-ai"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.operation === "portrait-ai" && !tool.portraitAiAction) {
@@ -2285,7 +2359,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "portrait-ai"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "redaction", "portrait-ai"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

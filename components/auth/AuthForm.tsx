@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type SubmitEvent, type ReactNode } from "react";
 import { authClient } from "../../lib/auth-client";
 import { clearBillingState } from "../../lib/billing-state";
 import BillingSummary from "./BillingSummary";
@@ -231,7 +231,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   };
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const email = String(data.get("email") ?? "").trim();

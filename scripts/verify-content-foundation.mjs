@@ -134,7 +134,7 @@ assert.match(privacy, /https:\/\/policies\.google\.com\/technologies\/partner-si
 
 assert.ok(brand.includes("Brand &amp; assets"), "brand page must expose its heading");
 assert.ok(brand.includes("Sekora Studios"), "brand page must identify the product operator");
-assert.match(brand, /href="\/brand\/safeimagetools-wordmark\.png"/, "brand page must link the wordmark asset");
+assert.match(brand, /href="\/brand\/safeimagetools-wordmark\.png"/, "brand page must link the SafeImageTools wordmark asset");
 assert.match(brand, /href="\/og-image\.png"/, "brand page must link the Open Graph asset");
 assert.match(brand, /href="\/icons\/pwa-512x512\.png"/, "brand page must link the app icon asset");
 assert.match(brand, /href="mailto:iloveimg@proton\.me"/, "brand page must expose the support email");

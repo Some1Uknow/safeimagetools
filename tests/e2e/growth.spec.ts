@@ -5,6 +5,8 @@ test("photo comparison works with keyboard and valid image assets", async ({ pag
   const comparison = page.locator("[data-compression-comparison]");
   await comparison.scrollIntoViewIfNeeded();
   for (const image of await comparison.locator("img").all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).complete && (element as HTMLImageElement).naturalWidth > 0)).toBe(true);
     await image.evaluate(async element => { await (element as HTMLImageElement).decode(); });
     expect(await image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }

@@ -1,6 +1,6 @@
 import { mkdir, copyFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
-const articles: Array<{ slug: string; title: string; tool: { label: string; href: string } }> = JSON.parse(readFileSync("lib/guide-articles.json", "utf8"));
+const articles: Array<{ slug: string; title: string; updated?: string; tool: { label: string; href: string } }> = JSON.parse(readFileSync("lib/guide-articles.json", "utf8"));
 import { test, expect, openImage, activate } from "./helpers";
 
 test("guide grid loads thumbnails and filters topics at every screen size", async ({ page }) => {
@@ -30,7 +30,10 @@ test("question guides render without JavaScript and lead to working tools", asyn
     const response = await page.goto(`${baseURL}/guides/${guide.slug}`);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(guide.title);
-    await expect(page.locator("time")).toHaveText("October 10, 2026");
+    const updated = guide.updated ?? "2026-10-10";
+    const label = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${updated}T00:00:00Z`));
+    await expect(page.locator("time")).toHaveAttribute("datetime", updated);
+    await expect(page.locator("time")).toHaveText(label);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(schemas.map(text => JSON.parse(text)).some(schema => schema["@type"] === "Article")).toBe(true);

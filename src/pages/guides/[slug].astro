@@ -7,6 +7,8 @@ export function getStaticPaths() {
   return articles.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
 }
 const { guide } = Astro.props;
+const updated = "updated" in guide ? guide.updated : "2026-10-10";
+const updatedLabel = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${updated}T00:00:00Z`));
 const path = `/guides/${guide.slug}`;
 const url = new URL(path, Astro.site).href;
 const organizationId = new URL("/#organization", Astro.site).href;
@@ -23,7 +25,7 @@ const schema = {
   "@id": `${url}#article`,
   headline: guide.title,
   description: guide.description,
-  dateModified: "2026-10-10",
+  dateModified: updated,
   inLanguage: "en",
   mainEntityOfPage: { "@id": `${url}#webpage` },
   author: { "@type": "Organization", "@id": organizationId, name: "Sekora Studios", url: new URL("/about", Astro.site).href },
@@ -33,13 +35,17 @@ const schema = {
 <SiteLayout title={guide.seoTitle} description={guide.description} canonicalPath={path}>
   <InfoPage title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)}></script>
-    <p class="text-xs">By <a href="/about" class="underline underline-offset-4">Sekora Studios</a> · Updated <time datetime="2026-10-10">October 10, 2026</time></p>
+    <p class="text-xs">By <a href="/about" class="underline underline-offset-4">Sekora Studios</a> · Updated <time datetime={updated}>{updatedLabel}</time></p>
     <p class="text-base leading-7 text-[#343934]">{guide.answer}</p>
     <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={guide.tool.href}>{guide.tool.label}</a></p>
     <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">Steps</h2>
       <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{step}</li>)}</ol>
     </section>
+    {"commands" in guide && guide.commands?.map((command) => <figure>
+      <figcaption class="mb-2 text-sm">{command.label}</figcaption>
+      <pre class="overflow-x-auto bg-[#f6f6f3] p-4 text-sm"><code>{command.code}</code></pre>
+    </figure>)}
     {example && <figure>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div><img src="/examples/compression/landscape-original.jpg" alt="Original landscape photo with mountains and a lake" width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">Original</p></div>
@@ -55,6 +61,10 @@ const schema = {
       <h2 class="text-xl font-semibold text-[#1e211e]">More questions</h2>
       {guide.questions.map((item) => <div class="mt-5"><h3 class="font-semibold text-[#343934]">{item.question}</h3><p class="mt-2">{item.answer}</p></div>)}
     </section>
+    {"sources" in guide && guide.sources?.length && <section>
+      <h2 class="text-xl font-semibold text-[#1e211e]">Sources</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5">{guide.sources.map((source) => <li><a class="underline underline-offset-4" href={source.href}>{source.label}</a></li>)}</ul>
+    </section>}
     <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">Related tools and guides</h2>
       <ul class="mt-3 list-disc space-y-2 pl-5">

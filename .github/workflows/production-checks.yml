@@ -12,6 +12,8 @@ on:
       - "scripts/seo/**"
       - "src/**"
       - "api/**"
+      - "background-service/**"
+      - "plugins/iloveimg-chatgpt/**"
       - "public/**"
       - "cloudflare/**"
       - "wrangler.jsonc"
@@ -38,6 +40,8 @@ on:
       - "scripts/seo/**"
       - "src/**"
       - "api/**"
+      - "background-service/**"
+      - "plugins/iloveimg-chatgpt/**"
       - "public/**"
       - "cloudflare/**"
       - "wrangler.jsonc"
@@ -100,6 +104,8 @@ jobs:
         env:
           PUBLIC_SITE_URL: https://safeimagetools.com
         run: pnpm build
+      - name: Check API gateway and runtime guards
+        run: pnpm test:runtime
       - name: Upload production assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4

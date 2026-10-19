@@ -1,4 +1,4 @@
-# Add a Tool to iLoveIMG
+# Add a Tool to SafeImageTools
 
 This is the single operating guide for choosing, building, optimizing, testing, and launching a new public image tool.
 
@@ -30,6 +30,8 @@ Do not create an SEO page for behavior the product cannot actually perform. Do n
 - Compression, including target-size compression
 - Resize, including exact-size pages
 - Rotate and flip
+- Photo metadata removal: `/remove-image-metadata` (JPG, PNG and WebP; keeps display orientation and colour profiles by default, with optional profile removal)
+- Solid-box image redaction: `/redact-image` (manual selections, flattened PNG download)
 - The conversion family: `/convert-image`, `/png-to-jpg`, `/jpg-to-png`, `/jpg-to-webp`, `/png-to-webp`, `/webp-to-jpg`, and `/webp-to-png`
 
 The current missing-tool queue is directional, not a traffic guarantee:
@@ -39,8 +41,6 @@ The current missing-tool queue is directional, not a traffic guarantee:
 | Crop to 3:2 or 2:3 | Existing crop controls | 1/5 | Clear focused ratio intent |
 | Text watermark | Existing text/shapes | 2/5 | Strong task intent and reusable editor primitives |
 | Blur image | Existing blur adjustment | 2/5 | Focused page on an existing operation |
-| Pixelate/censor | Small Canvas effect | 3/5 | Useful privacy/redaction job |
-| Remove metadata / EXIF / GPS | Browser re-encode plus verification | 3/5 | Clear privacy intent |
 | Color palette from image | Canvas sampling/clustering | 3/5 | Useful utility with copyable output |
 | Annotate screenshot | Existing text, draw, and shapes | 2/5 | Distinct use case when the content is specific |
 | Image to Text | OCR engine | 5/5 | High intent, new engine |
@@ -229,7 +229,7 @@ Do not use word-count targets. Make the page complete enough to answer real ques
 
 In `lib/tools.ts`:
 
-- `title`: primary job near the beginning; do not include `| iLoveIMG` because the route adds it.
+- `title`: primary job near the beginning; do not include `| SafeImageTools` because the route adds it.
 - `description`: unique, factual, and currently 70–170 characters.
 - `h1`: one natural page heading aligned with the job.
 - `intro`: one short explanation immediately below the H1.
@@ -469,7 +469,7 @@ pnpm install
 pnpm check
 pnpm lint
 pnpm test:logic
-PUBLIC_SITE_URL=https://www.iloveimg.fun pnpm build
+PUBLIC_SITE_URL=https://safeimagetools.com pnpm build
 ```
 
 The production build runs Astro and the static/content/tool-depth/resize verifiers. Standalone `pnpm test:static`, `pnpm test:content`, and `pnpm test:tool-depth` expect `dist/` to already exist.

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
+import { trustedProxyClientIp } from "./trusted-proxy.ts";
 import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "./auth.ts";
 import { getImageRuntimeConfig, IMAGE_LIMITS } from "./image-config.ts";
@@ -127,6 +128,7 @@ export async function resolveImageOwner(
 }
 
 export function trustedImageClientIp(request: IncomingMessage): string | null {
+  if (process.env.RAILWAY_API_ENABLED === "1") return trustedProxyClientIp(request) ?? null;
   // Vercel overwrites this edge header. Ignore it in local and non-Vercel runtimes.
   if (process.env.VERCEL !== "1") return null;
   const value = request.headers["x-vercel-forwarded-for"];

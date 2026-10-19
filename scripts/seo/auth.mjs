@@ -45,3 +45,15 @@ export async function getSearchConsoleAccessToken({
 export function getSearchConsoleProperty(env = process.env) {
   return required(env, "GSC_PROPERTY");
 }
+
+export function assertPropertyMatchesSiteOrigin(property, siteOrigin) {
+  const site = new URL(siteOrigin);
+  let matches = false;
+  if (property.startsWith("sc-domain:")) {
+    const domain = property.slice("sc-domain:".length).toLowerCase();
+    matches = /^[a-z0-9.-]+$/.test(domain) && (site.hostname === domain || site.hostname.endsWith(`.${domain}`));
+  } else {
+    try { const prefix = new URL(property); matches = prefix.origin === site.origin && prefix.pathname === "/" && !prefix.search && !prefix.hash; } catch { /* Invalid or unrelated property fails closed below. */ }
+  }
+  if (!matches) throw new Error("GSC_PROPERTY does not cover the configured site origin. Verify the new-domain Search Console property before reporting.");
+}

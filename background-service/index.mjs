@@ -9,6 +9,8 @@ import { claimNextImageWork, expireStaleImageLeases, failImageLease } from "../a
 import { createImageStorage } from "../api/_lib/image-storage.ts";
 import { processBillingInbox, pruneBillingRows, reconcileStaleSubscriptions } from "./maintenance.mjs";
 import { runImageMaintenance } from "./image-maintenance.mjs";
+import { createApiGateway } from "./api-gateway.mjs";
+import { startResourceMetrics } from "./resource-metrics.mjs";
 
 const databaseUrl = process.env.DATABASE_UNPOOLED_URL ?? process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("Set DATABASE_UNPOOLED_URL or DATABASE_URL before starting the Premium parent service.");
@@ -210,7 +212,13 @@ async function tick() {
   }
 }
 
+const apiGateway = createApiGateway();
+const stopResourceMetrics = startResourceMetrics();
 const server = createServer(async (request, response) => {
+  if (apiGateway && (request.url ?? "").startsWith("/api/")) {
+    await apiGateway(request, response);
+    return;
+  }
   if (request.method !== "GET" || request.url !== "/health") {
     response.writeHead(404, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({ error: "not_found" }));
     return;
@@ -231,6 +239,8 @@ const server = createServer(async (request, response) => {
   }
 });
 
+server.requestTimeout = 30000;
+server.headersTimeout = 15000;
 await new Promise((resolve, reject) => {
   server.once("error", reject);
   server.listen(healthPort, healthHost, () => {
@@ -249,6 +259,7 @@ void tick();
 async function close() {
   if (closing) return;
   closing = true;
+  stopResourceMetrics();
   clearInterval(heartbeatTimer);
   clearInterval(maintenanceTimer);
   if (imagePollTimer) clearTimeout(imagePollTimer);
@@ -256,6 +267,7 @@ async function close() {
   clearImageWorkTimeout(imageInFlight);
   imageChild?.kill("SIGTERM");
   await new Promise((resolve) => server.close(() => resolve()));
+  if (apiGateway) await (await import("../api/_lib/db.ts")).closeDatabasePool();
   await pool.end();
 }
 

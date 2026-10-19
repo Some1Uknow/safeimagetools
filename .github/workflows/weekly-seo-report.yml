@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 4 * * 1"
   workflow_dispatch:
+    inputs:
+      publish_issue:
+        description: "Publish the generated report to the SEO Control Room issue"
+        type: boolean
+        default: false
 
 concurrency:
   group: weekly-seo-report
@@ -25,7 +30,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Verify required Search Console secrets
         shell: bash
@@ -52,6 +57,7 @@ jobs:
         run: node scripts/seo/run-weekly.mjs
 
       - name: Publish to SEO Control Room issue
+        if: github.event_name == 'schedule' || inputs.publish_issue
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

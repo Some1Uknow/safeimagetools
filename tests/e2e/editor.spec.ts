@@ -28,7 +28,9 @@ for (const mode of ["Draw (D)", "Shapes (S)"]) test(`${mode}: gesture changes im
   await openImage(page, "editor");
   await activate(page, page.getByRole("button", { name: mode, exact: true }));
   const original = await preview(page);
-  const canvas = page.locator("canvas").first(), box = (await canvas.boundingBox())!;
+  const canvas = page.locator("canvas").first();
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
   const x = box.x + box.width * 0.25, y = box.y + box.height * 0.6;
   const dx = box.width * 0.2, dy = box.height * 0.15;
   if (isMobile && browserName === "chromium") {
@@ -96,10 +98,12 @@ test("top toolbar keeps navigation visible and resizing preserves edits", async 
   await openImage(page, "editor");
   const nav = await page.getByRole("navigation", {name:"Primary"}).boundingBox();
   const toolbar = await page.locator("[data-editor-toolbar]").boundingBox();
+  const original = await preview(page);
   expect(toolbar!.y).toBeGreaterThanOrEqual(nav!.y + nav!.height - 1);
   await activate(page, page.getByRole("button", {name:"Text (T)",exact:true}));
   await page.getByPlaceholder("Enter your text...").fill("Resize keeps this");
   await activate(page, page.getByRole("button", {name:"Add Text",exact:true}));
+  await expect.poll(() => preview(page)).not.toBe(original);
   const expected = await sharp(Buffer.from((await preview(page)).split(",")[1], "base64")).ensureAlpha().raw().toBuffer();
   await activate(page, page.getByRole("button", {name:"Resize",exact:true}));
   await page.getByRole("combobox", {name:"Image fit"}).selectOption("fit");

@@ -1,5 +1,7 @@
 # Production readiness plan — 11 October 2026
 
+> Deployment status updated 19 October 2026: Cloudflare serves the website and proxies API requests to the existing Railway production service. Google-only auth is deployed; public checkout is disabled. Use [the current runbook](RUNBOOK.md) for runtime IDs, deployment, flags and rollback. Older launch/resource-provisioning statements below are historical acceptance requirements, not instructions to recreate or reconfigure production. This repair adds no database migration and does not establish live payment acceptance.
+
 ## Scope and current status
 
 The first release is Google-only Premium for Remove Background and Blur Background. Approved prices are $1.99 monthly and $19.99 yearly, with the existing 200 successful-job monthly allowance. Yearly displays $1.67 per month, billed annually at $19.99. Recheck payment fees and compute costs at these prices before launch; earlier margin estimates are superseded. Email/password, SSO and ads are not activated. Core provider staging acceptance passed before the browser-preview update. That update passes locally but must be deployed and accepted in staging. The staging worker is stopped. Production billing/processing remains off.
@@ -38,7 +40,7 @@ Gate: updated cost decision identifies limits, queue capacity, fixed/monthly exp
 
 ## 5. Install production configuration with features off
 
-Use production-only secrets in provider managers: Better Auth origin/secret, registered production Google callback, TLS database connection, Dodo live key/product IDs/webhook secret, private bucket credentials and cost/budget values. Do not copy sandbox products/events/accounts or staging allowlists. Confirm canonical www.iloveimg.fun origin, Secure/HttpOnly cookies, callback state, private/no-store session endpoints and narrow CORS. Keep AUTH_EMAIL_PASSWORD_ENABLED=false; no test mail capture/provider. Keep PREMIUM_CHECKOUT_ENABLED=false and PREMIUM_IMAGE_PROCESSING_ENABLED=false; no wildcard checkout allowlist.
+Use production-only secrets in provider managers: Better Auth origin/secret, registered production Google callback, TLS database connection, Dodo live key/product IDs/webhook secret, private bucket credentials and cost/budget values. Do not copy sandbox products/events/accounts or staging allowlists. Confirm canonical safeimagetools.com origin, Secure/HttpOnly cookies, callback state, private/no-store session endpoints and narrow CORS. Keep AUTH_EMAIL_PASSWORD_ENABLED=false; no test mail capture/provider. Keep PREMIUM_CHECKOUT_ENABLED=false and PREMIUM_IMAGE_PROCESSING_ENABLED=false; no wildcard checkout allowlist.
 
 Back up and migrate production before deploying API/worker. Deploy to explicitly selected service/environment. Verify readiness, model pin, one replica, signed webhook endpoint, scheduled bounded inbox/reconciliation/cleanup and absence of public test routes. Check model starts without repeated downloads. Validate Vercel packaging includes shared preview settings.
 

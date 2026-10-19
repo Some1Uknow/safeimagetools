@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { getSearchConsoleAccessToken, getSearchConsoleProperty } from "./auth.mjs";
+import { getSearchConsoleAccessToken, getSearchConsoleProperty, assertPropertyMatchesSiteOrigin } from "./auth.mjs";
 import { buildCandidates, getEmergingQueries } from "./candidates.mjs";
 import {
   checkLiveSiteHealth,
@@ -94,7 +94,7 @@ async function loadFixtureRun(windows, config, experiments) {
       contentType: "text/plain",
       urls: textUrls,
     },
-    comparison: compareSitemapInventories(xmlUrls, textUrls, config.siteOrigin),
+    comparison: compareSitemapInventories(xmlUrls, textUrls, new URL(xmlUrls[0]).origin),
     errors: [],
   };
 
@@ -123,8 +123,9 @@ async function loadFixtureRun(windows, config, experiments) {
 }
 
 async function loadLiveRun(windows, config, experiments) {
-  const accessToken = await getSearchConsoleAccessToken();
   const property = getSearchConsoleProperty();
+  assertPropertyMatchesSiteOrigin(property, config.siteOrigin);
+  const accessToken = await getSearchConsoleAccessToken();
   const client = createGscClient({ accessToken, property });
 
   let search;
@@ -199,6 +200,8 @@ async function main() {
     ...data,
     experiments,
   });
+  report.source = useFixtures ? "historical fixtures" : "live Search Console";
+  report.siteOrigin = useFixtures ? new URL(data.liveHealth.sitemapXml.urls[0]).origin : config.siteOrigin;
   const markdown = renderMarkdown(report);
 
   await fs.mkdir(outputDir, { recursive: true });

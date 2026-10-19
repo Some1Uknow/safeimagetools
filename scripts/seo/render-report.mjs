@@ -70,6 +70,7 @@ export function renderMarkdown(report) {
     `# SEO Control Room — ${report.generatedAt.slice(0, 10)}`,
     "",
     `Search Console data through: **${report.dataThrough}**`,
+    ...(report.source ? ["", `Source: **${report.source}** · Site: ${report.siteOrigin}`] : []),
     "",
     "## Site performance",
     "",

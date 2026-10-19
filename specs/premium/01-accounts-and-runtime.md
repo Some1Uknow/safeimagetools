@@ -1,5 +1,7 @@
 # Specification 1 — Accounts and runtime
 
+> Deployment status updated 19 October 2026: Cloudflare serves the website and proxies API requests to the existing Railway production service. Google-only auth is deployed; public checkout is disabled. Use [the current runbook](RUNBOOK.md) for runtime IDs, deployment, flags and rollback. Older launch/resource-provisioning statements below are historical acceptance requirements, not instructions to recreate or reconfigure production. This repair adds no database migration and does not establish live payment acceptance.
+
 ## Initial release scope — user decision, 2026-10-10
 
 Initial live release is Google sign-in only (Gmail and other Google accounts). Email/password remains implemented and tested locally, but is disabled server-side and hidden from production UI until a real sender is configured and verified. Company SSO/OIDC and live email delivery are outside the initial release scope.
@@ -46,7 +48,7 @@ Email change requires current-session/re-authentication and verification of new 
 
 ## Required environment
 
-`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are required server-side. Production email additionally requires `AUTH_EMAIL_PASSWORD_ENABLED=true` and the three generic `AUTH_EMAIL_SENDER_*` values; the flag alone does not enable it. All values are server-only; never use `PUBLIC_` variables. Staging and live have separate secrets/DBs. Local callback is `http://127.0.0.1:4345/api/auth/callback/google`; live canonical callback is `https://www.iloveimg.fun/api/auth/callback/google`. Login pages remain static shells; account state comes from runtime capability/session responses.
+`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are required server-side. Production email additionally requires `AUTH_EMAIL_PASSWORD_ENABLED=true` and the three generic `AUTH_EMAIL_SENDER_*` values; the flag alone does not enable it. All values are server-only; never use `PUBLIC_` variables. Staging and live have separate secrets/DBs. Local callback is `http://127.0.0.1:4345/api/auth/callback/google`; live canonical callback is `https://safeimagetools.com/api/auth/callback/google`. Login pages remain static shells; account state comes from runtime capability/session responses.
 
 ## Tests — setup, action, expected result
 
@@ -70,4 +72,4 @@ A01–A09: deterministic/integration. A10/A13: real provider/deployment evidence
 
 ## Completion gate
 
-All locally executable implementation and tests must pass before moving to Spec 2. A10/A13 and selected database/cost checks remain release gates. Run `pnpm test:premium:01`, `pnpm test:e2e:premium:01`, and `PUBLIC_SITE_URL=https://www.iloveimg.fun pnpm build`. Evidence includes commands/exit codes, exact callback paths, cookie checks, versions and current cost inputs. No secret/test helpers in production bundle. Do not release Premium while required external gates remain open.
+All locally executable implementation and tests must pass before moving to Spec 2. A10/A13 and selected database/cost checks remain release gates. Run `pnpm test:premium:01`, `pnpm test:e2e:premium:01`, and `PUBLIC_SITE_URL=https://safeimagetools.com pnpm build`. Evidence includes commands/exit codes, exact callback paths, cookie checks, versions and current cost inputs. No secret/test helpers in production bundle. Do not release Premium while required external gates remain open.
