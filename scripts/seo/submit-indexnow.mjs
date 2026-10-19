@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 const SITE = "https://safeimagetools.com";
-const KEY = "6eac109f5bc542948fd7b789f361deef";
+const KEY = "9bc736b82c684cb5ad9fbe872c079f07";
 const KEY_URL = `${SITE}/${KEY}.txt`;
 const ENDPOINT = "https://www.bing.com/indexnow";
 

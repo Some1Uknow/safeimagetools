@@ -25,7 +25,7 @@ pnpm start
 
 Product analytics use Mixpanel only when `PUBLIC_MIXPANEL_TOKEN` is set at build time. This is the public project token from Mixpanel Project Settings. The browser client sends explicit tool events without automatic page views, autocapture, recordings, or persistent browser storage. Leave the variable unset to disable analytics.
 
-The site hosts its IndexNow key at `public/6eac109f5bc542948fd7b789f361deef.txt`. Run `pnpm seo:indexnow --dry-run` to validate the live key and sitemap, or `pnpm seo:indexnow` to submit the live canonical sitemap URLs to Bing. Pass one or more full canonical URLs to submit only those pages. The production deployment workflow submits the live sitemap after successful Vercel deployments that changed site files.
+The site hosts its IndexNow key at `public/9bc736b82c684cb5ad9fbe872c079f07.txt`. Run `pnpm seo:indexnow --dry-run` to validate the live key and sitemap, or `pnpm seo:indexnow` to submit the live canonical sitemap URLs to Bing. Pass one or more full canonical URLs to submit only those pages. The production deployment workflow submits the live sitemap after successful Production checks and the main-branch Cloudflare deployment. The key file must be publicly reachable before a submission can succeed.
 
 ## Architecture
 
