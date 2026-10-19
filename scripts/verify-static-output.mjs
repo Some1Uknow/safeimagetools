@@ -5,7 +5,7 @@ import path from "node:path";
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
-const expectedProductionOrigin = "https://www.iloveimg.fun";
+const expectedProductionOrigin = "https://safeimagetools.com";
 function assertAdSense(html, expected = true) {
   const scripts = [...html.matchAll(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/g)];
   assert.equal(scripts.length, expected ? 1 : 0, "AdSense must load once on public production pages only");
@@ -125,12 +125,13 @@ assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
+const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize"];
 const sitemapToolRoutes = routes.filter(
-  (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route),
+  (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route),
 );
 assert.equal(
   routes.length,
-  1 + sitemapToolRoutes.length + trustRoutes.length + guideRoutes.length,
+  1 + sitemapToolRoutes.length + batchRoutes.length + trustRoutes.length + guideRoutes.length,
   "the sitemap route count must match the homepage, tool, guide, and trust route sets",
 );
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
@@ -140,7 +141,7 @@ assert.ok(
   "sitemap must use the final production origin",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
-for (const route of [...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
+for (const route of [...expectedToolRoutes, ...batchRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.ok(routes.includes(route), "sitemap must include route: " + route);
 }
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
@@ -191,7 +192,7 @@ for (const route of [
 }
 
 const homepage = read("index.html");
-assert.match(homepage, /<title>iLoveIMG \| Free Online Image Tools<\/title>/);
+assert.match(homepage, /<title>Free Online Image Tools \| SafeImageTools<\/title>/);
 assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
 assert.match(homepage, /Choose the image task you need and start editing for free\./);
 assert.match(homepage, /Are these image tools free\?/);
@@ -211,24 +212,24 @@ const editorCard = homepage.slice(editorCardStart, editorCardEnd);
 assert.equal((editorCard.match(/<img\b/g) ?? []).length, 1, "editor card must contain one image");
 assert.equal((editorCard.match(/fetchpriority="high"/g) ?? []).length, 1, "editor card must own the high-priority image");
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
-assert.match(homepage, /<meta name="application-name" content="iLoveIMG"/);
-assert.match(homepage, /<meta property="og:site_name" content="iLoveIMG"/);
-assert.match(homepage, /<meta property="og:image" content="https:\/\/www\.iloveimg\.fun\/og-image\.png"/);
+assert.match(homepage, /<meta name="application-name" content="SafeImageTools"/);
+assert.match(homepage, /<meta property="og:site_name" content="SafeImageTools"/);
+assert.match(homepage, /<meta property="og:image" content="https:\/\/safeimagetools\.com\/og-image\.png\?v=2"/);
 assert.match(homepage, /<meta property="og:image:width" content="1200"/);
 assert.match(homepage, /<meta property="og:image:height" content="630"/);
 assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
-assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest"/);
-assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png"/);
-assert.match(homepage, /<link rel="sitemap" href="https:\/\/www\.iloveimg\.fun\/sitemap\.xml"/);
+assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest(?:\?v=2)?"/);
+assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png(?:\?v=2)?"/);
+assert.match(homepage, /<link rel="sitemap" href="https:\/\/safeimagetools\.com\/sitemap\.xml"/);
 assert.match(homepage, /"@type":"WebSite"/, "homepage is missing WebSite JSON-LD");
 assert.match(homepage, /"@type":"WebApplication"/, "homepage is missing WebApplication JSON-LD");
 assert.match(homepage, /"@type":"Organization"/, "homepage is missing Organization JSON-LD");
 assert.match(homepage, /"name":"Sekora Studios"/, "homepage is missing the operator identity");
 assert.match(homepage, /"email":"iloveimg@proton\.me"/, "homepage is missing the support email in Organization JSON-LD");
-assert.match(homepage, /"publisher":\{"@id":"https:\/\/www\.iloveimg\.fun\/#organization"\}/, "WebSite must reference the Organization entity");
+assert.match(homepage, /"publisher":\{"@id":"https:\/\/safeimagetools\.com\/#organization"\}/, "WebSite must reference the Organization entity");
 assert.doesNotMatch(homepage, /"@type":"FAQPage"/, "homepage must not emit unsupported FAQPage JSON-LD");
 assert.doesNotMatch(homepage, /"@type":"BreadcrumbList"/, "homepage should not emit a one-item breadcrumb schema");
-assert.match(homepage, /"alternateName":"iloveimg\.fun"/);
+assert.doesNotMatch(homepage, /"alternateName":"iloveimg\.fun"/);
 assert.match(homepage, /"applicationCategory":"MultimediaApplication"/);
 assert.match(homepage, /"isAccessibleForFree":true/);
 assertAdSense(homepage);
@@ -261,7 +262,7 @@ for (const [file, mode, siblingPath, siblingLabel] of [
   assert.match(html, new RegExp(`href="${siblingPath}"[^>]*>[\\s\\S]*?${siblingLabel}`), `${file} is missing its contextual sibling-tool link`);
   assert.match(html, /animated[\s\S]{0,80}GIFs[\s\S]{0,40}use the first frame/i, `${file} must disclose animated GIF flattening near upload`);
   assert.match(html, /SVG[\s\S]{0,40}inputs are rasterized on export/i, `${file} must disclose SVG rasterization`);
-  assert.doesNotMatch(html, /"name":"Tools","item":"https:\/\/www\.iloveimg\.fun\/"/, `${file} has a duplicate homepage breadcrumb`);
+  assert.doesNotMatch(html, /"name":"Tools","item":"https:\/\/safeimagetools\.com\/"/, `${file} has a duplicate homepage breadcrumb`);
 }
 
 for (const [file, parentPath, familyLabel] of [
@@ -375,76 +376,76 @@ for (const [slug, variant, effect] of [
 }
 
 const expectedTitles = new Map([
-  ["/editor", "Online Image Editor - Edit Images for Free | iLoveIMG"],
-  ["/compress-image", "Compress Image Online for Free | iLoveIMG"],
-  ["/compress-image-to-50kb", "Compress Image to 50KB Online | iLoveIMG"],
-  ["/resize-image", "Resize Image Online for Free | iLoveIMG"],
+  ["/editor", "Online Image Editor - Edit Images for Free | SafeImageTools"],
+  ["/compress-image", "Compress Image Online for Free | SafeImageTools"],
+  ["/compress-image-to-50kb", "Compress Image to 50KB Online | SafeImageTools"],
+  ["/resize-image", "Resize Image Online for Free | SafeImageTools"],
   ["/square-image", "Square Image Maker – Make Any Image Square Online"],
   ["/square-image-cropper", "Square Image Cropper – Crop Images to 1:1 Online"],
-  ["/passport-size-photo", "Passport Photo Cropper: 600 × 600 JPEG | iLoveIMG"],
-  ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | iLoveIMG"],
-  ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | iLoveIMG"],
-  ["/crop-image", "Crop Image Online for Free | iLoveIMG"],
-  ["/adjust-image", "Adjust Image Online for Free | iLoveIMG"],
-  ["/image-filters", "Free Online Photo Filters | iLoveIMG"],
-  ["/crop-image-4x5", "Crop Image to 4:5 Online | iLoveIMG"],
-  ["/crop-image-3x4", "Crop Image to 3:4 Online | iLoveIMG"],
-  ["/crop-image-4x3", "Crop Image to 4:3 Online | iLoveIMG"],
-  ["/crop-image-16x9", "Crop Image to 16:9 Online | iLoveIMG"],
-  ["/crop-image-9x16", "Crop Image to 9:16 Online | iLoveIMG"],
-  ["/brighten-image", "Brighten Image Online for Free | iLoveIMG"],
-  ["/darken-image", "Darken Image Online for Free | iLoveIMG"],
-  ["/grayscale-image", "Make an Image Grayscale Online | iLoveIMG"],
-  ["/invert-image", "Invert Image Colors Online for Free | iLoveIMG"],
-  ["/sepia-filter", "Free Online Sepia Filter | iLoveIMG"],
-  ["/convert-image", "Convert Image Online for Free | iLoveIMG"],
-  ["/heic-to-jpg", "HEIC to JPG Converter | iLoveIMG"],
-  ["/jpg-to-png", "JPG to PNG Converter - Convert Images Online | iLoveIMG"],
-  ["/png-to-jpg", "PNG to JPG Converter - Convert Images Online | iLoveIMG"],
-  ["/jpg-to-webp", "JPG to WebP Converter - Convert Images Online | iLoveIMG"],
-  ["/png-to-webp", "PNG to WebP Converter - Convert Images Online | iLoveIMG"],
-  ["/webp-to-jpg", "WebP to JPG Converter - Convert Images Online | iLoveIMG"],
-  ["/webp-to-png", "WebP to PNG Converter - Convert Images Online | iLoveIMG"],
-  ["/rotate-image", "Rotate Image Online - 90°, 180° or 270° | iLoveIMG"],
-  ["/flip-image", "Flip Image Online - Horizontal or Vertical | iLoveIMG"],
-  ["/background-remover", "Free AI Background Remover for Photos | iLoveIMG"],
-  ["/blur-background", "Blur Photo Background Online Free | iLoveIMG"],
+  ["/passport-size-photo", "Passport Photo Cropper: 600 × 600 JPEG | SafeImageTools"],
+  ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | SafeImageTools"],
+  ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | SafeImageTools"],
+  ["/crop-image", "Crop Image Online for Free | SafeImageTools"],
+  ["/adjust-image", "Adjust Image Online for Free | SafeImageTools"],
+  ["/image-filters", "Free Online Photo Filters | SafeImageTools"],
+  ["/crop-image-4x5", "Crop Image to 4:5 Online | SafeImageTools"],
+  ["/crop-image-3x4", "Crop Image to 3:4 Online | SafeImageTools"],
+  ["/crop-image-4x3", "Crop Image to 4:3 Online | SafeImageTools"],
+  ["/crop-image-16x9", "Crop Image to 16:9 Online | SafeImageTools"],
+  ["/crop-image-9x16", "Crop Image to 9:16 Online | SafeImageTools"],
+  ["/brighten-image", "Brighten Image Online for Free | SafeImageTools"],
+  ["/darken-image", "Darken Image Online for Free | SafeImageTools"],
+  ["/grayscale-image", "Make an Image Grayscale Online | SafeImageTools"],
+  ["/invert-image", "Invert Image Colors Online for Free | SafeImageTools"],
+  ["/sepia-filter", "Free Online Sepia Filter | SafeImageTools"],
+  ["/convert-image", "Convert Image Online for Free | SafeImageTools"],
+  ["/heic-to-jpg", "HEIC to JPG Converter | SafeImageTools"],
+  ["/jpg-to-png", "JPG to PNG Converter - Convert Images Online | SafeImageTools"],
+  ["/png-to-jpg", "PNG to JPG Converter - Convert Images Online | SafeImageTools"],
+  ["/jpg-to-webp", "JPG to WebP Converter - Convert Images Online | SafeImageTools"],
+  ["/png-to-webp", "PNG to WebP Converter - Convert Images Online | SafeImageTools"],
+  ["/webp-to-jpg", "WebP to JPG Converter - Convert Images Online | SafeImageTools"],
+  ["/webp-to-png", "WebP to PNG Converter - Convert Images Online | SafeImageTools"],
+  ["/rotate-image", "Rotate Image Online - 90°, 180° or 270° | SafeImageTools"],
+  ["/flip-image", "Flip Image Online - Horizontal or Vertical | SafeImageTools"],
+  ["/background-remover", "Free AI Background Remover for Photos | SafeImageTools"],
+  ["/blur-background", "Blur Photo Background Online Free | SafeImageTools"],
 ]);
 const expectedApplicationNames = new Map([
-  ["/editor", "Image Editor | iLoveIMG"],
-  ["/compress-image", "Compress Image | iLoveIMG"],
-  ["/compress-image-to-50kb", "Compress Image to 50KB | iLoveIMG"],
-  ["/resize-image", "Resize Image | iLoveIMG"],
-  ["/square-image", "Make an Image Square | iLoveIMG"],
-  ["/square-image-cropper", "Square Image Cropper | iLoveIMG"],
-  ["/passport-size-photo", "Passport Photo Cropper | iLoveIMG"],
-  ["/resize-image-1080x1920", "Resize to 1080 × 1920 | iLoveIMG"],
-  ["/resize-image-1920x1080", "Resize to 1920 × 1080 | iLoveIMG"],
-  ["/crop-image", "Crop Image | iLoveIMG"],
-  ["/adjust-image", "Adjust Image | iLoveIMG"],
-  ["/image-filters", "Image Filters | iLoveIMG"],
-  ["/crop-image-4x5", "Crop Image to 4:5 | iLoveIMG"],
-  ["/crop-image-3x4", "Crop Image to 3:4 | iLoveIMG"],
-  ["/crop-image-4x3", "Crop Image to 4:3 | iLoveIMG"],
-  ["/crop-image-16x9", "Crop Image to 16:9 | iLoveIMG"],
-  ["/crop-image-9x16", "Crop Image to 9:16 | iLoveIMG"],
-  ["/brighten-image", "Brighten Image | iLoveIMG"],
-  ["/darken-image", "Darken Image | iLoveIMG"],
-  ["/grayscale-image", "Grayscale Image | iLoveIMG"],
-  ["/invert-image", "Invert Image | iLoveIMG"],
-  ["/sepia-filter", "Sepia Filter | iLoveIMG"],
-  ["/convert-image", "Convert Image | iLoveIMG"],
-  ["/heic-to-jpg", "HEIC to JPG | iLoveIMG"],
-  ["/jpg-to-png", "JPG to PNG | iLoveIMG"],
-  ["/png-to-jpg", "PNG to JPG | iLoveIMG"],
-  ["/jpg-to-webp", "JPG to WebP | iLoveIMG"],
-  ["/png-to-webp", "PNG to WebP | iLoveIMG"],
-  ["/webp-to-jpg", "WebP to JPG | iLoveIMG"],
-  ["/webp-to-png", "WebP to PNG | iLoveIMG"],
-  ["/rotate-image", "Rotate Image | iLoveIMG"],
-  ["/flip-image", "Flip Image | iLoveIMG"],
-  ["/background-remover", "Background Remover | iLoveIMG"],
-  ["/blur-background", "Blur Photo Background | iLoveIMG"],
+  ["/editor", "Image Editor | SafeImageTools"],
+  ["/compress-image", "Compress Image | SafeImageTools"],
+  ["/compress-image-to-50kb", "Compress Image to 50KB | SafeImageTools"],
+  ["/resize-image", "Resize Image | SafeImageTools"],
+  ["/square-image", "Make an Image Square | SafeImageTools"],
+  ["/square-image-cropper", "Square Image Cropper | SafeImageTools"],
+  ["/passport-size-photo", "Passport Photo Cropper | SafeImageTools"],
+  ["/resize-image-1080x1920", "Resize to 1080 × 1920 | SafeImageTools"],
+  ["/resize-image-1920x1080", "Resize to 1920 × 1080 | SafeImageTools"],
+  ["/crop-image", "Crop Image | SafeImageTools"],
+  ["/adjust-image", "Adjust Image | SafeImageTools"],
+  ["/image-filters", "Image Filters | SafeImageTools"],
+  ["/crop-image-4x5", "Crop Image to 4:5 | SafeImageTools"],
+  ["/crop-image-3x4", "Crop Image to 3:4 | SafeImageTools"],
+  ["/crop-image-4x3", "Crop Image to 4:3 | SafeImageTools"],
+  ["/crop-image-16x9", "Crop Image to 16:9 | SafeImageTools"],
+  ["/crop-image-9x16", "Crop Image to 9:16 | SafeImageTools"],
+  ["/brighten-image", "Brighten Image | SafeImageTools"],
+  ["/darken-image", "Darken Image | SafeImageTools"],
+  ["/grayscale-image", "Grayscale Image | SafeImageTools"],
+  ["/invert-image", "Invert Image | SafeImageTools"],
+  ["/sepia-filter", "Sepia Filter | SafeImageTools"],
+  ["/convert-image", "Convert Image | SafeImageTools"],
+  ["/heic-to-jpg", "HEIC to JPG | SafeImageTools"],
+  ["/jpg-to-png", "JPG to PNG | SafeImageTools"],
+  ["/png-to-jpg", "PNG to JPG | SafeImageTools"],
+  ["/jpg-to-webp", "JPG to WebP | SafeImageTools"],
+  ["/png-to-webp", "PNG to WebP | SafeImageTools"],
+  ["/webp-to-jpg", "WebP to JPG | SafeImageTools"],
+  ["/webp-to-png", "WebP to PNG | SafeImageTools"],
+  ["/rotate-image", "Rotate Image | SafeImageTools"],
+  ["/flip-image", "Flip Image | SafeImageTools"],
+  ["/background-remover", "Background Remover | SafeImageTools"],
+  ["/blur-background", "Blur Photo Background | SafeImageTools"],
 ]);
 const focusedStateExpectations = new Map([
   [
@@ -638,8 +639,8 @@ for (const { route, file } of pageEntries) {
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
   assertAdSense(html);
-  assert.doesNotMatch(html, /iLuvImage/, route + " still exposes the previous brand spelling");
-  if (route !== "/") {
+  assert.doesNotMatch(html, /iLoveIMG|iLuvImage/, route + " still exposes the previous brand spelling");
+  if (route !== "/" && !batchRoutes.includes(route)) {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
   }
   if (expectedToolRoutes.includes(route)) {
@@ -650,12 +651,12 @@ for (const { route, file } of pageEntries) {
     assert.ok(html.includes(`"name":"${expectedApplicationNames.get(route)}"`), route + " has the wrong WebApplication name");
     assert.match(
       html,
-      /"isPartOf":\{"@id":"https:\/\/www\.iloveimg\.fun\/#application"\}/,
+      /"isPartOf":\{"@id":"https:\/\/safeimagetools\.com\/#application"\}/,
       route + " must link its application schema to the homepage application",
     );
     assert.match(
       html,
-      /"provider":\{"@id":"https:\/\/www\.iloveimg\.fun\/#organization"\}/,
+      /"provider":\{"@id":"https:\/\/safeimagetools\.com\/#organization"\}/,
       route + " must link its application schema to the Organization entity",
     );
   }
@@ -715,9 +716,9 @@ for (const route of indexableToolRoutes) {
 }
 
 for (const [route, h1, requiredCopy] of [
-  ["/about", "About iLoveIMG", "Sekora Studios"],
+  ["/about", "About SafeImageTools", "Sekora Studios"],
   ["/privacy", "Privacy policy", "Effective date:"],
-  ["/contact", "Contact iLoveIMG", "iloveimg@proton.me"],
+  ["/contact", "Contact SafeImageTools", "iloveimg@proton.me"],
   ["/brand", "Brand &amp; assets", "Available assets"],
   ["/terms", "Terms &amp; Conditions", "Effective date:"],
 ]) {
@@ -728,11 +729,11 @@ for (const [route, h1, requiredCopy] of [
 }
 
 const guidePageExpectations = new Map([
-  ["/guides", ["Image Editing Guides | iLoveIMG", "Guides"]],
-  ["/guides/image-aspect-ratios", ["Image Aspect Ratios Explained | iLoveIMG", "Image aspect ratios explained"]],
-  ["/guides/crop-vs-resize", ["Cropping vs Resizing Images | iLoveIMG", "Cropping vs resizing an image"]],
-  ["/guides/how-to-make-passport-size-photo", ["How to Make a Passport-Size Photo | iLoveIMG", "How to make a passport-size photo"]],
-  ["/guides/how-to-resize-photo-for-a-form", ["How to Resize a Photo for an Online Form | iLoveIMG", "How to resize a photo for an online form"]],
+  ["/guides", ["Image Editing Guides | SafeImageTools", "Guides"]],
+  ["/guides/image-aspect-ratios", ["Image Aspect Ratios Explained | SafeImageTools", "Image aspect ratios explained"]],
+  ["/guides/crop-vs-resize", ["Cropping vs Resizing Images | SafeImageTools", "Cropping vs resizing an image"]],
+  ["/guides/how-to-make-passport-size-photo", ["How to Make a Passport-Size Photo | SafeImageTools", "How to make a passport-size photo"]],
+  ["/guides/how-to-resize-photo-for-a-form", ["How to Resize a Photo for an Online Form | SafeImageTools", "How to resize a photo for an online form"]],
 ]);
 for (const guide of guideArticles) {
   guidePageExpectations.set(`/guides/${guide.slug}`, [guide.seoTitle, guide.title]);
@@ -839,7 +840,7 @@ assert.match(read("brand.html"), /"@type":"WebPage"/, "brand page is missing Web
 assert.match(read("terms.html"), /"@type":"WebPage"/, "terms page is missing WebPage schema");
 const brand = read("brand.html");
 for (const asset of [
-  "/brand/iluvimage-wordmark.png",
+  "/brand/safeimagetools-wordmark.png",
   "/og-image.png",
   "/favicon.ico",
   "/icons/pwa-192x192.png",
@@ -875,24 +876,24 @@ assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses 
 }
 
 const manifest = JSON.parse(read("site.webmanifest"));
-assert.equal(manifest.name, "iLoveIMG");
-assert.equal(manifest.short_name, "iLoveIMG");
+assert.equal(manifest.name, "SafeImageTools");
+assert.equal(manifest.short_name, "SafeImageTools");
 assert.equal(manifest.start_url, "/");
 assert.deepEqual(
   manifest.icons.map(({ src, sizes, purpose }) => ({ src, sizes, purpose })),
   [
-    { src: "/icons/pwa-192x192.png", sizes: "192x192", purpose: "any" },
-    { src: "/icons/pwa-512x512.png", sizes: "512x512", purpose: "any" },
-    { src: "/icons/pwa-maskable-512x512.png", sizes: "512x512", purpose: "maskable" },
+    { src: "/icons/pwa-192x192.png?v=2", sizes: "192x192", purpose: "any" },
+    { src: "/icons/pwa-512x512.png?v=2", sizes: "512x512", purpose: "any" },
+    { src: "/icons/pwa-maskable-512x512.png?v=2", sizes: "512x512", purpose: "maskable" },
   ],
 );
 
 const llms = read("llms.txt");
 assert.equal([...llms.matchAll(/^# /gm)].length, 1, "llms.txt must contain exactly one H1 heading");
-assert.match(llms, /^# iLoveIMG$/m);
-assert.match(llms, /^iLoveIMG has free online image editing tools\./m);
+assert.match(llms, /^# SafeImageTools$/m);
+assert.match(llms, /^SafeImageTools has free online image editing tools\./m);
 assert.match(llms, /^## Tools$/m);
-assert.match(llms, /^## When to use iLoveIMG$/m);
+assert.match(llms, /^## When to use SafeImageTools$/m);
 assert.match(llms, /local browser-side processing/);
 assert.match(llms, /^## Limitations$/m);
 assert.match(llms, /image that the user selects from their own device/);
@@ -901,11 +902,11 @@ assert.match(llms, /^## Policies$/m);
 for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.match(
     llms,
-    new RegExp(`\\]\\(https://www\\.iloveimg\\.fun${route.replaceAll(".", "\\.")}\\)`),
+    new RegExp(`\\]\\(https://safeimagetools\\.com${route.replaceAll(".", "\\.")}\\)`),
     `llms.txt is missing Markdown link for ${route}`,
   );
 }
-assert.doesNotMatch(llms, /iLuvImage/);
+assert.doesNotMatch(llms, /iLoveIMG|iLuvImage/);
 assert.doesNotMatch(llms, /raghav\.codes/i);
 assert.match(llms, /Most tools process images on your device/);
 assert.match(llms, /Background removal and blur upload supported photos securely for processing/);

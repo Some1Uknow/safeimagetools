@@ -2,6 +2,7 @@ import { getIndexableToolDefinitions } from "./tools";
 import { getGuideDefinitions } from "./guides";
 
 const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"] as const;
+const batchPaths = ["/batch-compress", "/batch-convert", "/batch-resize"] as const;
 const guidePaths = [
   "/guides",
   ...getGuideDefinitions().map((guide) => `/guides/${guide.slug}`),
@@ -14,6 +15,7 @@ export function getSitemapUrls(site: URL): string[] {
   const paths = [
     "/",
     ...getIndexableToolDefinitions().map((tool) => `/${tool.slug}`),
+    ...batchPaths,
     ...guidePaths,
     ...trustPaths,
   ];

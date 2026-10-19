@@ -1,22 +1,25 @@
 name: IndexNow production submission
 
 on:
-  deployment_status:
+  workflow_run:
+    workflows: ["Production checks"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   submit:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       (github.event.deployment.environment == 'Production' || github.event.deployment.environment == 'production'))
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.deployment.sha || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 2
       - name: Submit published URLs
         run: |
