@@ -22,7 +22,7 @@ test("only exact POST webhook ingress bypasses the outer gate", () => {
 test("missing configuration fails closed and production remains unchanged", () => {
   assert.equal(stagingAccess(request("/"), {})?.status, 401);
   assert.equal(stagingAccess(new Request("https://preview.vercel.app/"), { PREMIUM_DEPLOYMENT_ENVIRONMENT: "staging" })?.status, 401);
-  assert.equal(stagingAccess(new Request("https://www.iloveimg.fun/"), {}), null);
+  assert.equal(stagingAccess(new Request("https://safeimagetools.com/"), {}), null);
 });
 test("only the explicitly approved public staging host skips the password", () => {
   const publicEnv = { ...env, STAGING_PUBLIC_HOST: "staging-random.iloveimg.fun" };

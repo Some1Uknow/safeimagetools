@@ -26,7 +26,7 @@ export function stagingAccess(request: Request, env: Environment): Response | nu
   return new Response("Private staging. Sign in to continue.", {
     status: 401,
     headers: {
-      "WWW-Authenticate": 'Basic realm="iLoveIMG staging", charset="UTF-8"',
+      "WWW-Authenticate": 'Basic realm="SafeImageTools staging", charset="UTF-8"',
       "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex, nofollow",
     },

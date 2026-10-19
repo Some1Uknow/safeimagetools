@@ -77,8 +77,8 @@ function errorMessage(error: unknown): string {
 function AuthShell({ children, title, intro }: { children: ReactNode; title: string; intro: string }) {
   const content = <div className="mx-auto w-full max-w-md">
     <a href="/" className="inline-flex min-h-11 items-center"><BrandWordmark className="w-40" alt="SafeImageTools home" /></a>
-    <h1 className="mt-10 text-3xl font-semibold tracking-tight text-[#292039] sm:text-4xl">{title}</h1>
-    <p className="mt-3 text-base leading-7 text-[#676170]">{intro}</p>
+    <h1 className="mt-10 text-3xl font-semibold tracking-tight text-[#172554] sm:text-4xl">{title}</h1>
+    <p className="mt-3 text-base leading-7 text-[#5b6472]">{intro}</p>
     {children}
   </div>;
   if (title === "Your account") return <section className="mx-auto max-w-md rounded-2xl border border-[#e3e5df] bg-white p-6 sm:p-9">{content}</section>;
@@ -86,7 +86,7 @@ function AuthShell({ children, title, intro }: { children: ReactNode; title: str
 }
 
 function GoogleSignInButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
-  return <button type="button" onClick={onClick} disabled={busy} className="mt-6 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#cfd4cc] px-4 font-semibold text-[#293128] transition hover:bg-[#f6f7f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6451a1] focus-visible:ring-offset-2 disabled:opacity-60"><img src="/brand/google.svg" width="20" height="20" alt="" aria-hidden="true" className="h-5 w-5 shrink-0" />Continue with Google</button>;
+  return <button type="button" onClick={onClick} disabled={busy} className="mt-6 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#cfd4cc] px-4 font-semibold text-[#293128] transition hover:bg-[#f6f7f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:opacity-60"><img src="/brand/google.svg" width="20" height="20" alt="" aria-hidden="true" className="h-5 w-5 shrink-0" />Continue with Google</button>;
 }
 
 function Message({ text, error = false }: { text: string; error?: boolean }) {
@@ -310,35 +310,35 @@ export default function AuthForm({ mode }: AuthFormProps) {
   };
 
   if (mode === "account") {
-    if (sessionState.error) return <section className="mx-auto max-w-lg px-5 py-16"><h1 className="text-3xl font-semibold text-[#292039]">Your account</h1><p role="alert" className="mt-4 text-sm text-[#676170]">Your account could not be loaded.</p><button type="button" onClick={() => void sessionState.refetch()} className="mt-5 min-h-11 rounded-lg border border-[#ded9e6] px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#6451a1]">Try again</button></section>;
-    if (sessionState.isPending || !user) return <section className="mx-auto max-w-7xl px-5 py-12"><h1 className="text-3xl font-semibold text-[#292039]">Your account</h1><p className="mt-4 text-sm text-[#676170]" role="status">Loading your account…</p></section>;
+    if (sessionState.error) return <section className="mx-auto max-w-lg px-5 py-16"><h1 className="text-3xl font-semibold text-[#172554]">Your account</h1><p role="alert" className="mt-4 text-sm text-[#5b6472]">Your account could not be loaded.</p><button type="button" onClick={() => void sessionState.refetch()} className="mt-5 min-h-11 rounded-lg border border-[#dbe3f0] px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#4264d8]">Try again</button></section>;
+    if (sessionState.isPending || !user) return <section className="mx-auto max-w-7xl px-5 py-12"><h1 className="text-3xl font-semibold text-[#172554]">Your account</h1><p className="mt-4 text-sm text-[#5b6472]" role="status">Loading your account…</p></section>;
     const hasPassword = accounts.some(account => account.providerId === "credential");
     return <AccountDashboard name={user.name || "Your account"} section={accountSection} onSectionChange={setAccountSection} onSignOut={() => void signOut()} busy={busy}>
       <section id="profile" hidden={accountSection !== "profile"} aria-labelledby="account-profile-title">
-        <h2 id="account-profile-title" className="flex items-center gap-3 text-xl font-semibold text-[#292039]"><AccountIcon kind="user" />Profile</h2>
-        <dl className="mt-6 divide-y divide-[#eeeaf2]" data-clarity-mask="true">
-          <div className="py-4 first:pt-0"><dt className="text-sm text-[#676170]">Name</dt><dd className="mt-2 break-words font-medium text-[#292039]">{user.name || "Not provided"}</dd></div>
-          <div className="py-4"><dt className="flex items-center gap-2 text-sm text-[#676170]"><AccountIcon kind="mail" className="h-4 w-4 shrink-0" />Email address</dt><dd className="mt-2 break-all font-medium text-[#292039]">{user.email}</dd><dd className="mt-2 inline-flex items-center gap-1.5 text-sm text-[#676170]">{user.emailVerified && <AccountIcon kind="check" className="h-4 w-4 shrink-0" />}{user.emailVerified ? "Email verified" : "Email not verified"}</dd></div>
+        <h2 id="account-profile-title" className="flex items-center gap-3 text-xl font-semibold text-[#172554]"><AccountIcon kind="user" />Profile</h2>
+        <dl className="mt-6 divide-y divide-[#e7edf5]" data-clarity-mask="true">
+          <div className="py-4 first:pt-0"><dt className="text-sm text-[#5b6472]">Name</dt><dd className="mt-2 break-words font-medium text-[#172554]">{user.name || "Not provided"}</dd></div>
+          <div className="py-4"><dt className="flex items-center gap-2 text-sm text-[#5b6472]"><AccountIcon kind="mail" className="h-4 w-4 shrink-0" />Email address</dt><dd className="mt-2 break-all font-medium text-[#172554]">{user.email}</dd><dd className="mt-2 inline-flex items-center gap-1.5 text-sm text-[#5b6472]">{user.emailVerified && <AccountIcon kind="check" className="h-4 w-4 shrink-0" />}{user.emailVerified ? "Email verified" : "Email not verified"}</dd></div>
         </dl>
       </section>
       <div id="premium" hidden={accountSection !== "premium"} className="account-billing-panel"><BillingSummary dashboard /></div>
       <section id="security" hidden={accountSection !== "security"} aria-labelledby="account-security-title">
-        <h2 id="account-security-title" className="flex items-center gap-3 text-xl font-semibold text-[#292039]"><AccountIcon kind="security" />Sign-in options</h2>
-        {accountsLoading ? <p role="status" className="mt-5 text-sm text-[#676170]">Loading sign-in details…</p> : accountsError ? <div className="mt-5"><p role="alert" className="text-sm text-[#9c3428]">Your sign-in details could not be loaded.</p><button type="button" onClick={() => void loadAccountMethods()} className="mt-3 min-h-11 rounded-lg border border-[#ded9e6] px-4 text-sm">Try again</button></div> : <>
-          <ul className="mt-5 divide-y divide-[#eeeaf2]">{accounts.map(account => <li key={account.id} className="flex items-center justify-between gap-3 py-4"><span className="flex items-center gap-3 text-sm font-medium text-[#292039]">{account.providerId === "google" ? <img src="/brand/google.svg" width="20" height="20" alt="" /> : <AccountIcon kind="security" />}{account.providerId === "google" ? "Google" : account.providerId === "credential" ? "Email and password" : account.providerId}</span><span className="flex items-center gap-1.5 text-xs text-[#676170]"><AccountIcon kind="check" className="h-4 w-4 shrink-0" />Connected</span></li>)}</ul>
-          {capabilities?.google && !accounts.some(account => account.providerId === "google") && <button type="button" onClick={linkGoogle} disabled={busy} className="mt-4 inline-flex min-h-11 items-center gap-3 rounded-xl border border-[#ded9e6] px-4 text-sm font-medium hover:bg-[#f7f3fa] focus-visible:ring-2 focus-visible:ring-[#6451a1] disabled:opacity-60"><img src="/brand/google.svg" width="20" height="20" alt="" />Link Google account</button>}
+        <h2 id="account-security-title" className="flex items-center gap-3 text-xl font-semibold text-[#172554]"><AccountIcon kind="security" />Sign-in options</h2>
+        {accountsLoading ? <p role="status" className="mt-5 text-sm text-[#5b6472]">Loading sign-in details…</p> : accountsError ? <div className="mt-5"><p role="alert" className="text-sm text-[#9c3428]">Your sign-in details could not be loaded.</p><button type="button" onClick={() => void loadAccountMethods()} className="mt-3 min-h-11 rounded-lg border border-[#dbe3f0] px-4 text-sm">Try again</button></div> : <>
+          <ul className="mt-5 divide-y divide-[#e7edf5]">{accounts.map(account => <li key={account.id} className="flex items-center justify-between gap-3 py-4"><span className="flex items-center gap-3 text-sm font-medium text-[#172554]">{account.providerId === "google" ? <img src="/brand/google.svg" width="20" height="20" alt="" /> : <AccountIcon kind="security" />}{account.providerId === "google" ? "Google" : account.providerId === "credential" ? "Email and password" : account.providerId}</span><span className="flex items-center gap-1.5 text-xs text-[#5b6472]"><AccountIcon kind="check" className="h-4 w-4 shrink-0" />Connected</span></li>)}</ul>
+          {capabilities?.google && !accounts.some(account => account.providerId === "google") && <button type="button" onClick={linkGoogle} disabled={busy} className="mt-4 inline-flex min-h-11 items-center gap-3 rounded-xl border border-[#dbe3f0] px-4 text-sm font-medium hover:bg-[#eff6ff] focus-visible:ring-2 focus-visible:ring-[#4264d8] disabled:opacity-60"><img src="/brand/google.svg" width="20" height="20" alt="" />Link Google account</button>}
           {capabilities?.emailPassword && <>
-            <form onSubmit={submit} className="mt-7 border-t border-[#eeeaf2] pt-6">
+            <form onSubmit={submit} className="mt-7 border-t border-[#e7edf5] pt-6">
               <h3 className="flex items-center gap-2 text-base font-semibold"><AccountIcon kind="mail" />Change email</h3>
               <Field label="New email address" name="newEmail" type="email" autoComplete="email" />
-              <button type="submit" disabled={busy} className="mt-4 min-h-11 rounded-xl border border-[#ded9e6] px-4 text-sm font-medium hover:bg-[#f7f3fa] focus-visible:ring-2 focus-visible:ring-[#6451a1] disabled:opacity-60">Send confirmation</button>
+              <button type="submit" disabled={busy} className="mt-4 min-h-11 rounded-xl border border-[#dbe3f0] px-4 text-sm font-medium hover:bg-[#eff6ff] focus-visible:ring-2 focus-visible:ring-[#4264d8] disabled:opacity-60">Send confirmation</button>
             </form>
-            <form onSubmit={submit} className="mt-7 border-t border-[#eeeaf2] pt-6">
+            <form onSubmit={submit} className="mt-7 border-t border-[#e7edf5] pt-6">
               <h3 className="flex items-center gap-2 text-base font-semibold"><AccountIcon kind="security" />{hasPassword ? "Change password" : "Add a password"}</h3>
               {hasPassword && <Field label="Current password" name="password" type="password" autoComplete="current-password" />}
               <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={12} />
-              <button type="submit" disabled={busy || !user.emailVerified} className="mt-4 min-h-11 rounded-xl border border-[#ded9e6] px-4 text-sm font-medium hover:bg-[#f7f3fa] focus-visible:ring-2 focus-visible:ring-[#6451a1] disabled:opacity-60">Save password</button>
-              {!user.emailVerified && <p className="mt-2 text-xs text-[#676170]">Verify your email before setting a password.</p>}
+              <button type="submit" disabled={busy || !user.emailVerified} className="mt-4 min-h-11 rounded-xl border border-[#dbe3f0] px-4 text-sm font-medium hover:bg-[#eff6ff] focus-visible:ring-2 focus-visible:ring-[#4264d8] disabled:opacity-60">Save password</button>
+              {!user.emailVerified && <p className="mt-2 text-xs text-[#5b6472]">Verify your email before setting a password.</p>}
             </form>
           </>}
         </>}
@@ -393,12 +393,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
         {signingUp && <Field label="Name" name="name" autoComplete="name" />}
         <Field label="Email address" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete={signingUp ? "new-password" : "current-password"} minLength={signingUp ? 12 : undefined} />
-        {!signingUp && <p className="mt-2 text-right text-sm"><a className="text-[#604295] underline" href="/forgot-password">Forgot password?</a></p>}
+        {!signingUp && <p className="mt-2 text-right text-sm"><a className="text-[#3154c8] underline" href="/forgot-password">Forgot password?</a></p>}
         <SubmitButton busy={busy}>{signingUp ? "Create account" : "Sign in"}</SubmitButton>
       </form>}
       <Message text={message} error={hasError} />
       {capabilities?.emailPassword && <p className="mt-5 text-sm text-[#626960]">
-        {signingUp ? <>Already have an account? <a className="font-medium text-[#604295] underline" href="/sign-in">Sign in</a></> : <>New here? <a className="font-medium text-[#604295] underline" href="/sign-up">Create an account</a></>}
+        {signingUp ? <>Already have an account? <a className="font-medium text-[#3154c8] underline" href="/sign-in">Sign in</a></> : <>New here? <a className="font-medium text-[#3154c8] underline" href="/sign-up">Create an account</a></>}
       </p>}
       {capabilities && !capabilities.google && !capabilities.emailPassword && <p className="mt-6 text-sm text-[#626960]" role="status">Sign-in is currently unavailable.</p>}
     </AuthShell>

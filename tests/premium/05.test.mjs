@@ -20,7 +20,7 @@ test("Premium specification 05 keeps rollout and image budgets fail-closed", asy
       DODO_BUSINESS_ID: "biz_test",
       DODO_PREMIUM_MONTHLY_PRODUCT_ID: "pdt_monthly_test",
       DODO_PREMIUM_YEARLY_PRODUCT_ID: "pdt_yearly_test",
-      PREMIUM_SITE_ORIGIN: "https://www.iloveimg.fun",
+      PREMIUM_SITE_ORIGIN: "https://safeimagetools.com",
       PREMIUM_CHECKOUT_ENABLED: "true",
       PREMIUM_CHECKOUT_ACCOUNT_ALLOWLIST: " user-allowed, user-second,user-allowed ",
       DODO_PAYMENTS_API_KEY: "never-return-this-server-secret",
@@ -42,7 +42,7 @@ test("Premium specification 05 keeps rollout and image budgets fail-closed", asy
   await t.test("image processing stays disabled without explicit rates and the processing flag", () => {
     const base = {
       NODE_ENV: "production",
-      PREMIUM_SITE_ORIGIN: "https://www.iloveimg.fun",
+      PREMIUM_SITE_ORIGIN: "https://safeimagetools.com",
       IMAGE_JOB_RESERVATION_USD_MICRO: "10000",
       IMAGE_RENDER_RESERVATION_USD_MICRO: "10000",
       IMAGE_CPU_USD_MICRO_PER_SECOND: "8",

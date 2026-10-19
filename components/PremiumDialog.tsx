@@ -82,7 +82,7 @@ export default function PremiumDialog({ open, onOpenChange, onCheckout, busy = f
           type="button"
           onClick={() => onCheckout(plan)}
           disabled={busy || !checkoutEnabled}
-          className="mt-5 min-h-12 w-full rounded-xl bg-[#c84834] px-4 text-sm font-semibold text-white transition hover:bg-[#ae3928] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55"
+          className="mt-5 min-h-12 w-full rounded-xl bg-[#2563eb] px-4 text-sm font-semibold text-white transition hover:bg-[#1d4ed8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55"
         >
           {busy ? "Opening secure checkout…" : checkoutEnabled ? `Continue with ${plan} plan` : "Checkout is not available yet"}
         </button>

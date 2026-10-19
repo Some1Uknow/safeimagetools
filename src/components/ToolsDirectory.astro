@@ -33,8 +33,9 @@ const formatCardDescription = (description: string) =>
         data-tool-filter="all"
         data-active="true"
         aria-pressed="true"
-        class="rounded-full border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
       >
+        <ToolIcon name="tools" class="h-4 w-4 shrink-0" color="currentColor" />
         All
       </button>
       {families.map((family) => (
@@ -43,16 +44,17 @@ const formatCardDescription = (description: string) =>
           data-tool-filter={family.id}
           data-active="false"
           aria-pressed="false"
-          class="rounded-full border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
+          <ToolIcon name={family.id} class="h-4 w-4 shrink-0" color="currentColor" />
           {family.label}
         </button>
       ))}
     </div>
 
-    <section id="batch-tools" aria-labelledby="batch-tools-heading" class="mb-7 flex scroll-mt-6 flex-wrap items-center justify-center gap-x-6 gap-y-1 border-y border-[#e4dfe9] py-3">
+    <section id="batch-tools" aria-labelledby="batch-tools-heading" class="mb-7 flex scroll-mt-6 flex-wrap items-center justify-center gap-x-6 gap-y-1 border-y border-[#dbe3f0] py-3">
       <h2 id="batch-tools-heading" class="w-full text-center text-sm font-semibold text-[#343934] lg:w-auto">Working with several images?</h2>
-      {["resize", "compress", "convert"].map(action => <a href={`/batch-${action}`} class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#604295] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6451a1]"><ToolIcon name="batch" class="h-5 w-5 shrink-0" />Batch {action}</a>)}
+      {["resize", "compress", "convert"].map(action => <a href={`/batch-${action}`} class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#3154c8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8]"><ToolIcon name="batch" class="h-5 w-5 shrink-0" />Batch {action}</a>)}
     </section>
     <div class="grid items-stretch gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
       {catalogueEntries.map(({ tool, primary }, index) => (

@@ -19,7 +19,7 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-/* Keep the supplied SVG wordmark at its native aspect ratio. */
+/* Crop only the PNG's transparent padding; center the visible artwork, not its canvas. */
 .brand-wordmark { display: block; aspect-ratio: 508 / 76; flex-shrink: 0; }
 .brand-wordmark img { display: block; width: 100%; max-width: none; height: auto; }
 
@@ -48,5 +48,5 @@ main:has([data-tool-active="true"]) footer nav[aria-label="All image tools"],
 main:has([data-tool-active="true"]) footer > div > div:first-child { display: none; }
 main:has([data-tool-active="true"]) footer > div { padding-block: 1rem; }
 main:has([data-tool-active="true"]) footer > div > div:last-child { margin-top: 0; border: 0; padding-top: 0; }
-::selection { background: #e4dcf4; color: #292039; }
+::selection { background: #dbeafe; color: #172554; }
 input, textarea { caret-color: #4264d8; }
