@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stagingAccess } from "../middleware.ts";
+import { stagingAccess } from "../api/_lib/staging-access.ts";
 
 const env = { PREMIUM_DEPLOYMENT_ENVIRONMENT: "staging", STAGING_ACCESS_USERNAME: "tester", STAGING_ACCESS_PASSWORD: "test-password" };
 const request = (path: string, method = "GET", credential?: string) => new Request(`https://staging.iloveimg.fun${path}`, {

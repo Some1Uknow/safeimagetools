@@ -4,7 +4,6 @@ ENV NODE_ENV=production ONNXRUNTIME_NODE_INSTALL=skip
 COPY background-service/package.json background-service/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY api ./api
-COPY middleware.ts ./middleware.ts
 COPY lib/premium-pricing.ts lib/image-preview-settings.ts ./lib/
 COPY background-service ./background-service
 COPY scripts/staging-worker.mjs ./scripts/staging-worker.mjs

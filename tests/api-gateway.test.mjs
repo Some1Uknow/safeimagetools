@@ -36,3 +36,29 @@ test("gateway preserves API routing and bounded bodies while authenticating the 
   assert.equal((await fetch(`${origin}/api/dodo-webhook`, { method: "POST", headers, body: "x".repeat(9000) })).status, 200);
   assert.equal(calls.length, 2); // A larger signed-webhook envelope reaches its signature-checking handler.
 });
+
+test("worker manifest declares every runtime import in its deployment bundle", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const root = new URL("../", import.meta.url);
+  const manifest = JSON.parse(await readFile(new URL("background-service/package.json", root), "utf8"));
+  const files = ["lib/premium-pricing.ts", "lib/image-preview-settings.ts", "scripts/staging-worker.mjs"];
+  async function collect(directory) {
+    for (const entry of await readdir(new URL(directory, root), { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory() && !["node_modules", ".data"].includes(entry.name)) await collect(`${path}/`);
+      else if (entry.isFile() && /\.(?:ts|mjs)$/.test(entry.name)) files.push(path);
+    }
+  }
+  await collect("api/");
+  await collect("background-service/");
+  for (const path of files) {
+    const source = await readFile(new URL(path, root), "utf8");
+    for (const match of source.matchAll(/(?:from\s*|import\s*\()\s*["']([^"']+)["']/g)) {
+      const specifier = match[1];
+      if (specifier.startsWith(".") || specifier.startsWith("node:")) continue;
+      const name = specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : specifier.split("/")[0];
+      assert.ok(manifest.dependencies[name], `${path}: missing worker dependency ${name}`);
+    }
+  }
+});

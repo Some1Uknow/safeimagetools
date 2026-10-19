@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { Readable } from "node:stream";
 import { markTrustedProxyRequest } from "../api/_lib/trusted-proxy.ts";
-import { stagingAccess } from "../middleware.ts";
+import { stagingAccess } from "../api/_lib/staging-access.ts";
 
 const securityHeaders = {
   "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
