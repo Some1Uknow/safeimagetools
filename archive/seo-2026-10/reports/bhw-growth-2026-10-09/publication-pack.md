@@ -1,4 +1,4 @@
-Current publication set: [six articles and two scripts](../acquisition-2026-10-09/README.md). The historical drafts below include the withdrawn synthetic gallery and must not be published unchanged.
+Current publication set: [six articles and two scripts](../../../../reports/acquisition-2026-10-09/README.md). The historical drafts below include the withdrawn synthetic gallery and must not be published unchanged.
 
 # Campaign copy: 24 distinct pieces
 

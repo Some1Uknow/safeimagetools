@@ -110,7 +110,7 @@ Prioritize these opportunities in order of validation, not assumed search volume
 | 2 | **How to meet an image upload limit** (refresh existing form guide) | Explain exact pixel limits, KB ceilings, crop vs. fit, and the order of operations. Keep country-specific form rules out unless sourced from the issuing authority. |
 | 3 | **Resize for a platform or placement** | Optional. Maintain only if presets are useful and every changing requirement has a current official source and review date. |
 
-For first-hand proof, use a few original sample images and show input/output dimensions, input/output bytes, chosen format, and any quality or downscaling trade-off. Label each result as an example from that exact file; do not turn one sample into a universal “average savings” claim. This matches the current category: useful live results are stronger and cheaper to maintain than a broad benchmark program. See the existing [image-tool SaaS content research guide](../docs/image-tool-saas-content-research.md).
+For first-hand proof, use a few original sample images and show input/output dimensions, input/output bytes, chosen format, and any quality or downscaling trade-off. Label each result as an example from that exact file; do not turn one sample into a universal “average savings” claim. This matches the current category: useful live results are stronger and cheaper to maintain than a broad benchmark program. See the existing [image-tool SaaS content research guide](../../../docs/image-tool-saas-content-research.md).
 
 ### GEO priorities
 

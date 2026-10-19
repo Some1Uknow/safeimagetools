@@ -3,7 +3,7 @@
 **Date:** 2026-10-07
 **Repository:** `/Users/raghavsharma/Documents/iluvimg`
 **Status:** plan only; no implementation, dependency installation, application tests, deployment, commit, or push performed.
-**Inputs:** the approved product blueprint in the conversation; [batch UX research](batch-processing-ux-competitive-research-2026-10-07.md); [monetization research](image-tools-monetization-competitive-research-2026-10-07.md); current repository inspection; current first-party Dodo and Astro/Vercel documentation.
+**Inputs:** the approved product blueprint in the conversation; [batch UX research](batch-processing-ux-competitive-research-2026-10-07.md); [monetization research](../../../reports/image-tools-monetization-competitive-research-2026-10-07.md); current repository inspection; current first-party Dodo and Astro/Vercel documentation.
 
 ## 1. Product contract
 

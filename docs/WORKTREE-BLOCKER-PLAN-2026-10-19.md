@@ -3,6 +3,16 @@
 Baseline audited: `9fbadc274ee65876f0bccf3bf3908b278c856865`.
 The audit classified all 253 dirty paths. This plan accompanies the selective release of 24 READY files. Unfinished source, local evidence, historical deletions, the MCP rebrand and the obsolete CI rollback remain outside that release.
 
+## Resolution update — 19 October 2026
+
+The fixes are implemented and verified; see [release evidence and residual gates](WORKTREE-FIXES-2026-10-19.md). NAV, STATIC, CI, GUIDE, COPY, ANALYTICS, BILLING-TEST and DOCS have source fixes and passing focused checks. Privacy output checks, disposable-database auth/billing tests and native image processing pass. Root and worker production dependency scans report zero advisories after Astro 7.2.8 and Sharp 0.35.5 updates.
+
+The Railway source now includes the authenticated API gateway, trusted-proxy handling and metrics that were already deployed but missing from this repository. Deployed source hashes were read back before reconciliation. No new database migration, secret or admission-flag change is required.
+
+MCP keeps `mcp.iloveimg.fun`, `iloveimg-image-transform`, the `iloveimg` connector alias and `iloveimg-chatgpt` package identity. Only visible branding/listing assets change. The alternate renamed package remains an unpublished local draft.
+
+Remaining external acceptance: GitHub's Search Console refresh token was expired/revoked in the last scheduled run. The verified property is now `sc-domain:safeimagetools.com`; the OAuth credentials need renewal before live scheduled reporting can pass. Plugin publisher attestations/review and physical-device multi-touch acceptance remain separate checks. Public checkout remains disabled.
+
 ## Release order
 
 1. Ship the reviewed cosmetic/internal-name subset through the existing production pipeline.

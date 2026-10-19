@@ -49,9 +49,9 @@ Existing release gates still apply. This audit checks writing and consistency ag
 
 ## Evidence
 
-- [Exact edits](changes.json)
-- [Source and route coverage](coverage.json)
-- [Browser results](browser-check.json)
+- [Exact edits](../../../../reports/humanizer-audit-2026-10-10/changes.json)
+- [Source and route coverage](../../../../reports/humanizer-audit-2026-10-10/coverage.json)
+- [Browser results](../../../../reports/humanizer-audit-2026-10-10/browser-check.json)
 - Screenshots: home-desktop.png, home-mobile.png, guide-desktop.png, guide-mobile.png, pricing-desktop.png and pricing-mobile.png.
 
 ## Reviewed generated pages

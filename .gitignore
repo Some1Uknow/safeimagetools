@@ -59,3 +59,7 @@ yarn-error.log*
 
 # Downloaded OAuth client credentials
 **/client_secret_*.json
+
+# Local browser/design review captures (retain on disk, exclude from releases)
+/.impeccable/review/
+/.playwright-mcp/

@@ -1,6 +1,6 @@
-# iLoveIMG
+# SafeImageTools
 
-iLoveIMG is a static Astro site with registry-driven image-tool pages and a React editor island. Public pages are prerendered for crawlability; image reading, editing, and export stay in the browser.
+SafeImageTools is a static Astro site with registry-driven image-tool pages and a React editor island. Public pages are prerendered for crawlability; image reading, editing, and export stay in the browser.
 
 ## Local development
 
@@ -16,7 +16,7 @@ Open [http://localhost:4321](http://localhost:4321).
 ```bash
 pnpm check
 pnpm lint
-PUBLIC_SITE_URL=https://www.iloveimg.fun pnpm build
+PUBLIC_SITE_URL=https://safeimagetools.com pnpm build
 pnpm test:logic
 pnpm start
 ```
@@ -36,7 +36,8 @@ The site hosts its IndexNow key at `public/6eac109f5bc542948fd7b789f361deef.txt`
 - `lib/tools.ts` remains the typed product registry and source for generated tool routes and sitemap URLs.
 - `scripts/verify-static-output.mjs` checks generated routes, structured data, sitemap, robots.txt, metadata, catalogue invariants, and the React island bundle.
 - `docs/ADDING_A_NEW_TOOL.md` is the single tool playbook: research, SEO validation, registry/runtime implementation, content, privacy, tests, QA, launch, and Search Console follow-up.
-- `docs/astro-migration-research.md` records the official Astro decisions used during the migration.
+- `docs/SEO.md` indexes current SEO guidance, retained research and historical plans.
+- `archive/seo-2026-10/docs/astro-migration-research.md` records the official Astro decisions used during the migration.
 
 ## Batch and square tools
 

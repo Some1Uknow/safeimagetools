@@ -16,8 +16,8 @@ from reportlab.platypus import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "ACTION-PLAN.md"
-OUTPUT = ROOT / "ACTION-PLAN.pdf"
+SOURCE = ROOT / "archive/seo-2026-10/ACTION-PLAN.md"
+OUTPUT = SOURCE.with_suffix(".pdf")
 
 
 def page_decor(canvas, doc):
@@ -25,7 +25,7 @@ def page_decor(canvas, doc):
     width, height = A4
     canvas.setFillColor(colors.HexColor("#1f2937"))
     canvas.setFont("Helvetica", 8)
-    canvas.drawString(18 * mm, 11 * mm, "iLoveIMG SEO Action Plan")
+    canvas.drawString(18 * mm, 11 * mm, "SafeImageTools SEO Action Plan")
     canvas.setFillColor(colors.HexColor("#6b7280"))
     canvas.drawRightString(width - 18 * mm, 11 * mm, f"Page {doc.page}")
     canvas.setStrokeColor(colors.HexColor("#e5e7eb"))
@@ -127,7 +127,7 @@ def build_pdf():
         leftMargin=18 * mm,
         topMargin=18 * mm,
         bottomMargin=22 * mm,
-        title="iLoveIMG SEO Action Plan",
+        title="SafeImageTools SEO Action Plan",
         author="OpenAI Codex",
         subject="Prioritized SEO implementation plan",
     )

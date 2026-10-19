@@ -6,4 +6,4 @@ Retained: sanitized creative attribution via utm_content, tab-session QA marking
 
 Acquisition work must stay centered on existing tools: relevant contextual placements, distinct external tutorials/demonstrations and distributed product mentions from the BHW strategy. Drafts and provider leads are not acquired users or live placements. No performance lift is claimed.
 
-Current review patch and humanizer-edited acquisition copy: [acquisition package](../acquisition-2026-10-09/README.md).
+Current review patch and humanizer-edited acquisition copy: [acquisition package](../../../../reports/acquisition-2026-10-09/README.md).
