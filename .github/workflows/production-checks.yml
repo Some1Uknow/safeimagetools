@@ -24,6 +24,7 @@ on:
       - "src/pages/llms.txt.ts"
       - "scripts/verify-content-foundation.mjs"
       - "scripts/verify-static-output.mjs"
+      - "scripts/verify-analytics-output.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
   push:
@@ -52,6 +53,7 @@ on:
       - "src/pages/llms.txt.ts"
       - "scripts/verify-content-foundation.mjs"
       - "scripts/verify-static-output.mjs"
+      - "scripts/verify-analytics-output.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
 
@@ -103,9 +105,21 @@ jobs:
       - name: Build and verify website
         env:
           PUBLIC_SITE_URL: https://safeimagetools.com
-        run: pnpm build
+          PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            test -n "$PUBLIC_MIXPANEL_TOKEN" || { echo "::error::PUBLIC_MIXPANEL_TOKEN is required for production analytics."; exit 1; }
+          fi
+          pnpm build
+      - name: Verify production analytics assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
+        run: node scripts/verify-analytics-output.mjs
       - name: Check API gateway and runtime guards
-        run: pnpm test:runtime
+        run: |
+          pnpm test:runtime
+          node --test tests/analytics-output.test.mjs
       - name: Upload production assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
