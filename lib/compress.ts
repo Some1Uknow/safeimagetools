@@ -31,6 +31,23 @@ export function getInitialCompressionTargetKb(
   );
 }
 
+/** True when the UI target can be submitted to compressImageToTarget. */
+export function isValidCompressionTargetKb(targetKb: number) {
+  return Number.isFinite(targetKb) && targetKb >= MIN_COMPRESSION_TARGET_KB;
+}
+
+/**
+ * Parse a target-size field the way mobile Safari number inputs produce it.
+ * Empty / incomplete values become null so the UI can restore a fallback.
+ */
+export function parseCompressionTargetKb(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value)) return null;
+  return value;
+}
+
 export type CompressionErrorCode =
   | "invalid-target"
   | "invalid-image"

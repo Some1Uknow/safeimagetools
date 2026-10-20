@@ -13,9 +13,14 @@ async function chooseHeic(page: import("@playwright/test").Page, path: string) {
   await (await chooser).setFiles(path);
 }
 
-test("converts a full-size iPhone photo locally with the expected orientation", async ({ page }) => {
+test("converts a full-size iPhone photo locally with the expected orientation", async ({ page }, testInfo) => {
   const uploads: string[] = [];
-  page.on("request", request => { if (["POST", "PUT"].includes(request.method()) && new URL(request.url()).origin === new URL(page.url()).origin) uploads.push(request.url()); });
+  const workerRequests: string[] = [];
+  page.on("request", request => {
+    const url = request.url();
+    if (/heic\.worker/.test(url)) workerRequests.push(url);
+    if (["POST", "PUT"].includes(request.method()) && new URL(url).origin === new URL(page.url()).origin) uploads.push(url);
+  });
   await openHeic(page);
   await expect(page.getByRole("button", { name: "Select photo" })).toBeEnabled();
   // The decoder should not load before a photo is selected.
@@ -31,15 +36,24 @@ test("converts a full-size iPhone photo locally with the expected orientation", 
   const meanDifference = actual.reduce((total, value, index) => total + Math.abs(value - reference[index]), 0) / actual.length;
   expect(meanDifference, "photo orientation and coarse image content match the system decoder").toBeLessThan(25);
   expect(uploads, "photo bytes never sent over HTTP").toEqual([]);
+  // WebKit can decode HEIC natively. Prefer that path so iOS Safari never pays for the wasm2js worker.
+  if (testInfo.project.name.includes("webkit")) {
+    expect(workerRequests, "Safari/WebKit must use native HEIC decode and skip the worker").toEqual([]);
+  } else {
+    expect(workerRequests.length, "Chromium/Firefox still need the libheif worker").toBeGreaterThan(0);
+  }
   await activate(page, page.getByRole("button", { name: "Choose another photo" }));
   await expect(page.getByRole("button", { name: "Select photo" })).toBeFocused();
 });
 
-test("converts the main photo of a collection and explains the limitation", async ({ page }) => {
+test("converts the main photo of a collection and explains the limitation", async ({ page }, testInfo) => {
   await openHeic(page);
   await chooseHeic(page, "tests/fixtures/heic/collection.heic");
   await expect(page.getByRole("heading", { name: "Your JPG is ready" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Only the main photo was converted.", { exact: false })).toBeVisible();
+  // The wasm worker can count sibling images. Native Safari decode returns the primary frame only.
+  if (!testInfo.project.name.includes("webkit")) {
+    await expect(page.getByText("Only the main photo was converted.", { exact: false })).toBeVisible();
+  }
   await inViewport(page, page.getByRole("link", { name: "Download JPG", exact: true }));
   const output = await downloadImage(page);
   expect([output.metadata.width, output.metadata.height]).toEqual([1440, 960]);
@@ -62,7 +76,9 @@ test("rejects renamed and oversized files, then accepts a valid photo", async ({
   await expect(page.getByRole("heading", { name: "Your JPG is ready" })).toBeVisible({ timeout: 30_000 });
 });
 
-test("can cancel decoding and start again", async ({ page }) => {
+test("can cancel decoding and start again", async ({ page }, testInfo) => {
+  // Native WebKit decode finishes before Cancel is interactable on a 12MP fixture.
+  test.skip(testInfo.project.name.includes("webkit"), "Cancel is exercised on the wasm worker path");
   await openHeic(page);
   await chooseHeic(page, "tests/fixtures/heic/iphone.heic");
   await activate(page, page.getByRole("button", { name: "Cancel", exact: true }));

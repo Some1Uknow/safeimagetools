@@ -30,8 +30,11 @@ test("can leave compression settings without losing the resized result", async (
   await activate(page, page.getByRole("button", { name: "Resize image", exact: true }).last());
   await activate(page, page.getByRole("button", { name: "Make the file smaller" }));
   await page.locator("#compression-target-kb").fill("0");
-  await activate(page, page.getByRole("button", { name: "Compress image", exact: true }));
+  await expect(page.getByRole("button", { name: "Compress image", exact: true })).toBeDisabled();
   await expect(page.getByRole("alert")).toContainText("at least 5 KB");
+  await page.locator("#compression-target-kb").blur();
+  await expect(page.locator("#compression-target-kb")).not.toHaveValue("0");
+  await expect(page.getByRole("button", { name: "Compress image", exact: true })).toBeEnabled();
   await activate(page, page.getByRole("button", { name: "Back to resized image" }));
   await expect(page.getByRole("button", { name: "Download image", exact: true })).toBeVisible();
   await activate(page, page.getByRole("button", { name: "Choose another image" }));

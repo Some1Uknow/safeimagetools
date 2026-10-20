@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
-import { decodeHeic, encodeHeicJpg } from "@/lib/heic";
+import { categorizeHeicFailure, convertHeicToJpg } from "@/lib/heic";
 import { getConversionFilename } from "@/lib/conversion";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 
@@ -30,22 +30,20 @@ export function HeicConverter({ task }: { task: ToolDefinition }) {
     setBusy(true);
     const properties = { ...context, task_attempt_id: createAnalyticsId(), export_id: createAnalyticsId(), input_format: "heic", output_format: "jpeg" as const };
     captureAnalyticsEvent("upload_started", properties);
-    let exporting = false;
     try {
-      const decoded = await decodeHeic(file, controller.signal);
+      const converted = await convertHeicToJpg(file, controller.signal);
       if (controller.signal.aborted) return;
       captureAnalyticsEvent("image_loaded", properties);
       captureAnalyticsEvent("export_started", properties);
-      exporting = true;
-      const jpg = await encodeHeicJpg(decoded);
       if (controller.signal.aborted) return;
-      setResult({ url: URL.createObjectURL(jpg), filename: getConversionFilename(file.name, "jpeg"), width: decoded.width, height: decoded.height, imageCount: decoded.imageCount, bytes: jpg.size, attemptId: properties.task_attempt_id, exportId: properties.export_id });
-      captureAnalyticsEvent("export_completed", { ...properties, output_width: decoded.width, output_height: decoded.height, output_bytes: jpg.size, result: "success" });
+      setResult({ url: URL.createObjectURL(converted.blob), filename: getConversionFilename(file.name, "jpeg"), width: converted.width, height: converted.height, imageCount: converted.imageCount, bytes: converted.blob.size, attemptId: properties.task_attempt_id, exportId: properties.export_id });
+      captureAnalyticsEvent("export_completed", { ...properties, output_width: converted.width, output_height: converted.height, output_bytes: converted.blob.size, result: "success" });
       captureAnalyticsEvent("result_viewed", properties);
     } catch (failure) {
       if (controller.signal.aborted) return;
       setError(failure instanceof Error ? failure.message : "This HEIC photo could not be converted. Try another photo.");
-      captureAnalyticsEvent(exporting ? "export_failed" : "upload_failed", { ...properties, result: "failure", failure_category: exporting ? "encoding_failure" : "image_decode_error" });
+      const failureCategory = categorizeHeicFailure(failure);
+      captureAnalyticsEvent(failureCategory === "encoding_failure" ? "export_failed" : "upload_failed", { ...properties, result: "failure", failure_category: failureCategory });
     } finally {
       if (controllerRef.current === controller) {
         controllerRef.current = null;
@@ -74,7 +72,7 @@ export function HeicConverter({ task }: { task: ToolDefinition }) {
     <input ref={inputRef} aria-label="Choose a HEIC photo" type="file" accept=".heic,.heif,image/heic,image/heif" className="sr-only" onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void choose(file); }} />
     <button ref={chooseRef} type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="mt-6 inline-flex min-h-11 items-center justify-center bg-[#1e211e] px-6 py-3 text-sm font-semibold text-white disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8]">{busy ? "Converting…" : "Select photo"}</button>
     {busy && <button type="button" onClick={() => { controllerRef.current?.abort(); controllerRef.current = null; setBusy(false); }} className="mt-3 min-h-11 text-sm underline">Cancel</button>}
-    <details className="mt-3 text-xs text-[#626760]"><summary className="min-h-11 cursor-pointer py-3">Privacy</summary><p>Your photo stays on your device.</p><p className="mt-2">Decoder: <a href="https://github.com/hoppergee/heic-to" className="underline">heic-to / libheif</a> · <a href="/licenses/heic-to.txt" className="underline">License</a></p></details>
+    <details className="mt-3 text-xs text-[#626760]"><summary className="min-h-11 cursor-pointer py-3">Privacy</summary><p>Your photo stays on your device.</p><p className="mt-2">Safari uses the system HEIC decoder when available. Other browsers use <a href="https://github.com/hoppergee/heic-to" className="underline">heic-to / libheif</a> · <a href="/licenses/heic-to.txt" className="underline">License</a></p></details>
     {error && <p role="alert" className="mt-3 max-w-md text-sm text-[#a33b33]">{error}</p>}
   </section>;
 }

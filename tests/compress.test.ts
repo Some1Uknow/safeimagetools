@@ -6,8 +6,11 @@ import {
   CompressionError,
   getDefaultCompressionFormat,
   getInitialCompressionTargetKb,
+  isValidCompressionTargetKb,
   MAX_RESIZE_ROUNDS,
   MAX_QUALITY_SEARCH_ITERATIONS,
+  MIN_COMPRESSION_TARGET_KB,
+  parseCompressionTargetKb,
 } from "../lib/compress.ts";
 
 const image = {
@@ -187,6 +190,20 @@ test("reduces dimensions only after minimum quality cannot meet the target", asy
   assert.equal(Math.round((result.width / result.height) * 1000), 1333);
   assert.equal(result.compression.originalWidth, 4000);
   assert.equal(result.compression.originalHeight, 3000);
+});
+
+test("parses and validates mobile target-size field values", () => {
+  assert.equal(parseCompressionTargetKb(""), null);
+  assert.equal(parseCompressionTargetKb("   "), null);
+  assert.equal(parseCompressionTargetKb("abc"), null);
+  assert.equal(parseCompressionTargetKb("12,5"), null);
+  assert.equal(parseCompressionTargetKb("50"), 50);
+  assert.equal(parseCompressionTargetKb("3"), 3);
+  assert.equal(isValidCompressionTargetKb(Number.NaN), false);
+  assert.equal(isValidCompressionTargetKb(0), false);
+  assert.equal(isValidCompressionTargetKb(4), false);
+  assert.equal(isValidCompressionTargetKb(MIN_COMPRESSION_TARGET_KB), true);
+  assert.equal(isValidCompressionTargetKb(100), true);
 });
 
 test("rejects invalid target sizes before encoding", async () => {

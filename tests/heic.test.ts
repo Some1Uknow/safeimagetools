@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasHeicHeader, validateHeicDimensions } from "../lib/heic-validation.ts";
+import { categorizeHeicFailure, hasHeicHeader, validateHeicDimensions } from "../lib/heic-validation.ts";
 
 function header(major: string, compatible = "heic") {
   const buffer = new Uint8Array(24);
@@ -26,4 +26,19 @@ test("checks photo dimensions before RGBA allocation", () => {
   assert.throws(() => validateHeicDimensions(8000, 6000), /too large/);
   assert.throws(() => validateHeicDimensions(9000, 1), /too large/);
   for (const invalid of [0, -1, NaN, Infinity, 1.5]) assert.throws(() => validateHeicDimensions(invalid, 100), /no usable dimensions/);
+});
+
+test("maps HEIC failures to precise analytics categories", () => {
+  assert.equal(
+    categorizeHeicFailure(new Error("Choose a HEIC or HEIF photo. Renaming another file won't convert it.")),
+    "unsupported_format",
+  );
+  assert.equal(categorizeHeicFailure(new Error("Choose a HEIC photo under 20 MB.")), "invalid_image");
+  assert.equal(
+    categorizeHeicFailure(new Error("This photo is too large to convert here. Export it as JPG from your Photos app instead.")),
+    "invalid_image",
+  );
+  assert.equal(categorizeHeicFailure(new Error("Your browser could not create the JPG.")), "encoding_failure");
+  assert.equal(categorizeHeicFailure(new Error("This HEIC photo could not be decoded.")), "image_decode_error");
+  assert.equal(categorizeHeicFailure(new Error("decode failed"), true), "encoding_failure");
 });

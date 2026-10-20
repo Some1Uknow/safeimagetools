@@ -23,3 +23,12 @@ export function hasHeicHeader(bytes: Uint8Array) {
   if (brands.some(brand => brand === "avif" || brand === "avis")) return false;
   return brands.some(brand => ["heic", "heix", "hevc", "hevx", "mif1", "msf1"].includes(brand));
 }
+
+export function categorizeHeicFailure(error: unknown, exporting = false) {
+  const message = error instanceof Error ? error.message : "";
+  if (exporting || /could not create the JPG/i.test(message)) return "encoding_failure" as const;
+  if (/HEIC or HEIF|Renaming another file/i.test(message)) return "unsupported_format" as const;
+  if (/under 20 MB/i.test(message)) return "invalid_image" as const;
+  if (/too large to convert|no usable dimensions/i.test(message)) return "invalid_image" as const;
+  return "image_decode_error" as const;
+}
