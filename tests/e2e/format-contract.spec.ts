@@ -144,8 +144,10 @@ for (const task of ["resize", "compress"]) test(`bulk ${task}: mixed JPG, PNG an
   else await page.getByLabel("Target size per image (KB)").fill("5");
   await page.locator('input[type="file"]').first().setInputFiles(await Promise.all(formats.map(format => fixture(format))));
   await page.getByRole("button", { name: task === "resize" ? "Resize 3 images" : "Compress 3 images", exact: true }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("3 ready · 0 failed", { exact: true })).toBeVisible();
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: /^Download ZIP/ }).click();
+  await results.getByRole("button", { name: "Download ZIP (3 images)", exact: true }).click();
   const zip = await pending;
   const entries = Object.entries(unzipSync(await readFile((await zip.path())!)));
   expect(entries).toHaveLength(3);
