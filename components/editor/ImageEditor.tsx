@@ -1,5 +1,7 @@
 "use client";
 
+import { preservedOutputFormat } from "@/lib/output-format";
+
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
 import type {
@@ -654,7 +656,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       width: lockedResizeDimensions?.width ?? defaultResizeDimensions?.width ?? squareResizeSize ?? sourceWidth,
       height: lockedResizeDimensions?.height ?? defaultResizeDimensions?.height ?? squareResizeSize ?? sourceHeight,
       lockAspectRatio: !lockedResizeDimensions && !task?.focus?.squareOutput,
-      format: task?.focus?.resizeFormat ?? getDefaultResizeFormat(file),
+      format: preservedOutputFormat(file),
       mode:
         task?.focus?.lockedResizeMode ??
         task?.focus?.resizeMode ??
@@ -1182,7 +1184,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
   const handleExportSettingsChange = useCallback(
     (nextSettings: Partial<ExportSettings>) => {
-      setExportSettings((prev) => ({ ...prev, ...nextSettings }));
+      setExportSettings((prev) => ({ ...prev, ...nextSettings, format: preservedOutputFormat(sourceFile) }));
       if (nextSettings.format) {
         recordFormatSelected(nextSettings.format, "export");
       }
@@ -1193,7 +1195,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         scheduleControlEvent("export_quality", nextSettings.quality, "export_quality_changed");
       }
     },
-    [recordFormatSelected, scheduleControlEvent],
+    [recordFormatSelected, scheduleControlEvent, sourceFile],
   );
 
   const handleCompressionSettingsChange = useCallback(
@@ -1203,6 +1205,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         ...prev,
         ...nextSettings,
         ...(fixedTargetKb === undefined ? {} : { targetKb: fixedTargetKb }),
+        format: preservedOutputFormat(sourceFile),
       }));
       setCompressionError(null);
 
@@ -1217,13 +1220,13 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         recordFormatSelected(nextSettings.format, "compression");
       }
     },
-    [recordFormatSelected, scheduleControlEvent, task],
+    [recordFormatSelected, scheduleControlEvent, sourceFile, task],
   );
 
   const handleResizeSettingsChange = useCallback(
     (nextSettings: Partial<ResizeSettings>) => {
       const lockedDimensions = task?.focus?.resizeDimensions;
-      const lockedFormat = task?.focus?.resizeFormat;
+      const lockedFormat = preservedOutputFormat(sourceFile);
       const lockedResizeMode = task?.focus?.lockedResizeMode;
       const allowedResizeModes = task?.focus?.allowedResizeModes;
       setResizeSettings((prev) => ({
@@ -1259,7 +1262,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         recordFormatSelected(nextSettings.format, "resize");
       }
     },
-    [recordControlChange, recordFormatSelected, scheduleControlEvent, task],
+    [recordControlChange, recordFormatSelected, scheduleControlEvent, sourceFile, task],
   );
 
   const handleCompress = useCallback(async () => {
@@ -1726,7 +1729,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             imageHeight={image.naturalHeight || image.height}
             lockedDimensions={task?.focus?.resizeDimensions}
             squareOnly={task?.focus?.squareOutput}
-            lockedFormat={task?.focus?.resizeFormat}
+            lockedFormat={preservedOutputFormat(sourceFile)}
             allowedResizeModes={task?.focus?.allowedResizeModes}
             lockedResizeMode={task?.focus?.lockedResizeMode}
             hideStretch={Boolean(task?.focus?.squareOutput || task?.focus?.resizeDimensions)}
@@ -1739,10 +1742,10 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
 
   const rootClassName =
     stage === "upload"
-      ? `flex w-full flex-col bg-[#f5f5f2] ${embedded ? "min-h-[340px] sm:min-h-[400px]" : "min-h-[480px]"}`
+      ? `flex w-full flex-col bg-[var(--sit-surface)] ${embedded ? "min-h-[340px] sm:min-h-[400px]" : "min-h-[480px]"}`
       : task?.kind === "editor"
-        ? "fixed inset-x-0 bottom-0 top-[64px] sm:top-[72px] z-30 flex flex-col overflow-hidden bg-[#f5f5f2]"
-        : "fixed inset-0 z-[70] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#f5f5f2]";
+        ? "fixed inset-x-0 bottom-0 top-[64px] sm:top-[72px] z-30 flex flex-col overflow-hidden bg-[var(--sit-surface)]"
+        : "fixed inset-0 z-[70] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--sit-surface)]";
 
   return (
     <div className={rootClassName} data-workflow-stage={stage} data-tool-active={stage !== "upload" ? "true" : "false"}>
@@ -1849,7 +1852,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                     shapeSettings={shapeSettings}
                     onDragEnd={saveToHistory}
                   />
-                  {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-center gap-1 border-t border-[#dbe3f0] bg-white py-1"><button type="button" title="Zoom Out (-)" aria-label="Zoom out" onClick={handleZoomOut} className="h-11 w-11 rounded-lg text-xl hover:bg-[#eff6ff]">−</button><button type="button" title="Reset Zoom (0)" onClick={handleZoomReset} className="min-h-11 rounded-lg px-3 text-xs font-medium tabular-nums hover:bg-[#eff6ff]">Fit · {Math.round(zoom*100)}%</button><button type="button" title="Zoom In (+)" aria-label="Zoom in" onClick={handleZoomIn} className="h-11 w-11 rounded-lg text-xl hover:bg-[#eff6ff]">+</button></div>}
+                  {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-center gap-1 border-t border-[var(--sit-line)] bg-white py-1"><button type="button" title="Zoom Out (-)" aria-label="Zoom out" onClick={handleZoomOut} className="h-11 w-11 rounded-lg text-xl hover:bg-[var(--sit-blue-surface)]">−</button><button type="button" title="Reset Zoom (0)" onClick={handleZoomReset} className="min-h-11 rounded-lg px-3 text-xs font-medium tabular-nums hover:bg-[var(--sit-blue-surface)]">Fit · {Math.round(zoom*100)}%</button><button type="button" title="Zoom In (+)" aria-label="Zoom in" onClick={handleZoomIn} className="h-11 w-11 rounded-lg text-xl hover:bg-[var(--sit-blue-surface)]">+</button></div>}
                 </>
               ) : (
                 /* Upload prompt */
@@ -1867,7 +1870,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
             {/* Side panel - bottom on mobile, side on desktop */}
             {image && activeTool !== "select" && (
               <aside className={`flex flex-col h-auto max-h-[min(34dvh,260px)] min-h-0 w-full shrink-0 md:h-full md:max-h-none md:w-[300px]`}>
-                {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-between border-t border-[#dbe3f0] bg-white px-4 py-2 [@media(max-height:500px)]:py-0 md:border-l md:border-t-0"><h2 className="text-sm font-semibold text-[#172554]">{({crop:"Crop",resize:"Resize",adjustments:"Adjust",filters:"Filters",draw:"Draw",text:"Text",shapes:"Shapes",export:"Download",select:"",compress:"Compress"})[activeTool]}</h2><button type="button" aria-label="Close settings" onClick={()=>handleToolChange("select")} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#eff6ff] focus-visible:outline-2 focus-visible:outline-[#4264d8]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}
+                {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-between border-t border-[var(--sit-line)] bg-white px-4 py-2 [@media(max-height:500px)]:py-0 md:border-l md:border-t-0"><h2 className="text-sm font-semibold text-[#172554]">{({crop:"Crop",resize:"Resize",adjustments:"Adjust",filters:"Filters",draw:"Draw",text:"Text",shapes:"Shapes",export:"Download",select:"",compress:"Compress"})[activeTool]}</h2><button type="button" aria-label="Close settings" onClick={()=>handleToolChange("select")} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--sit-blue-surface)] focus-visible:outline-2 focus-visible:outline-[#4264d8]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{exportError && activeTool !== "crop" && activeTool !== "export" && <p role="alert" className="px-4 py-3 text-sm text-red-600">{exportError}</p>}{renderPanel()}</div>
               </aside>
             )}

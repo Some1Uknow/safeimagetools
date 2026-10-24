@@ -81,7 +81,7 @@ const expectations = {
   },
   "/passport-size-photo": {
     headings: ["Crop and resize a passport photo", "Passport-size requirements vary", "What this page does and does not do"],
-    markers: ["600 × 600", "1:1", "JPEG", "not a universal passport-photo requirement"],
+    markers: ["600 × 600", "1:1", "original format", "not a universal passport-photo requirement"],
     faqs: [
       "Is this a passport photo validator?",
       "Is 600 × 600 a universal passport-photo size?",
@@ -228,6 +228,16 @@ const expectations = {
       "Can I reset the brightness change?",
       "Which formats can I download after brightening?",
       "Is the image uploaded when I brighten it?",
+    ],
+  },
+  "/image-enhancer": {
+    headings: ["What this image enhancer changes", "Enhance and export a new copy"],
+    markers: ["brightness", "contrast", "sharpness", "does not", "upscale"],
+    faqs: [
+      "Can an image enhancer make a blurry photo clear?",
+      "Does this use AI to upscale images?",
+      "Is this image enhancer free?",
+      "Which formats can I export?",
     ],
   },
   "/darken-image": {
@@ -381,6 +391,46 @@ const expectations = {
       "Can I flip a selfie so it is not mirrored?",
       "Which formats can I download after flipping?",
       "Is my image uploaded when I flip it?",
+    ],
+  },
+  "/transparent-background-maker": {
+    headings: ["Make a transparent PNG cutout", "Check the subject edges"],
+    markers: ["PNG", "900-pixel", "hair", "glass"],
+    faqs: [
+      "How do I make an image background transparent?",
+      "Can I make a JPG transparent?",
+      "Does transparent background removal run in my browser?",
+      "What size is the free transparent PNG?",
+    ],
+  },
+  "/white-background-maker": {
+    headings: ["Replace the original background with white", "Choose the right photo"],
+    markers: ["white", "locally", "one credit"],
+    faqs: [
+      "How do I put a white background behind a photo?",
+      "Does adding white change the AI processing or credit cost?",
+      "Can I use another background color?",
+      "Can I download this as a JPG?",
+    ],
+  },
+  "/change-image-background-color": {
+    headings: ["Choose a new color behind the subject", "Review the cutout against the chosen color"],
+    markers: ["Solid color", "browser", "edge"],
+    faqs: [
+      "Can I change an image's background color online?",
+      "Is the background color added by AI?",
+      "Can I use an exact brand color?",
+      "Which image formats are supported?",
+    ],
+  },
+  "/add-background-to-photo": {
+    headings: ["Place a subject over another photo", "Choose compatible photos"],
+    markers: ["centered", "cropped", "locally"],
+    faqs: [
+      "How do I add a new background photo?",
+      "Does my background photo upload?",
+      "How is the background photo fitted?",
+      "Which background formats can I choose?",
     ],
   },
 };

@@ -1,8 +1,10 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
+import SiteNav from "../components/SiteNav.astro";
 import PricingExperience from "../../components/PricingExperience";
 ---
 
-<SiteLayout title="Premium plans | SafeImageTools" description="Compare monthly and yearly SafeImageTools Premium plans for original-size AI image downloads." noindex={true}>
+<SiteLayout title="Pricing | Free image tools and Premium | SafeImageTools" description="Everyday image tools are free. Choose a non-expiring One-Time credit pack or Premium for HD background results and eligible batch processing." canonicalPath="/pricing" noAds={true}>
+  <SiteNav />
   <main><PricingExperience client:load /></main>
 </SiteLayout>

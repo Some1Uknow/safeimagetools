@@ -1,3 +1,4 @@
+import { settleAiCredit } from "../api/_lib/credits.ts";
 import { createHash } from "node:crypto";
 import { getImageRuntimeConfig, IMAGE_LIMITS, estimateVariableCostMicroUsd } from "../api/_lib/image-config.ts";
 import { ImageProcessingError } from "./image-processor.mjs";
@@ -97,6 +98,7 @@ async function failJob(pool, storage, job, leaseToken, safeCode, actualMicroUsd,
     const usage = await client.query("SELECT user_id, period_index, state FROM usage_reservations WHERE job_id = $1 FOR UPDATE", [job.id]);
     const reservation = usage.rows[0];
     if (reservation?.state === "reserved") {
+      await client.query('UPDATE image_jobs SET credit_consumed=true WHERE id=$1', [job.id]);
       if (reservation.user_id && reservation.period_index !== null) {
         await client.query("UPDATE entitlement_periods SET reserved = GREATEST(0, reserved - 1), updated_at = now() WHERE user_id = $1 AND period_index = $2", [reservation.user_id, reservation.period_index]);
       }
@@ -147,12 +149,13 @@ async function finishJob(pool, job, leaseToken, processed, artifacts, inputEgres
         WHERE id = $1 AND lease_token = $2`,
       [job.id, leaseToken, refs.canonical, processed.canonicalSha256, processed.canonical.byteLength,
         processed.width, processed.height, refs.preview_source, refs.preview, refs.preview_mask, refs.full_mask,
-        processed.previewWidth, processed.previewHeight, (processed.previewOutput?.byteLength ?? 0), expiresAt, now, actualMicroUsd, !job.free_budget],
+        processed.previewWidth, processed.previewHeight, (processed.previewOutput?.byteLength ?? 0), expiresAt, now, actualMicroUsd, false],
     );
     await client.query("UPDATE image_admission_state SET pending_count = GREATEST(0, pending_count - 1), updated_at = now() WHERE singleton = true");
     const usage = await client.query("SELECT user_id, period_index, state FROM usage_reservations WHERE job_id = $1 FOR UPDATE", [job.id]);
     const reservation = usage.rows[0];
     if (reservation?.state === "reserved") {
+      await client.query('UPDATE image_jobs SET credit_consumed=true WHERE id=$1', [job.id]);
       if (reservation.user_id && reservation.period_index !== null) {
         await client.query("UPDATE entitlement_periods SET reserved = GREATEST(0, reserved - 1), consumed = consumed + 1, updated_at = now() WHERE user_id = $1 AND period_index = $2", [reservation.user_id, reservation.period_index]);
       }
@@ -179,17 +182,17 @@ async function processJob({ pool, storage, processor, id, leaseToken }) {
     if (!info || !info.contentType || info.bytes < 1) throw new ImageProcessingError("upload_missing");
     if (info.bytes > IMAGE_LIMITS.uploadBytes) throw new ImageProcessingError("image_too_large");
     input = await storage.get(job.upload_key, IMAGE_LIMITS.uploadBytes);
-    const processed = await processor.process(input, info.contentType, job.action, { storePreview: job.free_budget });
+    const processed = await processor.process(input, info.contentType, job.action, { storePreview: true });
     const canonicalSha256 = createHash("sha256").update(processed.canonical).digest("hex");
     const keyPrefix = `image-jobs/${job.id}/attempt-${job.attempts}-${leaseToken}`;
     const artifacts = [
       { key: `${keyPrefix}/canonical.png`, kind: "canonical", bytes: processed.canonical, storage },
       { key: `${keyPrefix}/full-mask.png`, kind: "full_mask", bytes: processed.fullMask, storage },
-      ...(job.free_budget ? [
+      ...[
         { key: `${keyPrefix}/preview-source.png`, kind: "preview_source", bytes: processed.previewSource, storage },
         { key: `${keyPrefix}/preview-mask.png`, kind: "preview_mask", bytes: processed.previewMask, storage },
         { key: `${keyPrefix}/preview.png`, kind: "preview", bytes: processed.previewOutput, storage },
-      ] : []),
+      ],
     ];
     processed.canonicalSha256 = canonicalSha256;
     const result = await finishJob(pool, job, leaseToken, processed, artifacts, input.byteLength, new Date());
@@ -216,15 +219,6 @@ async function finishRender(pool, storage, processor, renderId, leaseToken, now 
   if (!row) return { ok: false, ignored: true };
   if (row.job_state !== "ready" || !row.job_expires_at || new Date(row.job_expires_at) <= now) {
     throw new ImageProcessingError("job_expired");
-  }
-  const access = await pool.query(
-    `SELECT provider_status, last_confirmed_paid_through, access_block_reason, last_verified_at
-       FROM billing_subscriptions WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 1`,
-    [row.user_id],
-  );
-  const currentAccess = access.rows[0];
-  if (!currentAccess || !currentAccess.last_confirmed_paid_through || new Date(currentAccess.last_confirmed_paid_through) <= now || currentAccess.access_block_reason || !["active", "cancelled", "past_due", "on_hold", "paused"].includes(currentAccess.provider_status) || new Date(currentAccess.last_verified_at).getTime() < now.getTime() - 24 * 60 * 60_000) {
-    throw new ImageProcessingError("premium_required");
   }
   const startedAt = process.hrtime.bigint();
   const [canonical, fullMask] = await Promise.all([
@@ -254,9 +248,12 @@ async function finishRender(pool, storage, processor, renderId, leaseToken, now 
   });
   await storage.put(outputKey, rendered.output, "image/png");
   await transaction(pool, async (client) => {
+    // Match admission's job-before-render lock order.
+    await client.query("SELECT id FROM image_jobs WHERE id=$1 FOR UPDATE", [row.job_id]);
     const locked = await client.query("SELECT * FROM image_renders WHERE id = $1 AND state = 'processing' AND lease_token = $2 FOR UPDATE", [renderId, leaseToken]);
     const current = locked.rows[0];
     if (!current) throw new Error("render_lease_lost");
+    await settleAiCredit(client, renderId, true);
     await client.query("UPDATE image_renders SET state = 'ready', output_key = $3, output_bytes = $4, lease_token = NULL, lease_until = NULL, updated_at = now() WHERE id = $1 AND lease_token = $2", [renderId, leaseToken, outputKey, rendered.output.byteLength]);
     await client.query("UPDATE image_admission_state SET pending_count = GREATEST(0, pending_count - 1), updated_at = now() WHERE singleton = true");
     for (const [period, start] of [["day", utcDay(row.budget_day)], ["month", utcMonth(row.budget_month)]]) {
@@ -277,7 +274,7 @@ async function processRender({ pool, storage, processor, id, leaseToken }) {
       await pool.query("UPDATE service_health SET image_circuit_open = true, updated_at = now() WHERE singleton = true").catch(() => undefined);
     }
     const { failImageLease } = await import("../api/_lib/image-jobs.ts");
-    await failImageLease({ kind: "render", id, leaseToken, safeCode: code, actualMicroUsd: actual }).catch(() => false);
+    await failImageLease({ pool, kind: "render", id, leaseToken, safeCode: code, actualMicroUsd: actual }).catch(() => false);
     return { ok: false, errorCode: code };
   }
 }

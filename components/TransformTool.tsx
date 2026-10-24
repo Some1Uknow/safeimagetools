@@ -1,11 +1,10 @@
 "use client";
 
-import { canEncodeWebp } from "@/lib/browser-capabilities";
 import { GesturePreview } from "./GesturePreview";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
-import { captureAnalyticsEvent, getToolAnalyticsContext } from "@/lib/analytics";
+import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 import {
   getDefaultOutputFormat,
   getOutputFilename,
@@ -37,6 +36,8 @@ interface TransformResult {
   width: number;
   height: number;
   format: OutputFormat;
+  taskAttemptId: string;
+  exportId: string;
 }
 
 function isImage(file: File) {
@@ -47,6 +48,13 @@ function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+}
+
+function getInputSizeBucket(bytes: number) {
+  if (bytes < 1024 * 1024) return "under_1mb";
+  if (bytes < 5 * 1024 * 1024) return "1_to_5mb";
+  if (bytes < 20 * 1024 * 1024) return "5_to_20mb";
+  return "20mb_plus";
 }
 
 function drawTransformToCanvas(
@@ -117,6 +125,8 @@ export function TransformTool({ task }: TransformToolProps) {
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const attemptNumberRef = useRef(0);
+  const taskAttemptIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (toolContext) captureAnalyticsEvent("tool_viewed", toolContext);
@@ -134,18 +144,37 @@ export function TransformTool({ task }: TransformToolProps) {
     };
   }, [result?.url]);
 
-  const selectFile = useCallback(async (file: File) => {
+  const selectFile = useCallback(async (file: File, uploadMethod: "file_picker" | "drag_drop") => {
     setError(null);
     setResult(null);
+    const taskAttemptId = createAnalyticsId();
+    const attemptNumber = ++attemptNumberRef.current;
+    taskAttemptIdRef.current = taskAttemptId;
+    const uploadStartedAt = performance.now();
+    const uploadProperties = {
+      ...toolContext,
+      task_attempt_id: taskAttemptId,
+      attempt_number: attemptNumber,
+      upload_method: uploadMethod,
+      input_format: file.type || "unknown",
+      input_size_bucket: getInputSizeBucket(file.size),
+    };
+    if (toolContext) captureAnalyticsEvent("upload_started", uploadProperties);
     if (!isImage(file)) {
       setStage("upload");
       setError("Choose a browser-readable image such as JPG, PNG, or WebP.");
+      if (toolContext) captureAnalyticsEvent("upload_failed", {
+        ...uploadProperties,
+        stage: "file_selection",
+        result: "failure",
+        failure_category: "unsupported_format",
+        upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
+      });
       return;
     }
 
     const url = URL.createObjectURL(file);
     setIsLoading(true);
-    if (toolContext) captureAnalyticsEvent("upload_started", toolContext);
     try {
       const image = await loadImage(url);
       const width = image.naturalWidth || image.width;
@@ -157,11 +186,22 @@ export function TransformTool({ task }: TransformToolProps) {
       setFlipX(false);
       setFlipY(false);
       setStage("edit");
-      if (toolContext) captureAnalyticsEvent("image_loaded", toolContext);
+      if (toolContext) captureAnalyticsEvent("image_loaded", {
+        ...uploadProperties,
+        input_pixel_bucket: width * height < 1_000_000 ? "under_1mp" : width * height < 5_000_000 ? "1_to_5mp" : width * height < 12_000_000 ? "5_to_12mp" : "12mp_plus",
+        upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
+      });
     } catch {
       URL.revokeObjectURL(url);
       setStage("upload");
       setError("This image could not be read by your browser. Try another file.");
+      if (toolContext) captureAnalyticsEvent("upload_failed", {
+        ...uploadProperties,
+        stage: "image_decode",
+        result: "failure",
+        failure_category: "image_decode_error",
+        upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
+      });
     } finally {
       setIsLoading(false);
     }
@@ -191,7 +231,7 @@ export function TransformTool({ task }: TransformToolProps) {
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.currentTarget.files?.[0];
       event.currentTarget.value = "";
-      if (file) void selectFile(file);
+      if (file) void selectFile(file, "file_picker");
     },
     [selectFile],
   );
@@ -204,9 +244,22 @@ export function TransformTool({ task }: TransformToolProps) {
 
   const exportImage = useCallback(async () => {
     if (!source || !hasTransform({ rotation, flipX, flipY })) return;
+    const taskAttemptId = taskAttemptIdRef.current ?? createAnalyticsId();
+    taskAttemptIdRef.current = taskAttemptId;
+    const exportId = createAnalyticsId();
+    const exportStartedAt = performance.now();
+    const exportProperties = {
+      ...toolContext,
+      task_attempt_id: taskAttemptId,
+      export_id: exportId,
+      attempt_number: attemptNumberRef.current,
+      input_format: source.file.type || "unknown",
+      input_size_bucket: getInputSizeBucket(source.file.size),
+      output_format: format,
+    };
     setError(null);
     setIsExporting(true);
-    if (toolContext) captureAnalyticsEvent("export_started", { ...toolContext, output_format: format });
+    if (toolContext) captureAnalyticsEvent("export_started", exportProperties);
     try {
       const image = await loadImage(source.url);
       const { width, height } = getTransformedDimensions(source.width, source.height, rotation);
@@ -227,15 +280,15 @@ export function TransformTool({ task }: TransformToolProps) {
 
       const blob = await canvasToBlob(canvas, format, quality);
       const filename = getOutputFilename(source.file.name, transformMode, format);
-      setResult({ blob, url: URL.createObjectURL(blob), filename, width, height, format });
+      setResult({ blob, url: URL.createObjectURL(blob), filename, width, height, format, taskAttemptId, exportId });
       setStage("result");
       if (toolContext) {
-        captureAnalyticsEvent("export_completed", { ...toolContext, output_format: format, result: "success" });
-        captureAnalyticsEvent("result_viewed", { ...toolContext, output_format: format });
+        captureAnalyticsEvent("export_completed", { ...exportProperties, output_bytes: blob.size, output_width: width, output_height: height, duration_ms: Math.round(performance.now() - exportStartedAt), result: "success" });
+        captureAnalyticsEvent("result_viewed", { ...exportProperties, result: "success" });
       }
     } catch {
       setError("The transformed image could not be created. Try another format or image.");
-      if (toolContext) captureAnalyticsEvent("export_failed", { ...toolContext, output_format: format, result: "failure", failure_category: "canvas_error" });
+      if (toolContext) captureAnalyticsEvent("export_failed", { ...exportProperties, duration_ms: Math.round(performance.now() - exportStartedAt), result: "failure", failure_category: "canvas_error" });
     } finally {
       setIsExporting(false);
     }
@@ -273,9 +326,9 @@ export function TransformTool({ task }: TransformToolProps) {
 
   if (stage === "upload") {
     return (
-      <section className="flex min-h-[500px] items-center justify-center bg-[#f5f5f2] p-6 sm:p-10" aria-labelledby="transform-upload-title" data-transform-mode={transformMode}>
+      <section className="flex min-h-[500px] items-center justify-center bg-[var(--sit-surface)] p-6 sm:p-10" aria-labelledby="transform-upload-title" data-transform-mode={transformMode}>
         <div
-          className={`w-full max-w-[640px] rounded-xl border-2 border-dashed bg-white px-6 py-12 text-center transition-colors sm:px-12 sm:py-16 ${isDragging ? "border-[#1e211e] bg-[#fafaf7]" : "border-[#bfc1ba]"}`}
+          className={`w-full max-w-[640px] rounded-xl border-2 border-dashed bg-white px-6 py-12 text-center transition-colors sm:px-12 sm:py-16 ${isDragging ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[var(--sit-control-line)]"}`}
           onDragOver={(event) => {
             event.preventDefault();
             setIsDragging(true);
@@ -285,15 +338,15 @@ export function TransformTool({ task }: TransformToolProps) {
             event.preventDefault();
             setIsDragging(false);
             const file = event.dataTransfer.files[0];
-            if (file) void selectFile(file);
+            if (file) void selectFile(file, "drag_drop");
           }}
         >
-          <h2 id="transform-upload-title" data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[#252925] sm:text-2xl"><FormatText>{isLoading ? "Opening image…" : uploadHeading}</FormatText></h2>
-          <p className="mt-3 text-base leading-7 text-[#555a54]"><FormatText>Drop an image here, or choose one from your device.</FormatText></p>
+          <h2 id="transform-upload-title" data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[var(--sit-ink)] sm:text-2xl"><FormatText>{isLoading ? "Opening image…" : uploadHeading}</FormatText></h2>
+          <p className="mt-3 text-base leading-7 text-[var(--sit-muted)]"><FormatText>Drop an image here, or choose one from your device.</FormatText></p>
           <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" onChange={handleFileChange} />
-          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#1e211e] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"><FormatText>{isLoading ? "Opening…" : "Select image"}</FormatText></button>
-          <p className="mt-6 text-sm leading-6 text-[#555a54]"><FormatText>JPG, PNG, WebP</FormatText></p>
-          <details className="mt-2 text-xs leading-5 text-[#626760]"><summary className="min-h-11 cursor-pointer py-3">Other formats & privacy</summary><p>Also opens SVG, BMP, AVIF and static GIF when supported. SVG becomes a flat image; animated GIFs use the first frame. Images stay on your device.</p></details>
+          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[var(--sit-accent)] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"><FormatText>{isLoading ? "Opening…" : "Select image"}</FormatText></button>
+          <p className="mt-6 text-sm leading-6 text-[var(--sit-muted)]"><FormatText>JPG, PNG, WebP</FormatText></p>
+          <details className="mt-2 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">Other formats & privacy</summary><p>Also opens SVG, BMP, AVIF and static GIF when supported. SVG becomes a flat image; animated GIFs use the first frame. Images stay on your device.</p></details>
           {error && <p role="alert" className="mt-4 text-sm font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
         </div>
       </section>
@@ -302,17 +355,17 @@ export function TransformTool({ task }: TransformToolProps) {
 
   if (stage === "result" && result) {
     return (
-      <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto lg:min-h-[520px]" data-tool-active="true" aria-labelledby="transform-result-title" data-transform-mode={transformMode}>
-        <header className="flex items-center justify-between border-b border-[#d9dad4] bg-white px-4 py-4 sm:px-6">
-          <div><h2 id="transform-result-title" className="mt-0.5 text-sm font-semibold text-[#252925]">Image ready</h2></div>
-          <button type="button" onClick={startOver} className="border border-[#d4d5cf] px-3 py-2 text-xs font-medium text-[#626760] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
+      <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[var(--sit-surface)] lg:static lg:h-auto lg:min-h-[520px]" data-tool-active="true" aria-labelledby="transform-result-title" data-transform-mode={transformMode}>
+        <header className="flex items-center justify-between border-b border-[var(--sit-line)] bg-white px-4 py-4 sm:px-6">
+          <div><h2 id="transform-result-title" className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">Image ready</h2></div>
+          <button type="button" onClick={startOver} className="border border-[var(--sit-line)] px-3 py-2 text-xs font-medium text-[var(--sit-muted)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
         </header>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
           <img src={result.url} alt={isFlipMode ? "Flipped image preview" : "Rotated image preview"} width={result.width} height={result.height} decoding="async" data-clarity-mask="true" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
-          <div className="text-center text-xs tabular-nums text-[#555a54]"><p className="text-base font-semibold text-[#252925]">{result.width} × {result.height}px</p><p className="mt-1">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p></div>
+          <div className="text-center text-xs tabular-nums text-[var(--sit-muted)]"><p className="text-base font-semibold text-[var(--sit-ink)]">{result.width} × {result.height}px</p><p className="mt-1">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p></div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download image</a>
-            <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button>
+            <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, task_attempt_id: result.taskAttemptId, export_id: result.exportId, attempt_number: attemptNumberRef.current, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download image</a>
+            <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button>
           </div>
         </div>
       </section>
@@ -320,9 +373,9 @@ export function TransformTool({ task }: TransformToolProps) {
   }
 
   return (
-    <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[#f5f5f2] lg:static lg:h-auto" data-tool-active="true" aria-labelledby="transform-editor-title" data-transform-mode={transformMode}>
+    <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[var(--sit-surface)] lg:static lg:h-auto" data-tool-active="true" aria-labelledby="transform-editor-title" data-transform-mode={transformMode}>
       <div className="flex min-h-0 flex-1 flex-col gap-0 lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
-        <div className="flex min-h-[120px] flex-1 lg:min-h-[420px] items-center justify-center border-b border-[#d9dad4] bg-[#e9eae5] p-3 lg:p-8 lg:border-b-0 lg:border-r">
+        <div className="flex min-h-[120px] flex-1 lg:min-h-[420px] items-center justify-center border-b border-[var(--sit-line)] bg-[#e9eae5] p-3 lg:p-8 lg:border-b-0 lg:border-r">
           <GesturePreview className="flex h-[min(32dvh,260px)] lg:h-auto lg:max-h-[min(62dvh,620px)] lg:min-h-52 w-full items-center justify-center overflow-hidden bg-[#d7d9d3] p-4">
             {source && (
               <canvas
@@ -341,38 +394,38 @@ export function TransformTool({ task }: TransformToolProps) {
           </GesturePreview>
         </div>
         <div className="bg-white p-3 lg:p-7">
-          <h2 id="transform-editor-title" className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{isFlipMode ? "Flip image" : "Rotate image"}</h2>
-          <p className="hidden lg:block mt-2 text-sm leading-6 text-[#626760]">{isFlipMode ? "Mirror the image horizontally or vertically before downloading." : "Correct the image orientation before downloading."}</p>
-          {source && <p data-clarity-mask="true" className="hidden lg:block mt-4 truncate text-xs text-[#555a54]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px{transformedDimensions && (transformedDimensions.width !== source.width || transformedDimensions.height !== source.height) && <><span aria-hidden="true" className="px-1 text-[#a5a8a1]">→</span>{transformedDimensions.width} × {transformedDimensions.height}px</>}</p>}
+          <h2 id="transform-editor-title" className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">{isFlipMode ? "Flip image" : "Rotate image"}</h2>
+          <p className="hidden lg:block mt-2 text-sm leading-6 text-[var(--sit-muted)]">{isFlipMode ? "Mirror the image horizontally or vertically before downloading." : "Correct the image orientation before downloading."}</p>
+          {source && <p data-clarity-mask="true" className="hidden lg:block mt-4 truncate text-xs text-[var(--sit-muted)]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px{transformedDimensions && (transformedDimensions.width !== source.width || transformedDimensions.height !== source.height) && <><span aria-hidden="true" className="px-1 text-[#a5a8a1]">→</span>{transformedDimensions.width} × {transformedDimensions.height}px</>}</p>}
           {isFlipMode ? (
             <div className="mt-2 lg:mt-6 grid grid-cols-2 gap-2">
-              <button type="button" data-transform-action="flip-horizontal" onClick={() => setFlipX((value) => !value)} aria-pressed={flipX} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] aria-pressed:border-[#1e211e] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↔ Flip horizontal</button>
-              <button type="button" data-transform-action="flip-vertical" onClick={() => setFlipY((value) => !value)} aria-pressed={flipY} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] aria-pressed:border-[#1e211e] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↕ Flip vertical</button>
+              <button type="button" data-transform-action="flip-horizontal" onClick={() => setFlipX((value) => !value)} aria-pressed={flipX} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] aria-pressed:border-[var(--sit-accent)] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↔ Flip horizontal</button>
+              <button type="button" data-transform-action="flip-vertical" onClick={() => setFlipY((value) => !value)} aria-pressed={flipY} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] aria-pressed:border-[var(--sit-accent)] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↕ Flip vertical</button>
             </div>
           ) : (
             <div className="mt-2 lg:mt-6 grid grid-cols-3 gap-2">
-              <button type="button" data-transform-action="rotate-left" onClick={() => setRotation((value) => (value + 270) % 360)} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate left 90 degrees">↶ Rotate left</button>
-              <button type="button" data-transform-action="rotate-right" onClick={() => setRotation((value) => (value + 90) % 360)} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate right 90 degrees">↷ Rotate right</button>
-              <button type="button" data-transform-action="rotate-180" onClick={() => setRotation((value) => (value + 180) % 360)} className="border border-[#d4d5cf] px-2 py-2.5 text-xs font-medium text-[#343934] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate 180 degrees">180°</button>
+              <button type="button" data-transform-action="rotate-left" onClick={() => setRotation((value) => (value + 270) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate left 90 degrees">↶ Rotate left</button>
+              <button type="button" data-transform-action="rotate-right" onClick={() => setRotation((value) => (value + 90) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate right 90 degrees">↷ Rotate right</button>
+              <button type="button" data-transform-action="rotate-180" onClick={() => setRotation((value) => (value + 180) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate 180 degrees">180°</button>
             </div>
           )}
           <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-[#626760]" aria-live="polite" data-transform-status>{statusText}</p>
-            <button type="button" onClick={resetTransforms} className="text-xs font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Reset</button>
+            <p className="text-xs text-[var(--sit-muted)]" aria-live="polite" data-transform-status>{statusText}</p>
+            <button type="button" onClick={resetTransforms} className="text-xs font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Reset</button>
           </div>
-          <details className="mt-2 text-xs text-[#555a54]"><summary className="min-h-9 cursor-pointer py-2">More options</summary><div className="space-y-2 pb-2">
-            <label htmlFor="transform-format" className="block text-sm font-medium text-[#343934]">Download format</label>
-            <select id="transform-format" value={format} onChange={(event) => setFormat(event.target.value as OutputFormat)} className="mt-2 w-full border border-[#d4d5cf] bg-white px-3 py-2.5 text-base text-[#343934] focus:border-[#4264d8] focus:outline-none focus:ring-1 focus:ring-[#4264d8]">
+          <details className="mt-2 text-xs text-[var(--sit-muted)]"><summary className="min-h-9 cursor-pointer py-2">More options</summary><div className="space-y-2 pb-2">
+            <label htmlFor="transform-format" className="block text-sm font-medium text-[var(--sit-ink)]">Download format</label>
+            <select id="transform-format" disabled value={format} onChange={(event) => setFormat(event.target.value as OutputFormat)} className="mt-2 w-full border border-[var(--sit-line)] bg-white px-3 py-2.5 text-base text-[var(--sit-ink)] focus:border-[#4264d8] focus:outline-none focus:ring-1 focus:ring-[#4264d8]">
               <option value="png">PNG (lossless)</option>
               <option value="jpeg">JPG (smaller photos)</option>
-              <option value="webp" disabled={!canEncodeWebp()}>WebP</option>
+              <option value="webp">WebP</option>
             </select>
-            {format !== "png" && <label className="mt-5 block text-sm font-medium text-[#343934]" htmlFor="transform-quality">Quality <span className="float-right font-mono text-xs font-normal text-[#626760]">{quality}%</span><input id="transform-quality" type="range" min="50" max="100" step="1" value={quality} onChange={(event) => setQuality(Number(event.target.value))} className="mt-3 w-full accent-[#4264d8]" /></label>}
+            {format !== "png" && <label className="mt-5 block text-sm font-medium text-[var(--sit-ink)]" htmlFor="transform-quality">Quality <span className="float-right font-mono text-xs font-normal text-[var(--sit-muted)]">{quality}%</span><input id="transform-quality" type="range" min="50" max="100" step="1" value={quality} onChange={(event) => setQuality(Number(event.target.value))} className="mt-3 w-full accent-[#4264d8]" /></label>}
           </div>
           </details>
           {error && <p role="alert" className="mt-5 text-xs font-medium text-[#a33b33]">{error}</p>}
-          <button type="button" onClick={() => void exportImage()} disabled={!source || isExporting || !transformSelected} className="mt-3 lg:mt-7 inline-flex w-full items-center justify-center gap-2 bg-[#1e211e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isExporting ? "Preparing download…" : isFlipMode ? "Flip image" : "Rotate image"}</button>
-          <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[#555a54] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
+          <button type="button" onClick={() => void exportImage()} disabled={!source || isExporting || !transformSelected} className="mt-3 lg:mt-7 inline-flex w-full items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isExporting ? "Preparing download…" : isFlipMode ? "Flip image" : "Rotate image"}</button>
+          <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
 
         </div>
       </div>

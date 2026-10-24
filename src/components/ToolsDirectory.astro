@@ -1,5 +1,7 @@
 ---
 import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
+import { bulkTools } from "../../lib/bulk-tools";
+import BulkToolCard from "./BulkToolCard.astro";
 import TrackedLink from "./TrackedLink.astro";
 import ToolDemo from "./ToolDemo.astro";
 import ToolIcon from "./ToolIcon.astro";
@@ -24,27 +26,28 @@ const formatCardDescription = (description: string) =>
   );
 ---
 
-<section class="w-full px-6 py-5 sm:px-8 sm:py-6 lg:px-8 xl:px-12">
+<section class="sit-catalogue sit-page-width">
   <div data-tool-catalogue>
     <h2 class="sr-only">Browse image tools by category</h2>
-    <div class="mb-8 flex flex-wrap justify-center gap-4" role="group" aria-label="Filter image tools by category">
+    <div class="mb-5 flex flex-wrap justify-start gap-2" role="group" aria-label="Filter image tools by category">
       <button
         type="button"
         data-tool-filter="all"
         data-active="true"
         aria-pressed="true"
-        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+        class="sit-filter"
       >
         <ToolIcon name="tools" class="h-4 w-4 shrink-0" color="currentColor" />
         All
       </button>
+      <button type="button" data-tool-filter="bulk" data-active="false" aria-pressed="false" class="sit-filter"><ToolIcon name="batch" class="h-4 w-4 shrink-0" color="currentColor" />Bulk</button>
       {families.map((family) => (
         <button
           type="button"
           data-tool-filter={family.id}
           data-active="false"
           aria-pressed="false"
-          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d6d6df] bg-white px-4 py-2 text-sm font-medium text-[#5f625e] transition-colors hover:border-[#292931] hover:text-[#1e211e] data-[active=true]:border-[#1e211e] data-[active=true]:bg-[#1e211e] data-[active=true]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          class="sit-filter"
         >
           <ToolIcon name={family.id} class="h-4 w-4 shrink-0" color="currentColor" />
           {family.label}
@@ -52,11 +55,10 @@ const formatCardDescription = (description: string) =>
       ))}
     </div>
 
-    <section id="batch-tools" aria-labelledby="batch-tools-heading" class="mb-7 flex scroll-mt-6 flex-wrap items-center justify-center gap-x-6 gap-y-1 border-y border-[#dbe3f0] py-3">
-      <h2 id="batch-tools-heading" class="w-full text-center text-sm font-semibold text-[#343934] lg:w-auto">Working with several images?</h2>
-      {["resize", "compress", "convert"].map(action => <a href={`/batch-${action}`} class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#3154c8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8]"><ToolIcon name="batch" class="h-5 w-5 shrink-0" />Batch {action}</a>)}
-    </section>
-    <div class="grid items-stretch gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+    <p id="batch-tools" class="mb-7 text-sm leading-6 text-[var(--sit-muted)]">
+      Working with multiple images? <a href="/bulk-tools" class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
+    </p>
+    <div class="sit-catalogue-grid">
       {catalogueEntries.map(({ tool, primary }, index) => (
         <TrackedLink
           href={`/${tool.slug}`}
@@ -64,11 +66,12 @@ const formatCardDescription = (description: string) =>
           catalogueSlug={`/${tool.slug}`}
           hidden={!primary}
           cataloguePrimary={primary}
-          class="group flex h-[300px] min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-[#d6d6df] bg-white p-6 transition-colors hover:border-[#292931] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          class="sit-tool-entry group"
         >
-          <div class="h-[116px] min-h-0 w-full shrink-0 overflow-hidden rounded-lg">
+          <div class="sit-tool-thumbnail">
             <ToolDemo
               operation={tool.operation}
+              slug={tool.slug}
               transformMode={tool.focus?.transformMode}
               portraitAiAction={tool.portraitAiAction}
               compact
@@ -79,15 +82,20 @@ const formatCardDescription = (description: string) =>
               resizeDimensions={tool.focus?.resizeDimensions}
               conversion={tool.conversion}
               priority={index === 0}
+              eager={primary && catalogueEntries.slice(0, index).filter(entry => entry.primary).length < 3}
               fill
             />
           </div>
-          <div class="min-h-0 flex-1 overflow-hidden">
-            <h3 class="text-xl font-medium leading-7 tracking-[-0.02em] text-[#33333b]">{tool.cardTitle}</h3>
-            <p class="mt-2 text-[13px] leading-[18px] tracking-[0.3px] text-[#707078]" set:html={formatCardDescription(tool.cardDescription)}></p>
+          <div class="sit-tool-caption">
+            <ToolIcon tool={tool} class="mt-1 h-6 w-6 shrink-0" color="currentColor" />
+            <div>
+            <h3 class="text-xl font-medium leading-7 tracking-[-0.02em] text-[var(--sit-ink)]">{tool.cardTitle}</h3>
+            <p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]" set:html={formatCardDescription(tool.cardDescription)}></p>
+            </div>
           </div>
         </TrackedLink>
       ))}
+      {bulkTools.map(tool => <BulkToolCard tool={tool} />)}
     </div>
   </div>
 </section>
@@ -112,7 +120,7 @@ const formatCardDescription = (description: string) =>
         });
 
         cards.forEach((card) => {
-          const matchesFamily = filter === "all" || card.getAttribute("data-family") === filter;
+          const matchesFamily = filter === "all" || (card.getAttribute("data-catalogue-family") ?? card.getAttribute("data-family")) === filter;
           const isPrimary = card.getAttribute("data-catalogue-primary") === "true";
           card.toggleAttribute("hidden", !matchesFamily || (filter === "all" && !isPrimary));
         });

@@ -57,14 +57,14 @@ export function FiltersPanel({
   }, [previewImage, visibleFilterIds]);
 
   return (
-    <div className="filter-panel flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
+    <div className="filter-panel flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[var(--sit-line)] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
       <div className="filter-panel-header flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
-        <h2 className="text-sm font-semibold text-[#252925]">Filters</h2>
+        <h2 className="text-sm font-semibold text-[var(--sit-ink)]">Filters</h2>
         {activeFilter && activeFilter !== "none" && (
           <button
             onClick={() => onApplyFilter("none")}
-            className="text-xs text-[#555a54] transition-colors hover:text-[#252925]"
+            className="text-xs text-[var(--sit-muted)] transition-colors hover:text-[var(--sit-ink)]"
           >
             Reset
           </button>
@@ -143,7 +143,7 @@ export function FiltersPanel({
           ))}
         </div>
       </div>
-      {onComplete && <div className="filter-action shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
+      {onComplete && <div className="filter-action shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[var(--sit-accent)] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
     </div>
   );
 }

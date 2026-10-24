@@ -165,7 +165,8 @@ export async function pruneBillingRows(pool, { now = new Date(), limit = 100 } =
     const attempts = await client.query(
       `WITH doomed AS (
          SELECT id FROM checkout_attempts
-          WHERE status IN ('confirmed', 'failed', 'expired') AND updated_at < $1::timestamptz - interval '30 days'
+          WHERE status IN ('confirmed', 'failed', 'expired')
+            AND plan NOT IN ('starter','max') AND updated_at < $1::timestamptz - interval '30 days'
           ORDER BY updated_at LIMIT $2
        )
        DELETE FROM checkout_attempts a USING doomed d WHERE a.id = d.id

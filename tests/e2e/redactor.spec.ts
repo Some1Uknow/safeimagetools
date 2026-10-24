@@ -20,12 +20,12 @@ async function box(page: import("@playwright/test").Page, reverse = false) {
   await page.mouse.move(reverse ? b.x : a.x, reverse ? b.y : a.y); await page.mouse.down();
   await page.mouse.move(reverse ? a.x : b.x, reverse ? a.y : b.y, { steps: 5 }); await page.mouse.up();
 }
-async function download(page: import("@playwright/test").Page) {
+async function download(page: import("@playwright/test").Page, format: "jpeg" | "png" | "webp" = "png") {
   await page.getByRole("button", { name: "Prepare download", exact: true }).click();
   const waiting = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download redacted image" }).click();
   const result = await waiting;
-  expect(result.suggestedFilename()).toBe("redacted-image.png");
+  expect(result.suggestedFilename()).toBe(`redacted-image.${format === "jpeg" ? "jpg" : format}`);
   return readFile((await result.path())!);
 }
 
@@ -38,13 +38,17 @@ for (const format of ["jpeg", "png", "webp"] as const) test(`${format}: exports 
   await upload(page, source);
   await box(page, true);
   await expect(page.getByRole("status").filter({ hasText: "1 box added" })).toBeVisible();
-  const result = await download(page);
+  const result = await download(page, format);
   const meta = await sharp(result).metadata();
-  expect(meta.format).toBe("png"); expect(meta.width).toBe(96); expect(meta.height).toBe(64);
+  expect(meta.format).toBe(format); expect(meta.width).toBe(96); expect(meta.height).toBe(64);
   expect(meta.exif).toBeUndefined(); expect(meta.xmp).toBeUndefined(); expect(meta.iptc).toBeUndefined();
   expect(result.includes(Buffer.from(privateText))).toBe(false); expect(result.includes(source)).toBe(false);
   const pixels = await sharp(result).ensureAlpha().raw().toBuffer();
-  for (let y = 15; y < 35; y++) for (let x = 24; x < 52; x++) expect([...pixels.subarray((y * 96 + x) * 4, (y * 96 + x) * 4 + 4)]).toEqual([0, 0, 0, 255]);
+  for (let y = 15; y < 35; y++) for (let x = 24; x < 52; x++) {
+    const pixel = [...pixels.subarray((y * 96 + x) * 4, (y * 96 + x) * 4 + 4)];
+    expect(Math.max(...pixel.slice(0, 3))).toBeLessThanOrEqual(format === "png" ? 0 : 8);
+    expect(pixel[3]).toBe(255);
+  }
   expect(pixels.subarray((55 * 96 + 80) * 4, (55 * 96 + 80) * 4 + 3)).not.toEqual(Buffer.from([0, 0, 0]));
   expect(source).toEqual(before); expect(requests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -95,7 +99,7 @@ test("preserves display orientation and dimensions for a real photograph", async
   const original = await readFile(new URL("../../public/examples/compression/landscape-original.jpg", import.meta.url));
   const source = await sharp(original).resize(320, 180).withMetadata({ orientation: 6 }).jpeg().toBuffer();
   await open(page); await upload(page, source); await box(page);
-  const result = await download(page);
+  const result = await download(page, "jpeg");
   const meta = await sharp(result).metadata(); expect(meta.width).toBe(180); expect(meta.height).toBe(320); expect(meta.orientation).toBeUndefined();
 });
 
@@ -121,7 +125,7 @@ test("encoding failure is recoverable and never offers a stale download", async 
   });
   await open(page); await upload(page); await box(page);
   await page.getByRole("button", { name: "Prepare download", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("could not be created");
+  await expect(page.getByRole("alert")).toContainText(/could not (be created|encode)/);
   await expect(page.getByRole("link", { name: "Download redacted image" })).toHaveCount(0);
   await download(page); await expect(page.getByRole("alert")).toHaveCount(0);
 });

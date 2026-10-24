@@ -5,7 +5,7 @@ for (const slug of ["background-remover", "blur-background"]) test(`${slug} sele
   await page.goto(`/${slug}`);
   const file = await fixture("png");
   file.name = "a-very-long-landscape-filename-你好-".repeat(4) + ".png";
-  await page.locator('input[type="file"]').setInputFiles(file);
+  await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles(file);
   const workspace = page.locator('[data-portrait-ai-action]');
   await expect(workspace.locator('[data-image-filename]')).toHaveText(file.name);
   await expect(workspace.getByText(file.name, { exact: true })).toHaveCount(1);
@@ -36,19 +36,21 @@ for (const slug of ["background-remover", "blur-background"]) test(`${slug} sele
 for (const premium of [false, true]) test(`pricing is appropriate for ${premium ? "Premium" : "free"} account`, async ({ page }, info) => {
   const user = { id: "ux-pricing-user", name: "Test User", email: "ux@example.test", emailVerified: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   await page.route('**/api/auth/get-session', route => route.fulfill({ json: { user, session: { id: "ux-session", userId: user.id, token: "local-test-token", expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
-  await page.route('**/api/billing/status', route => route.fulfill({ json: { data: { userId: user.id, premiumActive: premium, accessFresh: true, plan: premium ? "monthly" : null, checkoutBlocked: premium, checkoutEnabled: true, paidThrough: null, renewalAt: null, usage: { total: 200, used: 2, reserved: 0, remaining: 198, resetsAt: null } } } }));
+  await page.route('**/api/billing/status', route => route.fulfill({ json: { data: { userId: user.id, purchasedCredits: 0, aiCreditsRemaining: premium ? 198 : 0, premiumActive: premium, accessFresh: true, plan: premium ? "monthly" : null, checkoutBlocked: premium, checkoutEnabled: true, paidThrough: null, renewalAt: null, usage: { total: 200, used: 2, reserved: 0, remaining: 198, resetsAt: null } } } }));
   await page.goto('/pricing');
   if (premium) {
-    await expect(page.getByRole('heading', { name: 'You have Premium' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Manage subscription' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Billing frequency' })).toHaveCount(0);
-    await expect(page.getByText(/Try a free preview first/)).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Batch resize', exact: true })).toBeVisible();
+    await expect(page.getByText('Premium is active', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Manage Premium/ })).toBeVisible();
+    await expect(page.getByText('198 monthly credits available.', { exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: 'Subscription', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Choose Yearly Premium' })).toHaveCount(0);
   } else {
-    await expect(page.getByRole('button', { name: /Continue with yearly plan/ })).toBeEnabled();
-    await expect(page.getByText('Billed annually at $19.99')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Get Max', exact: true })).toBeEnabled();
+    await page.getByRole('tab', { name: 'Subscription', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Choose Yearly Premium' })).toBeEnabled();
+    await expect(page.locator('.sit-subscription-purchase .sit-price')).toContainText('$19.99');
     await page.getByRole('button', { name: 'Monthly', exact: true }).click();
-    await expect(page.getByText('Billed monthly at $1.99')).toBeVisible();
+    await expect(page.locator('.sit-subscription-purchase .sit-price')).toContainText('$1.99');
   }
   await mkdir('/private/tmp/iluvimg-ux-review', { recursive: true });
   await page.screenshot({ path: `/private/tmp/iluvimg-ux-review/${info.project.name}-pricing-${premium ? 'premium' : 'free'}.png`, fullPage: true });

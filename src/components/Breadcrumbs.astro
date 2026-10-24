@@ -11,11 +11,11 @@ interface Props {
 const { items } = Astro.props;
 ---
 
-<nav aria-label="Breadcrumb" class="mb-4 text-xs text-[#555a54]">
+<nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
   <ol class="flex flex-wrap items-center gap-2">
     {items.map((item, index) => (
       <li class="flex items-center gap-2">
-        {item.href ? <a href={item.href} class="hover:text-[#1e211e]">{item.label}</a> : <span aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>}
+        {item.href ? <a href={item.href} class="hover:text-[var(--sit-ink)]">{item.label}</a> : <span aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>}
         {index < items.length - 1 && <span aria-hidden="true">/</span>}
       </li>
     ))}

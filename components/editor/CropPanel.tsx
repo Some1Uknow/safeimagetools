@@ -42,14 +42,14 @@ export function CropPanel({
     : "No crop selected";
 
   return (
-    <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
-      <div className="flex items-center gap-3 px-3 pt-2 text-xs text-[#555a54]">
+    <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[var(--sit-line)] bg-white md:h-full md:w-full md:border-l md:border-t-0">
+      <div className="flex items-center gap-3 px-3 pt-2 text-xs text-[var(--sit-muted)]">
         {lockedAspectRatio ? (
           <span>{lockedAspectRatio} · {cropDimensions}</span>
         ) : (
           <label className="flex items-center gap-2">
             Ratio
-            <select aria-label="Aspect ratio" value={aspectRatio} onChange={(event) => onAspectRatioChange(event.target.value as AspectRatio)} className="min-h-9 rounded border border-[#d9dad4] bg-white px-2 text-sm">
+            <select aria-label="Aspect ratio" value={aspectRatio} onChange={(event) => onAspectRatioChange(event.target.value as AspectRatio)} className="min-h-9 rounded border border-[var(--sit-line)] bg-white px-2 text-sm">
               {visibleAspectRatios.map((ratio) => <option key={ratio.value} value={ratio.value}>{ratio.label}</option>)}
             </select>
           </label>
@@ -61,7 +61,7 @@ export function CropPanel({
           type="button"
           onClick={onApplyCrop}
           disabled={!isCropActive || !hasCropRect || isExporting}
-          className="flex min-h-11 w-full items-center justify-center rounded-md bg-[#1e211e] px-4 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
+          className="flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--sit-accent)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
         >
           {isExporting ? "Preparing result" : completeLabel}
         </button>

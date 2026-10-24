@@ -8,6 +8,7 @@ const routes = {
   "/api/images/cancel": () => import("./_handlers/images/cancel.ts"),
   "/api/images/create": () => import("./_handlers/images/create.ts"),
   "/api/images/submit": () => import("./_handlers/images/submit.ts"),
+  "/api/batch/credits": () => import("./_handlers/batch/credits.ts"),
   "/api/account/set-password": () => import("./_handlers/account/set-password.ts"),
   "/api/billing/status": () => import("./_handlers/billing/status.ts"),
   "/api/billing/plans": () => import("./_handlers/billing/plans.ts"),

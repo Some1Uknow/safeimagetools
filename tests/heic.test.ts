@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { categorizeHeicFailure, hasHeicHeader, validateHeicDimensions } from "../lib/heic-validation.ts";
+import {
+  categorizeHeicFailure,
+  HeicDiagnosticError,
+  getHeifContainerBrand,
+  hasHeicHeader,
+  inspectHeicFile,
+  normalizeBrowserReportedMimeType,
+  normalizeImageExtension,
+  validateHeicDimensions,
+} from "../lib/heic-validation.ts";
 
 function header(major: string, compatible = "heic") {
   const buffer = new Uint8Array(24);
@@ -18,6 +27,75 @@ test("recognizes HEIF brands and rejects AVIF and renamed non-HEIC files", () =>
   const invalid = header("heic");
   new DataView(invalid.buffer).setUint32(0, 400);
   assert.equal(hasHeicHeader(invalid), false);
+});
+
+test("accepts a valid HEIF ftyp box whose declared size exceeds the inspected header prefix", () => {
+  const prefix = new Uint8Array(64);
+  const view = new DataView(prefix.buffer);
+  view.setUint32(0, 96);
+  prefix.set(new TextEncoder().encode("ftypheic"), 4);
+  view.setUint32(12, 0); // minor version
+  prefix.set(new TextEncoder().encode("mif1heix"), 16);
+  assert.equal(hasHeicHeader(prefix, 128), true);
+  assert.equal(getHeifContainerBrand(prefix), "heic");
+});
+
+test("normalizes browser MIME and extension to safe diagnostic values", () => {
+  assert.equal(normalizeBrowserReportedMimeType(" Image/HEIC; codecs=hevc "), "image/heic");
+  assert.equal(normalizeBrowserReportedMimeType(""), "empty");
+  assert.equal(normalizeBrowserReportedMimeType("application/private-value"), "other");
+  assert.equal(normalizeImageExtension("photo.HEIF"), "heif");
+  assert.equal(normalizeImageExtension("private.customer.name.heic"), "heic");
+  assert.equal(normalizeImageExtension("secret-name"), "none");
+  assert.equal(normalizeImageExtension("photo.custom-extension"), "other");
+});
+
+test("HEIC inspection records normalized validation details without returning a filename", async () => {
+  const bytes = header("heic", "mif1");
+  const file = {
+    name: "private-photo.heic",
+    type: "image/heic",
+    size: bytes.length,
+    slice: (start: number, end: number) => ({
+      arrayBuffer: async () => bytes.slice(start, end).buffer,
+    }),
+  };
+  const inspection = await inspectHeicFile(file);
+  assert.equal(inspection.valid, true);
+  assert.deepEqual(inspection.diagnostics, {
+    browser_reported_mime_type: "image/heic",
+    normalized_extension: "heic",
+    heif_container_brand: "heic",
+    validation_stage: "container_signature",
+    normalized_error_code: "none",
+  });
+  assert.equal("name" in inspection, false);
+  assert.equal("filename" in inspection.diagnostics, false);
+});
+
+test("HEIC inspection distinguishes unsupported container, file size, and validation stage", async () => {
+  let readAttempted = false;
+  const unsupported = await inspectHeicFile({
+    name: "renamed.heic",
+    type: "image/heic",
+    size: 8,
+    slice: () => ({ arrayBuffer: async () => { readAttempted = true; return new Uint8Array(8).buffer; } }),
+  });
+  assert.equal(readAttempted, true);
+  assert.equal(unsupported.diagnostics.validation_stage, "container_signature");
+  assert.equal(unsupported.diagnostics.normalized_error_code, "unsupported_container");
+  assert.equal(categorizeHeicFailure(new HeicDiagnosticError(unsupported.error_message!, unsupported.diagnostics)), "unsupported_format");
+
+  readAttempted = false;
+  const tooLarge = await inspectHeicFile({
+    name: "large.heic",
+    type: "image/heic",
+    size: 20 * 1024 * 1024 + 1,
+    slice: () => ({ arrayBuffer: async () => { readAttempted = true; return new ArrayBuffer(0); } }),
+  });
+  assert.equal(readAttempted, false);
+  assert.equal(tooLarge.diagnostics.validation_stage, "file_size");
+  assert.equal(tooLarge.diagnostics.normalized_error_code, "file_too_large");
 });
 
 test("checks photo dimensions before RGBA allocation", () => {

@@ -1,5 +1,7 @@
-import { captureAnalyticsEvent, type ToolAnalyticsContext } from "../../lib/analytics";
+import { captureAnalyticsEvent, initializeAnalytics, type ToolAnalyticsContext } from "../../lib/analytics";
 
+// Start loading the SDK at page bootstrap so it is ready before the first tool interaction.
+void initializeAnalytics();
 captureAnalyticsEvent("page_viewed", { page_path: window.location.pathname });
 
 function bindTrackedLinks() {

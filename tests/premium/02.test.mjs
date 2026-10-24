@@ -622,6 +622,10 @@ test("Premium specification 02 integration gate", async (t) => {
       assert.equal(snapshot.plan, "monthly");
       assert.equal(snapshot.usage.total, 200);
       assert.equal(snapshot.accessFresh, true);
+      const topUpStatus = await apiRequest("/api/billing/status", { method: "GET", cookie: premiumOwner.cookie });
+      const topUpData = (await readJson(topUpStatus)).data;
+      assert.equal(topUpData.checkoutEnabled, true, "active subscribers can buy credit packs");
+      assert.equal(topUpData.checkoutBlocked, true, "another subscription remains blocked");
       const anchor = await pool.query("SELECT billing_cycle_anchor_at FROM billing_customers WHERE user_id = $1", [premiumOwner.id]);
       assert.equal(new Date(anchor.rows[0].billing_cycle_anchor_at).toISOString(), "2026-10-01T00:00:00.000Z");
       const attemptRow = await pool.query("SELECT status FROM checkout_attempts WHERE id = $1", [ownerAttemptId]);

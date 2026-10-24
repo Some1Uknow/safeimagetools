@@ -667,8 +667,8 @@ export function Canvas({
 
   if (!image) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-[#f5f5f2]">
-        <p className="text-sm text-[#555a54]">No image loaded</p>
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-[var(--sit-surface)]">
+        <p className="text-sm text-[var(--sit-muted)]">No image loaded</p>
       </div>
     );
   }
@@ -738,7 +738,7 @@ export function Canvas({
       </div>
 
       {activeTool !== "crop" && <div
-        className={`${hideHud ? "hidden" : "hidden md:flex"} absolute bottom-4 left-4 z-10 items-center divide-x divide-[#e1e2dc] border border-[#d4d5cf] bg-white/90 text-xs text-[#666c64] shadow-sm backdrop-blur-sm`}
+        className={`${hideHud ? "hidden" : "hidden md:flex"} absolute bottom-4 left-4 z-10 items-center divide-x divide-[#e1e2dc] border border-[var(--sit-line)] bg-white/90 text-xs text-[#666c64] shadow-sm backdrop-blur-sm`}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <button
@@ -746,7 +746,7 @@ export function Canvas({
           onClick={onZoomOut}
           title="Zoom out (-)"
           aria-label="Zoom out"
-          className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           −
         </button>
@@ -754,7 +754,7 @@ export function Canvas({
           type="button"
           onClick={onZoomReset}
           title="Reset zoom (0)"
-          className="flex h-7 min-w-[52px] items-center justify-center px-2 font-medium tabular-nums transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8]"
+          className="flex h-7 min-w-[52px] items-center justify-center px-2 font-medium tabular-nums transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8]"
         >
           {Math.round(zoom * 100)}%
         </button>
@@ -763,12 +763,12 @@ export function Canvas({
           onClick={onZoomIn}
           title="Zoom in (+)"
           aria-label="Zoom in"
-          className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           +
         </button>
       </div>}
-      <div className={`${hideHud ? "hidden" : "hidden md:block"} absolute bottom-4 right-4 border border-[#d4d5cf] bg-white/90 px-2.5 py-1.5 text-xs capitalize text-[#666c64] shadow-sm`}>
+      <div className={`${hideHud ? "hidden" : "hidden md:block"} absolute bottom-4 right-4 border border-[var(--sit-line)] bg-white/90 px-2.5 py-1.5 text-xs capitalize text-[#666c64] shadow-sm`}>
         {activeTool}
       </div>
     </div>

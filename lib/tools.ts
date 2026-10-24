@@ -29,6 +29,7 @@ export type ToolOperation =
   | "portrait-ai";
 
 export type PortraitAIAction = "remove-background" | "blur-background";
+export type PortraitBackgroundMode = "transparent" | "color" | "image";
 
 export interface ToolFaq {
   question: string;
@@ -56,6 +57,7 @@ export interface ToolDefinition {
   intro: string;
   uploadHeading?: string;
   portraitAiAction?: PortraitAIAction;
+  portraitBackgroundMode?: PortraitBackgroundMode;
   conversion?: ConversionConfig;
   activeTool?: Tool;
   defaultState?: {
@@ -109,6 +111,115 @@ const toolFamilyDefinitions = [
   { id: "ai-image", label: "AI image tools" },
 ] satisfies readonly ToolFamilyDefinition[];
 
+function makeBackgroundOutputTool(config: {
+  slug: string;
+  title: string;
+  cardTitle: string;
+  cardDescription: string;
+  h1: string;
+  intro: string;
+  uploadHeading: string;
+  mode: PortraitBackgroundMode;
+  whatItDoes: string;
+  bestFor: string;
+  resultFaq: string;
+}): ToolDefinition {
+  return {
+    slug: config.slug,
+    kind: "task",
+    family: "ai-image",
+    operation: "portrait-ai",
+    portraitAiAction: "remove-background",
+    portraitBackgroundMode: config.mode,
+    title: config.title,
+    cardTitle: config.cardTitle,
+    cardDescription: config.cardDescription,
+    description: `${config.intro} Free resized preview; eligible original-size HD uses one credit.`,
+    h1: config.h1,
+    intro: config.intro,
+    uploadHeading: config.uploadHeading,
+    content: {
+      whatItDoes: `${config.whatItDoes} Downloads keep the input format; JPG cutouts use PNG to preserve transparency.`,
+      bestFor: config.bestFor,
+      privacy: "The selected subject photo is uploaded securely for AI background removal and automatically removed within 24 hours. Background color and photo compositing run locally in your browser. The original file is unchanged.",
+      steps: [
+        "Choose a static JPG, PNG, or WebP photo with a clear main subject.",
+        "Select Proceed, check the cutout edges, and choose a transparent, white, color, or photo background.",
+        "Download the free resized preview or request an original-size HD image with one credit.",
+      ],
+      limitations: [
+        "Static JPG, PNG, and WebP photos up to 10 MB and 8 megapixels are supported. Animated files are not supported.",
+        "AI works best when one clear subject stands apart from the background. Hair, glass, blur, and crowded scenes can leave uneven edges.",
+        "Background color and photo placement are composed on your device after the cutout. The uploaded photo is used only for background removal.",
+        "The free preview has a maximum 900-pixel edge. An eligible HD result preserves the accepted source dimensions and uses one credit after successful processing.",
+      ],
+      faqs: [
+        { question: `How do I ${config.slug === "transparent-background-maker" ? "make a transparent background" : config.slug === "white-background-maker" ? "make a white background" : config.slug === "change-image-background-color" ? "change an image background color" : "add a background to a photo"}?`, answer: config.resultFaq },
+        { question: "Can I change the background without running AI again?", answer: "Yes. After the subject cutout is ready, changing between transparent, white, a color, or a background photo is composed locally from that result. It does not repeat AI processing." },
+        { question: "Is the result free?", answer: "You can download a resized preview for free. An eligible original-size HD result uses one credit after successful processing." },
+        { question: "Which images work best?", answer: "Use a static JPG, PNG, or WebP image with one clear subject. Crowded scenes, fine hair, glass, and similar colors around the subject can produce uneven edges." },
+        { question: "Does a background photo upload to the server?", answer: "No. The background photo is read and composited in your browser. Only the subject photo is uploaded for AI background removal." },
+      ],
+    },
+    indexable: true,
+  };
+}
+
+const backgroundOutputTools: ToolDefinition[] = [
+  makeBackgroundOutputTool({
+    slug: "transparent-background-maker",
+    title: "Transparent Background Maker",
+    cardTitle: "Transparent Background Maker",
+    cardDescription: "Remove a photo background and save a transparent cutout.",
+    h1: "Make a photo background transparent",
+    intro: "Remove the background from a photo and download the subject as a transparent cutout.",
+    uploadHeading: "Choose a photo for a transparent background",
+    mode: "transparent",
+    whatItDoes: "Finds the main subject in a photo and creates a transparent cutout with transparent pixels around it.",
+    bestFor: "Product photos, portraits, pets, and similarly clear subjects you want to place on another design.",
+    resultFaq: "Choose a photo with a clear main subject. After the cutout is ready, keep the transparent background selected and download the cutout.",
+  }),
+  makeBackgroundOutputTool({
+    slug: "white-background-maker",
+    title: "White Background Maker for Photos",
+    cardTitle: "White Background Maker",
+    cardDescription: "Cut out a subject and place it on a clean white background.",
+    h1: "Put a white background behind a photo",
+    intro: "Cut out the main subject, preview it on white, and download a copy in the original format.",
+    uploadHeading: "Choose a photo for a white background",
+    mode: "color",
+    whatItDoes: "Removes the photo background, then composites the subject over a solid white canvas in your browser.",
+    bestFor: "Portraits and product photos that need a simple white backdrop. Check the cutout against white before downloading.",
+    resultFaq: "Upload a photo with one clear subject. The tool removes the existing background, previews the cutout over white, and preserves the original format.",
+  }),
+  makeBackgroundOutputTool({
+    slug: "change-image-background-color",
+    title: "Change Image Background Color",
+    cardTitle: "Change Image Background Color",
+    cardDescription: "Remove the current background, choose a color, and keep the original format.",
+    h1: "Change the background color of an image",
+    intro: "Cut out a photo's main subject and choose a new solid background color.",
+    uploadHeading: "Choose a photo to change its background color",
+    mode: "color",
+    whatItDoes: "Uses AI to make a subject cutout, then lets you choose a solid background color that is composited locally.",
+    bestFor: "Portraits and product images that need a simple brand, listing, or presentation background color.",
+    resultFaq: "Choose a photo, run background removal, and use the color control to pick a new solid background. The color is added in your browser after the cutout is ready.",
+  }),
+  makeBackgroundOutputTool({
+    slug: "add-background-to-photo",
+    title: "Add a Background to a Photo",
+    cardTitle: "Add Background to Photo",
+    cardDescription: "Cut out a subject and place it over a photo from your device.",
+    h1: "Add a new background to a photo",
+    intro: "Remove a photo's current background and place the subject over another image.",
+    uploadHeading: "Choose a photo whose subject you want to keep",
+    mode: "image",
+    whatItDoes: "Creates a subject cutout and lets you place it over a second photo selected from your device.",
+    bestFor: "Compositing a portrait or product cutout over another still image you already have.",
+    resultFaq: "Choose the subject photo, run background removal, then choose a second JPG, PNG, or WebP image as the new background. The two images are composited locally.",
+  }),
+];
+
 const toolDefinitions: ToolDefinition[] = [
   {
     slug: "gemini-watermark-remover",
@@ -117,21 +228,21 @@ const toolDefinitions: ToolDefinition[] = [
     operation: "gemini-watermark",
     title: "Gemini Watermark Remover Online",
     cardTitle: "Gemini watermark remover",
-    cardDescription: "Remove the visible Gemini watermark and download a PNG copy.",
-    description: "Remove the visible Gemini watermark from a JPG, PNG or WebP image. Compare the original with the processed copy and download the result as PNG.",
+    cardDescription: "Remove the visible Gemini watermark and download a copy in the original format.",
+    description: "Remove the visible Gemini watermark from a JPG, PNG or WebP image. Compare the original with the processed copy and download the result in the original format.",
     h1: "Remove a visible Gemini watermark",
     intro: "Choose a Gemini image, remove the visible watermark and download the result.",
     uploadHeading: "Choose an image downloaded from Gemini",
     content: {
-      whatItDoes: "Processes the visible Gemini mark near the bottom-right corner and creates a PNG copy at the same image dimensions.",
+      whatItDoes: "Processes the visible Gemini mark near the bottom-right corner and creates a copy in the original format at the same image dimensions.",
       bestFor: "Still images downloaded from Gemini with a visible corner watermark.",
       privacy: "Your image is decoded and processed in your browser. Image bytes are not uploaded for processing. Your original file stays unchanged.",
-      steps: ["Choose one original JPG, PNG or WebP image downloaded from Gemini.", "Select Remove visible mark and wait for processing.", "Compare the processed corner with the original, then select Download PNG if the result is suitable."],
+      steps: ["Choose one original JPG, PNG or WebP image downloaded from Gemini.", "Select Remove visible mark and wait for processing.", "Compare the processed corner with the original, then select Download image if the result is suitable."],
       limitations: [],
       faqs: [
-        { question: "How do I remove the Gemini watermark?", answer: "Choose a JPG, PNG or WebP image, select Remove visible mark, then download the processed PNG." },
+        { question: "How do I remove the Gemini watermark?", answer: "Choose a JPG, PNG or WebP image, select Remove visible mark, then download the processed image." },
         { question: "Which image should I upload?", answer: "Use the original still image downloaded from Gemini." },
-        { question: "What format is the download?", answer: "The processed copy is a PNG at the decoded image dimensions." },
+        { question: "What format is the download?", answer: "The processed copy is in the original format at the decoded image dimensions." },
         { question: "Can I compare the images?", answer: "Yes. The original and processed copy appear together after processing." }
       ],
     },
@@ -145,27 +256,27 @@ const toolDefinitions: ToolDefinition[] = [
     title: "Redact Images Online for Free",
     cardTitle: "Redact Image",
     cardDescription: "Cover private text, faces or numbers with solid black boxes.",
-    description: "Redact an image online for free. Cover names, faces and private details with solid black boxes, then download a flat PNG. Your image stays on your device.",
+    description: "Redact an image online for free. Cover private details with solid black boxes and download in the original JPG, PNG or WebP format. Your image stays on your device.",
     h1: "Redact an image",
-    intro: "Cover private details with solid black boxes. Download a PNG with those pixels replaced, ready to share.",
+    intro: "Cover private details with solid black boxes. Download an image in the original format with those pixels replaced, ready to share.",
     uploadHeading: "Choose an image to redact",
     content: {
-      whatItDoes: "Draw boxes over the parts you want to hide. Download a flat PNG with those areas replaced by solid black pixels.",
+      whatItDoes: "Draw boxes over the parts you want to hide. Download a flat image in the original format with those areas replaced by solid black pixels.",
       bestFor: "Screenshots and photos containing names, addresses, faces, account numbers or other details you do not want to share.",
       privacy: "Your image is opened and edited on your device. Image contents and filenames are not uploaded or included in product analytics.",
-      steps: ["Choose one JPG, PNG or WebP image.", "Drag over each private detail. Cover its edges too, and review the whole image.", "Select Prepare download, then download the redacted PNG. Your original stays unchanged."],
+      steps: ["Choose one JPG, PNG or WebP image.", "Drag over each private detail. Cover its edges too, and review the whole image.", "Select Prepare download, then download the redacted image. Your original stays unchanged."],
       limitations: [
         "Supports still JPG, PNG and WebP images up to 25 MB and 12 megapixels. HEIC, GIF, animated images and PDFs are not supported.",
         "You choose what to cover. The tool does not detect private information automatically or check whether you have missed anything.",
-        "The output is a new PNG at the displayed image's original dimensions. Browser rendering can change colour slightly; this is not a lossless file rewrite.",
+        "The output is a new image in the original format at the displayed image's original dimensions. Browser rendering can change colour slightly; this is not a lossless file rewrite.",
         "Only the downloaded copy is redacted. Review it before sharing and keep the original private.",
       ],
       faqs: [
-        { question: "How do I redact text in an image?", answer: "Upload the image and drag a box over the full text, including its edges. Repeat for other details, prepare the download and save the PNG. Undo last box removes your most recent selection if you need to try again." },
-        { question: "Can someone remove the black boxes from the download?", answer: "The PNG contains black pixels in the covered areas, not editable boxes or hidden layers. It does not retain the covered source pixels. Information elsewhere in the image can still reveal what you meant to hide, so review the whole result." },
+        { question: "How do I redact text in an image?", answer: "Upload the image and drag a box over the full text, including its edges. Repeat for other details, prepare the download and save the image. Undo last box removes your most recent selection if you need to try again." },
+        { question: "Can someone remove the black boxes from the download?", answer: "The downloaded image contains black pixels in the covered areas, not editable boxes or hidden layers. It does not retain the covered source pixels. Information elsewhere in the image can still reveal what you meant to hide, so review the whole result." },
         { question: "Is redacting an image the same as blurring it?", answer: "No. This tool replaces selected areas with solid black. Blur and pixelation leave altered versions of the original detail, which can remain readable. Use a box large enough to cover the entire detail." },
-        { question: "Does the download keep the original metadata?", answer: "No original EXIF, GPS, comments or editing layers are copied into the PNG. The image is rendered into a new file. For metadata removal without changing the picture encoding, use the photo metadata remover instead." },
-        { question: "Can I redact an image on my phone?", answer: "Yes. Select a supported image, drag with one finger to add each box, then prepare and download the PNG. You can undo a box and draw it again if needed." },
+        { question: "Does the download keep the original metadata?", answer: "No original EXIF, GPS, comments or editing layers are copied into the output file. The image is rendered into a new file. For metadata removal without changing the picture encoding, use the photo metadata remover instead." },
+        { question: "Can I redact an image on my phone?", answer: "Yes. Select a supported image, drag with one finger to add each box, then prepare and download the cutout. You can undo a box and draw it again if needed." },
         { question: "Is this free, and does it change the original?", answer: "It is free and requires no account. The original file stays unchanged. Download the redacted copy and share that file." },
       ],
     },
@@ -278,7 +389,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
-        "Choose a target in KB. Keep the original format, or select JPG, PNG, or WebP.",
+        "Choose a target in KB. Keep the original JPG, PNG, or WebP format.",
         "Compress the image, review the before-and-after size, and download it.",
       ],
       limitations: [
@@ -480,14 +591,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "resize",
     operation: "resize",
-    title: "Passport Photo Cropper: 600 × 600 JPEG",
+    title: "Passport Photo Cropper: 600 × 600 pixels",
     cardTitle: "Passport Photo Cropper",
-    cardDescription: "Crop a photo to a square and export a 600 × 600 JPEG preset.",
+    cardDescription: "Crop a photo to a square and export a 600 × 600 image preset.",
     description:
-      "Crop a photo to a square and download a 600 × 600 JPEG. Check your application's requirements before using this preset.",
+      "Crop a photo to a square and download a 600 × 600 image. Check your application's requirements before using this preset.",
     h1: "Crop a passport photo to 600 × 600 pixels",
     intro:
-      "Position a square crop and download a 600 × 600 JPEG. Use this preset only when your application accepts that size.",
+      "Position a square crop and download a 600 × 600 image. Use this preset only when your application accepts that size.",
     uploadHeading: "Choose a photo to crop and resize",
     activeTool: "crop",
     defaultState: { aspectRatio: "1:1" },
@@ -500,13 +611,12 @@ const toolDefinitions: ToolDefinition[] = [
       allowedResizeModes: ["crop"],
       lockedResizeMode: "crop",
       resizeBackground: "white",
-      resizeFormat: "jpeg",
       squareOutput: true,
       continueAfterCrop: true,
     },
     content: {
       whatItDoes:
-        "Lets you reposition a 1:1 crop and then export the selected photo at a 600 × 600 pixel JPEG preset.",
+        "Lets you reposition a 1:1 crop and then export the selected photo at a 600 × 600 pixel image preset.",
       bestFor:
         "Cropping and resizing a photo that already meets the receiving authority's requirements.",
       privacy:
@@ -514,7 +624,7 @@ const toolDefinitions: ToolDefinition[] = [
       steps: [
         "Check the current requirements from the authority that will receive your photo.",
         "Choose a photo, move the square frame, and apply the crop when the visible area looks right.",
-        "Review the 600 × 600 JPEG result, then download it.",
+        "Review the 600 × 600 image result, then download it.",
       ],
       limitations: [
         "Passport photo requirements vary by country. This tool crops and resizes a square photo; it does not check a country’s rules.",
@@ -583,7 +693,7 @@ const toolDefinitions: ToolDefinition[] = [
         "The 1080 × 1080 resize runs locally in your browser without uploading the source image to a SafeImageTools server.",
       steps: [
         "Select an image from your device.",
-        "Choose PNG, JPEG, or WebP for the resized file.",
+        "The resized file keeps the original JPG, PNG, or WebP format.",
         "Resize to 1080 × 1080, verify the dimensions, and download the result.",
       ],
       limitations: [
@@ -1225,6 +1335,47 @@ const toolDefinitions: ToolDefinition[] = [
           question: "Can I make the image darker instead?",
           answer: "Yes. Move the Brightness control below zero, or open Adjust Image for more tonal controls.",
         },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "image-enhancer",
+    kind: "task",
+    family: "adjustments",
+    operation: "adjustment",
+    title: "Image Enhancer",
+    seoTitle: "Image Enhancer Online | SafeImageTools",
+    cardTitle: "Image Enhancer",
+    cardDescription: "Adjust brightness, contrast, and sharpness by hand, then preview and export.",
+    description: "Enhance an image with manual brightness, contrast, and sharpness controls. Preview each change in your browser and download a new copy. No AI upscaling is claimed.",
+    h1: "Enhance an image with simple controls",
+    intro: "Fine-tune brightness, contrast, and sharpness in your browser. Review the preview before downloading a new copy.",
+    uploadHeading: "Choose an image to enhance",
+    activeTool: "adjustments",
+    focus: {
+      allowedTools: ["adjustments", "export"],
+      adjustmentKeys: ["brightness", "contrast", "sharpness"],
+      hideTransform: true,
+    },
+    content: {
+      whatItDoes: "Provides manual brightness, contrast, and sharpness adjustments with a live browser preview. It does not add pixels or use AI upscaling.",
+      bestFor: "Small tonal and edge-contrast adjustments when a photo looks slightly dark, flat, or soft.",
+      privacy: "The selected image and its edits stay in your browser. The image is not uploaded for processing.",
+      steps: [
+        "Choose a JPG, PNG, or WebP image from your device.",
+        "Adjust brightness, contrast, or sharpness and inspect the result at full view.",
+        "Download a new PNG, JPG, or WebP copy. Your original file is unchanged.",
+      ],
+      limitations: [
+        "These are manual image adjustments, not AI restoration, detail recovery, denoising, or resolution upscaling.",
+        "Strong sharpness can create halos and emphasize noise. Compare the preview and reduce the control if edges look harsh.",
+      ],
+      faqs: [
+        { question: "Can this tool upscale or restore a blurry photo?", answer: "No. It offers manual brightness, contrast, and sharpness controls. It does not increase resolution or reconstruct missing detail." },
+        { question: "Does image enhancement happen in my browser?", answer: "Yes. The image is processed locally in your browser and is not uploaded for editing." },
+        { question: "Which controls are available?", answer: "Use brightness for overall lightness, contrast to adjust separation between tones, and sharpness to increase edge contrast." },
+        { question: "Which formats can I download?", answer: "Export the edited copy as PNG, JPG, or WebP." },
       ],
     },
     indexable: true,
@@ -1972,12 +2123,12 @@ const toolDefinitions: ToolDefinition[] = [
     portraitAiAction: "remove-background",
     title: "Free AI Background Remover for Photos",
     cardTitle: "Background Remover",
-    cardDescription: "Cut out people, pets, and objects and download a transparent PNG.",
+    cardDescription: "Cut out people, pets, and objects and download a transparent cutout.",
     description:
-      "Remove a photo background and download a free transparent PNG preview. Choose Premium for an original-size download.",
+      "Remove a photo background and download a free transparent cutout preview. Choose Premium for an original-size download.",
     h1: "Remove background from an image",
     intro:
-      "Cut out the subject and download a transparent PNG.",
+      "Cut out the subject and download a transparent cutout.",
     uploadHeading: "Choose a photo to remove its background",
     content: {
       whatItDoes:
@@ -1989,18 +2140,18 @@ const toolDefinitions: ToolDefinition[] = [
       steps: [
         "Choose a JPG, PNG, or WebP photo.",
         "Select Proceed and check the subject edges.",
-        "Check the transparent preview and download the result as a PNG.",
+        "Check the transparent preview and download the result (JPG cutouts use PNG for transparency).",
       ],
       limitations: [
         "The subject needs to stand out from the background. Glass, wispy hair, overlapping subjects, and busy scenes can have uneven edges or lose detail.",
         "Hair and blurred edges may keep parts of the background. Check the preview before downloading.",
-        "The tool accepts static JPG, PNG, and WebP files and exports PNG. Animated GIFs and batch processing are not supported.",
+        "The tool accepts static JPG, PNG, and WebP files and preserves the original format (JPG cutouts use PNG for transparency). Animated GIFs and batch processing are not supported.",
         "Static JPG, PNG, and WebP images up to 10 MB and 8 megapixels are supported. The free preview is resized to a maximum 900-pixel edge; Premium HD preserves the accepted source dimensions.",
       ],
       faqs: [
         {
           question: "How do I remove the background from an image?",
-          answer: "Choose a photo, click Proceed, and check the result. Download the transparent PNG when you're happy with it.",
+          answer: "Choose a photo, click Proceed, and check the result. Download the transparent cutout when you're happy with it.",
         },
         {
           question: "Can I remove a white background or cut out a product photo?",
@@ -2016,7 +2167,7 @@ const toolDefinitions: ToolDefinition[] = [
         },
         {
           question: "Can I remove the background from a GIF?",
-          answer: "No. This tool processes still JPG, PNG, and WebP images and exports a PNG; animated GIFs are not supported.",
+          answer: "No. This tool processes still JPG, PNG, and WebP images and preserves the original format (JPG cutouts use PNG for transparency); animated GIFs are not supported.",
         },
         {
           question: "Will it remove every strand of hair cleanly?",
@@ -2026,6 +2177,7 @@ const toolDefinitions: ToolDefinition[] = [
     },
     indexable: true,
   },
+  ...backgroundOutputTools,
   {
     slug: "blur-background",
     kind: "task",
@@ -2034,9 +2186,9 @@ const toolDefinitions: ToolDefinition[] = [
     portraitAiAction: "blur-background",
     title: "Blur Photo Background Online Free",
     cardTitle: "Blur Photo Background",
-    cardDescription: "Blur the background behind a person in a portrait photo, then download a PNG.",
+    cardDescription: "Blur the background behind a person in a portrait photo, then download an image in the original format.",
       description:
-      "Blur a photo background and adjust the free preview. Choose Premium for an original-size PNG.",
+      "Blur a photo background and adjust the free preview. Choose Premium for an original-size image.",
     h1: "Blur a photo background online",
       intro:
       "Keep a clear subject in focus and blur the background. Adjust the preview before downloading.",
@@ -2051,18 +2203,18 @@ const toolDefinitions: ToolDefinition[] = [
       steps: [
         "Choose a static JPG, PNG, or WebP photo up to 10 MB and 8 megapixels.",
         "Select Proceed, then adjust the blur with the slider.",
-        "Download the resized preview or use Premium for an original-size PNG.",
+        "Download the resized preview or use Premium for an original-size image.",
       ],
       limitations: [
         "This tool is for people. Pets and objects may be blurred along with the background.",
         "Hair and blurred edges can be missed. Check the preview before downloading.",
-        "This tool edits one static JPG, PNG, or WebP image at a time and exports PNG; it does not process video or video-call backgrounds.",
+        "This tool edits one static JPG, PNG, or WebP image at a time and preserves the original format (JPG cutouts use PNG for transparency); it does not process video or video-call backgrounds.",
         "The free preview is resized to a maximum 900-pixel edge. Premium HD preserves the accepted source dimensions.",
       ],
       faqs: [
         {
           question: "How do I blur the background of a photo?",
-          answer: "Choose a portrait photo and click Proceed. Adjust the slider, then download the PNG.",
+          answer: "Choose a portrait photo and click Proceed. Adjust the slider, then download the result.",
         },
         {
           question: "Can I blur the background in a photo I already took?",
@@ -2086,7 +2238,7 @@ const toolDefinitions: ToolDefinition[] = [
         },
         {
           question: "Which image formats can I use and download?",
-          answer: "Choose a JPG, PNG, or WebP still photo. The finished result downloads as a PNG.",
+          answer: "Choose a JPG, PNG, or WebP still photo. The finished result keeps the original format (JPG cutouts use PNG for transparency).",
         },
       ],
     },
@@ -2211,6 +2363,9 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
     if (tool.operation !== "portrait-ai" && tool.portraitAiAction) {
       errors.push(`${tool.slug}: portraitAiAction requires the portrait-ai operation`);
+    }
+    if (tool.operation === "portrait-ai" && tool.portraitAiAction === "blur-background" && tool.portraitBackgroundMode) {
+      errors.push(`${tool.slug}: portraitBackgroundMode is only supported by background removal pages`);
     }
     if (tool.indexable && tool.kind !== "directory" && !familyIds.has(tool.family)) {
       errors.push(`${tool.slug}: family "${tool.family}" is not registered`);
@@ -2366,6 +2521,9 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     }
     if (focus?.resizeBackground && !supportedResizeBackgrounds.includes(focus.resizeBackground)) {
       errors.push(`${tool.slug}: unsupported resize background "${focus.resizeBackground}"`);
+    }
+    if (focus?.resizeFormat) {
+      errors.push(`${tool.slug}: editing tools must preserve the input format; use a converter for format changes`);
     }
     if (focus?.resizeFormat && !supportedResizeFormats.includes(focus.resizeFormat)) {
       errors.push(`${tool.slug}: unsupported resize format "${focus.resizeFormat}"`);

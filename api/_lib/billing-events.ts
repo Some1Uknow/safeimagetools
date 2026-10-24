@@ -1,4 +1,5 @@
-import { PREMIUM_SUBSCRIPTION_TERM } from "../../lib/premium-pricing.ts";
+import { reconcilePurchasedCredits } from "./purchased-credits.ts";
+import { PREMIUM_MONTHLY_CREDITS, PREMIUM_SUBSCRIPTION_TERM } from "../../lib/premium-pricing.ts";
 import type { Pool, PoolClient } from "pg";
 import type DodoPayments from "dodopayments";
 import { isApprovedSubscriptionPrice } from "./owner-test-discount.ts";
@@ -155,8 +156,8 @@ async function billingTransaction<T>(pool: Pool, work: (client: PoolClient) => P
 }
 
 function intervalPlan(value: Record<string, unknown>, config: BillingConfig): "monthly" | "yearly" | null {
-  if (value.product_id === config.monthlyProductId && value.payment_frequency_interval === "Month" && value.payment_frequency_count === 1) return "monthly";
-  if (value.product_id === config.yearlyProductId && value.payment_frequency_interval === "Year" && value.payment_frequency_count === 1) return "yearly";
+  if ((value.product_id === config.monthlyProductId || value.product_id === config.legacyMonthlyProductId) && value.payment_frequency_interval === "Month" && value.payment_frequency_count === 1) return "monthly";
+  if ((value.product_id === config.yearlyProductId || value.product_id === config.legacyYearlyProductId) && value.payment_frequency_interval === "Year" && value.payment_frequency_count === 1) return "yearly";
   return null;
 }
 
@@ -238,6 +239,7 @@ export async function reconcileBillingEvent({
 }): Promise<void> {
   const eventAt = safeDate(event.provider_event_at);
   if (!eventAt) throw new PermanentBillingEventError("event_timestamp_invalid");
+  if (await reconcilePurchasedCredits(event, provider, config, pool)) return;
   const subscriptionId = await resolveSubscriptionId(event, provider);
   if (!subscriptionId) {
     if (event.event_type.startsWith("payment.") || event.event_type.startsWith("refund.") || event.event_type.startsWith("dispute.")) return;
@@ -273,7 +275,8 @@ export async function reconcileBillingEvent({
   );
   const mapping = customerMapping.rows[0];
   if (!mapping) throw new PermanentBillingEventError("customer_not_mapped");
-  if (!isApprovedSubscriptionPrice(subscription, plan, mapping.user_id, config.ownerTestDiscount)) {
+  const legacy = subscription.product_id === config.legacyMonthlyProductId || subscription.product_id === config.legacyYearlyProductId;
+  if (!(legacy && subscription.recurring_pre_tax_amount === (plan === "monthly" ? 199 : 1999)) && !isApprovedSubscriptionPrice(subscription, plan, mapping.user_id, config.ownerTestDiscount)) {
     throw new PermanentBillingEventError("subscription_contract_mismatch");
   }
   const customerMetadata = object(providerCustomer.metadata);
@@ -388,6 +391,9 @@ export async function reconcileBillingEvent({
       eventAt,
     ],
     );
+
+    await client.query(`UPDATE billing_subscriptions SET monthly_credit_allowance=$2,recurring_amount_cents=$3 WHERE provider_subscription_id=$1`,
+      [subscriptionId,PREMIUM_MONTHLY_CREDITS,subscription.recurring_pre_tax_amount]);
 
     if (currentSettled && !mapping.billing_cycle_anchor_at) {
       await client.query(

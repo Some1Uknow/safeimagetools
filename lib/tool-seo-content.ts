@@ -570,6 +570,10 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "Brightness is the simpler choice when the whole image only needs to look lighter. Exposure is a stronger light adjustment and is available in the broader adjustment tool when a single brightness slider is not enough.",
         ],
+        links: [
+          { href: "/image-enhancer", label: "Enhance brightness, contrast, and sharpness together" },
+          { href: "/adjust-image", label: "Open all image adjustments" },
+        ],
       },
     ],
     faqs: [
@@ -597,6 +601,32 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         question: "Is the image uploaded when I brighten it?",
         answer: "No. The selected image and brightness preview are processed locally in your browser.",
       },
+    ],
+  },
+
+  "image-enhancer": {
+    sections: [
+      {
+        heading: "What this image enhancer changes",
+        paragraphs: [
+          "Brightness changes overall lightness. Contrast adjusts separation between lighter and darker areas. Sharpness increases local edge contrast. Preview each control and keep the effect restrained if halos or noise become more visible.",
+          "These controls can improve how an image looks, but they do not reconstruct missing detail, reduce blur, denoise a photo, add pixels, or upscale its resolution.",
+        ],
+        links: [
+          { href: "/brighten-image", label: "Brighten an image with one control" },
+          { href: "/adjust-image", label: "Use the full set of image adjustments" },
+        ],
+      },
+      {
+        heading: "Enhance and export a new copy",
+        paragraphs: ["The image preview and adjustments run locally in your browser. Export a new PNG, JPG, or WebP copy when the result looks right; the original file remains unchanged."],
+      },
+    ],
+    faqs: [
+      { question: "Can an image enhancer make a blurry photo clear?", answer: "It can increase edge contrast with the Sharpness control, but it cannot recover detail that was not captured or remove motion blur." },
+      { question: "Does this use AI to upscale images?", answer: "No. This page provides manual brightness, contrast, and sharpness controls. It does not increase image resolution." },
+      { question: "Is this image enhancer free?", answer: "Yes. The controls and export run in your browser without an account or upload." },
+      { question: "Which formats can I export?", answer: "Download the edited copy as PNG, JPG, or WebP." },
     ],
   },
 
@@ -981,6 +1011,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         },
         links: [
           { href: "/guides/crop-vs-resize", label: "Read the crop vs resize guide" },
+          { href: "/batch-resize", label: "Resize a group of images with the bulk resizer" },
         ],
       },
       {
@@ -1092,7 +1123,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Crop and resize a passport photo",
         paragraphs: [
-          "The square frame lets you reposition the visible part of a photo before the fixed 600 × 600 JPEG export. The tool does not inspect facial dimensions, lighting, expression, pose, or background, and it cannot promise acceptance.",
+          "The square frame lets you reposition the visible part of a photo before the fixed 600 × 600 export in the original format. The tool does not inspect facial dimensions, lighting, expression, pose, or background, and it cannot promise acceptance.",
         ],
       },
       {
@@ -1110,7 +1141,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What this page does and does not do",
         bullets: [
-          "It crops a photo to a 1:1 square and exports a 600 × 600 JPEG preset.",
+          "It crops a photo to a 1:1 square and exports a 600 × 600 image in the original format.",
           "It does not replace a background, validate a face, check lighting, or score compliance.",
           "600 × 600 is this tool's digital output preset, not a universal passport-photo requirement.",
         ],
@@ -1824,16 +1855,69 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         ],
         links: [
           { href: "/blur-background", label: "Blur a photo background" },
+          { href: "/transparent-background-maker", label: "Make a photo background transparent" },
+          { href: "/white-background-maker", label: "Put a cutout on white" },
+          { href: "/change-image-background-color", label: "Choose a solid background color" },
+          { href: "/add-background-to-photo", label: "Place a cutout over another photo" },
           { href: "/editor", label: "Open image editor" },
         ],
       },
       {
         heading: "Save a transparent PNG",
         paragraphs: [
-          "The PNG has a transparent background, so you can place it over another image in a design or presentation. This tool doesn't add a new background. JPG doesn't support transparency.",
+          "The cutout has a transparent background, so you can place it over another image in a design or presentation. This tool doesn't add a new background. JPG doesn't support transparency.",
           "Choose a static JPG, PNG, or WebP photo under 10 MB and 8 megapixels. The free preview has a maximum 900-pixel edge. Premium HD keeps your accepted photo’s original dimensions.",
         ],
       },
+    ],
+  },
+
+  "transparent-background-maker": {
+    sections: [
+      { heading: "Make a transparent PNG cutout", paragraphs: ["AI separates a clear main subject from the photo background. The downloaded cutout keeps transparent pixels around the subject, so it can be placed over a different design. JPG cannot store transparency."], links: [{ href: "/background-remover", label: "Open the background remover" }, { href: "/white-background-maker", label: "Use a white background instead" }] },
+      { heading: "Check the subject edges", paragraphs: ["Fine hair, glass, soft focus, and crowded scenes can leave uneven edges. Review the resized preview before downloading. The free preview has a maximum 900-pixel edge; an eligible original-size HD result uses one credit after successful processing."] },
+    ],
+    faqs: [
+      { question: "How do I make an image background transparent?", answer: "Choose a static JPG, PNG, or WebP photo, process the subject, and download the transparent result (JPG uses PNG; PNG and WebP keep their formats)." },
+      { question: "Can I make a JPG transparent?", answer: "The source can be JPG, but the result is a PNG because JPG does not support transparent pixels." },
+      { question: "Does transparent background removal run in my browser?", answer: "The subject photo is uploaded securely for AI background removal. The resulting cutout is available as a resized preview, with an eligible original-size result using one credit." },
+      { question: "What size is the free transparent PNG?", answer: "The free preview has a maximum 900-pixel edge. An eligible original-size result keeps the accepted source dimensions and uses one credit." },
+    ],
+  },
+  "white-background-maker": {
+    sections: [
+      { heading: "Replace the original background with white", paragraphs: ["The tool cuts out the main subject, then fills behind it with white in your browser. The fill does not run AI again. Inspect edges around hair, transparent objects, and shadows before you export."], links: [{ href: "/transparent-background-maker", label: "Download a transparent PNG instead" }, { href: "/change-image-background-color", label: "Choose a different solid color" }] },
+      { heading: "Choose the right photo", paragraphs: ["A photo with one clear subject and good separation from the background is easiest to cut out. Busy scenes and similar foreground and background colors can make edges less accurate."] },
+    ],
+    faqs: [
+      { question: "How do I put a white background behind a photo?", answer: "Choose a photo, process the subject, leave the solid color set to white, then download the result in the original format." },
+      { question: "Does adding white change the AI processing or credit cost?", answer: "No. The white fill is composed locally from the cutout. An eligible HD background-removal result uses one credit, as before." },
+      { question: "Can I use another background color?", answer: "Yes. Use the color control in the result panel to choose another solid color before downloading." },
+      { question: "Can I download this as a JPG?", answer: "Yes. A JPG input keeps JPG output with the white background. PNG and WebP inputs keep their formats." },
+    ],
+  },
+  "change-image-background-color": {
+    sections: [
+      { heading: "Choose a new color behind the subject", paragraphs: ["After the AI cutout is ready, choose a solid color and preview the result. The color fill is added locally in your browser and does not rerun background removal."], links: [{ href: "/white-background-maker", label: "Start with a white background" }, { href: "/add-background-to-photo", label: "Use another photo as the background" }] },
+      { heading: "Review the cutout against the chosen color", paragraphs: ["The edge can look different against a bright or dark fill. Check the entire outline before export; the tool does not include manual edge painting or subject selection."] },
+    ],
+    faqs: [
+      { question: "Can I change an image's background color online?", answer: "Yes. Process a subject cutout, select Solid color, choose a color, and download the PNG." },
+      { question: "Is the background color added by AI?", answer: "No. AI creates the subject cutout. The selected color is composited behind it in your browser." },
+      { question: "Can I use an exact brand color?", answer: "Yes. Use the browser color picker to select a color value and preview it before downloading." },
+      { question: "Which image formats are supported?", answer: "Choose a static JPG, PNG, or WebP subject photo. The processed output keeps the input format." },
+    ],
+  },
+  "add-background-to-photo": {
+    sections: [
+      { heading: "Place a subject over another photo", paragraphs: ["Choose a subject image and run background removal. Then select a second JPG, PNG, or WebP photo from your device. It is cropped to cover the canvas, and the cutout is placed on top. Both are composited locally in your browser."], links: [{ href: "/transparent-background-maker", label: "Download the cutout with transparency" }, { href: "/change-image-background-color", label: "Use a solid color background" }] },
+      { heading: "Choose compatible photos", paragraphs: ["The subject photo and background photo can have different proportions; the background is centered and cropped to fill the subject image dimensions. Check the result to make sure the crop suits your composition."] },
+    ],
+    faqs: [
+      { question: "How do I add a new background photo?", answer: "Choose a subject photo, remove its background, select Photo in the result controls, then choose a second image from your device." },
+      { question: "Does my background photo upload?", answer: "No. It is read and cropped in your browser. The subject photo is uploaded for the AI background-removal step." },
+      { question: "How is the background photo fitted?", answer: "It is centered and scaled to cover the cutout dimensions, so some edges can be cropped. The subject is not stretched." },
+      { question: "Which background formats can I choose?", answer: "Choose a static JPG, PNG, or WebP image up to 10 MB and 8 megapixels." },
     ],
   },
 

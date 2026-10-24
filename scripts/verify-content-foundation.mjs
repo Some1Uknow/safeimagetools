@@ -110,7 +110,7 @@ assert.ok(
   "privacy page must describe the analytics initialization boundary",
 );
 assert.ok(
-  privacy.includes("They do not include the selected filename, image file or pixels"),
+  /\b(?:They|These events) do not include the selected filename, image file or pixels/.test(privacy),
   "privacy page must keep image content separate from product analytics",
 );
 assert.ok(

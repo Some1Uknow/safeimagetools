@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type SubmitEvent, type ReactNode } from "react";
+import { validateAuthReturn } from "../../lib/auth-return";
 import { authClient } from "../../lib/auth-client";
 import { clearBillingState } from "../../lib/billing-state";
 import BillingSummary from "./BillingSummary";
@@ -18,17 +19,6 @@ interface AuthCapabilities {
   emailPassword: boolean;
 }
 
-const returnPaths = new Set([
-  "/background-remover",
-  "/blur-background",
-  "/account",
-  "/billing/success",
-  "/pricing",
-  "/batch-compress",
-  "/batch-convert",
-  "/batch-resize",
-]);
-
 function callbackErrorMessage(code: string | null): string {
   if (code === "access_denied" || code === "user_cancelled" || code === "provider_error") {
     return "Google sign-in didn’t finish. Click Continue with Google to try again.";
@@ -42,25 +32,12 @@ function callbackErrorMessage(code: string | null): string {
 
 function safeReturnPath(): string {
   if (typeof window === "undefined") return "/account";
-  const requested = new URL(window.location.href).searchParams.get("returnTo");
-  if (!requested || requested.startsWith("//") || requested.includes("\\") || /%(?:2f|5c|25)/i.test(requested)) {
-    return "/account";
-  }
-  try {
-    const target = new URL(requested, window.location.origin);
-    if (target.origin !== window.location.origin || target.pathname !== requested || target.hash) return "/account";
-    if (target.pathname === "/billing/success") {
-      const attemptIds = target.searchParams.getAll("attemptId");
-      if (attemptIds.length === 1 && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptIds[0]) && [...target.searchParams.keys()].every((key) => key === "attemptId")) {
-        return `/billing/success?attemptId=${encodeURIComponent(attemptIds[0])}`;
-      }
-      return "/account";
-    }
-    if (target.search) return "/account";
-    return returnPaths.has(target.pathname) ? target.pathname : "/account";
-  } catch {
-    return "/account";
-  }
+  const current = new URL(window.location.href);
+  return validateAuthReturn(current.pathname === "/subscribe" ? `${current.pathname}${current.search}` : current.searchParams.get("returnTo"), current.origin);
+}
+function authHref(path: string): string {
+  const target = safeReturnPath();
+  return target === "/account" ? path : `${path}?${new URLSearchParams({ returnTo: target })}`;
 }
 
 function errorMessage(error: unknown): string {
@@ -81,8 +58,8 @@ function AuthShell({ children, title, intro }: { children: ReactNode; title: str
     <p className="mt-3 text-base leading-7 text-[#5b6472]">{intro}</p>
     {children}
   </div>;
-  if (title === "Your account") return <section className="mx-auto max-w-md rounded-2xl border border-[#e3e5df] bg-white p-6 sm:p-9">{content}</section>;
-  return <section className="grid bg-white lg:grid-cols-2"><div className="flex min-h-[65vh] items-center px-6 py-12 sm:px-12 lg:min-h-screen lg:py-16">{content}</div><PremiumBenefits login /></section>;
+  if (title === "Your account" || title === "Sign in with Google") return <section className="mx-auto w-full max-w-md rounded-2xl border border-[#dbe3f0] bg-white p-6 shadow-sm sm:p-9">{content}</section>;
+  return <section className="auth-shell mx-auto grid w-full overflow-hidden bg-white lg:grid-cols-2"><div className="auth-action-panel flex min-h-[65vh] items-center px-6 py-12 sm:px-12 lg:min-h-0 lg:py-16">{content}</div><PremiumBenefits login /></section>;
 }
 
 function GoogleSignInButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
@@ -287,7 +264,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   const googleSignIn = async () => {
     await run(async () => {
-      const result = await authClient.signIn.social({ provider: "google", callbackURL: safeReturnPath(), errorCallbackURL: "/account" });
+      const result = await authClient.signIn.social({ provider: "google", callbackURL: safeReturnPath(), errorCallbackURL: authHref("/sign-in") });
       if (result.data?.url) window.location.assign(result.data.url);
       return result;
     }, "Opening Google sign-in…");
@@ -356,7 +333,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <SubmitButton busy={busy}>Send reset link</SubmitButton>
         </form>
         <Message text={message} error={hasError} />
-        <p className="mt-5 text-sm text-[#626960]"><a className="underline" href="/sign-in">Back to sign in</a></p>
+        <p className="mt-5 text-sm text-[#626960]"><a className="underline" href={authHref("/sign-in")}>Back to sign in</a></p>
       </AuthShell>
     );
   }
@@ -373,7 +350,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           </form>
         ) : <p className="mt-5 text-sm text-[#626960]">Open the reset link from your email, or <a className="underline" href="/forgot-password">request another one</a>.</p>}
         <Message text={message} error={hasError} />
-        <p className="mt-5 text-sm text-[#626960]"><a className="underline" href="/sign-in">Back to sign in</a></p>
+        <p className="mt-5 text-sm text-[#626960]"><a className="underline" href={authHref("/sign-in")}>Back to sign in</a></p>
       </AuthShell>
     );
   }
@@ -398,7 +375,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       </form>}
       <Message text={message} error={hasError} />
       {capabilities?.emailPassword && <p className="mt-5 text-sm text-[#626960]">
-        {signingUp ? <>Already have an account? <a className="font-medium text-[#3154c8] underline" href="/sign-in">Sign in</a></> : <>New here? <a className="font-medium text-[#3154c8] underline" href="/sign-up">Create an account</a></>}
+        {signingUp ? <>Already have an account? <a className="font-medium text-[#3154c8] underline" href={authHref("/sign-in")}>Sign in</a></> : <>New here? <a className="font-medium text-[#3154c8] underline" href={authHref("/sign-up")}>Create an account</a></>}
       </p>}
       {capabilities && !capabilities.google && !capabilities.emailPassword && <p className="mt-6 text-sm text-[#626960]" role="status">Sign-in is currently unavailable.</p>}
     </AuthShell>
@@ -424,7 +401,7 @@ function SignInOnly({
       {capabilities?.google && <GoogleSignInButton onClick={onGoogleSignIn} busy={busy} />}
       {capabilities && !capabilities.google && <p className="mt-6 text-sm text-[#626960]" role="status">Sign-in is currently unavailable.</p>}
       <Message text={message} error={error} />
-      <p className="mt-5 text-sm text-[#626960]"><a className="underline" href="/sign-in">Back to sign in</a></p>
+      <p className="mt-5 text-sm text-[#626960]"><a className="underline" href={authHref("/sign-in")}>Back to sign in</a></p>
     </AuthShell>
   );
 }

@@ -40,8 +40,17 @@ export function calculateBatchResizeDimensions(
   };
 }
 
-export function isBatchItemNoChange(item: Pick<BatchItem, "format">, settings: BatchSettings): boolean {
-  return settings.task === "convert" && item.format === settings.format;
+export function isBatchItemNoChange(item: Pick<BatchItem, "format" | "width" | "height">, settings: BatchSettings): boolean {
+  if (settings.task === "convert") return item.format === settings.format;
+  if (settings.task !== "resize" || !item.format || !item.width || !item.height) return false;
+  const outputFormat = item.format;
+  if (outputFormat !== item.format) return false;
+  try {
+    const output = calculateBatchResizeDimensions(item.width, item.height, settings);
+    return output.width === item.width && output.height === item.height;
+  } catch {
+    return false;
+  }
 }
 
 function assertReady(item: BatchItem): asserts item is BatchItem & { format: BatchInputFormat; width: number; height: number } {
@@ -62,6 +71,7 @@ function normalizeResult(
     originalHeight: number;
     originalBytes: number;
     alreadyUnderTarget?: boolean;
+    unchanged?: boolean;
     resized?: boolean;
   },
 ): BatchOperationResult {
@@ -74,7 +84,7 @@ function normalizeResult(
 
 export async function processBatchItem(item: BatchItem, settings: BatchSettings, entitlement: BatchEntitlement = { state: "free" }): Promise<BatchOperationResult> {
   assertReady(item);
-  if (isBatchItemPremiumLocked(item, entitlement)) throw new Error("Batch HEIC conversion requires Premium. Use HEIC to JPG for a single photo.");
+  if (isBatchItemPremiumLocked(item, entitlement)) throw new Error("Batch HEIC conversion needs credits. Convert one HEIC photo free with the single-image tool.");
   if (isBatchItemNoChange(item, settings)) throw new Error(`Already ${settings.format.toUpperCase()} — no conversion needed.`);
 
   if (item.format === "heic" && settings.task !== "convert") {
@@ -86,7 +96,7 @@ export async function processBatchItem(item: BatchItem, settings: BatchSettings,
       const dimensions = calculateBatchResizeDimensions(decoded.width, decoded.height, settings);
       const resourceError = getOutputResourceError(dimensions.width, dimensions.height);
       if (resourceError) throw new Error(resourceError);
-      const format = settings.format === "original" ? (item.format === "heic" ? "jpeg" : item.format) : settings.format;
+      const format = item.format === "heic" ? "jpeg" : item.format;
       const result = await resizeImage({
         image: decoded.image,
         sourceFile: item.file,
@@ -105,6 +115,7 @@ export async function processBatchItem(item: BatchItem, settings: BatchSettings,
         mimeType: result.mimeType,
         width: result.width,
         height: result.height,
+        unchanged: result.width === decoded.width && result.height === decoded.height && format === item.format,
         originalWidth: result.resize.originalWidth,
         originalHeight: result.resize.originalHeight,
         originalBytes: item.file.size,
@@ -112,9 +123,7 @@ export async function processBatchItem(item: BatchItem, settings: BatchSettings,
     }
 
     if (settings.task === "compress") {
-      const format = settings.format === "auto"
-        ? item.format === "jpeg" ? "jpeg" : item.format === "webp" ? "webp" : "png"
-        : settings.format;
+      const format = item.format === "jpeg" ? "jpeg" : item.format === "webp" ? "webp" : "png";
       const result = await compressImageToTarget({
         image: decoded.image,
         sourceFile: item.file,

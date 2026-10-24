@@ -111,43 +111,43 @@ export function MetadataRemover({ task }: { task: ToolDefinition }) {
   return <section aria-label="Photo metadata remover" className="bg-white" onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy) choose(event.dataTransfer.files); }}>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="Choose a photo" data-clarity-mask="true" className="sr-only" onChange={event => { const files = event.currentTarget.files; if (files?.length) choose(files); event.currentTarget.value = ""; }} />
     {ready ? <div className="grid gap-6 p-5 sm:p-8 md:grid-cols-2 md:items-center">
-      <div className="flex min-w-0 items-center justify-center bg-[#f6f6f3] p-3"><img src={preview} alt="Your photo preview" data-clarity-mask="true" className="max-h-44 max-w-full object-contain sm:max-h-80" /></div>
+      <div className="flex min-w-0 items-center justify-center bg-[var(--sit-paper)] p-3"><img src={preview} alt="Your photo preview" data-clarity-mask="true" className="max-h-44 max-w-full object-contain sm:max-h-80" /></div>
       <div className="min-w-0">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{stage === "done" ? "Your cleaned photo is ready" : hasRemovable ? "Photo details found" : "No removable metadata found"}</h2>
-        {stage === "done" ? <p role="status" className="mt-3 text-sm leading-6 text-[#555a54]">{hasRemovable ? "The supported embedded information has been removed." : "No supported removable metadata was found."} Download this copy to share it. Your original file has not changed.</p> : <>
-          <p className="mt-3 text-sm leading-6 text-[#555a54]">{inspection.removable.includes("Location data (GPS)") ? "This photo contains a GPS location tag." : hasRemovable ? "Remove these details before sharing a copy of your photo." : "You can still download a copy with a neutral filename."}</p>
-          {inspection.removable.length > 0 && <details open className="mt-2 text-sm text-[#555a54]">
+        {stage === "done" ? <p role="status" className="mt-3 text-sm leading-6 text-[var(--sit-muted)]">{hasRemovable ? "The supported embedded information has been removed." : "No supported removable metadata was found."} Download this copy to share it. Your original file has not changed.</p> : <>
+          <p className="mt-3 text-sm leading-6 text-[var(--sit-muted)]">{inspection.removable.includes("Location data (GPS)") ? "This photo contains a GPS location tag." : hasRemovable ? "Remove these details before sharing a copy of your photo." : "You can still download a copy with a neutral filename."}</p>
+          {inspection.removable.length > 0 && <details open className="mt-2 text-sm text-[var(--sit-muted)]">
             <summary className="min-h-11 cursor-pointer py-3 font-medium">What will be removed?</summary>
-            {inspection.details.fields.length > 4 && <p className="mb-3 text-xs leading-5 text-[#626760]">{inspection.details.fields.length} details found. Scroll to see more.</p>}
+            {inspection.details.fields.length > 4 && <p className="mb-3 text-xs leading-5 text-[var(--sit-muted)]">{inspection.details.fields.length} details found. Scroll to see more.</p>}
             <div data-clarity-mask="true" className="max-h-80 overflow-y-auto overscroll-contain pr-2" tabIndex={0} role="region" aria-label="Details found in your photo">
               {[...new Set(inspection.details.fields.map(field => field.group))].map(group => <div key={group} className="mb-4 last:mb-0">
-                <h3 className="mb-1 text-xs font-semibold text-[#626760]">{group}</h3>
+                <h3 className="mb-1 text-xs font-semibold text-[var(--sit-muted)]">{group}</h3>
                 <dl className="divide-y divide-[#e5e6e0]">{inspection.details.fields.filter(field => field.group === group).map((field, index) => <div key={index} className="py-2 first:pt-0">
-                  <dt className="break-words font-medium text-[#1e211e] [overflow-wrap:anywhere]">{field.label}</dt>
+                  <dt className="break-words font-medium text-[var(--sit-ink)] [overflow-wrap:anywhere]">{field.label}</dt>
                   <dd className="mt-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{field.value}</dd>
                 </div>)}</dl>
               </div>)}
-              <ul className="mt-3 space-y-1 text-xs leading-5 text-[#626760]">{inspection.removable.map(label => <li key={label}>{label}</li>)}</ul>
-              {inspection.details.summarized && <p className="mt-2 text-xs leading-5 text-[#626760]">Large, binary or unreadable metadata is summarized. It will still be removed.</p>}
+              <ul className="mt-3 space-y-1 text-xs leading-5 text-[var(--sit-muted)]">{inspection.removable.map(label => <li key={label}>{label}</li>)}</ul>
+              {inspection.details.summarized && <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">Large, binary or unreadable metadata is summarized. It will still be removed.</p>}
             </div>
-            {retained.length > 0 && <p className="mt-3 text-xs leading-5 text-[#626760]">Kept in this image: {retained.join(" · ")}.</p>}
+            {retained.length > 0 && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Kept in this image: {retained.join(" · ")}.</p>}
           </details>}
         </>}
-        {stage !== "done" && inspection.retained.includes("Colour profile") && <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-[#555a54]">
+        {stage !== "done" && inspection.retained.includes("Colour profile") && <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-[var(--sit-muted)]">
           <input type="checkbox" checked={removeColorProfile} disabled={busy} onChange={event => setRemoveColorProfile(event.currentTarget.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#1e211e]" />
-          <span>Also remove colour profiles<span className="block text-xs leading-5 text-[#626760]">May change colours.</span></span>
+          <span>Also remove colour profiles<span className="block text-xs leading-5 text-[var(--sit-muted)]">May change colours.</span></span>
         </label>}
-        {stage === "done" && download ? <a href={download} download={metadataFilename(inspection.format)} onClick={() => captureAnalyticsEvent("download_clicked", { ...context, task_attempt_id: identifiers.current.attempt, export_id: identifiers.current.exported, output_format: inspection.format, result: "success" })} className="mt-5 inline-flex min-h-11 items-center justify-center bg-[#1e211e] px-6 py-3 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Download clean photo</a> : <button type="button" disabled={busy} onClick={clean} className="mt-5 inline-flex min-h-11 items-center justify-center bg-[#1e211e] px-6 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{stage === "cleaning" ? "Removing metadata…" : hasRemovable ? "Remove metadata" : "Prepare a clean copy"}</button>}
-        <p className="mt-3 text-xs leading-5 text-[#626760]">{removeColorProfile ? "Picture data is not recompressed. Format and display orientation stay the same; removing the colour profile may change colours." : "Photo quality, format and display orientation stay the same. Colour profiles are kept."}</p>
-        <button type="button" onClick={() => { clear(); requestAnimationFrame(() => select.current?.focus()); }} className="mt-3 inline-flex min-h-11 items-center text-sm text-[#555a54] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]">{busy ? "Cancel" : "Choose another photo"}</button>
+        {stage === "done" && download ? <a href={download} download={metadataFilename(inspection.format)} onClick={() => captureAnalyticsEvent("download_clicked", { ...context, task_attempt_id: identifiers.current.attempt, export_id: identifiers.current.exported, output_format: inspection.format, result: "success" })} className="mt-5 inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Download clean photo</a> : <button type="button" disabled={busy} onClick={clean} className="mt-5 inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{stage === "cleaning" ? "Removing metadata…" : hasRemovable ? "Remove metadata" : "Prepare a clean copy"}</button>}
+        <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{removeColorProfile ? "Picture data is not recompressed. Format and display orientation stay the same; removing the colour profile may change colours." : "Photo quality, format and display orientation stay the same. Colour profiles are kept."}</p>
+        <button type="button" onClick={() => { clear(); requestAnimationFrame(() => select.current?.focus()); }} className="mt-3 inline-flex min-h-11 items-center text-sm text-[var(--sit-muted)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]">{busy ? "Cancel" : "Choose another photo"}</button>
       </div>
     </div> : <div className="flex min-h-[320px] flex-col items-center justify-center p-5 text-center sm:min-h-[400px] sm:p-8">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mb-4 h-10 w-10 text-[#0f766e]"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>
       <h2 data-upload-heading className="text-xl font-semibold sm:text-2xl">{stage === "reading" ? "Reading your photo…" : dragging ? "Drop your photo here" : task.uploadHeading}</h2>
-      <p className="mt-3 text-sm text-[#555a54]">One JPG, PNG or WebP photo, up to 25 MB.</p>
-      <button ref={select} type="button" disabled={busy} onClick={() => input.current?.click()} className="mt-6 inline-flex min-h-11 items-center justify-center bg-[#1e211e] px-6 py-3 text-sm font-semibold text-white hover:bg-[#343832] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{stage === "reading" ? "Reading…" : "Select photo"}</button>
+      <p className="mt-3 text-sm text-[var(--sit-muted)]">One JPG, PNG or WebP photo, up to 25 MB.</p>
+      <button ref={select} type="button" disabled={busy} onClick={() => input.current?.click()} className="mt-6 inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{stage === "reading" ? "Reading…" : "Select photo"}</button>
       {stage === "reading" && <button type="button" onClick={clear} className="mt-2 min-h-11 text-sm underline underline-offset-4">Cancel</button>}
-      <p className="mt-4 text-xs text-[#626760]">Free. No account needed. Your photo stays on this device.</p>
+      <p className="mt-4 text-xs text-[var(--sit-muted)]">Free. No account needed. Your photo stays on this device.</p>
       {error && <p role="alert" className="mt-4 max-w-md text-sm leading-6 text-[#a33b33]">{error}</p>}
     </div>}
     <span role="status" aria-live="polite" className="sr-only">{stage === "reading" ? "Reading photo metadata" : stage === "cleaning" ? "Removing photo metadata" : ""}</span>

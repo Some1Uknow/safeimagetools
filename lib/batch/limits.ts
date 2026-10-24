@@ -15,7 +15,7 @@ export const MAX_BATCH_ZIP_INPUT_BYTES = 16 * 1024 * 1024;
 export const BATCH_THUMBNAIL_EDGE = 112;
 
 export function getBatchFileLimit(entitlement: BatchEntitlement): number {
-  return entitlement.state === "active" ? PREMIUM_BATCH_MAX_FILES : FREE_BATCH_MAX_FILES;
+  return entitlement.state === "active" || entitlement.state === "wallet" ? PREMIUM_BATCH_MAX_FILES : FREE_BATCH_MAX_FILES;
 }
 
 export function getInputResourceError(fileBytes: number, width: number, height: number): string | null {
@@ -71,5 +71,5 @@ export function getBatchZipBudgetError(totalBytes: number): string | null {
 }
 
 export function isBatchItemPremiumLocked(item: Pick<BatchItem, "format">, entitlement: BatchEntitlement): boolean {
-  return item.format === "heic" && entitlement.state !== "active";
+  return item.format === "heic" && entitlement.state !== "active" && entitlement.state !== "wallet";
 }

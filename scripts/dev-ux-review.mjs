@@ -1,8 +1,8 @@
 // Local-only UI review: isolated test database, in-memory files and native image processing.
 import { prepareImagePremiumTest } from "../tests/support/image-premium-test.mjs";
 
-const port = Number(process.env.PREMIUM_TEST_PORT ?? 48379);
-const test = await prepareImagePremiumTest({ port, autoProcessImages: true });
+const port = Number(process.env.PREMIUM_TEST_PORT ?? 4347);
+const test = await prepareImagePremiumTest({ port, autoProcessImages: true, disableExternalBilling: true });
 let closing = false;
 let pendingHeartbeat;
 
@@ -33,6 +33,7 @@ async function close() {
 }
 process.once("SIGINT", () => void close());
 process.once("SIGTERM", () => void close());
-console.log(`Local-only UX review: ${test.baseURL}/background-remover`);
-console.log("Files and test sessions reset when this review server restarts.");
+console.log(`Local-only UX review: ${test.baseURL}/white-background-maker`);
+console.log("Images are held in memory; local image-job and rate-limit tables are reset at startup.");
+console.log("Checkout, billing portal, checkout-status polling and Dodo webhooks are disabled.");
 await new Promise(() => {});

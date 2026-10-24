@@ -21,22 +21,86 @@ test("compact navigation links only to available tools and closes with Escape", 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+const navUser = { id: "nav-test", name: "Alex", email: "alex@example.test", emailVerified: true };
+const navBilling = (userId: string) => ({ data: {
+  userId, purchasedCredits: 12, aiCreditsRemaining: 112,
+  premiumActive: true, plan: "monthly", paidThrough: null, renewalAt: null,
+  cancelAtPeriodEnd: false, accessFresh: true, checkoutBlocked: true, checkoutEnabled: false,
+  subscriptionState: "active", usage: { total: 100, used: 0, reserved: 0, remaining: 100, resetsAt: null },
+} });
+
 for (const signedIn of [false, true]) test(`navigation controls do not overlap at supported widths (${signedIn ? "signed in" : "signed out"})`, async ({ page }) => {
-  await page.route("**/api/auth/get-session", route => route.fulfill({ json: signedIn ? { user: { id: "nav-test", name: "Alex", email: "alex@example.test", emailVerified: true }, session: { id: "nav-session", token: "test", userId: "nav-test", expiresAt: new Date(Date.now() + 86400000).toISOString() } } : null }));
-  await page.route("**/api/billing/status", route => route.fulfill({ json: { data: { premiumActive: false, checkoutBlocked: false } } }));
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: signedIn ? { user: navUser, session: { id: "nav-session", token: "test", userId: navUser.id, expiresAt: new Date(Date.now() + 86400000).toISOString() } } : null }));
+  await page.route("**/api/billing/status", route => route.fulfill({ json: navBilling(navUser.id) }));
   for (const width of [320, 360, 390, 768, 1280, 1365, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Primary" });
     const account = signedIn ? nav.getByLabel("Your account", { exact: true }) : nav.getByRole("link", { name: "Login", exact: true });
+    const credits = nav.locator("[data-nav-credits]");
     await expect(account).toBeVisible();
+    if (signedIn) {
+      await expect(credits).toBeVisible();
+      await expect(credits).toHaveAttribute("href", "/account#premium");
+      await expect(credits).toHaveAttribute("aria-label", "112 Credits");
+    } else {
+      await expect(credits).toHaveCount(0);
+    }
     const summary = nav.getByLabel("Browse image tools");
     const menuBox = (await summary.boundingBox())!, accountBox = (await account.boundingBox())!;
-    expect(menuBox.x + menuBox.width, `menu/account overlap at ${width}px`).toBeLessThanOrEqual(accountBox.x + 1);
+    if (signedIn) {
+      const creditsBox = (await credits.boundingBox())!;
+      expect(menuBox.x + menuBox.width, `menu/credits overlap at ${width}px`).toBeLessThanOrEqual(creditsBox.x + 1);
+      expect(creditsBox.x + creditsBox.width, `credits/account overlap at ${width}px`).toBeLessThanOrEqual(accountBox.x + 1);
+    }
     await summary.click();
     await expect(nav.locator("details[data-tools-navigation]")).toHaveAttribute("open", "");
     await page.keyboard.press("Escape");
     await expect(summary).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test("credits pill is absent while billing loads and when the payload is invalid", async ({ page }) => {
+  let releaseBilling!: () => void;
+  const billingGate = new Promise<void>(resolve => { releaseBilling = resolve; });
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: { user: navUser, session: { id: "nav-session", token: "test", userId: navUser.id, expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
+  await page.route("**/api/billing/status", async route => { await billingGate; await route.fulfill({ json: { data: null } }); });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  const credits = nav.locator("[data-nav-credits]");
+  await expect(credits).toHaveCount(0);
+  releaseBilling();
+  await expect(credits).toHaveCount(0);
+  await expect(nav).not.toContainText(/AI credits|Checking your credit balance/);
+});
+
+test("credits pill is absent when the billing request fails", async ({ page }) => {
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: { user: navUser, session: { id: "nav-session", token: "test", userId: navUser.id, expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
+  await page.route("**/api/billing/status", route => route.abort("failed"));
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav.locator("[data-nav-credits]")).toHaveCount(0);
+  await expect(nav).not.toContainText(/AI credits|Checking your credit balance/);
+});
+
+test("signed-in zero balance is shown exactly", async ({ page }) => {
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: { user: navUser, session: { id: "nav-session", token: "test", userId: navUser.id, expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
+  await page.route("**/api/billing/status", route => route.fulfill({ json: { data: { ...navBilling(navUser.id).data, purchasedCredits: 0, aiCreditsRemaining: 0, usage: { total: 100, used: 100, reserved: 0, remaining: 0, resetsAt: null } } } }));
+  await page.goto("/");
+  const credits = page.getByRole("navigation", { name: "Primary" }).locator("[data-nav-credits]");
+  await expect(credits).toHaveAttribute("aria-label", "0 Credits");
+  await expect(credits.locator(".sit-nav-credit-count")).toHaveText("0");
+  await expect(credits.locator(".sit-nav-credit-coin")).toHaveText("🪙");
+  await expect(credits.getByText("Credits", { exact: true })).toBeVisible();
+});
+
+test("pricing uses the global navigation without duplicate branding", async ({ page }) => {
+  await page.goto("/pricing");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole("link", { name: "SafeImageTools home" })).toHaveCount(1);
+  await expect(page.locator('img[src="/SafeImageTools-logo_wordmark.png"]')).toHaveCount(1);
+  await expect(page.locator('img[src="/brand/safeimagetools-wordmark.svg"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Back to tools" })).toBeVisible();
 });

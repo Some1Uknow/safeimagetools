@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
 import { categorizeHeicFailure, convertHeicToJpg } from "@/lib/heic";
+import { HeicDiagnosticError, inspectHeicFile, type HeicFileInspection } from "@/lib/heic-validation";
+import { HeicAnalyticsFlow } from "@/lib/heic-analytics";
 import { getConversionFilename } from "@/lib/conversion";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 
@@ -15,6 +17,7 @@ export function HeicConverter({ task }: { task: ToolDefinition }) {
   const chooseRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  const analyticsFlowRef = useRef<HeicAnalyticsFlow | null>(null);
   const context = useMemo(() => getToolAnalyticsContext(task), [task]);
 
   useEffect(() => { if (context) captureAnalyticsEvent("tool_viewed", context); }, [context]);
@@ -28,22 +31,48 @@ export function HeicConverter({ task }: { task: ToolDefinition }) {
     controllerRef.current = controller;
     setError(null);
     setBusy(true);
-    const properties = { ...context, task_attempt_id: createAnalyticsId(), export_id: createAnalyticsId(), input_format: "heic", output_format: "jpeg" as const };
-    captureAnalyticsEvent("upload_started", properties);
+    const taskAttemptId = createAnalyticsId();
+    const exportId = createAnalyticsId();
+    let inspection: HeicFileInspection | undefined;
+    let analyticsFlow: HeicAnalyticsFlow | undefined;
     try {
-      const converted = await convertHeicToJpg(file, controller.signal);
+      inspection = await inspectHeicFile(file);
+      analyticsFlow = new HeicAnalyticsFlow({
+        context,
+        taskAttemptId,
+        exportId,
+        diagnostics: inspection.diagnostics,
+        track: captureAnalyticsEvent,
+      });
+      analyticsFlowRef.current = analyticsFlow;
+      analyticsFlow.start();
+      if (!inspection.valid) {
+        throw new HeicDiagnosticError(inspection.error_message ?? "Choose a HEIC or HEIF photo.", inspection.diagnostics);
+      }
+
+      const converted = await convertHeicToJpg(file, controller.signal, {
+        inspection,
+        onImageDecoded: (decoderPath) => analyticsFlow?.imageDecoded(decoderPath),
+        onJpegEncodingStarted: (decoderPath) => analyticsFlow?.jpegEncodingStarted(decoderPath),
+      });
       if (controller.signal.aborted) return;
-      captureAnalyticsEvent("image_loaded", properties);
-      captureAnalyticsEvent("export_started", properties);
-      if (controller.signal.aborted) return;
-      setResult({ url: URL.createObjectURL(converted.blob), filename: getConversionFilename(file.name, "jpeg"), width: converted.width, height: converted.height, imageCount: converted.imageCount, bytes: converted.blob.size, attemptId: properties.task_attempt_id, exportId: properties.export_id });
-      captureAnalyticsEvent("export_completed", { ...properties, output_width: converted.width, output_height: converted.height, output_bytes: converted.blob.size, result: "success" });
-      captureAnalyticsEvent("result_viewed", properties);
+      setResult({ url: URL.createObjectURL(converted.blob), filename: getConversionFilename(file.name, "jpeg"), width: converted.width, height: converted.height, imageCount: converted.imageCount, bytes: converted.blob.size, attemptId: taskAttemptId, exportId });
+      analyticsFlow.succeed({ decoderPath: converted.decoderPath, outputBytes: converted.blob.size, outputWidth: converted.width, outputHeight: converted.height });
     } catch (failure) {
       if (controller.signal.aborted) return;
       setError(failure instanceof Error ? failure.message : "This HEIC photo could not be converted. Try another photo.");
       const failureCategory = categorizeHeicFailure(failure);
-      captureAnalyticsEvent(failureCategory === "encoding_failure" ? "export_failed" : "upload_failed", { ...properties, result: "failure", failure_category: failureCategory });
+      const diagnostics = failure instanceof HeicDiagnosticError
+        ? failure.diagnostics
+        : inspection?.diagnostics ?? {
+            browser_reported_mime_type: "empty" as const,
+            normalized_extension: "none" as const,
+            heif_container_brand: "unreadable" as const,
+            validation_stage: "decode" as const,
+            normalized_error_code: "unknown" as const,
+            decoder_path: "unavailable" as const,
+          };
+      analyticsFlow?.fail(failureCategory === "encoding_failure" ? "export_failed" : "upload_failed", failureCategory, diagnostics);
     } finally {
       if (controllerRef.current === controller) {
         controllerRef.current = null;
@@ -52,27 +81,27 @@ export function HeicConverter({ task }: { task: ToolDefinition }) {
     }
   };
 
-  const reset = () => { setResult(null); setError(null); requestAnimationFrame(() => chooseRef.current?.focus()); };
+  const reset = () => { analyticsFlowRef.current = null; setResult(null); setError(null); requestAnimationFrame(() => chooseRef.current?.focus()); };
 
   if (result) return <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col items-center justify-center gap-3 overflow-y-auto bg-white p-4 lg:static lg:h-auto lg:min-h-[520px] lg:gap-5 lg:p-8" data-tool-active="true" aria-labelledby="heic-result-title">
     <h2 ref={titleRef} tabIndex={-1} id="heic-result-title" className="text-xl font-semibold">Your JPG is ready</h2>
     <img src={result.url} alt="Converted JPG preview" width={result.width} height={result.height} data-clarity-mask="true" className="min-h-0 max-h-[42dvh] max-w-full shrink object-contain lg:max-h-[50dvh]" />
-    <p className="text-sm text-[#555a54]">{result.width} × {result.height}px · {(result.bytes / 1024).toFixed(0)} KB</p>
-    {result.imageCount > 1 && <p className="text-sm text-[#555a54]">This file contains several images. Only the main photo was converted.</p>}
-    <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => captureAnalyticsEvent("download_clicked", { ...context, task_attempt_id: result.attemptId, export_id: result.exportId, output_format: "jpeg", result: "success" })} className="inline-flex min-h-11 items-center justify-center bg-[#1e211e] px-6 py-3 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download JPG</a>
+    <p className="text-sm text-[var(--sit-muted)]">{result.width} × {result.height}px · {(result.bytes / 1024).toFixed(0)} KB</p>
+    {result.imageCount > 1 && <p className="text-sm text-[var(--sit-muted)]">This file contains several images. Only the main photo was converted.</p>}
+    <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => analyticsFlowRef.current?.download()} className="inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download JPG</a>
     <button type="button" onClick={reset} className="min-h-11 text-sm underline focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another photo</button>
   </section>;
 
-  return <section className="flex min-h-[min(340px,80dvh)] flex-col items-center justify-center border border-[#dedfd9] bg-white p-5 text-center sm:min-h-[min(400px,80dvh)] sm:p-8" aria-labelledby="heic-upload-title"
+  return <section className="flex min-h-[min(340px,80dvh)] flex-col items-center justify-center border border-[var(--sit-line)] bg-white p-5 text-center sm:min-h-[min(400px,80dvh)] sm:p-8" aria-labelledby="heic-upload-title"
     onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
     onDragLeave={() => setDragging(false)}
     onDrop={event => { event.preventDefault(); setDragging(false); const file = event.dataTransfer.files[0]; if (file && !busy) void choose(file); }}>
     <h2 id="heic-upload-title" data-upload-heading className="text-xl font-semibold sm:text-2xl">{busy ? "Converting your photo…" : dragging ? "Drop your HEIC photo here" : "Choose a HEIC photo"}</h2>
-    <p className="mt-3 text-sm text-[#555a54]">One photo at a time, up to 20 MB.</p>
+    <p className="mt-3 text-sm text-[var(--sit-muted)]">One photo at a time, up to 20 MB.</p>
     <input ref={inputRef} aria-label="Choose a HEIC photo" type="file" accept=".heic,.heif,image/heic,image/heif" className="sr-only" onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void choose(file); }} />
-    <button ref={chooseRef} type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="mt-6 inline-flex min-h-11 items-center justify-center bg-[#1e211e] px-6 py-3 text-sm font-semibold text-white disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8]">{busy ? "Converting…" : "Select photo"}</button>
-    {busy && <button type="button" onClick={() => { controllerRef.current?.abort(); controllerRef.current = null; setBusy(false); }} className="mt-3 min-h-11 text-sm underline">Cancel</button>}
-    <details className="mt-3 text-xs text-[#626760]"><summary className="min-h-11 cursor-pointer py-3">Privacy</summary><p>Your photo stays on your device.</p><p className="mt-2">Safari uses the system HEIC decoder when available. Other browsers use <a href="https://github.com/hoppergee/heic-to" className="underline">heic-to / libheif</a> · <a href="/licenses/heic-to.txt" className="underline">License</a></p></details>
+    <button ref={chooseRef} type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="mt-6 inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8]">{busy ? "Converting…" : "Select photo"}</button>
+    {busy && <button type="button" onClick={() => { analyticsFlowRef.current?.cancel(); controllerRef.current?.abort(); controllerRef.current = null; setBusy(false); }} className="mt-3 min-h-11 text-sm underline">Cancel</button>}
+    <details className="mt-3 text-xs text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">Privacy</summary><p>Your photo stays on your device.</p><p className="mt-2">Safari uses the system HEIC decoder when available. Other browsers use <a href="https://github.com/hoppergee/heic-to" className="underline">heic-to / libheif</a> · <a href="/licenses/heic-to.txt" className="underline">License</a></p></details>
     {error && <p role="alert" className="mt-3 max-w-md text-sm text-[#a33b33]">{error}</p>}
   </section>;
 }

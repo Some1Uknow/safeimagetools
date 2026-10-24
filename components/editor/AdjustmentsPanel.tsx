@@ -99,7 +99,7 @@ function Slider({ label, value, min, max, onChange }: SliderProps) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 text-xs font-medium text-[#555a54]">{children}</h3>;
+  return <h3 className="mb-3 text-xs font-medium text-[var(--sit-muted)]">{children}</h3>;
 }
 
 function ActionButton({
@@ -205,13 +205,13 @@ export function AdjustmentsPanel({
   };
 
   return (
-    <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[#d9dad4] bg-white md:h-full md:w-full md:border-l md:border-t-0">
+    <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[var(--sit-line)] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
-        <h2 className="text-sm font-semibold text-[#252925]">Adjustments</h2>
+        <h2 className="text-sm font-semibold text-[var(--sit-ink)]">Adjustments</h2>
         <button
           onClick={handleResetAdjustments}
-          className="text-xs text-[#555a54] transition-colors hover:text-[#252925]"
+          className="text-xs text-[var(--sit-muted)] transition-colors hover:text-[var(--sit-ink)]"
         >
           {visibleSliders.length === 1 ? "Reset" : "Reset all"}
         </button>
@@ -220,7 +220,7 @@ export function AdjustmentsPanel({
       {/* Content */}
       <div className="min-h-0 overflow-y-auto overscroll-contain p-3 md:flex-1 md:p-4">
         <div className="md:hidden">
-          {visibleSliders.length > 1 && <select aria-label="Adjustment" className="mb-2 min-h-11 w-full rounded border border-[#cfd1ca] bg-white px-2 text-base" value={visibleSliders.some(slider => slider.key === selectedAdjustment) ? selectedAdjustment : visibleSliders[0]?.key} onChange={event => setSelectedAdjustment(event.target.value as keyof Adjustments)}>
+          {visibleSliders.length > 1 && <select aria-label="Adjustment" className="mb-2 min-h-11 w-full rounded border border-[var(--sit-line)] bg-white px-2 text-base" value={visibleSliders.some(slider => slider.key === selectedAdjustment) ? selectedAdjustment : visibleSliders[0]?.key} onChange={event => setSelectedAdjustment(event.target.value as keyof Adjustments)}>
             {visibleSliders.map(slider => <option key={slider.key} value={slider.key}>{slider.label}</option>)}
           </select>}
           {renderSliderSection(null, [visibleSliders.find(slider => slider.key === selectedAdjustment) ?? visibleSliders[0]].filter(Boolean))}
@@ -307,7 +307,7 @@ export function AdjustmentsPanel({
         {renderSliderSection("Effects", effectSliders)}
         </div>
       </div>
-      {onComplete && <div className="shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[#1e211e] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
+      {onComplete && <div className="shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[var(--sit-accent)] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
     </div>
   );
 }

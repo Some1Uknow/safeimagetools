@@ -25,6 +25,7 @@ export type BatchEntitlement =
   | { state: "free" }
   | { state: "checking" }
   | { state: "active"; product: "premium-subscription" }
+  | { state: "wallet"; product: "credit-balance" }
   | { state: "unavailable" };
 
 export type BatchResizeSettings = {
@@ -76,6 +77,7 @@ export interface BatchOperationResult {
   originalBytes: number;
   outputBytes: number;
   alreadyUnderTarget?: boolean;
+  unchanged?: boolean;
   resized?: boolean;
 }
 
@@ -91,5 +93,7 @@ export interface BatchItem {
   thumbnailUrl?: string;
   error?: string;
   noChange?: boolean;
+  billable?: boolean;
+  creditOperationId?: string;
   result?: BatchOperationResult;
 }

@@ -51,11 +51,12 @@ export async function currentEntitlementUsage(
     last_confirmed_paid_through: Date | null;
     provider_status: string;
     access_block_reason: string | null;
+    monthly_credit_allowance: number;
   }>(
     `SELECT c.billing_cycle_anchor_at,
             s.last_confirmed_paid_through,
             s.provider_status,
-            s.access_block_reason
+            s.access_block_reason, s.monthly_credit_allowance
        FROM billing_customers c
        LEFT JOIN billing_subscriptions s ON s.user_id = c.user_id
       WHERE c.user_id = $1
@@ -77,12 +78,14 @@ export async function currentEntitlementUsage(
   const window = currentEntitlementWindow(row.billing_cycle_anchor_at, now);
   if (!window) return { total: 0, used: 0, reserved: 0, remaining: 0, resetsAt: null };
   const inserted = await db.query(
-    `INSERT INTO entitlement_periods (user_id, period_index, period_start, period_end)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO entitlement_periods (user_id, period_index, period_start, period_end, quota)
+     VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (user_id, period_index) DO NOTHING`,
-    [userId, window.periodIndex, window.startsAt, window.endsAt],
+    [userId, window.periodIndex, window.startsAt, window.endsAt, row.monthly_credit_allowance],
   );
-  void inserted;
+  if (inserted.rowCount) await db.query(`INSERT INTO ai_credit_ledger(user_id,entry_key,kind,amount,period_index)
+    VALUES ($1,$2,'subscription_refresh',$3,$4) ON CONFLICT(entry_key) DO NOTHING`,
+    [userId,`refresh:${userId}:${window.periodIndex}`,row.monthly_credit_allowance,window.periodIndex]);
   const period = await db.query<{ quota: number; consumed: number; reserved: number; period_end: Date }>(
     `SELECT quota, consumed, reserved, period_end
        FROM entitlement_periods
@@ -128,7 +131,12 @@ export async function getAccessSnapshot(db: Pool | PoolClient, userId: string, n
     ["active", "cancelled", "past_due", "on_hold", "paused"].includes(row.provider_status),
   );
   const usage = await currentEntitlementUsage(db, userId, now);
+  const purchased = await db.query<{ remaining: string }>(
+    `SELECT COALESCE(sum(credits-consumed-reserved),0) AS remaining FROM purchased_credit_grants WHERE user_id=$1 AND NOT blocked`, [userId]);
+  const purchasedRemaining = Number(purchased.rows[0]?.remaining ?? 0);
   return {
+    purchasedCredits: purchasedRemaining,
+    aiCreditsRemaining: purchasedRemaining + (premiumActive ? usage.remaining : 0),
     premiumActive,
     subscriptionState: row?.provider_status ?? null,
     checkoutBlocked: Boolean(row && (["pending", "active", "past_due", "on_hold", "paused"].includes(row.provider_status) ||

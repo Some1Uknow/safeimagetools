@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { previewDimensions } from "../../lib/image-preview-settings.ts";
 import { createVerifiedTestUser, grantTestPremium, prepareImagePremiumTest } from "../support/image-premium-test.mjs";
 
-const evidence = "reports/preview-policy-2026-10-11";
+const evidence = process.env.PREVIEW_TEST_EVIDENCE ?? "reports/preview-policy-2026-10-11";
 const fixtureRoot = "reports/background-quality-2026-10-10/fixtures";
 const portrait = `${fixtureRoot}/01-clear-portrait.jpg`;
 const landscape = `${fixtureRoot}/04-shoe.jpg`;
@@ -56,7 +56,7 @@ try {
             if (response.status() === 429) errors.push(`Unexpected rate limit: ${new URL(response.url()).pathname}`);
             if (new URL(response.url()).pathname === "/api/images/download" && response.ok()) {
               const data = (await response.json()).data;
-              if (data.clientPreview) signedPreviews.push(data);
+              signedPreviews.push(data);
             }
           });
           page.on("request", request => {
@@ -106,13 +106,11 @@ try {
             assert.equal(imageRequests.filter(request => request.path === "/api/images/create").length, createBefore + 1);
             const jobId = imageRequests.filter(request => request.path === "/api/images/submit").at(-1).body.jobId;
             const kinds = (await runtime.pool.query("SELECT kind FROM image_artifacts WHERE job_id = $1 AND deleted_at IS NULL ORDER BY kind", [jobId])).rows.map(row => row.kind);
-            assert.deepEqual(kinds, paid ? ["canonical", "full_mask", "upload"] : ["canonical", "full_mask", "preview", "preview_mask", "preview_source", "upload"]);
-            if (paid) {
-              const signed = signedPreviews.at(-1);
-              assert.ok(signed?.clientPreview);
-              assert.equal(fetchedUrls.filter(url => url === signed.sourceUrl).length, 0, "initial preview reuses uploaded photo");
-              assert.equal(fetchedUrls.filter(url => url === signed.maskUrl).length, 1, "initial preview downloads the mask once");
-            }
+            assert.deepEqual(kinds, ["canonical", "full_mask", "preview", "preview_mask", "preview_source", "upload"]);
+            const signed = signedPreviews.at(-1);
+            assert.equal(signed?.clientPreview, false, "preview signing never grants full-size source/mask access");
+            const protectedKeys = (await runtime.pool.query("SELECT canonical_key,full_mask_key FROM image_jobs WHERE id=$1",[jobId])).rows[0];
+            for (const url of fetchedUrls) for (const key of Object.values(protectedKeys)) assert.ok(!decodeURIComponent(url).includes(key), "preview must not fetch protected HD assets");
             const { info: input } = await sharp(await readFile(fixture)).rotate().png().toBuffer({ resolveWithObject: true });
             const expected = previewDimensions(input.width, input.height);
             const result = page.locator(tool === "blur-background" ? 'img[alt="Photo with a blurred background"]' : 'img[alt="Photo preview with background removed"]');
@@ -147,8 +145,11 @@ try {
               await page.getByRole("heading", { name: "Image ready", exact: true }).waitFor({ timeout: 120_000 }).catch(async error => { console.error("Restore failure", await page.locator("main").innerText(), errors, imageRequests.slice(-8)); throw error; });
               assert.equal(signedPreviews.length, before + 1);
               const restored = signedPreviews.at(-1);
-              assert.equal(fetchedUrls.filter(url => url === restored.sourceUrl).length, 1, "reload restores canonical photo once");
-              assert.equal(fetchedUrls.filter(url => url === restored.maskUrl).length, 1);
+              const previewUrls = tool === "blur-background" ? [restored.sourceUrl, restored.maskUrl] : [restored.downloadUrl];
+              for (const url of previewUrls) {
+                assert.ok(url, "reload provides a reduced preview artifact");
+                assert.equal(fetchedUrls.filter(fetched => fetched === url).length, 1, "reload fetches each reduced artifact once");
+              }
               await result.evaluate(image => image.decode());
               const natural = await result.evaluate(image => ({ width: image.naturalWidth, height: image.naturalHeight }));
               assert.deepEqual(natural, expected);

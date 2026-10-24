@@ -5,7 +5,7 @@ import { getDatabasePool, runInTransaction } from "./db.ts";
 import { createDodoClient } from "./dodo-client.ts";
 import { getAccessSnapshot } from "./entitlements.ts";
 import { reconcileBillingEvent } from "./billing-events.ts";
-import { PREMIUM_PLANS, PREMIUM_SUBSCRIPTION_TERM } from "../../lib/premium-pricing.ts";
+import { CREDIT_PACKS, isCreditPack, type CheckoutOffer, LIVE_SUBSCRIPTION_PRODUCT_IDS, PREMIUM_PLANS, PREMIUM_SUBSCRIPTION_TERM } from "../../lib/premium-pricing.ts";
 
 import { readOwnerTestDiscount, ownerDiscountForCheckout, type OwnerTestDiscount } from "./owner-test-discount.ts";
 
@@ -43,6 +43,10 @@ export interface BillingUser {
 export interface BillingConfig {
   businessId: string;
   environment: "test_mode" | "live_mode";
+  starterProductId?: string;
+  maxProductId?: string;
+  legacyMonthlyProductId?: string;
+  legacyYearlyProductId?: string;
   monthlyProductId: string;
   yearlyProductId: string;
   siteOrigin: string;
@@ -80,10 +84,24 @@ function readBillingConfig(env: Record<string, string | undefined>): BillingConf
   } catch {
     throw new BillingError(503, "billing_unavailable", "Billing is temporarily unavailable.");
   }
+  if (environment === "live_mode" &&
+      (env.DODO_PREMIUM_MONTHLY_PRODUCT_ID !== LIVE_SUBSCRIPTION_PRODUCT_IDS.monthly ||
+       env.DODO_PREMIUM_YEARLY_PRODUCT_ID !== LIVE_SUBSCRIPTION_PRODUCT_IDS.yearly)) {
+    throw new BillingError(503, "billing_contract_configuration_mismatch", "The existing Premium contracts must be preserved.");
+  }
+  if (environment === "test_mode" && [env.DODO_PREMIUM_MONTHLY_PRODUCT_ID, env.DODO_PREMIUM_YEARLY_PRODUCT_ID,
+      env.DODO_LEGACY_MONTHLY_PRODUCT_ID, env.DODO_LEGACY_YEARLY_PRODUCT_ID, env.DODO_STARTER_PRODUCT_ID, env.DODO_MAX_PRODUCT_ID]
+      .some(id => id === LIVE_SUBSCRIPTION_PRODUCT_IDS.monthly || id === LIVE_SUBSCRIPTION_PRODUCT_IDS.yearly)) {
+    throw new BillingError(503, "billing_environment_mismatch", "Staging must use separate test products.");
+  }
   return {
     ownerTestDiscount: readOwnerTestDiscount(env.PREMIUM_OWNER_TEST_DISCOUNT),
     businessId: env.DODO_BUSINESS_ID,
     environment,
+    starterProductId: env.DODO_STARTER_PRODUCT_ID,
+    maxProductId: env.DODO_MAX_PRODUCT_ID,
+    legacyMonthlyProductId: env.DODO_LEGACY_MONTHLY_PRODUCT_ID,
+    legacyYearlyProductId: env.DODO_LEGACY_YEARLY_PRODUCT_ID,
     monthlyProductId: env.DODO_PREMIUM_MONTHLY_PRODUCT_ID,
     yearlyProductId: env.DODO_PREMIUM_YEARLY_PRODUCT_ID,
     siteOrigin: origin,
@@ -156,7 +174,7 @@ export function validatePlanProducts(
       price.subscription_period_count !== PREMIUM_SUBSCRIPTION_TERM.count || price.subscription_period_interval !== PREMIUM_SUBSCRIPTION_TERM.interval ||
       (typeof price.discount === "number" && price.discount !== 0) ||
       (typeof price.discount_bps === "number" && price.discount_bps !== 0) ||
-      price.purchasing_power_parity === true ||
+      price.purchasing_power_parity === true || price.tax_inclusive === true ||
       (typeof price.trial_period_days === "number" && price.trial_period_days !== 0)
     ) {
       throw new BillingError(503, "billing_products_unavailable", "The approved Premium plans are temporarily unavailable.");
@@ -218,7 +236,7 @@ export function createBillingService({
     return productReadiness;
   };
 
-  async function claimAttempt(user: BillingUser, plan: "monthly" | "yearly", idempotencyKey: string): Promise<AttemptClaim> {
+  async function claimAttempt(user: BillingUser, plan: CheckoutOffer, idempotencyKey: string): Promise<AttemptClaim> {
     const id = randomUUID();
     const leaseToken = randomUUID();
     const hash = bodyHash(plan);
@@ -287,7 +305,7 @@ export function createBillingService({
           LIMIT 1`,
         [user.id],
       );
-      if (active.rowCount) throw new BillingError(409, "already_subscribed", "This account already has a subscription. Manage it from your account.");
+      if (active.rowCount && !isCreditPack(plan)) throw new BillingError(409, "already_subscribed", "This account already has a subscription. Manage it from your account.");
 
       const customerResult = await client.query<{ customer_id: string | null; creation_state: string; lease_until: Date | null }>(
         `SELECT customer_id, creation_state, lease_until
@@ -401,11 +419,15 @@ export function createBillingService({
 
   async function checkout(user: BillingUser, rawPlan: unknown, idempotencyKey: string | undefined) {
     if (!user.emailVerified) throw new BillingError(403, "email_not_verified", "Verify your email before starting checkout.");
-    if (rawPlan !== "monthly" && rawPlan !== "yearly") throw new BillingError(400, "invalid_plan", "Choose an approved Premium plan.");
+    if (rawPlan !== "monthly" && rawPlan !== "yearly" && rawPlan !== "starter" && rawPlan !== "max") throw new BillingError(400, "invalid_plan", "Choose an approved Premium plan.");
     if (!validIdempotencyKey(idempotencyKey)) throw new BillingError(400, "invalid_idempotency_key", "A UUID Idempotency-Key header is required.");
     if (!config.checkoutEnabled) throw new BillingError(503, "checkout_disabled", "Premium checkout is not available right now.");
     if (!isPremiumCheckoutAllowedForUser(user, config)) throw new BillingError(403, "checkout_account_not_approved", "Premium checkout is not enabled for this account yet.");
-    await ensureProductsReady();
+    if (isCreditPack(rawPlan)) {
+      const id = rawPlan === "starter" ? config.starterProductId : config.maxProductId;
+      if (!id) throw new BillingError(503,"billing_products_unavailable","This credit pack is not configured yet.");
+      validateCreditProduct(await provider.products.retrieve(id), id, config.businessId, rawPlan);
+    } else await ensureProductsReady();
     const claim = await claimAttempt(user, rawPlan, idempotencyKey);
     if (claim.state === "pending" && claim.url) return { checkoutUrl: claim.url, attemptId: claim.id };
     if (claim.state === "unknown") throw new BillingError(409, "checkout_reconciliation_required", "This checkout may have reached the payment provider. Contact support before retrying.");
@@ -431,7 +453,7 @@ export function createBillingService({
     } catch (error) {
       throw error;
     }
-    const productId = rawPlan === "monthly" ? config.monthlyProductId : config.yearlyProductId;
+    const productId = rawPlan === "starter" ? config.starterProductId! : rawPlan === "max" ? config.maxProductId! : rawPlan === "monthly" ? config.monthlyProductId : config.yearlyProductId;
     let session;
     try {
       session = await provider.checkoutSessions.create({
@@ -440,7 +462,7 @@ export function createBillingService({
         metadata: { iloveimg_user_id: user.id, iloveimg_attempt_id: claim.id },
         ...ownerDiscountForCheckout(config.ownerTestDiscount, user.id, rawPlan),
         billing_currency: "USD",
-        subscription_data: { trial_period_days: 0 },
+        ...(!isCreditPack(rawPlan) ? { subscription_data: { trial_period_days: 0 } } : {}),
         return_url: `${config.siteOrigin}/billing/success?attemptId=${claim.id}`,
         cancel_url: `${config.siteOrigin}/pricing?checkout=cancelled`,
         feature_flags: {
@@ -504,7 +526,7 @@ export function createBillingService({
     const verification = await transaction(pool, async (client) => {
       const result = await client.query<{
         status: string;
-        plan: "monthly" | "yearly";
+        plan: CheckoutOffer;
         provider_session_id: string | null;
         verification_count: number;
         last_verification_requested_at: Date | null;
@@ -555,6 +577,11 @@ export function createBillingService({
         : Array.isArray(payment.subscription_ids) && payment.subscription_ids.length === 1
           ? payment.subscription_ids[0]
           : null;
+      if (isCreditPack(verification.plan)) {
+        await reconcileBillingEvent({event: {event_type: "payment.manual_reconcile", provider_event_at: new Date(), resource_type:"payment",resource_id:session.payment_id,subscription_id:null},provider,config,pool});
+        const saved = await pool.query<{ status: string }>("SELECT status FROM checkout_attempts WHERE id=$1 AND user_id=$2",[rawAttemptId,userId]);
+        return {attemptId:rawAttemptId,state:saved.rows[0]?.status === "confirmed" ? "confirmed" as const : "pending" as const};
+      }
       if (!subscriptionId) return { attemptId: rawAttemptId, state: "reconciliation_required" as const };
       const mapping = await pool.query<{ customer_id: string | null }>(
         "SELECT customer_id FROM billing_customers WHERE user_id = $1 AND creation_state = 'ready'",
@@ -649,4 +676,16 @@ export function getBillingProviderForWebhook(): BillingProvider {
 
 export async function withBillingTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
   return runInTransaction(work);
+}
+
+export function validateCreditProduct(product: unknown, id: string, businessId: string, offer: keyof typeof CREDIT_PACKS) {
+  const raw = product as Record<string, unknown> | null;
+  const price = raw?.price as Record<string, unknown> | undefined;
+  if (!raw || raw.product_id !== id || raw.business_id !== businessId || raw.is_recurring !== false ||
+      price?.type !== "one_time_price" || price.currency !== "USD" || price.price !== CREDIT_PACKS[offer].amountCents ||
+      price.pay_what_you_want === true || price.purchasing_power_parity === true || price.tax_inclusive === true ||
+      (typeof price.discount_bps === "number" && price.discount_bps !== 0) ||
+      (typeof price.discount === "number" && price.discount !== 0)) {
+    throw new BillingError(503,"billing_products_unavailable","The approved credit packs are temporarily unavailable.");
+  }
 }

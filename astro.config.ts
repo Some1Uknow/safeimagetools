@@ -53,6 +53,9 @@ export default defineConfig({
     format: "file",
   },
   vite: {
+    // A production build must not replace a running dev server's optimized React modules.
+    cacheDir: isProductionBuild ? "node_modules/.vite-build" : "node_modules/.vite-dev",
+    resolve: { dedupe: ["react", "react-dom"] },
     plugins: [tailwindcss()],
   },
   integrations: [react()],

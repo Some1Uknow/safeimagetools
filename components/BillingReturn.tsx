@@ -1,3 +1,5 @@
+import { currentPremiumFlow, notifyPremiumFlow } from "@/lib/premium-flow";
+import { trackSubscriptionConfirmed } from "@/lib/premium-analytics";
 import { useEffect, useState } from "react";
 import { clearBillingState } from "@/lib/billing-state";
 import { authClient } from "@/lib/auth-client";
@@ -66,8 +68,15 @@ export default function BillingReturn() {
         if (!active) return;
         if (body?.data?.state === "confirmed") {
           clearBillingState();
+          const flow = currentPremiumFlow();
+          await trackSubscriptionConfirmed(attemptId, flow?.plan, flow ?? undefined);
+          if (flow) {
+            notifyPremiumFlow(flow, "confirmed");
+            sessionStorage.removeItem("premium-active-flow");
+            window.close();
+          }
           setState("confirmed");
-          setMessage("Premium is ready.");
+          setMessage("Your purchase is ready. Return to your images.");
           return;
         }
         if (body?.data?.state === "expired") {

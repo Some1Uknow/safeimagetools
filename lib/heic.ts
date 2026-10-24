@@ -1,4 +1,10 @@
-import { MAX_HEIC_BYTES, hasHeicHeader, validateHeicDimensions } from "./heic-validation";
+import {
+  HeicDiagnosticError,
+  inspectHeicFile,
+  validateHeicDimensions,
+  type HeicDiagnosticProperties,
+  type HeicFileInspection,
+} from "./heic-validation";
 
 export { categorizeHeicFailure } from "./heic-validation";
 
@@ -14,14 +20,22 @@ export interface HeicJpegResult {
   width: number;
   height: number;
   imageCount: number;
+  decoderPath: "native_browser" | "libheif_worker";
 }
 
-async function assertHeicFile(file: File) {
-  if (!file.size || file.size > MAX_HEIC_BYTES) throw new Error("Choose a HEIC photo under 20 MB.");
-  const header = new Uint8Array(await file.slice(0, 64).arrayBuffer());
-  if (!hasHeicHeader(header)) {
-    throw new Error("Choose a HEIC or HEIF photo. Renaming another file won't convert it.");
-  }
+export interface HeicConversionObserver {
+  onImageDecoded?: (decoderPath: "native_browser" | "libheif_worker") => void;
+  onJpegEncodingStarted?: (decoderPath: "native_browser" | "libheif_worker") => void;
+}
+
+export interface HeicConversionOptions extends HeicConversionObserver {
+  inspection?: HeicFileInspection;
+}
+
+async function assertHeicFile(file: File, inspection?: HeicFileInspection): Promise<HeicFileInspection> {
+  const result = inspection ?? await inspectHeicFile(file);
+  if (!result.valid) throw new HeicDiagnosticError(result.error_message ?? "Choose a HEIC or HEIF photo.", result.diagnostics);
+  return result;
 }
 
 async function canvasToJpeg(canvas: HTMLCanvasElement) {
@@ -53,7 +67,7 @@ async function tryNativeHeicBitmap(file: File, signal: AbortSignal): Promise<Ima
   }
 }
 
-async function tryNativeHeicToJpg(file: File, signal: AbortSignal): Promise<HeicJpegResult | null> {
+async function tryNativeHeicToJpg(file: File, signal: AbortSignal, observer?: HeicConversionObserver): Promise<HeicJpegResult | null> {
   const bitmap = await tryNativeHeicBitmap(file, signal);
   if (!bitmap) return null;
   const canvas = document.createElement("canvas");
@@ -61,13 +75,15 @@ async function tryNativeHeicToJpg(file: File, signal: AbortSignal): Promise<Heic
   canvas.height = bitmap.height;
   try {
     validateHeicDimensions(bitmap.width, bitmap.height);
+    observer?.onImageDecoded?.("native_browser");
     const context = canvas.getContext("2d");
     if (!context) return null;
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0);
+    observer?.onJpegEncodingStarted?.("native_browser");
     const blob = await canvasToJpeg(canvas);
-    return { blob, width: bitmap.width, height: bitmap.height, imageCount: 1 };
+    return { blob, width: bitmap.width, height: bitmap.height, imageCount: 1, decoderPath: "native_browser" };
   } catch (error) {
     if (error instanceof Error && /too large|no usable dimensions/i.test(error.message)) throw error;
     return null;
@@ -150,19 +166,48 @@ export async function decodeHeic(file: File, signal: AbortSignal): Promise<HeicP
 }
 
 /** Convert HEIC/HEIF to JPEG, preferring the browser codec when available. */
-export async function convertHeicToJpg(file: File, signal: AbortSignal): Promise<HeicJpegResult> {
-  await assertHeicFile(file);
-  const native = await tryNativeHeicToJpg(file, signal);
-  if (native) return native;
-  if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-  const decoded = await decodeHeicWithWorker(await file.arrayBuffer(), signal);
-  const blob = await encodeHeicJpg(decoded);
-  return {
-    blob,
-    width: decoded.width,
-    height: decoded.height,
-    imageCount: decoded.imageCount,
-  };
+export async function convertHeicToJpg(
+  file: File,
+  signal: AbortSignal,
+  options: HeicConversionOptions = {},
+): Promise<HeicJpegResult> {
+  const inspection = await assertHeicFile(file, options.inspection);
+  let decoderPath: HeicDiagnosticProperties["decoder_path"] = "native_browser";
+  try {
+    const native = await tryNativeHeicToJpg(file, signal, options);
+    if (native) return native;
+    if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+
+    decoderPath = "libheif_worker";
+    const decoded = await decodeHeicWithWorker(await file.arrayBuffer(), signal);
+    options.onImageDecoded?.("libheif_worker");
+    options.onJpegEncodingStarted?.("libheif_worker");
+    const blob = await encodeHeicJpg(decoded);
+    return {
+      blob,
+      width: decoded.width,
+      height: decoded.height,
+      imageCount: decoded.imageCount,
+      decoderPath,
+    };
+  } catch (failure) {
+    if (failure instanceof HeicDiagnosticError) throw failure;
+    const message = failure instanceof Error ? failure.message : "This HEIC photo could not be converted. Try another photo.";
+    const cancelled = failure instanceof DOMException && failure.name === "AbortError";
+    const dimensionFailure = /too large to convert|no usable dimensions/i.test(message);
+    const encodingFailure = /could not create the JPG/i.test(message);
+    const diagnostics: HeicDiagnosticProperties = {
+      ...inspection.diagnostics,
+      validation_stage: cancelled ? "cancelled" : dimensionFailure ? "dimensions" : encodingFailure ? "jpeg_encode" : "decode",
+      normalized_error_code: cancelled
+        ? "cancelled"
+        : dimensionFailure
+          ? /no usable dimensions/i.test(message) ? "invalid_dimensions" : "image_too_large"
+          : encodingFailure ? "jpeg_encode_failed" : "worker_decode_failed",
+      decoder_path: decoderPath,
+    };
+    throw new HeicDiagnosticError(message, diagnostics);
+  }
 }
 
 export async function encodeHeicJpg(decoded: HeicPixels): Promise<Blob> {

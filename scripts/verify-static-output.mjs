@@ -9,10 +9,14 @@ const exists = (file) => fs.existsSync(path.join(dist, file));
 const expectedProductionOrigin = "https://safeimagetools.com";
 const indexNowKey = "9bc736b82c684cb5ad9fbe872c079f07";
 assert.equal(read(`${indexNowKey}.txt`).trim(), indexNowKey, "the deployed IndexNow key file must match the submission key");
-function assertAdSense(html, expected = true) {
+const isStagingBuild = process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
+function assertAdSense(html, expected = !isStagingBuild) {
   const scripts = [...html.matchAll(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/g)];
   assert.equal(scripts.length, expected ? 1 : 0, "AdSense must load once on public production pages only");
-  if (!expected) return;
+  if (!expected) {
+    assert.doesNotMatch(html, /pagead2\.googlesyndication\.com|adsbygoogle|ca-pub-\d+/i, "staging/private pages must not embed AdSense");
+    return;
+  }
   assert.ok(scripts[0][0].includes('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532"'));
   assert.match(scripts[0][0], /\sasync(?:\s|=|>)/);
   assert.match(scripts[0][0], /crossorigin="anonymous"/);
@@ -49,6 +53,7 @@ const expectedToolRoutes = [
   "/crop-image-16x9",
   "/crop-image-9x16",
   "/brighten-image",
+  "/image-enhancer",
   "/darken-image",
   "/grayscale-image",
   "/invert-image",
@@ -64,6 +69,10 @@ const expectedToolRoutes = [
   "/rotate-image",
   "/flip-image",
   "/background-remover",
+  "/transparent-background-maker",
+  "/white-background-maker",
+  "/change-image-background-color",
+  "/add-background-to-photo",
   "/blur-background",
 ];
 
@@ -196,13 +205,14 @@ assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
-const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize"];
+const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize", "/bulk-background-remover"];
+const collectionRoutes = ["/bulk-tools"];
 const sitemapToolRoutes = routes.filter(
-  (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route),
+  (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route) && !collectionRoutes.includes(route),
 );
 assert.equal(
   routes.length,
-  1 + sitemapToolRoutes.length + batchRoutes.length + trustRoutes.length + guideRoutes.length,
+  1 + sitemapToolRoutes.length + batchRoutes.length + collectionRoutes.length + trustRoutes.length + guideRoutes.length,
   "the sitemap route count must match the homepage, tool, guide, and trust route sets",
 );
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
@@ -212,7 +222,7 @@ assert.ok(
   "sitemap must use the final production origin",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
-for (const route of [...expectedToolRoutes, ...batchRoutes, ...guideRoutes, ...trustRoutes]) {
+for (const route of [...expectedToolRoutes, ...batchRoutes, ...collectionRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.ok(routes.includes(route), "sitemap must include route: " + route);
 }
 assert.ok(!routes.includes("/tools"), "sitemap must not include the redirected /tools route");
@@ -348,6 +358,7 @@ for (const [file, parentPath, familyLabel] of [
   ["crop-image-16x9.html", "/crop-image", "Crop"],
   ["crop-image-9x16.html", "/crop-image", "Crop"],
   ["brighten-image.html", "/adjust-image", "Adjustments"],
+  ["image-enhancer.html", "/adjust-image", "Adjustments"],
   ["darken-image.html", "/adjust-image", "Adjustments"],
   ["grayscale-image.html", "/image-filters", "Filters"],
   ["invert-image.html", "/image-filters", "Filters"],
@@ -382,13 +393,14 @@ assert.equal(
 );
 assert.deepEqual(
   [...new Set(catalogueSlugs)].sort(),
-  [...indexableToolRoutes].sort(),
+  [...indexableToolRoutes, ...batchRoutes].sort(),
   "catalogue cards must match the current indexable tool routes",
 );
 for (const slug of catalogueSlugs) {
   assert.ok(routes.includes(slug), "catalogue card points to a non-indexable route: " + slug);
 }
 const primaryCatalogueRoutes = new Set([
+  ...batchRoutes,
   "/gemini-watermark-remover",
   "/redact-image",
   "/remove-image-metadata",
@@ -402,9 +414,13 @@ const primaryCatalogueRoutes = new Set([
   "/rotate-image",
   "/flip-image",
   "/background-remover",
+  "/transparent-background-maker",
+  "/white-background-maker",
+  "/change-image-background-color",
+  "/add-background-to-photo",
   "/blur-background",
 ]);
-for (const route of indexableToolRoutes) {
+for (const route of [...indexableToolRoutes, ...batchRoutes]) {
   const marker = `data-catalogue-tool="${route}"`;
   const markerIndex = homepage.indexOf(marker);
   assert.notEqual(markerIndex, -1, route + " is missing its catalogue card");
@@ -431,7 +447,7 @@ for (const [slug, variant, effect] of [
   ["/invert-image", "invert", "invert\\(1\\)"],
   ["/compress-image", "compression", "Smaller file"],
   ["/compress-image-to-50kb", "compression-50kb", "50 KB"],
-  ["/resize-image", "resize", "Width × Height"],
+  ["/resize-image", "resize", "resize-image\\.webp"],
   ["/resize-image-1080x1920", "resize-1080x1920", "1080 × 1920"],
   ["/resize-image-1920x1080", "resize-1920x1080", "1920 × 1080"],
   ["/convert-image", "conversion", "Input"],
@@ -443,8 +459,8 @@ for (const [slug, variant, effect] of [
   ["/webp-to-png", "conversion-webp-to-png", "WebP"],
   ["/rotate-image", "transform", "Rotate"],
   ["/flip-image", "transform-flip", "↔"],
-  ["/background-remover", "portrait-ai-remove-background", "Transparent PNG"],
-  ["/blur-background", "portrait-ai-blur-background", "Person in focus"],
+  ["/background-remover", "portrait-ai-remove-background", "background-remover\\.webp"],
+  ["/blur-background", "portrait-ai-blur-background", "blur-background\\.webp"],
 ]) {
   const cardStart = catalogue.indexOf(`data-catalogue-tool="${slug}"`);
   assert.notEqual(cardStart, -1, slug + " is missing its catalogue card");
@@ -452,6 +468,14 @@ for (const [slug, variant, effect] of [
   const card = catalogue.slice(cardStart, cardEnd);
   assert.match(card, new RegExp(`data-demo-variant="${variant.replace(":", "\\:")}"`), slug + " uses the wrong demo variant");
   assert.match(card, new RegExp(effect), slug + " does not visually demonstrate its real effect or ratio");
+}
+
+// Every thumbnail referenced by the catalogue must be present in the release,
+// with the same bytes as the reviewed source asset.
+for (const asset of new Set([...homepage.matchAll(/src="(\/tools\/thumbnails\/[^"?]+\.webp)"/g)].map(match => match[1]))) {
+  const relative = asset.slice(1);
+  assert.ok(exists(relative), `missing catalogue thumbnail: ${asset}`);
+  assert.deepEqual(fs.readFileSync(path.join(dist, relative)), fs.readFileSync(path.join("public", relative)), `stale catalogue thumbnail: ${asset}`);
 }
 
 const expectedTitles = new Map([
@@ -464,7 +488,7 @@ const expectedTitles = new Map([
   ["/resize-image", "Resize Image Online for Free | SafeImageTools"],
   ["/square-image", "Square Image Maker – Make Any Image Square Online"],
   ["/square-image-cropper", "Square Image Cropper – Crop Images to 1:1 Online"],
-  ["/passport-size-photo", "Passport Photo Cropper: 600 × 600 JPEG | SafeImageTools"],
+  ["/passport-size-photo", "Passport Photo Cropper: 600 × 600 pixels | SafeImageTools"],
   ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | SafeImageTools"],
   ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | SafeImageTools"],
   ["/crop-image", "Crop Image Online for Free | SafeImageTools"],
@@ -476,6 +500,7 @@ const expectedTitles = new Map([
   ["/crop-image-16x9", "Crop Image to 16:9 Online | SafeImageTools"],
   ["/crop-image-9x16", "Crop Image to 9:16 Online | SafeImageTools"],
   ["/brighten-image", "Brighten Image Online for Free | SafeImageTools"],
+  ["/image-enhancer", "Image Enhancer Online | SafeImageTools"],
   ["/darken-image", "Darken Image Online for Free | SafeImageTools"],
   ["/grayscale-image", "Make an Image Grayscale Online | SafeImageTools"],
   ["/invert-image", "Invert Image Colors Online for Free | SafeImageTools"],
@@ -491,6 +516,10 @@ const expectedTitles = new Map([
   ["/rotate-image", "Rotate Image Online - 90°, 180° or 270° | SafeImageTools"],
   ["/flip-image", "Flip Image Online - Horizontal or Vertical | SafeImageTools"],
   ["/background-remover", "Free AI Background Remover for Photos | SafeImageTools"],
+  ["/transparent-background-maker", "Transparent Background Maker | SafeImageTools"],
+  ["/white-background-maker", "White Background Maker for Photos | SafeImageTools"],
+  ["/change-image-background-color", "Change Image Background Color | SafeImageTools"],
+  ["/add-background-to-photo", "Add a Background to a Photo | SafeImageTools"],
   ["/blur-background", "Blur Photo Background Online Free | SafeImageTools"],
 ]);
 const expectedApplicationNames = new Map([
@@ -515,6 +544,7 @@ const expectedApplicationNames = new Map([
   ["/crop-image-16x9", "Crop Image to 16:9 | SafeImageTools"],
   ["/crop-image-9x16", "Crop Image to 9:16 | SafeImageTools"],
   ["/brighten-image", "Brighten Image | SafeImageTools"],
+  ["/image-enhancer", "Image Enhancer | SafeImageTools"],
   ["/darken-image", "Darken Image | SafeImageTools"],
   ["/grayscale-image", "Grayscale Image | SafeImageTools"],
   ["/invert-image", "Invert Image | SafeImageTools"],
@@ -530,6 +560,10 @@ const expectedApplicationNames = new Map([
   ["/rotate-image", "Rotate Image | SafeImageTools"],
   ["/flip-image", "Flip Image | SafeImageTools"],
   ["/background-remover", "Background Remover | SafeImageTools"],
+  ["/transparent-background-maker", "Transparent Background Maker | SafeImageTools"],
+  ["/white-background-maker", "White Background Maker | SafeImageTools"],
+  ["/change-image-background-color", "Change Image Background Color | SafeImageTools"],
+  ["/add-background-to-photo", "Add Background to Photo | SafeImageTools"],
   ["/blur-background", "Blur Photo Background | SafeImageTools"],
 ]);
 const focusedStateExpectations = new Map([
@@ -763,6 +797,12 @@ for (const { route, file } of pageEntries) {
   for (const trustRoute of trustRoutes) {
     assert.match(html, new RegExp(`href="${trustRoute}"`), route + " footer is missing " + trustRoute);
   }
+  if (route === "/bulk-background-remover") {
+    assert.match(html, /data-testid="bulk-background-remover"/, "bulk background remover must hydrate its sequential tool");
+    assert.match(html, /up to 20 static JPG, PNG, or WebP photos/i, "bulk background remover must disclose its supported queue size");
+    assert.match(html, /100 MiB total input/i, "bulk background remover must disclose its aggregate input cap");
+    assert.match(html, /uses one credit after successful processing/i, "bulk background remover must disclose the HD credit rule");
+  }
 
   assert.ok(!seenTitles.has(title), route + " duplicates the title used by " + seenTitles.get(title));
   assert.ok(
@@ -954,9 +994,17 @@ for (const href of ["/", "/sitemap.xml", "/llms.txt"]) {
 }
 
 const robots = read("robots.txt");
-if (process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging") {
+if (isStagingBuild) {
   assert.match(robots, /^User-agent: \*\s*\nDisallow: \/\s*$/);
-  assert.match(read("index.html"), /<meta name="robots" content="noindex,nofollow"/);
+  for (const { route, file } of pageEntries) {
+    const html = read(file);
+    assert.match(html, /<meta name="robots" content="noindex,nofollow"/, route + " staging page must be noindex,nofollow");
+    assertAdSense(html, false);
+  }
+  if (exists("subscribe.html")) {
+    assert.match(read("subscribe.html"), /<meta name="robots" content="noindex,nofollow"/, "subscribe staging page must be noindex,nofollow");
+    assertAdSense(read("subscribe.html"), false);
+  }
 } else {
 assert.match(robots, /User-agent:\s*\*\s*\nAllow:\s*\//s);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];

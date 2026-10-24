@@ -6,6 +6,7 @@ interface Props {
   description: string;
   canonicalPath?: string;
   noindex?: boolean;
+  noAds?: boolean;
 }
 
 const {
@@ -13,6 +14,7 @@ const {
   description,
   canonicalPath,
   noindex = false,
+  noAds = false,
 } = Astro.props;
 
 if (!Astro.site) {
@@ -20,7 +22,7 @@ if (!Astro.site) {
 }
 const staging = import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 const site = Astro.site;
-const loadAdsense = import.meta.env.PROD && !staging && !noindex && site.origin === "https://safeimagetools.com";
+const loadAdsense = import.meta.env.PROD && !staging && !noindex && !noAds && site.origin === "https://safeimagetools.com";
 const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og-image.png?v=2", site);
 const sitemapUrl = new URL("sitemap.xml", site);
@@ -67,7 +69,7 @@ const socialImageAlt = "SafeImageTools free image tools for resizing, compressin
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={socialImageAlt} />
   </head>
-  <body class="bg-[#f6f6f3] text-[#1e211e] antialiased">
+  <body class="bg-[var(--sit-paper)] text-[var(--sit-ink)] antialiased">
     <slot />
     <script>
       import "../scripts/tracked-links";

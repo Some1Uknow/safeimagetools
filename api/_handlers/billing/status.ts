@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { getAccessSnapshot } from "../../_lib/entitlements.ts";
-import { getDatabasePool } from "../../_lib/db.ts";
+import { getDatabasePool, runInTransaction } from "../../_lib/db.ts";
+import { expireBatchCreditOperations } from "../../_lib/batch-credits.ts";
 import { billingJson, handleBillingError, requireVerifiedUser } from "../../_lib/billing-http.ts";
 
 import { isPremiumCheckoutAllowedForUser, parsePremiumCheckoutAccountAllowlist } from "../../_lib/billing.ts";
@@ -13,8 +14,10 @@ export default async function statusRoute(request: IncomingMessage, response: Se
   }
   try {
     const user = await requireVerifiedUser(request);
-    const snapshot = await getAccessSnapshot(getDatabasePool(), user.id);
-    billingJson(response, 200, { data: { ...snapshot, userId: user.id, checkoutEnabled: !snapshot.checkoutBlocked && isPremiumCheckoutAllowedForUser(user, {
+    const pool = getDatabasePool();
+    await runInTransaction((client) => expireBatchCreditOperations(client, user.id));
+    const snapshot = await getAccessSnapshot(pool, user.id);
+    billingJson(response, 200, { data: { ...snapshot, userId: user.id, checkoutEnabled: isPremiumCheckoutAllowedForUser(user, {
       checkoutEnabled: process.env.PREMIUM_CHECKOUT_ENABLED === "true",
       checkoutAccountAllowlist: parsePremiumCheckoutAccountAllowlist(process.env.PREMIUM_CHECKOUT_ACCOUNT_ALLOWLIST),
     }) } });

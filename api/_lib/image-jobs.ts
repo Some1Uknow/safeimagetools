@@ -1,3 +1,4 @@
+import { reserveAiCredit, settleAiCredit } from "./credits.ts";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { Pool, PoolClient, QueryResultRow } from "pg";
 import { getAccessSnapshot } from "./entitlements.ts";
@@ -190,18 +191,8 @@ async function premiumEntitlement(db: Db, userId: string, now: Date) {
   if (access.premiumActive && !access.accessFresh) {
     throw new ImageApiError(503, "access_verification_stale", "Your Premium access is being checked. Try again shortly.", 30);
   }
-  if (!access.premiumActive) return null;
-  const result = await db.query<{ period_index: number; quota: number; consumed: number; reserved: number; attempt_count: number }>(
-    `SELECT period_index, quota, consumed, reserved, attempt_count
-       FROM entitlement_periods
-      WHERE user_id = $1 AND period_end > $2
-      ORDER BY period_start DESC
-      LIMIT 1 FOR UPDATE`,
-    [userId, now],
-  );
-  const period = result.rows[0];
-  if (!period) throw new ImageApiError(503, "entitlement_period_unavailable", "Your Premium usage could not be checked. Try again shortly.");
-  return { ...access, period };
+  if (!access.premiumActive && access.purchasedCredits <= 0) return null;
+  return access;
 }
 
 async function releaseJobAllowance(db: Db, jobId: string, consume: boolean, settledMicroUsd = 0): Promise<void> {
@@ -322,18 +313,6 @@ export async function createImageJob({
           WHERE owner_key = $1`,
         [owner.ownerKey, today],
       );
-    } else {
-      if (!entitlement || entitlement.period.attempt_count >= IMAGE_LIMITS.maxPaidMonthlyAttempts) {
-        throw new ImageApiError(429, "paid_attempt_limit", "You have reached this month’s image processing limit. Try again after the reset.", 86400);
-      }
-      if (entitlement.period.consumed + entitlement.period.reserved >= entitlement.period.quota) {
-        throw new ImageApiError(429, "paid_success_limit", "You have used this month’s Premium image allowance. Try again after the reset.", 86400);
-      }
-      await client.query(
-        `UPDATE entitlement_periods SET reserved = reserved + 1, attempt_count = attempt_count + 1, updated_at = now()
-          WHERE user_id = $1 AND period_index = $2`,
-        [owner.userId, entitlement.period.period_index],
-      );
     }
 
     const day = today;
@@ -370,13 +349,7 @@ export async function createImageJob({
       `UPDATE image_admission_state SET pending_count = pending_count + 1, retained_count = retained_count + 1, updated_at = now()
         WHERE singleton = true`,
     );
-    if (isPaid && entitlement) {
-      await client.query(
-        `INSERT INTO usage_reservations (id, job_id, owner_key, user_id, period_index, state, reserved_micro_usd)
-         VALUES ($1, $2, $3, $4, $5, 'reserved', $6)`,
-        [randomUUID(), jobId, owner.ownerKey, owner.userId, entitlement.period.period_index, config.reservationMicroUsd],
-      );
-    }
+
     const created = await client.query<ImageJobRecord>("SELECT * FROM image_jobs WHERE id = $1", [jobId]);
     return { job: created.rows[0], existing: false };
   });
@@ -681,8 +654,6 @@ export async function admitImageRender({
     if (!job) throw new ImageApiError(404, "job_not_found", "This image job could not be found.");
     if (job.state !== "ready" || !job.job_expires_at || job.job_expires_at <= now) throw new ImageApiError(409, "image_not_ready", "This image is not ready for an HD download.");
     if (!owner.userId) throw new ImageApiError(401, "sign_in_required", "Sign in to download the original-size image.");
-    const entitlement = await premiumEntitlement(client, owner.userId, now);
-    if (!entitlement) throw new ImageApiError(403, "premium_required", "Premium access is required for an HD download.");
     if (job.action === "remove-background" && strength !== 0) throw new ImageApiError(400, "invalid_strength", "Background removal does not use a blur strength.");
 
     const priorOperation = await client.query<{ body_hash: string; resource_id: string }>(
@@ -719,6 +690,9 @@ export async function admitImageRender({
        VALUES ($1, $2, $3, $4, $5, 'queued', $6, $7::date, $8::date)`,
       [renderId, jobId, owner.ownerKey, strength, settingsHash, config.renderReservationMicroUsd, day, month],
     );
+    if (!await reserveAiCredit(client, owner.userId, renderId, now)) {
+      throw new ImageApiError(403, "premium_required", "You need an AI credit for this HD result. Choose a credit pack or Premium.");
+    }
     await client.query("UPDATE image_render_usage SET admitted_variants = admitted_variants + 1, updated_at = now() WHERE job_id = $1", [jobId]);
     await client.query("UPDATE image_admission_state SET pending_count = pending_count + 1, updated_at = now() WHERE singleton = true");
     await reserveImageOperation(client, owner.ownerKey, "render", idempotencyKey, bodyHash, renderId);
@@ -750,7 +724,7 @@ export async function signImageDownload({
     const job = result.rows[0];
     if (!job) throw new ImageApiError(404, "job_not_found", "This image job could not be found.");
     if (job.state !== "ready" || !job.job_expires_at || job.job_expires_at <= now) throw new ImageApiError(410, "job_expired", "This image is not available. Upload it again to continue.");
-    const access = owner.userId ? await premiumEntitlement(client, owner.userId, now) : null;
+    const access = kind === "preview" && job.client_preview && owner.userId ? await premiumEntitlement(client, owner.userId, now) : null;
     let keys: Array<{ key: string; role: "download" | "source" | "mask"; bytes: number }>;
     if (kind === "preview" && job.client_preview) {
       if (!owner.userId || !access) throw new ImageApiError(owner.userId ? 403 : 401, "premium_required", "Premium access is required to open this image.");
@@ -779,7 +753,7 @@ export async function signImageDownload({
         keys.push({ key: job.preview_mask_key, role: "mask", bytes: byKey.get(job.preview_mask_key) ?? 0 });
       }
     } else {
-      if (!owner.userId || !access) throw new ImageApiError(owner.userId ? 403 : 401, owner.userId ? "premium_required" : "sign_in_required", owner.userId ? "Premium access is required for an HD download." : "Sign in to download the original-size image.");
+      if (!owner.userId) throw new ImageApiError(401, "sign_in_required", "Sign in to download your image.");
       if (!renderId) throw new ImageApiError(400, "render_required", "Request an HD output before downloading it.");
       const renderResult = await client.query<{ state: string; output_key: string | null; output_bytes: number | null }>(
         "SELECT state, output_key, output_bytes FROM image_renders WHERE id = $1 AND job_id = $2 AND owner_key = $3 FOR UPDATE",
@@ -817,21 +791,23 @@ export async function signImageDownload({
 }
 
 export async function claimNextImageWork({ pool = getDatabasePool(), now = new Date() }: { pool?: Pool; now?: Date } = {}) {
+  // A bounded 30-second head start prioritizes paid work without starving older free jobs.
+  // Running leases are never preempted. HD render requests are paid work too.
   return transaction(pool, async (client) => {
-    const jobResult = await client.query<{ id: string; created_at: Date }>(
-      `SELECT id, created_at FROM image_jobs WHERE state = 'queued' AND due_at <= $1
-        ORDER BY due_at, created_at, id FOR UPDATE SKIP LOCKED LIMIT 1`,
+    const jobResult = await client.query<{ id: string; created_at: Date; priority_at: Date }>(
+      `SELECT id, created_at, created_at - CASE WHEN free_budget THEN interval '0 seconds' ELSE interval '30 seconds' END AS priority_at FROM image_jobs WHERE state = 'queued' AND due_at <= $1
+        ORDER BY priority_at, due_at, created_at, id FOR UPDATE SKIP LOCKED LIMIT 1`,
       [now],
     );
-    const renderResult = await client.query<{ id: string; created_at: Date }>(
-      `SELECT id, created_at FROM image_renders WHERE state = 'queued' AND created_at <= $1
+    const renderResult = await client.query<{ id: string; created_at: Date; priority_at: Date }>(
+      `SELECT id, created_at, created_at - interval '30 seconds' AS priority_at FROM image_renders WHERE state = 'queued' AND created_at <= $1
         ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1`,
       [now],
     );
     const job = jobResult.rows[0];
     const render = renderResult.rows[0];
     if (!job && !render) return null;
-    const useJob = Boolean(job && (!render || job.created_at <= render.created_at));
+    const useJob = Boolean(job && (!render || job.priority_at <= render.priority_at));
     const id = useJob ? job!.id : render!.id;
     const leaseToken = randomUUID();
     const table = useJob ? "image_jobs" : "image_renders";
@@ -883,6 +859,7 @@ export async function failImageLease({
     );
     const render = renderResult.rows[0];
     if (!render) return false;
+    await settleAiCredit(client, id, false);
     await client.query("UPDATE image_renders SET state = 'failed', lease_token = NULL, lease_until = NULL, safe_error_code = $3, updated_at = now() WHERE id = $1 AND lease_token = $2", [id, leaseToken, safeCode]);
     await client.query("UPDATE image_admission_state SET pending_count = GREATEST(0, pending_count - 1), updated_at = now() WHERE singleton = true");
     const reservation = Number(render.budget_reserved_micro_usd);

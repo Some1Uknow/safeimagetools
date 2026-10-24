@@ -91,6 +91,23 @@ export default function BillingSummary({ dashboard = false }: { dashboard?: bool
     <section className={dashboard ? undefined : "mt-7 border-t border-[#e6e8e2] pt-6"} aria-labelledby="billing-summary-heading">
       <h2 id="billing-summary-heading" className="flex items-center gap-3 text-xl font-semibold text-[#172554]"><AccountIcon kind="premium" />Premium</h2>
       {loading ? <p className="mt-3 text-sm text-[#626960]" role="status">Loading billing details…</p> : status ? <>
+        <section className="account-credits-card" data-account-credit-card aria-labelledby="account-credits-heading">
+          <div className="account-credits-card-heading">
+            <div>
+              <h3 id="account-credits-heading">Credits available</h3>
+              <p>Ready for successful HD results and eligible batches.</p>
+            </div>
+            <AccountIcon kind="premium" className="account-credits-card-icon" />
+          </div>
+          <div className="account-credits-total" aria-label={`${status.aiCreditsRemaining.toLocaleString("en-US")} Credits`}>
+            <strong>{status.aiCreditsRemaining.toLocaleString("en-US")}</strong>
+            <span>Credits</span>
+          </div>
+          <div className="account-credits-breakdown">
+            <div><span>Monthly allowance</span><strong>{status.usage.remaining}</strong></div>
+            <div><span>One-Time balance</span><strong>{status.purchasedCredits}</strong></div>
+          </div>
+        </section>
         <div className={dashboard ? "mt-5 border-b border-[#e7edf5] pb-5" : "mt-3 rounded-2xl bg-[#f6f7f3] p-4"}>
           <p className="font-medium text-[#1e211e]">{active ? `Premium ${status.plan === "yearly" ? "yearly" : "monthly"}` : status.checkoutBlocked ? "Your plan needs attention" : "No active Premium plan"}</p>
           <p className="mt-1 text-sm text-[#626960]">
@@ -100,7 +117,8 @@ export default function BillingSummary({ dashboard = false }: { dashboard?: bool
                 : `Next renewal: ${formatDate(status.renewalAt)}.`
               : status.checkoutBlocked ? "Open billing settings to check your payment or subscription." : "Choose a plan when you are ready to use Premium features."}
           </p>
-          {active && <p className="mt-2 text-sm text-[#626960]">{status.usage.remaining} of {status.usage.total} AI images remaining this month</p>}
+          <p className="mt-2 text-sm text-[#626960]">{status?.purchasedCredits ?? 0} purchased credits · never expire</p>
+          {active && <p className="mt-2 text-sm text-[#626960]">{status.usage.remaining} of {status.usage.total} monthly credits remaining</p>}
           {active && status.usage.resetsAt && <p className="mt-1 text-xs text-[#626960]">Allowance resets {formatDate(status.usage.resetsAt)} (UTC).</p>}
           {active && !status.accessFresh && <p className="mt-2 text-xs text-amber-800">We’re checking your plan. New image edits may take a moment to become available.</p>}
         </div>

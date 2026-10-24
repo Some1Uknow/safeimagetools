@@ -165,21 +165,19 @@ test("Premium specification 03 image-processing gate", async (t) => {
       assert.deepEqual(status.data.hdDimensions, { width: original.height, height: original.width });
       const previewScale = Math.min(0.65, 900 / Math.max(original.height, original.width));
       assert.deepEqual(status.data.previewDimensions, { width: Math.floor(original.height * previewScale), height: Math.floor(original.width * previewScale) });
-      assert.equal(status.data.clientPreview, true);
+      assert.equal(status.data.clientPreview, false);
       const artifacts = await pool.query("SELECT kind FROM image_artifacts WHERE job_id = $1 AND deleted_at IS NULL ORDER BY kind", [uploaded.jobId]);
-      assert.deepEqual(artifacts.rows.map(row => row.kind), ["canonical", "full_mask", "upload"], "paid processing stores no preview files");
+      assert.deepEqual(artifacts.rows.map(row => row.kind), ["canonical", "full_mask", "preview", "preview_mask", "preview_source", "upload"], "paid previews must not expose full-size source/mask files");
       const local = await issueSignedPreview(uploaded.jobId, user.cookie);
-      assert.equal(local.clientPreview, true);
-      assert.equal(local.downloadUrl, null);
-      for (const url of [local.sourceUrl, local.maskUrl]) {
-        const response = await fetch(url);
-        assert.equal(response.status, 200);
-        const metadata = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
-        assert.deepEqual({ width: metadata.width, height: metadata.height }, status.data.hdDimensions);
-      }
+      assert.equal(local.clientPreview, false);
+      assert.equal(local.sourceUrl ?? null, null);
+      assert.equal(local.maskUrl ?? null, null);
+      const previewResponse = await fetch(local.downloadUrl);
+      const metadata = await sharp(Buffer.from(await previewResponse.arrayBuffer())).metadata();
+      assert.deepEqual({ width: metadata.width, height: metadata.height }, status.data.previewDimensions);
       await pool.query("UPDATE billing_subscriptions SET access_block_reason = 'refunded' WHERE user_id = $1", [user.id]);
-      const revoked = await apiRequest(baseURL, "/api/images/download", { body: { jobId: uploaded.jobId, kind: "preview" }, cookie: user.cookie });
-      assert.equal(revoked.status, 403, "a revoked account cannot fetch a full-size mask through preview signing");
+      const freePreview = await issueSignedPreview(uploaded.jobId, user.cookie);
+      assert.equal(freePreview.clientPreview, false, "a free reduced preview stays available after paid credits are blocked");
       await pool.query("UPDATE billing_subscriptions SET access_block_reason = NULL WHERE user_id = $1", [user.id]);
       const renderResponse = await apiRequest(baseURL, "/api/images/render", { body: { jobId: uploaded.jobId, strength: 0 }, cookie: user.cookie, idempotencyKey: randomUUID() });
       const render = await json(renderResponse);
@@ -216,7 +214,7 @@ test("Premium specification 03 image-processing gate", async (t) => {
       assert.equal(cancelled.status, 200);
     });
 
-    await t.test("I07 concurrent paid admissions reserve one remaining success unit exactly once", async () => {
+    await t.test("I07 concurrent preview admissions leave credits untouched", async () => {
       const user = await createVerifiedTestUser({ baseURL, runtime, label: "i07" });
       await grantTestPremium(pool, user.id);
       await pool.query("UPDATE entitlement_periods SET consumed = 199, reserved = 0, attempt_count = 0 WHERE user_id = $1 AND period_index = 0", [user.id]);
@@ -228,13 +226,25 @@ test("Premium specification 03 image-processing gate", async (t) => {
       assert.equal(accepted.length, 1);
       const period = await pool.query("SELECT consumed, reserved FROM entitlement_periods WHERE user_id = $1 AND period_index = 0", [user.id]);
       assert.equal(Number(period.rows[0].consumed), 199);
-      assert.equal(Number(period.rows[0].reserved), 1);
+      assert.equal(Number(period.rows[0].reserved), 0);
       assert.equal(Number((await pool.query("SELECT pending_count FROM image_admission_state WHERE singleton = true")).rows[0].pending_count), 1);
       const created = accepted[0].value;
       await imageJobs.cancelImageJob({ owner, jobId: created.jobId, idempotencyKey: randomUUID(), pool });
       assert.equal((await pool.query("SELECT reserved FROM entitlement_periods WHERE user_id = $1 AND period_index = 0", [user.id])).rows[0].reserved, 0);
       assert.equal(Number((await pool.query("SELECT pending_count FROM image_admission_state WHERE singleton = true")).rows[0].pending_count), 0);
       assert.ok(created.upload.url);
+    });
+
+    await t.test("I07c purchased credits allow paid admission after the free daily limit", async () => {
+      const user = await createVerifiedTestUser({ baseURL, runtime, label: "pack-admission" });
+      await pool.query(`INSERT INTO purchased_credit_grants(payment_id,user_id,product_id,credits,provider_event_at) VALUES($1,$2,'pdt_max_test',75,now())`,[`pay_${randomUUID()}`,user.id]);
+      await pool.query(`INSERT INTO image_owner_limits(owner_key,window_start,image_attempts,create_attempts) VALUES($1,current_date,3,3) ON CONFLICT(owner_key) DO UPDATE SET image_attempts=3`,[`u:${user.id}`]);
+      const owner = { ownerKey: `u:${user.id}`, userId: user.id, guestOwnerHash: null, guestProofHash: null, emailVerified: true };
+      const job = await imageJobs.createImageJob({ owner, action: "remove-background", idempotencyKey: randomUUID(), pool });
+      const saved = (await pool.query('SELECT free_budget FROM image_jobs WHERE id=$1',[job.jobId])).rows[0];
+      assert.equal(saved.free_budget,false,"credit buyers use the paid queue and budget");
+      await imageJobs.cancelImageJob({ owner,jobId:job.jobId,idempotencyKey:randomUUID(),pool });
+      assert.equal((await pool.query('SELECT consumed,reserved FROM purchased_credit_grants WHERE user_id=$1',[user.id])).rows[0].consumed,0,"preview admission does not consume a credit");
     });
 
     await t.test("I07b cancellation and worker claim have one database winner", async () => {

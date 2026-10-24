@@ -78,7 +78,7 @@ export function ResizeCompression({ source, onReturn }: { source: ResizeResult; 
   />;
 
   return <section className="flex min-h-0 flex-1 flex-col" aria-labelledby="resize-compression-title">
-    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#d9dad4] bg-white px-4 py-3">
+    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--sit-line)] bg-white px-4 py-3">
       <h2 id="resize-compression-title" tabIndex={-1} ref={headingRef} className="text-sm font-semibold">Make the file smaller</h2>
       <button type="button" onClick={onReturn} className="min-h-11 text-sm underline focus-visible:ring-2 focus-visible:ring-[#4264d8]">Back to resized image</button>
     </header>
@@ -87,7 +87,7 @@ export function ResizeCompression({ source, onReturn }: { source: ResizeResult; 
         {image ? <img src={image.src} alt="Resized image to compress" data-clarity-mask="true" className="max-h-[25dvh] max-w-full object-contain md:max-h-[70dvh]" /> : <p role="status">Opening resized image…</p>}
       </div>
       <div className="flex min-h-0 flex-1 md:max-w-sm">
-        <CompressionPanel sourceFile={file} settings={settings} onSettingsChange={change => setSettings(previous => ({ ...previous, ...change }))} onCompress={() => void compress()} isCompressing={busy || !image} errorMessage={error} imageWidth={source.width} imageHeight={source.height} />
+        <CompressionPanel sourceFile={file} settings={settings} onSettingsChange={change => setSettings(previous => ({ ...previous, ...change, format: source.format }))} onCompress={() => void compress()} isCompressing={busy || !image} errorMessage={error} imageWidth={source.width} imageHeight={source.height} />
       </div>
     </div>
   </section>;

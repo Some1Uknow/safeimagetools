@@ -1,6 +1,5 @@
 "use client";
 
-import { canEncodeWebp } from "@/lib/browser-capabilities";
 
 import type { ExportSettings, ExportFormat } from "@/lib/types";
 import { PanelShell, fieldClass } from "./PanelShell";
@@ -43,17 +42,17 @@ export function ExportPanel({
   return (
     <PanelShell action={isExporting ? "Preparing result…" : "Create result"} onAction={onExport} busy={isExporting} error={errorMessage}>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs text-[#555a54]">Format
-          <select aria-label="Output format" className={fieldClass} value={settings.format} onChange={event => onSettingsChange({format: event.target.value as ExportFormat})}>{FORMATS.map(format => <option key={format.value} value={format.value} disabled={format.value === "webp" && !canEncodeWebp()}>{format.label}</option>)}</select>
+        <label className="text-xs text-[var(--sit-muted)]">Format
+          <select aria-label="Output format" disabled className={fieldClass} value={settings.format} onChange={event => onSettingsChange({format: event.target.value as ExportFormat})}>{FORMATS.filter(format => format.value === settings.format).map(format => <option key={format.value} value={format.value}>{format.label}</option>)}</select>
         </label>
-        <label className="text-xs text-[#555a54]">Scale
+        <label className="text-xs text-[var(--sit-muted)]">Scale
           <select aria-label="Output scale" className={fieldClass} value={settings.scale} onChange={event => onSettingsChange({scale: Number(event.target.value)})}>{SCALES.map(scale => <option key={scale.value} value={scale.value}>{scale.label}</option>)}</select>
         </label>
       </div>
-      {(settings.format === "jpeg" || settings.format === "webp") && <label className="mt-2 flex min-h-11 items-center gap-2 text-xs text-[#555a54]">Quality
+      {(settings.format === "jpeg" || settings.format === "webp") && <label className="mt-2 flex min-h-11 items-center gap-2 text-xs text-[var(--sit-muted)]">Quality
         <input aria-label="Export quality" type="range" min={10} max={100} value={settings.quality} onChange={event => onSettingsChange({quality: Number(event.target.value)})} className="min-h-11 min-w-0 flex-1" />{settings.quality}%
       </label>}
-      <p className="mt-2 text-xs text-[#555a54]">{outputWidth} × {outputHeight}px</p>
+      <p className="mt-2 text-xs text-[var(--sit-muted)]">{outputWidth} × {outputHeight}px</p>
     </PanelShell>
   );
 }

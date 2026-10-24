@@ -19,11 +19,11 @@ try {
       assert.ok(await page.getByText('$1.67',{exact:false}).isVisible());
       assert.equal(await page.getByRole('dialog').count(),0,'pricing has no popup step');
       await page.getByRole('button',{name:'Monthly',exact:true}).click();
-      assert.ok(await page.getByRole('button',{name:'Continue with monthly plan',exact:true}).isVisible());
+      assert.ok(await page.getByRole('button',{name:'Subscribe to monthly plan',exact:true}).isVisible());
       assert.ok(await page.getByText('$1.99',{exact:false}).first().isVisible());
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pricing fits viewport');
       await page.reload();
-      await page.getByRole('button',{name:'Continue with monthly plan',exact:true}).waitFor();
+      await page.getByRole('button',{name:'Subscribe to monthly plan',exact:true}).waitFor();
       await yearly.click();
       await page.screenshot({path:`reports/premium-ui-audit-2026-10-10/pricing-${name}.png`,fullPage:true});
       await page.goto(`${test.baseURL}/sign-in`);
@@ -36,8 +36,8 @@ try {
       await page.screenshot({path:`reports/premium-ui-audit-2026-10-10/pricing-signed-in-${name}.png`,fullPage:true});
       await page.unroute('**/api/billing/plans');
       await page.goto(`${test.baseURL}/pricing`);
-      await page.getByText('Premium isn’t available yet.',{exact:false}).waitFor();
-      assert.equal(await page.getByRole('button',{name:'Continue with yearly plan',exact:true}).isDisabled(),true,'real disabled catalog blocks purchase');
+      await page.getByText('Checkout is temporarily unavailable.',{exact:false}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Subscribe to yearly plan',exact:true}).isDisabled(),true,'real disabled catalog blocks purchase');
       console.log(`${name}: pricing fits; inline cadence, saved selection, no popup and disabled checkout pass`);
     } finally {await browser.close();}
   }

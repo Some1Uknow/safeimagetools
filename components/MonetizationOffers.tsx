@@ -1,0 +1,54 @@
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { trackPremium, type PaywallContext } from "@/lib/premium-analytics";
+import { CREDIT_PACKS, formatOfferPrice, formatPremiumMonthlyEquivalent, PREMIUM_PLANS, type CheckoutOffer, type PremiumPlan } from "@/lib/premium-pricing";
+
+export type PurchaseCategory = "one-time" | "subscription";
+export const CREDIT_EXPLANATION = "Credits cover successful HD edits and eligible paid batch processing.";
+export function PurchaseArrow() { return <span className="sit-arrow" aria-hidden="true">↗</span>; }
+
+export default function MonetizationOffers({ onCheckout, busy = false, enabled = true, subscriptionOnly = false, subscriptionBlocked = false, subscriptionNeedsAttention = false, context = { source: "pricing" }, category, onCategoryChange }: {
+  context?: PaywallContext; onCheckout: (offer: CheckoutOffer) => void; busy?: boolean; enabled?: boolean; subscriptionOnly?: boolean; subscriptionBlocked?: boolean; subscriptionNeedsAttention?: boolean;
+  category?: PurchaseCategory; onCategoryChange?: (category: PurchaseCategory) => void;
+}) {
+  const id = useId();
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [localCategory, setLocalCategory] = useState<PurchaseCategory>("one-time");
+  const [plan, setPlan] = useState<PremiumPlan>("yearly");
+  const active = subscriptionOnly ? "subscription" : category ?? localCategory;
+  const disabled = busy || !enabled;
+  const chooseCategory = (next: PurchaseCategory) => {
+    if (next !== active && next === "subscription") setPlan("yearly");
+    setLocalCategory(next); onCategoryChange?.(next);
+  };
+  const tabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault(); const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
+    chooseCategory(next === 0 ? "one-time" : "subscription"); tabs.current[next]?.focus();
+  };
+  return <div className="sit-offers">
+    {!subscriptionOnly && <div className="sit-offer-topline"><div className="sit-tabs" role="tablist" aria-label="Purchase type">
+      {(["one-time", "subscription"] as const).map((value, index) => <button key={value} ref={element => { tabs.current[index] = element; }} type="button" role="tab" id={`${id}-${value}-tab`} aria-selected={active === value} aria-controls={`${id}-${value}-panel`} tabIndex={active === value ? 0 : -1} onClick={() => chooseCategory(value)} onKeyDown={event => tabKey(event, index)}>{value === "one-time" ? "One-Time" : "Subscription"}</button>)}
+    </div><p className="sit-caption">{active === "one-time" ? "Pay once. Credits never expire." : "Monthly credits and larger batches."}</p></div>}
+    <div key={active} className="sit-offer-panel" role={subscriptionOnly ? undefined : "tabpanel"} id={`${id}-${active}-panel`} aria-labelledby={subscriptionOnly ? undefined : `${id}-${active}-tab`}>
+      {active === "one-time" ? <div className="sit-pack-grid">{(["max", "starter"] as const).map(offer => <article key={offer} className={`sit-pack ${offer === "max" ? "sit-pack-featured" : ""}`}>
+        <div className="sit-pack-top"><h3>{CREDIT_PACKS[offer].label}</h3>{offer === "max" && <span className="sit-badge">Best-value one-time pack</span>}</div>
+        <p className="sit-pack-description">{offer === "max" ? "More room for HD results and eligible batch work." : "A small top-up for a few paid results."}</p>
+        <p className="sit-price">{formatOfferPrice(offer)}<span>one-time payment</span></p>
+        <p className="sit-quantity">{CREDIT_PACKS[offer].credits} credits</p><p className="sit-caption">Never expire · no subscription</p>
+        <button type="button" disabled={disabled} onClick={() => onCheckout(offer)} className={`sit-button ${offer === "starter" ? "sit-button-secondary" : ""}`}>{busy ? "Opening checkout…" : `Get ${CREDIT_PACKS[offer].label}`}<PurchaseArrow /></button>
+        <ul className="sit-checks"><li>HD background removal, blur and background tools</li><li>Eligible batch resize, compression and conversion</li><li>Pay once; credits never expire</li></ul>
+      </article>)}</div> : <article className="sit-subscription">
+        <div className="sit-subscription-purchase"><div className="sit-pack-top"><h3>Premium</h3>{plan === "yearly" && <span className="sit-badge">Recommended yearly</span>}</div><p className="sit-pack-description">For regular edits and larger batches.</p>
+          <div className="sit-tabs sit-billing-toggle" role="group" aria-label="Billing frequency">{(["monthly", "yearly"] as const).map(value => <button key={value} type="button" aria-pressed={plan === value} onClick={() => { setPlan(value); trackPremium("premium_plan_selected", context, { plan: value }); }}>{value === "monthly" ? "Monthly" : `Yearly · Save ${PREMIUM_PLANS.yearly.savingsPercent}%`}</button>)}</div>
+          <div className={`sit-plan-summary sit-plan-summary-${plan}`} aria-live="polite">
+            <p className="sit-price">{formatOfferPrice(plan)}<span>/ {plan === "yearly" ? "year" : "month"}</span></p><p className="sit-caption">{plan === "yearly" ? `Save ${PREMIUM_PLANS.yearly.savingsPercent}% vs 12 monthly payments · about ${formatPremiumMonthlyEquivalent()}/month.` : `${formatOfferPrice(plan)} billed monthly.`}</p>
+            <p className="sit-quantity">200 credits refreshed monthly</p><p className="sit-caption">Monthly credits do not roll over. Both plans renew automatically at the selected cadence.</p>
+          </div>
+          {subscriptionBlocked ? <a className="sit-button sit-button-secondary" href="/account#premium">{subscriptionNeedsAttention ? "Review your plan" : "Manage your plan"}<PurchaseArrow /></a> : <button type="button" disabled={disabled} onClick={() => onCheckout(plan)} className="sit-button">{busy ? "Opening checkout…" : `Choose ${plan === "yearly" ? "Yearly" : "Monthly"} Premium`}<PurchaseArrow /></button>}
+          <p className={`sit-fine sit-plan-fine sit-plan-fine-${plan}`}>{plan === "yearly" ? `Billed ${formatOfferPrice(plan)} once per year; renews yearly unless cancelled.` : `${formatOfferPrice(plan)} charged monthly; renews monthly unless cancelled.`} Cancel from your account. Tax calculated at checkout.</p>
+        </div>
+        <div className="sit-subscription-benefits"><span className="sit-eyebrow">Included with Premium</span><h4>More room for recurring work.</h4><ul className="sit-checks"><li>HD background removal, blur and background tools</li><li>Eligible batch resize, compression and conversion</li><li>HEIC batch conversion</li></ul><p className="sit-caption">Eligible batches can include up to 100 images when the account is eligible and the available balance covers the estimated cost. First 5 ordinary batch images are free.</p></div>
+      </article>}
+    </div>
+  </div>;
+}

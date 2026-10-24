@@ -1,93 +1,65 @@
 import { useEffect, useRef, useState } from "react";
-import PremiumBenefits from "./PremiumBenefits";
-import { formatPremiumPrice, formatPremiumMonthlyEquivalent, PREMIUM_PLANS, type PremiumPlan } from "@/lib/premium-pricing";
+import { trackPremium, type PaywallContext } from "@/lib/premium-analytics";
+import { CREDIT_PACKS, formatOfferPrice, type CheckoutOffer } from "@/lib/premium-pricing";
+import MonetizationOffers, { PurchaseArrow } from "./MonetizationOffers";
+import "../src/styles/monetization.css";
 
 interface Props {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onCheckout: (plan: PremiumPlan) => void;
-  busy?: boolean;
-  message?: string;
-  checkoutEnabled?: boolean;
-  initialPlan?: PremiumPlan;
+  context?: PaywallContext; open: boolean; onOpenChange: (open: boolean) => void;
+  onCheckout: (offer: CheckoutOffer) => void; busy?: boolean; message?: string;
+  checkoutEnabled?: boolean; initialPlan?: CheckoutOffer;
+  previewUrl?: string | null; dimensions?: { width: number; height: number } | null;
+  onFreePreview?: () => void; monthlyResetAt?: string | null; subscriptionBlocked?: boolean; subscriptionNeedsAttention?: boolean;
+  batchCount?: number; batchThumbnails?: string[]; onFreeBatch?: () => void;
 }
 
-export default function PremiumDialog({ open, onOpenChange, onCheckout, busy = false, message = "", checkoutEnabled = true, initialPlan = "yearly" }: Props) {
+export default function PremiumDialog({ open, onOpenChange, onCheckout, busy = false, message = "", checkoutEnabled = true, initialPlan = "max", context = { source: "portrait_hd" }, previewUrl, dimensions, onFreePreview, monthlyResetAt, subscriptionBlocked = false, subscriptionNeedsAttention = false, batchCount = 0, batchThumbnails = [], onFreeBatch }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const [plan, setPlan] = useState<PremiumPlan>(initialPlan);
-
+  const [pack, setPack] = useState<"max" | "starter">("max");
+  const [showSubscription, setShowSubscription] = useState(false);
+  const isBatch = context.source === "batch_heic" || context.source === "batch_limit";
+  const isBlur = context.toolId === "blur-background";
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      setPlan(initialPlan);
+      setPack(initialPlan === "starter" ? "starter" : "max"); setShowSubscription(false);
       openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    } else if (!open && dialog.open) dialog.close();
   }, [initialPlan, open]);
-
+  const source = context.source, toolId = context.toolId;
+  useEffect(() => {
+    if (!open) return;
+    const opened = Date.now();
+    trackPremium("paywall_opened", { source, toolId }, { plan: isBatch ? "yearly" : initialPlan });
+    return () => { void trackPremium("paywall_closed", { source, toolId }, { duration_ms: Date.now() - opened }); };
+  }, [open, source, toolId, initialPlan, isBatch]);
   const close = () => onOpenChange(false);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="premium-dialog-title"
-      aria-describedby="premium-dialog-description"
-      onCancel={(event) => { event.preventDefault(); close(); }}
-      onClose={() => {
-        if (open) onOpenChange(false);
-        openerRef.current?.focus();
-      }}
-      onClick={(event) => { if (event.target === event.currentTarget) close(); }}
-      onKeyDown={(event) => {
-        if (event.key !== "Tab") return;
-        const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled])') ?? [])];
-        if (!items.length) return;
-        const first = items[0];
-        const last = items.at(-1)!;
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }}
-      className="m-auto w-[min(94vw,64rem)] max-w-[64rem] rounded-2xl border border-[#e3e5df] bg-white p-0 text-[#1e211e] shadow-[0_28px_80px_rgba(22,31,20,0.22)] backdrop:bg-[#182116]/55"
-    >
-      <div className="grid lg:grid-cols-2"><div className="p-5 sm:p-9">
-        <div className="flex items-start justify-between gap-5">
-          <div>
-            <h2 id="premium-dialog-title" className="text-2xl font-semibold tracking-tight">Get the full-size result</h2>
-          </div>
-          <button type="button" onClick={close} aria-label="Close plans" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#d8dbd4] text-xl text-[#555d52] hover:bg-[#f5f6f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" /></svg></button>
-        </div>
-        <p id="premium-dialog-description" className="mt-3 text-sm leading-6 text-[#626760]">Download your result at <strong className="font-semibold text-[#343934]">original size</strong>. Premium includes <strong className="font-semibold text-[#343934]">200 images per month</strong> across both background tools.</p>
-
-        <div className="relative mt-6 grid grid-cols-2 rounded-full bg-[#f2f3ef] p-1" role="group" aria-label="Billing frequency">
-          <span aria-hidden="true" data-plan-indicator className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-white shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none ${plan === "yearly" ? "translate-x-full" : "translate-x-0"}`} />
-          <button type="button" aria-pressed={plan === "monthly"} onClick={() => setPlan("monthly")} className={`relative min-h-12 rounded-full px-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${plan === "monthly" ? "text-[#1e211e]" : "text-[#626760]"}`}>Monthly</button>
-          <button type="button" aria-pressed={plan === "yearly"} onClick={() => setPlan("yearly")} className={`relative min-h-12 rounded-full px-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${plan === "yearly" ? "text-[#1e211e]" : "text-[#626760]"}`}><span className="block">Yearly</span><span className="block text-xs">Save {PREMIUM_PLANS.yearly.savingsPercent}%</span></button>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-[#e1e5db] bg-[#f8faf6] p-4">
-          <p className="text-4xl font-semibold tracking-tight">{plan === "yearly" ? formatPremiumMonthlyEquivalent() : formatPremiumPrice(plan)}<span className="ml-2 text-base font-medium text-[#626760]">per month</span></p>
-          <p className="mt-2 text-sm leading-5 text-[#626760]">
-            {plan === "monthly"
-              ? "Due today; renews monthly until cancelled."
-              : `Billed annually at ${formatPremiumPrice("yearly")}. Renews yearly until cancelled.`}
-          </p>
-          <p className="mt-2 text-xs leading-5 text-[#626760]">Tax is calculated at checkout.</p>
-        </div>
-        {message && <p className="mt-4 rounded-xl bg-[#fff5f2] px-3 py-2 text-sm text-[#8b3528]" role="alert">{message}</p>}
-        <button
-          type="button"
-          onClick={() => onCheckout(plan)}
-          disabled={busy || !checkoutEnabled}
-          className="mt-5 min-h-12 w-full rounded-xl bg-[#2563eb] px-4 text-sm font-semibold text-white transition hover:bg-[#1d4ed8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55"
-        >
-          {busy ? "Opening secure checkout…" : checkoutEnabled ? `Continue with ${plan} plan` : "Checkout is not available yet"}
-        </button>
-        <p className="mt-3 text-center text-xs leading-5 text-[#73776f]">Cancel from your account at any time. Access continues through your paid term.</p>
-      </div><div className="hidden lg:block [&>aside]:min-h-full [&>aside]:px-9 [&>aside]:py-10 [&_h2]:text-4xl"><PremiumBenefits /></div></div>
-    </dialog>
-  );
+  const freeAction = () => { close(); if (isBatch) onFreeBatch?.(); else onFreePreview?.(); };
+  return <dialog ref={dialogRef} className={`monetization sit-paywall ${isBatch ? "sit-paywall-batch" : ""}`} aria-labelledby="premium-dialog-title" aria-describedby="premium-dialog-description"
+    onCancel={event => { event.preventDefault(); close(); }} onClose={() => { if (open) onOpenChange(false); openerRef.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <button type="button" className="sit-paywall-close" onClick={close} aria-label="Close plans">×</button>
+    <div className="sit-paywall-layout">
+      <div className={`sit-paywall-preview ${!isBatch && !isBlur ? "sit-checker" : ""}`} data-clarity-mask="true">
+        {isBatch ? <><div className="sit-paywall-thumbnails">{batchThumbnails.slice(0,6).map((url,index) => <img key={`${url}-${index}`} src={url} alt="" />)}</div><strong>{batchCount} {batchCount === 1 ? "image" : "images"}, kept together.</strong><p>Your files stay in this tab.</p><span className="sit-paywall-limit">5 ordinary images free <span aria-hidden="true">→</span> up to 100 with credits</span></> : <>{previewUrl && <img className="sit-paywall-result" src={previewUrl} alt={isBlur ? "Your processed background blur preview" : "Your processed background removal preview"} />}<div className="sit-preview-caption"><span>Your processed image</span>{dimensions && <strong>HD · {dimensions.width.toLocaleString()} × {dimensions.height.toLocaleString()} px</strong>}<p>Your image stays here through sign-in and checkout.</p></div></>}
+      </div>
+      <div className="sit-paywall-content"><p className="sit-eyebrow">{isBatch ? "Batch processing" : "Your HD image"}</p>
+        <h2 id="premium-dialog-title">{isBatch ? "Finish your batch." : "Download your full-size result."}</h2>
+        <p id="premium-dialog-description" className="sit-paywall-description">{isBatch ? context.source === "batch_heic" ? "Each successfully converted HEIC image uses 1 credit. One-Time and Premium credits work for the same eligible results." : "The first 5 eligible ordinary images are free. Each successfully processed additional image uses 1 credit, up to 100 images when your available balance and account eligibility allow." : `A successful HD ${isBlur ? "background blur" : "background removal"} uses 1 credit. Failed results and repeat downloads are free.`}</p>
+        {subscriptionBlocked && <div className="sit-paywall-recovery" role="status"><p>{subscriptionNeedsAttention ? "Your Premium plan needs attention." : "Premium is active on this account."} One-Time credit packs remain available below.</p><a href="/account#premium">{subscriptionNeedsAttention ? "Review your plan" : "Manage Premium"}<PurchaseArrow /></a>{monthlyResetAt && !subscriptionNeedsAttention && <small>Your monthly credits refresh {new Intl.DateTimeFormat(undefined, {dateStyle:"medium",timeZone:"UTC"}).format(new Date(monthlyResetAt))} (UTC).</small>}</div>}
+        <>
+          <fieldset className="sit-paywall-packs"><legend className="sit-sr-only">Choose a one-time credit pack</legend>{(["max", "starter"] as const).map(offer => <label key={offer} className={`sit-pack-choice ${pack === offer ? "sit-pack-choice-selected" : ""}`}><input type="radio" name="ai-credit-pack" value={offer} checked={pack === offer} onChange={() => { setPack(offer); trackPremium("premium_plan_selected",context,{plan:offer}); }} /><span><strong>{CREDIT_PACKS[offer].label} · {CREDIT_PACKS[offer].credits} credits</strong><small>{offer === "max" ? "Best value per credit · never expire" : "Never expire"}</small></span><b>{formatOfferPrice(offer)}<small>once</small></b></label>)}</fieldset>
+          <button type="button" className="sit-button" onClick={() => onCheckout(pack)} disabled={busy || !checkoutEnabled}>{busy ? "Opening checkout…" : `Get ${CREDIT_PACKS[pack].label} · ${formatOfferPrice(pack)}`}<PurchaseArrow /></button>
+          <p className="sit-fine">Pay once. Use credits for background removal, blur, and eligible batch processing. Failed items cost no credits. Tax calculated at checkout.</p>
+          {!subscriptionBlocked && <><button type="button" className="sit-text-button sit-subscription-alternative" aria-expanded={showSubscription} onClick={() => setShowSubscription(value => !value)}>Prefer a subscription? View Premium {showSubscription ? "−" : "+"}</button>{showSubscription && <MonetizationOffers subscriptionOnly onCheckout={onCheckout} busy={busy} enabled={checkoutEnabled} context={context} />}</>}
+        </>
+        {message && <p className="sit-notice" role="status">{message}</p>}
+        {!checkoutEnabled && <p className="sit-fine" role="status">Checkout is temporarily unavailable. Your {isBatch ? "files are" : "image is"} still here.</p>}
+        <button className="sit-text-button sit-free-exit" type="button" onClick={freeAction}>{isBatch ? "Choose up to 5 free images" : onFreePreview ? "Download free preview" : "Back to my image"}</button>
+        {!isBatch && <p className="sit-paywall-retention">Image files are deleted within 24 hours. Save results to your device.</p>}
+      </div>
+    </div>
+  </dialog>;
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { canEncodeWebp } from "@/lib/browser-capabilities";
 
 import {
   COMPRESSION_PRESETS_KB,
@@ -78,7 +77,7 @@ export function CompressionPanel({
     >
       <div className="space-y-2">
         {fixedTargetKb !== undefined ? <p className="text-sm font-medium">{fixedTargetKb} KB or less</p> :
-          <label className="block text-xs text-[#555a54]">Target size (KB)
+          <label className="block text-xs text-[var(--sit-muted)]">Target size (KB)
             <input
               id="compression-target-kb"
               className={fieldClass}
@@ -99,11 +98,11 @@ export function CompressionPanel({
               }}
             />
           </label>}
-        <p className="text-xs leading-5 text-[#555a54]">
+        <p className="text-xs leading-5 text-[var(--sit-muted)]">
           {Number.isFinite(targetBytes) && <>{targetBytes.toLocaleString("en-US")} bytes maximum. </>}
           Small limits may reduce dimensions.
         </p>
-        <details className="text-xs text-[#555a54]">
+        <details className="text-xs text-[var(--sit-muted)]">
           <summary className="min-h-9 cursor-pointer py-2">More options</summary>
           <div className="space-y-2">
             {fixedTargetKb === undefined && <label className="block">Preset
@@ -113,8 +112,8 @@ export function CompressionPanel({
               </select>
             </label>}
             <label className="block">Format
-              <select aria-label="Output format" className={fieldClass} value={settings.format} onChange={event => onSettingsChange({format: event.target.value as CompressionSettings["format"]})}>
-                {FORMATS.map(format => <option key={format.value} value={format.value} disabled={format.value === "webp" && !canEncodeWebp()}>{format.label}</option>)}
+              <select aria-label="Output format" disabled className={fieldClass} value={settings.format} onChange={event => onSettingsChange({format: event.target.value as CompressionSettings["format"]})}>
+                {FORMATS.filter(format => format.value === settings.format).map(format => <option key={format.value} value={format.value}>{format.label}</option>)}
               </select>
             </label>
             <p className="truncate" data-clarity-mask="true">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>

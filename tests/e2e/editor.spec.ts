@@ -74,9 +74,10 @@ test("start over accepts a new image instead of retaining the previous result", 
 });
 
 test("encoder format fallback is rejected visibly, then retry produces correctly labeled JPEG", async ({ page }) => {
-  await openImage(page, "editor");
+  await openImage(page, "editor", await fixture("jpeg"));
   await activate(page, page.getByRole("button", { name: "Download (E)", exact: true }));
-  await page.getByRole("combobox", { name: "Output format" }).selectOption("jpeg");
+  await expect(page.getByRole("combobox", { name: "Output format" })).toHaveValue("jpeg");
+  await expect(page.getByRole("combobox", { name: "Output format" })).toBeDisabled();
   await page.evaluate(() => {
     const original = HTMLCanvasElement.prototype.toBlob;
     HTMLCanvasElement.prototype.toBlob = function (callback, _mimeType, quality) {
@@ -108,7 +109,8 @@ test("top toolbar keeps navigation visible and resizing preserves edits", async 
   await activate(page, page.getByRole("button", {name:"Resize",exact:true}));
   await page.getByRole("combobox", {name:"Image fit"}).selectOption("fit");
   await page.getByText("More options", {exact:true}).click();
-  await page.getByRole("combobox", {name:"Output format"}).selectOption("png");
+  await expect(page.getByRole("combobox", {name:"Output format"})).toHaveValue("png");
+  await expect(page.getByRole("combobox", {name:"Output format"})).toBeDisabled();
   await page.getByRole("combobox", {name:"Padding background"}).selectOption("transparent");
   await activate(page, page.getByRole("button", {name:"Resize image",exact:true}));
   const output = await downloadImage(page);

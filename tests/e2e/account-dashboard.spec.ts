@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect, inViewport } from "./helpers";
+import { startSessionHttpFixture } from "../support/session-http-fixture";
 import type { Page } from "@playwright/test";
 
 const user = { id: "dashboard-user", name: "Alex Morgan", email: "alex.morgan.with.a.long.address@example.test", emailVerified: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
@@ -7,7 +8,7 @@ async function account(page: Page, emailPassword = false) {
   await page.route("**/api/auth/get-session", route => route.fulfill({ json: { user, session: { id: "dashboard-session", userId: user.id, token: "test-token", expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
   await page.route("**/api/auth/list-accounts", route => route.fulfill({ json: [{ id: "google-account", providerId: "google" }] }));
   await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: true, emailPassword } }));
-  await page.route("**/api/billing/status", route => route.fulfill({ json: { data: { userId: user.id, premiumActive: true, accessFresh: true, plan: "monthly", checkoutBlocked: true, checkoutEnabled: false, paidThrough: null, renewalAt: null, usage: { total: 200, used: 2, reserved: 0, remaining: 198, resetsAt: null } } } }));
+  await page.route("**/api/billing/status", route => route.fulfill({ json: { data: { userId: user.id, purchasedCredits: 12, aiCreditsRemaining: 210, premiumActive: true, accessFresh: true, plan: "monthly", checkoutBlocked: true, checkoutEnabled: false, paidThrough: null, renewalAt: null, cancelAtPeriodEnd: false, subscriptionState: "active", usage: { total: 200, used: 2, reserved: 0, remaining: 198, resetsAt: null } } } }));
 }
 async function screenshot(page: Page, project: string, state: string) {
   await mkdir("/private/tmp/iluvimg-account-review", { recursive: true });
@@ -19,6 +20,12 @@ test("account sections remain accessible on desktop and mobile", async ({ page }
   await page.goto("/account");
   const navigation = page.getByRole("navigation", { name: "Account settings" });
   await expect(navigation).toBeVisible();
+  const dashboard = page.locator("[data-account-dashboard]");
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    const dashboardBox = await dashboard.boundingBox();
+    expect(dashboardBox?.x).toBe(0);
+    expect(dashboardBox?.width).toBe(page.viewportSize()!.width);
+  }
   await expect(page.locator("#profile")).toContainText(user.email);
   for (const link of await navigation.getByRole("link").all()) {
     await inViewport(page, link);
@@ -30,6 +37,8 @@ test("account sections remain accessible on desktop and mobile", async ({ page }
   await expect(navigation.getByRole("link", { name: "Profile", exact: true })).not.toHaveAttribute("aria-current", "location");
   await expect(page.locator("#profile")).toBeHidden();
   await expect(page.locator("#premium")).toContainText("198 of 200");
+  await expect(page.locator("[data-account-credit-card]")).toContainText("210");
+  await expect(page.locator("[data-account-credit-card]")).toContainText("Credits");
   await expect(page.getByRole("button", { name: "Manage subscription" })).toBeVisible();
   expect(page.url()).toContain("#premium");
   await screenshot(page, info.project.name, "premium");
@@ -75,29 +84,31 @@ test("existing email settings remain capability-gated and functional", async ({ 
 });
 
 test("existing password settings and sign-out still work", async ({ page }) => {
-  await account(page, true);
-  let signedOut = false;
-  await page.route("**/api/auth/get-session", route => route.fulfill({ json: signedOut ? null : { user, session: { id: "dashboard-session", userId: user.id, token: "test-token", expiresAt: new Date(Date.now() + 86400000).toISOString() } } }));
-  await page.route("**/api/auth/list-accounts", route => route.fulfill({ json: [{ id: "credential-account", providerId: "credential" }] }));
-  let submitted: unknown;
-  await page.route("**/api/auth/change-password", async route => { submitted = route.request().postDataJSON(); await route.fulfill({ json: { token: null, user } }); });
-  await page.route("**/api/auth/sign-out", route => { signedOut = true; return route.fulfill({ json: { success: true } }); });
-  await page.goto("/account#security");
-  await page.getByLabel("Current password").fill("current-password-123");
-  await page.getByLabel("New password").fill("new-password-456");
-  await page.getByRole("button", { name: "Save password" }).click();
-  await expect(page.getByRole("status")).toContainText("Your password has been changed");
-  expect(submitted).toMatchObject({ currentPassword: "current-password-123", newPassword: "new-password-456", revokeOtherSessions: true });
-  await page.getByRole("button", { name: "Sign out", exact: true }).filter({ visible: true }).click();
-  await expect(page).toHaveURL(/\/sign-in(?:\?returnTo=%2Faccount)?$/);
-  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  // Session responses use real loopback HTTP: route.fulfill can raise a spurious
+  // WebKit access-control pageerror while the old document is navigating away.
+  const runtime = await startSessionHttpFixture({ user });
+  await page.unroute("**/*");
+  try {
+    await page.goto(`${runtime.origin}/account#security`);
+    await page.getByLabel("Current password").fill("current-password-123");
+    await page.getByLabel("New password").fill("new-password-456");
+    await page.getByRole("button", { name: "Save password" }).click();
+    await expect(page.getByRole("status")).toContainText("Your password has been changed");
+    expect(runtime.changedPassword).toMatchObject({ currentPassword: "current-password-123", newPassword: "new-password-456", revokeOtherSessions: true });
+    await page.getByRole("button", { name: "Sign out", exact: true }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/sign-in(?:\?returnTo=%2Faccount)?$/);
+    await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+    expect(runtime.signedOut).toBe(true);
+    expect(await page.request.get(`${runtime.origin}/api/auth/get-session`).then(response=>response.json())).toBeNull();
+  } finally { await page.close(); await runtime.close(); }
 });
 
 test("wordmark artwork is centered and batch tools are easy to find", async ({ page }, info) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Login", exact: true })).toBeVisible();
-  const centerOffset = await nav.locator(".brand-wordmark img").evaluate(async image => {
+  await expect(nav.getByRole("link", {name:"SafeImageTools home"}).locator("img")).toHaveCount(1);
+  const centerOffset = await nav.locator('img[src="/SafeImageTools-logo_wordmark.png"]').evaluate(async image => {
     const img = image as HTMLImageElement;
     await img.decode();
     const canvas = document.createElement("canvas");
@@ -113,8 +124,10 @@ test("wordmark artwork is centered and batch tools are easy to find", async ({ p
     return Math.abs(box.y + (first + last) / 2 * box.width / canvas.width - (nav.y + nav.height / 2));
   });
   expect(centerOffset).toBeLessThan(1.5);
+  for (const route of ["batch-resize", "bulk-background-remover"]) {
+    await expect(page.locator(`#batch-tools a[href="/${route}"]`)).toBeVisible();
+  }
   for (const action of ["resize", "compress", "convert"]) {
-    await expect(page.locator("#batch-tools").getByRole("link", { name: `Batch ${action}`, exact: true })).toBeVisible();
     expect((await page.request.get(`/batch-${action}`)).status()).toBe(200);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

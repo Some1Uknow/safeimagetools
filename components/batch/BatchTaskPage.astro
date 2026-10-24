@@ -16,33 +16,35 @@ const { task, title, h1, intro } = Astro.props;
 const guides = getGuidesForTool(`batch-${task}`);
 ---
 
-<main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
+<main class="min-h-screen bg-[var(--sit-paper)] text-[var(--sit-ink)]">
   <SiteNav />
   <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
-    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[#626760]">
-      <a href="/" class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[#1e211e]">Home</a>
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
+      <a href="/" class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)]">Home</a>
+      <span aria-hidden="true" class="px-2">/</span>
+      <a href="/bulk-tools" class="underline underline-offset-2">Bulk tools</a>
       <span aria-hidden="true" class="px-2">/</span>
       <span>{title}</span>
     </nav>
     <h1 id="batch-tool-heading" class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{h1}</h1>
-    <p class="mt-2 max-w-2xl text-sm leading-6 text-[#555a54]">{intro}</p>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]">{intro}</p>
   </header>
 
   <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={`${title} tool`}>
-    <div class="overflow-hidden border border-[#d9dad4] bg-white">
+    <div class="sit-workspace">
       <BatchProcessor task={task} client:load />
     </div>
   </section>
 
   <section class="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
-    <h2 class="text-xl font-semibold tracking-[-0.025em]">How batch {task === "compress" ? "compression" : task === "convert" ? "conversion" : "resizing"} works</h2>
-    <p class="mt-3 text-sm leading-6 text-[#555a54]">
+    <h2 class="text-xl font-semibold tracking-[-0.025em]">How bulk {task === "compress" ? "compression" : task === "convert" ? "conversion" : "resizing"} works</h2>
+    <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
       Choose {task === "convert" ? "HEIC, JPG, PNG, or WebP" : "JPG, PNG, or WebP"} images, check the files, and apply the same {task} operation. Images stay on your device. Each free batch handles up to five eligible JPG, PNG, or WebP images. Download results individually or as a ZIP.
     </p>
-    <p class="mt-3 text-sm leading-6 text-[#555a54]">
+    <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
       Failed or unsupported files stay visible in the list. A failure on one image does not remove results from the others. Keep this page open until processing finishes.
     </p>
-    {task === "convert" && <p class="mt-3 text-sm leading-6 text-[#555a54]">Batch HEIC conversion requires Premium. <a href="/heic-to-jpg" class="underline underline-offset-4">Convert one HEIC photo free</a>.</p>}
+    {task === "convert" && <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">Bulk HEIC conversion requires Premium. <a href="/heic-to-jpg" class="underline underline-offset-4">Convert one HEIC photo free</a>.</p>}
     {guides.length > 0 && <div class="mt-6"><h2 class="text-xl font-semibold">Useful guides</h2><ul class="mt-3 space-y-2">{guides.map(guide => <li><a href={`/guides/${guide.slug}`} class="text-sm underline underline-offset-4">{guide.title}</a></li>)}</ul></div>}
   </section>
   <SiteFooter />

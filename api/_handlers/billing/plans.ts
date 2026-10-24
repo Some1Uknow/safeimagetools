@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { fromNodeHeaders } from "better-auth/node";
-import { PREMIUM_PLANS } from "../../../lib/premium-pricing.ts";
+import { CREDIT_PACKS, PREMIUM_PLANS } from "../../../lib/premium-pricing.ts";
 import { auth } from "../../_lib/auth.ts";
 import { billingJson } from "../../_lib/billing-http.ts";
 import { isPremiumCheckoutAllowedForUser, parsePremiumCheckoutAccountAllowlist } from "../../_lib/billing.ts";
@@ -21,6 +21,7 @@ export default async function plansRoute(request: IncomingMessage, response: Ser
   billingJson(response, 200, {
     data: {
       plans: PREMIUM_PLANS,
+      creditPacks: CREDIT_PACKS,
       checkoutEnabled: isPremiumCheckoutAllowedForUser(user, {
         checkoutEnabled: process.env.PREMIUM_CHECKOUT_ENABLED === "true",
         checkoutAccountAllowlist: parsePremiumCheckoutAccountAllowlist(process.env.PREMIUM_CHECKOUT_ACCOUNT_ALLOWLIST),

@@ -16,7 +16,7 @@ export function AccountDashboard({ name, section, onSectionChange, onSignOut, bu
   busy: boolean;
   children: ReactNode;
 }) {
-  return <div className="mx-auto grid min-h-[calc(100dvh-72px)] max-w-7xl lg:grid-cols-[232px_minmax(0,1fr)]" data-account-dashboard>
+  return <div className="grid w-full min-h-[calc(100dvh-72px)] lg:grid-cols-[232px_minmax(0,1fr)]" data-account-dashboard>
     <aside className="min-w-0 border-b border-[#dbe3f0] bg-white px-4 py-4 sm:px-6 lg:flex lg:flex-col lg:border-r lg:border-b-0 lg:py-8">
       <div className="hidden items-center gap-3 border-b border-[#e7edf5] pb-6 lg:flex" data-clarity-mask="true">
         <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#dbeafe] text-lg font-semibold text-[#1d4ed8]">{name.slice(0, 1).toUpperCase()}</span>

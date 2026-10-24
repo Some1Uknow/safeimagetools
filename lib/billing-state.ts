@@ -3,6 +3,8 @@ import { authClient } from "./auth-client";
 
 export interface BillingStatus {
   userId: string;
+  purchasedCredits: number;
+  aiCreditsRemaining: number;
   premiumActive: boolean;
   plan: "monthly" | "yearly" | null;
   paidThrough: string | null;
@@ -31,7 +33,7 @@ function valid(data: unknown, userId: string): data is BillingStatus {
   return Boolean(row && row.userId === userId && typeof row.premiumActive === "boolean" &&
     [null, "monthly", "yearly"].includes(row.plan) && typeof row.checkoutBlocked === "boolean" &&
     typeof row.checkoutEnabled === "boolean" && row.usage &&
-    [row.usage.total, row.usage.used, row.usage.reserved, row.usage.remaining].every(n => Number.isFinite(n) && n >= 0));
+    [row.aiCreditsRemaining, row.purchasedCredits, row.usage.total, row.usage.used, row.usage.reserved, row.usage.remaining].every(n => Number.isFinite(n) && n >= 0));
 }
 function activate(userId: string) {
   if (snapshot.userId === userId) return;

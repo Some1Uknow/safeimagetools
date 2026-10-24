@@ -63,3 +63,7 @@ yarn-error.log*
 # Local browser/design review captures (retain on disk, exclude from releases)
 /.impeccable/review/
 /.playwright-mcp/
+
+# Cloudflare local credentials and generated state
+.dev.vars*
+.wrangler/

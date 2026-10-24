@@ -43,6 +43,7 @@ const allowedReturnPaths = new Set([
   "/blur-background",
   "/account",
   "/pricing",
+  "/sign-in",
 ]);
 
 export function isAllowedAuthReturnPath(value: unknown): boolean {

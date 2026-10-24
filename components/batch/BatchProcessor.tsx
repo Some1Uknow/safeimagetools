@@ -1,5 +1,8 @@
 "use client";
 
+import PremiumDialog from "../PremiumDialog";
+import { usePremiumCheckout } from "@/lib/use-premium-checkout";
+import type { PaywallSource } from "@/lib/premium-analytics";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COMPRESSION_PRESETS_KB, MIN_COMPRESSION_TARGET_KB } from "@/lib/compress";
 import { getConversionLabel } from "@/lib/conversion";
@@ -23,6 +26,10 @@ import { preflightBatchFile } from "@/lib/batch/preflight";
 import { runSequentialBatch } from "@/lib/batch/queue";
 import type { BatchQueueUpdate } from "@/lib/batch/queue";
 import type { BatchEntitlement, BatchImageFormat, BatchItem, BatchSettings, BatchTask } from "@/lib/batch/types";
+import { getBatchCreditPlan } from "@/lib/batch/credit-tariff";
+import { createBatchFingerprint } from "@/lib/batch/fingerprint";
+import { finishBatchCreditOperation, reserveBatchCredits, settleBatchCreditItem } from "@/lib/batch/credits-client";
+import { captureAnalyticsEvent, type AnalyticsProperties } from "@/lib/analytics";
 
 interface BatchProcessorProps {
   task: BatchTask;
@@ -30,10 +37,35 @@ interface BatchProcessorProps {
 
 type ZipStatus = "idle" | "creating" | "ready" | "error";
 
+interface BatchAnalyticsContext {
+  taskAttemptId: string;
+  flowId: string;
+  attemptNumber: number;
+  uploadMethod: "file_picker" | "drag_drop";
+  inputFormat?: string;
+  inputSizeBucket: string;
+  inputPixelBucket?: string;
+  uploadStartedAt: number;
+  exportId?: string;
+  exportStartedAt?: number;
+  downloadClickIndex: number;
+}
+
+interface ZipAnalyticsContext {
+  flowId: string;
+  exportId: string;
+  downloadClickIndex: number;
+}
+
 function newId() {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined") crypto.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function getDefaultSettings(task: BatchTask): BatchSettings {
@@ -48,6 +80,44 @@ function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+}
+
+function getInputSizeBucket(bytes: number) {
+  if (bytes < 1024 * 1024) return "under_1mb";
+  if (bytes < 5 * 1024 * 1024) return "1_to_5mb";
+  if (bytes < 20 * 1024 * 1024) return "5_to_20mb";
+  return "20mb_plus";
+}
+
+function getInputPixelBucket(width: number, height: number) {
+  const megapixels = (width * height) / 1_000_000;
+  if (megapixels < 1) return "under_1mp";
+  if (megapixels < 5) return "1_to_5mp";
+  if (megapixels < 12) return "5_to_12mp";
+  return "12mp_plus";
+}
+
+function getPreflightReasonCode(error: unknown) {
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  if (message.includes("animated")) return "animated_image";
+  if (message.includes("heic") || message.includes("static jpg")) return "unsupported_format";
+  if (message.includes("dimension")) return "dimensions_unreadable";
+  if (message.includes("empty")) return "empty_file";
+  if (message.includes("large") || message.includes("limit") || message.includes("resource")) return "input_limit_exceeded";
+  return "preflight_failed";
+}
+
+function getBatchItemAnalyticsProperties(context: BatchAnalyticsContext): AnalyticsProperties {
+  return {
+    task_attempt_id: context.taskAttemptId,
+    flow_id: context.flowId,
+    attempt_number: context.attemptNumber,
+    upload_method: context.uploadMethod,
+    input_format: context.inputFormat,
+    input_size_bucket: context.inputSizeBucket,
+    input_pixel_bucket: context.inputPixelBucket,
+    export_id: context.exportId,
+  };
 }
 
 function fileFormatName(format?: BatchImageFormat | "heic") {
@@ -87,7 +157,18 @@ function getResizePreview(item: BatchItem, settings: BatchSettings) {
 }
 
 export function BatchProcessor({ task }: BatchProcessorProps) {
+  const analyticsToolContext = useMemo(() => ({
+    tool_id: `batch-${task}`,
+    canonical_slug: `/batch-${task}`,
+    family: "batch",
+    operation: `batch-${task}`,
+  }), [task]);
   const billing = useBillingState();
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [premiumSource, setPremiumSource] = useState<PaywallSource>("batch_limit");
+  const checkout = usePremiumCheckout({ source: premiumSource, toolId: `batch-${task}` }, Boolean(billing.session.data?.user));
+  const openPremium = (source: PaywallSource) => { setPremiumSource(source); setPremiumOpen(true); };
+  useEffect(() => { if (billing.data?.premiumActive) setPremiumOpen(false); }, [billing.data?.premiumActive]);
   const [items, setItems] = useState<BatchItem[]>([]);
   const [settings, setSettings] = useState<BatchSettings>(() => getDefaultSettings(task));
   const [jobStatus, setJobStatus] = useState<"empty" | "preflighting" | "configuring" | "processing" | "completed" | "stopped">("empty");
@@ -98,25 +179,47 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   const [showReplaceNotice, setShowReplaceNotice] = useState(false);
   const [fileLimitNotice, setFileLimitNotice] = useState<string | null>(null);
   const [zipAddNotice, setZipAddNotice] = useState(false);
+  const [showCreditConfirm, setShowCreditConfirm] = useState(false);
+  const [batchActionError, setBatchActionError] = useState<string | null>(null);
   const [stopRequested, setStopRequested] = useState(false);
   const [jobProgress, setJobProgress] = useState({ completed: 0, total: 0 });
-  const entitlement: BatchEntitlement = billing.loading ? {state:"checking"} : billing.data?.premiumActive ? {state:"active",product:"premium-subscription"} : billing.error ? {state:"unavailable"} : {state:"free"};
+  const balance = typeof billing.data?.aiCreditsRemaining === "number" && Number.isFinite(billing.data.aiCreditsRemaining)
+    ? billing.data.aiCreditsRemaining
+    : null;
+  const entitlement: BatchEntitlement = billing.loading
+    ? {state:"checking"}
+    : billing.data?.premiumActive
+      ? {state:"active",product:"premium-subscription"}
+      : billing.error
+        ? {state:"unavailable"}
+        : balance !== null && balance > 0
+          ? {state:"wallet",product:"credit-balance"}
+          : {state:"free"};
   const fileInputRef = useRef<HTMLInputElement>(null);
   const itemsRef = useRef(items);
   const stopRef = useRef(false);
+  const runLockRef = useRef(false);
   const snapshotRef = useRef<BatchSettings | null>(null);
   const zipAbortRef = useRef<AbortController | null>(null);
   const zipJobIdRef = useRef(0);
   const ownedObjectUrlsRef = useRef(new Set<string>());
   const ownedThumbnailUrlsRef = useRef(new Set<string>());
+  const batchAnalyticsByItemRef = useRef(new Map<string, BatchAnalyticsContext>());
+  const batchFlowIdRef = useRef<string | null>(null);
+  const batchStartedAtRef = useRef<number | null>(null);
+  const zipAnalyticsRef = useRef<ZipAnalyticsContext | null>(null);
   const mountedRef = useRef(true);
   itemsRef.current = items;
 
   const fileLimit = getBatchFileLimit(entitlement);
-  const isPremiumLocked = useCallback((item: Pick<BatchItem, "format">) => isBatchItemPremiumLocked(item, entitlement), [entitlement.state]);
-  const hasLockedHeic = items.some(item => item.format === "heic" && isPremiumLocked(item));
+  const isCreditLocked = useCallback((item: Pick<BatchItem, "format">) => isBatchItemPremiumLocked(item, entitlement), [entitlement.state]);
+  const hasLockedHeic = items.some(item => item.format === "heic" && isCreditLocked(item));
   const title = task === "resize" ? "Resize" : task === "compress" ? "Compress" : "Convert";
-  const formatList = task === "convert" ? entitlement.state === "active" ? "HEIC, JPG, PNG and WebP" : "HEIC (Premium), JPG, PNG and WebP" : "JPG, PNG and WebP";
+  const formatList = task === "convert" ? "HEIC (1 credit each), JPG, PNG and WebP" : "JPG, PNG and WebP";
+
+  useEffect(() => {
+    captureAnalyticsEvent("tool_viewed", analyticsToolContext);
+  }, [analyticsToolContext]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -146,14 +249,17 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
 
   const readyItems = useMemo(() => items.filter((item) => item.status === "ready"), [items]);
   const eligibleItems = useMemo(
-    () => readyItems.filter((item) => !isBatchItemNoChange(item, settings) && !isPremiumLocked(item)),
-    [readyItems, settings, isPremiumLocked],
+    () => readyItems.filter((item) => !isBatchItemNoChange(item, settings) && !isCreditLocked(item)),
+    [readyItems, settings, isCreditLocked],
   );
   const selectableItems = useMemo(
-    () => items.filter((item) => (item.status === "ready" || item.status === "cancelled") && !isBatchItemNoChange(item, settings) && !isPremiumLocked(item)),
-    [items, settings, isPremiumLocked],
+    () => items.filter((item) => (item.status === "ready" || item.status === "cancelled") && !isBatchItemNoChange(item, settings) && !isCreditLocked(item)),
+    [items, settings, isCreditLocked],
   );
-  const selectedCount = useMemo(() => eligibleItems.filter((item) => item.selected).length, [eligibleItems]);
+  const selectedItems = useMemo(() => eligibleItems.filter((item) => item.selected), [eligibleItems]);
+  const selectedCount = selectedItems.length;
+  const creditPlan = useMemo(() => getBatchCreditPlan(selectedItems), [selectedItems]);
+  const maxCreditCost = creditPlan.maxCredits;
   const selectionError = selectedCount > fileLimit
     ? `This Batch job can include up to ${fileLimit} eligible images. Choose fewer images to continue.`
     : null;
@@ -172,7 +278,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   const zipBudgetError = getBatchZipBudgetError(outputBytes);
   const resultsUseEarlierSettings = completedItems.length > 0 && snapshotRef.current !== null &&
     JSON.stringify(snapshotRef.current) !== JSON.stringify(settings);
-  const isBusy = jobStatus === "preflighting" || jobStatus === "processing" || zipStatus === "creating";
+  const isBusy = jobStatus === "preflighting" || jobStatus === "processing" || zipStatus === "creating" || showCreditConfirm;
 
   const revokeItemThumbnail = useCallback((item: BatchItem) => {
     if (item.thumbnailUrl) {
@@ -191,18 +297,21 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     setZipProgress({ completed: 0, total: 0 });
   }, []);
 
-  const addFiles = useCallback(async (fileList: FileList | File[]) => {
+  const addFiles = useCallback(async (fileList: FileList | File[], uploadMethod: "file_picker" | "drag_drop") => {
     const files = Array.from(fileList);
     if (files.length === 0) return;
+    const selectionFlowId = newId();
     if (zipStatus === "creating" || zipAbortRef.current) {
       setZipAddNotice(true);
+      captureAnalyticsEvent("validation_failed", { ...analyticsToolContext, flow_id: selectionFlowId, batch_task: task, stage: "file_selection", result: "failure", reason_code: "zip_creation_active" });
       return;
     }
-    if (jobStatus === "preflighting" || jobStatus === "processing") return;
+    if (jobStatus === "preflighting" || jobStatus === "processing" || showCreditConfirm) return;
     const existing = itemsRef.current;
     const fileLimitError = getBatchRetainedFileLimitError(existing.length, files.length);
     if (fileLimitError) {
       setFileLimitNotice(fileLimitError);
+      captureAnalyticsEvent("validation_failed", { ...analyticsToolContext, flow_id: selectionFlowId, batch_task: task, stage: "file_selection", result: "failure", reason_code: "retained_file_limit", batch_file_count: files.length });
       return;
     }
     setFileLimitNotice(null);
@@ -212,7 +321,25 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     const additions: BatchItem[] = files.map((file) => ({
       id: newId(), file, name: file.name || "image", status: "checking", selected: false,
     }));
-    let selectedSlots = existing.filter((item) => item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings) && !isPremiumLocked(item)).length;
+    for (const item of additions) {
+      const context: BatchAnalyticsContext = {
+        taskAttemptId: item.id,
+        flowId: selectionFlowId,
+        attemptNumber: 1,
+        uploadMethod,
+        inputFormat: item.file.type || "unknown",
+        inputSizeBucket: getInputSizeBucket(item.file.size),
+        uploadStartedAt: performance.now(),
+        downloadClickIndex: 0,
+      };
+      batchAnalyticsByItemRef.current.set(item.id, context);
+      captureAnalyticsEvent("upload_started", {
+        ...analyticsToolContext,
+        ...getBatchItemAnalyticsProperties(context),
+        batch_task: task,
+      });
+    }
+    let selectedSlots = existing.filter((item) => item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings) && !isCreditLocked(item)).length;
     const nextItems = [...existing, ...additions];
     itemsRef.current = nextItems;
     setItems(nextItems);
@@ -230,13 +357,39 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
           return;
         }
         const readyItem = { ...item, ...result, status: "ready" as const, selected: false };
-        const selected = !isBatchItemNoChange(readyItem, settings) && !isPremiumLocked(readyItem) && selectedSlots < fileLimit;
+        const analyticsContext = batchAnalyticsByItemRef.current.get(item.id);
+        if (analyticsContext) {
+          analyticsContext.inputFormat = result.format;
+          analyticsContext.inputPixelBucket = getInputPixelBucket(result.width, result.height);
+          captureAnalyticsEvent("image_loaded", {
+            ...analyticsToolContext,
+            ...getBatchItemAnalyticsProperties(analyticsContext),
+            batch_task: task,
+            input_format: result.format,
+            upload_duration_ms: Math.round(performance.now() - analyticsContext.uploadStartedAt),
+          });
+        }
+        const selected = !isBatchItemNoChange(readyItem, settings) && !isCreditLocked(readyItem) && selectedSlots < fileLimit;
         if (selected) selectedSlots += 1;
         setItems((current) => current.map((existingItem) => existingItem.id === item.id
           ? { ...readyItem, selected }
           : existingItem));
       } catch (error) {
         if (!mountedRef.current) return;
+        const analyticsContext = batchAnalyticsByItemRef.current.get(item.id);
+        if (analyticsContext) {
+          const reasonCode = getPreflightReasonCode(error);
+          captureAnalyticsEvent("upload_failed", {
+            ...analyticsToolContext,
+            ...getBatchItemAnalyticsProperties(analyticsContext),
+            batch_task: task,
+            stage: "image_decode",
+            result: "failure",
+            failure_category: reasonCode === "unsupported_format" ? "unsupported_format" : reasonCode === "dimensions_unreadable" ? "invalid_dimensions" : "invalid_image",
+            reason_code: reasonCode,
+            upload_duration_ms: Math.round(performance.now() - analyticsContext.uploadStartedAt),
+          });
+        }
         setItems((current) => current.map((existingItem) => existingItem.id === item.id
           ? {
             ...existingItem,
@@ -248,32 +401,57 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
       }
     }
     if (mountedRef.current) setJobStatus("configuring");
-  }, [fileLimit, invalidateZip, isPremiumLocked, jobStatus, settings, task, zipStatus]);
+  }, [analyticsToolContext, fileLimit, invalidateZip, isCreditLocked, jobStatus, settings, showCreditConfirm, task, zipStatus]);
 
   const updateSettings = useCallback((update: (current: BatchSettings) => BatchSettings) => {
-    setSettings((current) => update(current));
-  }, []);
+    const next = update(settings);
+    if (next === settings) return;
+    const currentValues = settings as unknown as Record<string, string | number>;
+    const nextValues = next as unknown as Record<string, string | number>;
+    for (const key of Object.keys(currentValues)) {
+      if (currentValues[key] === nextValues[key]) continue;
+      if (key === "format") {
+        const value = String(nextValues[key]);
+        captureAnalyticsEvent("format_selected", {
+          ...analyticsToolContext,
+          batch_task: task,
+          format_scope: task === "compress" ? "compression" : task === "resize" ? "resize" : "export",
+          control_key: `batch_${task}_format`,
+          control_value: String(value),
+          ...(value === "png" || value === "jpeg" || value === "webp" ? { output_format: value } : {}),
+        });
+      } else {
+        captureAnalyticsEvent("control_changed", {
+          ...analyticsToolContext,
+          batch_task: task,
+          control_key: `batch_${task}_${String(key)}`,
+          control_value: key === "background" ? "custom" : nextValues[key],
+        });
+      }
+    }
+    setSettings(next);
+  }, [analyticsToolContext, settings, task]);
 
   const toggleSelected = useCallback((id: string, selected: boolean) => {
     const current = itemsRef.current;
     const item = current.find((candidate) => candidate.id === id);
     if (!item || (item.status !== "ready" && item.status !== "cancelled")) return;
-    if (selected && isPremiumLocked(item)) return;
+    if (selected && isCreditLocked(item)) return;
     if (selected) {
       const eligibleSelected = current.filter((candidate) =>
-        candidate.status === "ready" && candidate.selected && !isBatchItemNoChange(candidate, settings) && !isPremiumLocked(candidate),
+        candidate.status === "ready" && candidate.selected && !isBatchItemNoChange(candidate, settings) && !isCreditLocked(candidate),
       ).length;
-      if (!isBatchItemNoChange(item, settings) && !isPremiumLocked(item) && eligibleSelected >= fileLimit) return;
+      if (!isBatchItemNoChange(item, settings) && !isCreditLocked(item) && eligibleSelected >= fileLimit) return;
     }
     setItems((previous) => previous.map((candidate) => candidate.id === id
       ? { ...candidate, status: selected && candidate.status === "cancelled" ? "ready" : candidate.status, selected }
       : candidate));
-  }, [fileLimit, settings, isPremiumLocked]);
+  }, [fileLimit, settings, isCreditLocked]);
 
   const selectFreeImages = useCallback(() => {
     let selected = 0;
     setItems((current) => current.map((item) => {
-      if ((item.status !== "ready" && item.status !== "cancelled") || isBatchItemNoChange(item, settings) || isPremiumLocked(item)) {
+      if ((item.status !== "ready" && item.status !== "cancelled") || item.format === "heic" || isBatchItemNoChange(item, settings) || isCreditLocked(item)) {
         return { ...item, selected: false };
       }
       const nextSelected = selected < FREE_BATCH_MAX_FILES;
@@ -284,13 +462,13 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         selected: nextSelected,
       };
     }));
-  }, [settings, isPremiumLocked]);
+  }, [settings, isCreditLocked]);
 
   const selectAllEligible = useCallback(() => {
-    if (entitlement.state !== "active") return;
+    if (entitlement.state !== "active" && entitlement.state !== "wallet") return;
     let selected = 0;
     setItems((current) => current.map((item) => {
-      if ((item.status !== "ready" && item.status !== "cancelled") || isBatchItemNoChange(item, settings) || isPremiumLocked(item)) {
+      if ((item.status !== "ready" && item.status !== "cancelled") || isBatchItemNoChange(item, settings) || isCreditLocked(item)) {
         return { ...item, selected: false };
       }
       const nextSelected = selected < PREMIUM_BATCH_MAX_FILES;
@@ -301,13 +479,14 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         selected: nextSelected,
       };
     }));
-  }, [entitlement.state, settings, isPremiumLocked]);
+  }, [entitlement.state, settings, isCreditLocked]);
 
   const removeItem = useCallback((id: string) => {
     const item = itemsRef.current.find((candidate) => candidate.id === id);
     if (!item || !["ready", "invalid", "cancelled"].includes(item.status)) return;
     revokeItemThumbnail(item);
     const nextItems = itemsRef.current.filter((candidate) => candidate.id !== id);
+    batchAnalyticsByItemRef.current.delete(id);
     itemsRef.current = nextItems;
     setItems(nextItems);
     setFileLimitNotice(null);
@@ -315,8 +494,34 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
 
   const applyQueueUpdate = useCallback((id: string, update: BatchQueueUpdate<NonNullable<BatchItem["result"]>>) => {
     if (!mountedRef.current) return;
+    const analyticsContext = batchAnalyticsByItemRef.current.get(id);
     if (update.status === "done" || update.status === "failed" || update.status === "cancelled") {
       setJobProgress((current) => ({ ...current, completed: Math.min(current.total, current.completed + 1) }));
+    }
+    if (analyticsContext && update.status === "done") {
+      captureAnalyticsEvent("export_completed", {
+        ...analyticsToolContext,
+        ...getBatchItemAnalyticsProperties(analyticsContext),
+        batch_task: task,
+        output_format: update.result.format,
+        output_bytes: update.result.outputBytes,
+        output_width: update.result.width,
+        output_height: update.result.height,
+        duration_ms: Math.round(performance.now() - (analyticsContext.exportStartedAt ?? performance.now())),
+        result: "success",
+      });
+      analyticsContext.exportStartedAt = undefined;
+    } else if (analyticsContext && update.status === "failed") {
+      captureAnalyticsEvent("export_failed", {
+        ...analyticsToolContext,
+        ...getBatchItemAnalyticsProperties(analyticsContext),
+        batch_task: task,
+        result: "failure",
+        failure_category: "unknown",
+        reason_code: "batch_processing_failed",
+        duration_ms: Math.round(performance.now() - (analyticsContext.exportStartedAt ?? performance.now())),
+      });
+      analyticsContext.exportStartedAt = undefined;
     }
     setItems((current) => current.map((item) => {
       if (item.id !== id) return item;
@@ -326,67 +531,218 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
       if (update.status === "queued") return { ...item, status: "queued", result: undefined, error: undefined };
       return { ...item, status: "processing", error: undefined };
     }));
-  }, []);
+  }, [analyticsToolContext, task]);
 
   const runQueue = useCallback(async (queueItems: BatchItem[], snapshot: BatchSettings, retry: boolean) => {
-    if (queueItems.length === 0 || !mountedRef.current) return;
+    if (queueItems.length === 0 || !mountedRef.current || runLockRef.current) return;
+    runLockRef.current = true;
     stopRef.current = false;
     setStopRequested(false);
+    setBatchActionError(null);
     setJobStatus("processing");
     setJobProgress({ completed: 0, total: queueItems.length });
     invalidateZip();
-    const alreadyDone = retry ? itemsRef.current.filter((item) => item.status === "done" && item.result) : [];
-    const summary = await runSequentialBatch({
-      items: queueItems,
-      settings: snapshot,
-      processItem: (item, savedSettings) => processBatchItem(item, savedSettings, entitlement),
-      updateItem: applyQueueUpdate,
-      shouldStop: () => stopRef.current,
-      initialOutputBytes: countOutputBytes(alreadyDone),
-      existingFilenames: alreadyDone.flatMap((item) => item.result ? [item.result.filename] : []),
+    const flowId = newId();
+    const batchStartedAt = performance.now();
+    batchFlowIdRef.current = flowId;
+    batchStartedAtRef.current = batchStartedAt;
+    for (const item of queueItems) {
+      const previous = batchAnalyticsByItemRef.current.get(item.id);
+      const context: BatchAnalyticsContext = {
+        taskAttemptId: item.id,
+        flowId,
+        attemptNumber: previous ? previous.attemptNumber + (previous.exportId ? 1 : 0) : retry ? 2 : 1,
+        uploadMethod: previous?.uploadMethod ?? "file_picker",
+        inputFormat: previous?.inputFormat ?? item.format ?? item.file.type ?? "unknown",
+        inputSizeBucket: previous?.inputSizeBucket ?? getInputSizeBucket(item.file.size),
+        inputPixelBucket: previous?.inputPixelBucket ?? (item.width && item.height ? getInputPixelBucket(item.width, item.height) : undefined),
+        uploadStartedAt: previous?.uploadStartedAt ?? batchStartedAt,
+        exportId: newId(),
+        exportStartedAt: undefined,
+        downloadClickIndex: previous?.downloadClickIndex ?? 0,
+      };
+      batchAnalyticsByItemRef.current.set(item.id, context);
+    }
+    captureAnalyticsEvent("batch_started", {
+      ...analyticsToolContext,
+      flow_id: flowId,
+      batch_task: task,
+      batch_file_count: queueItems.length,
+      batch_paid_item_count: queueItems.filter((item) => item.billable).length,
     });
+    const alreadyDone = retry ? itemsRef.current.filter((item) => item.status === "done" && item.result) : [];
+    const billableItemIds = queueItems.filter((item) => item.billable).map((item) => item.id);
+    let operationId: string | null = null;
+    let reservationCreated = false;
+    let batchFailureReason: string | null = null;
+    let summary = { completed: 0, failed: 0, cancelled: queueItems.length, stopped: true, outputBytes: countOutputBytes(alreadyDone) };
+    try {
+      if (billableItemIds.length > 0) {
+        operationId = newId();
+        const fingerprint = await createBatchFingerprint(queueItems, snapshot);
+        const reservation = await reserveBatchCredits(operationId, task, fingerprint, billableItemIds);
+        if (reservation.state !== "reserved" || reservation.reservedCredits !== billableItemIds.length) {
+          throw new Error("This batch reservation expired. Check your balance and start again.");
+        }
+        reservationCreated = true;
+        const reservedOperationId = operationId;
+        setItems((current) => current.map((item) => billableItemIds.includes(item.id)
+          ? { ...item, creditOperationId: reservedOperationId }
+          : item));
+        queueItems = queueItems.map((item) => billableItemIds.includes(item.id)
+          ? { ...item, creditOperationId: reservedOperationId }
+          : item);
+      }
+      summary = await runSequentialBatch({
+        items: queueItems,
+        settings: snapshot,
+        processItem: async (item, savedSettings) => {
+          const analyticsContext = batchAnalyticsByItemRef.current.get(item.id);
+          if (analyticsContext) {
+            analyticsContext.exportStartedAt = performance.now();
+            captureAnalyticsEvent("export_started", {
+              ...analyticsToolContext,
+              ...getBatchItemAnalyticsProperties(analyticsContext),
+              batch_task: task,
+              format_scope: savedSettings.task === "compress" ? "compression" : savedSettings.task === "resize" ? "resize" : "export",
+            });
+          }
+          return processBatchItem(item, savedSettings, entitlement);
+        },
+        confirmPaidResult: async (item) => {
+          if (!item.billable || !operationId) return;
+          const receipt = await settleBatchCreditItem(operationId, item.id, true);
+          if (receipt.state !== "consumed") throw new Error("Credit use could not be confirmed for this image. Retry it after checking your balance.");
+        },
+        updateItem: applyQueueUpdate,
+        shouldStop: () => stopRef.current,
+        initialOutputBytes: countOutputBytes(alreadyDone),
+        existingFilenames: alreadyDone.flatMap((item) => item.result ? [item.result.filename] : []),
+      });
+    } catch (error) {
+      batchFailureReason = reservationCreated ? "batch_runtime_failed" : "credit_reservation_failed";
+      setBatchActionError(error instanceof Error ? error.message : "Credits could not be reserved for this batch. Try again.");
+      if (!reservationCreated) {
+        const queuedIds = new Set(queueItems.map((item) => item.id));
+        setItems((current) => current.map((item) => queuedIds.has(item.id) && item.status === "queued"
+          ? { ...item, status: "ready", billable: false, creditOperationId: undefined }
+          : item));
+      }
+    } finally {
+      if (operationId && reservationCreated) {
+        try {
+          await finishBatchCreditOperation(operationId);
+        } catch {
+          setBatchActionError("We could not confirm that unused credits were released. Check your balance before starting another paid batch.");
+        }
+        void billing.refresh();
+      }
+      runLockRef.current = false;
+    }
     if (!mountedRef.current) return;
+    const commonBatchProperties = {
+      ...analyticsToolContext,
+      flow_id: flowId,
+      batch_task: task,
+      batch_file_count: queueItems.length,
+      batch_completed_count: summary.completed,
+      batch_failed_count: summary.failed,
+      batch_cancelled_count: summary.cancelled,
+      batch_output_bytes: summary.outputBytes,
+      batch_stopped: summary.stopped,
+      duration_ms: Math.round(performance.now() - batchStartedAt),
+    };
+    if (batchFailureReason) {
+      captureAnalyticsEvent("batch_failed", { ...commonBatchProperties, result: "failure", failure_category: "unknown", reason_code: batchFailureReason });
+    } else {
+      captureAnalyticsEvent("batch_completed", commonBatchProperties);
+    }
     setJobStatus(summary.stopped ? "stopped" : "completed");
     setStopRequested(false);
-  }, [applyQueueUpdate, invalidateZip, entitlement]);
+  }, [analyticsToolContext, applyQueueUpdate, billing.refresh, invalidateZip, entitlement, task]);
 
   const startNewBatch = useCallback(() => {
     const selected = itemsRef.current.filter((item) =>
-      item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings) && !isPremiumLocked(item),
+      item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings) && !isCreditLocked(item),
     );
     if (selected.length === 0 || selected.length > fileLimit) return;
+    const selectedCreditPlan = getBatchCreditPlan(selected);
+    const billableIds = new Set(selectedCreditPlan.billableItemIds);
     const snapshot = Object.freeze({ ...settings }) as BatchSettings;
     snapshotRef.current = snapshot;
+    const queueItems = selected.map((item) => ({ ...item, billable: billableIds.has(item.id), creditOperationId: undefined }));
     setItems((current) => current.map((item) => {
       if (item.status === "invalid") return item;
       const reset = ["done", "failed", "cancelled"].includes(item.status);
+      const selectedItem = queueItems.find((candidate) => candidate.id === item.id);
       return {
         ...item,
-        status: selected.some((candidate) => candidate.id === item.id) ? "queued" : reset ? "ready" : item.status,
+        status: selectedItem ? "queued" : reset ? "ready" : item.status,
         selected: reset ? false : item.selected,
+        billable: selectedItem?.billable ?? false,
+        creditOperationId: selectedItem ? undefined : item.creditOperationId,
         result: undefined,
         error: reset ? undefined : item.error,
       };
     }));
     setShowReplaceNotice(false);
-    void runQueue(selected, snapshot, false);
-  }, [fileLimit, runQueue, settings, isPremiumLocked]);
+    setShowCreditConfirm(false);
+    void runQueue(queueItems, snapshot, false);
+  }, [fileLimit, runQueue, settings, isCreditLocked]);
+
+  const requestCreditConfirmation = useCallback(() => {
+    if (maxCreditCost === 0) { startNewBatch(); return; }
+    if (billing.session.isPending || billing.loading) {
+      setBatchActionError("Checking your credit balance. Try again in a moment.");
+      return;
+    }
+    if (!billing.session.data?.user) {
+      openPremium("batch_limit");
+      return;
+    }
+    if (billing.error || balance === null) {
+      setBatchActionError("We can’t verify your credit balance right now. Try again before starting this batch.");
+      return;
+    }
+    if (balance < maxCreditCost) {
+      setBatchActionError(`This batch can use up to ${maxCreditCost} credits. Your balance is ${balance}. Get credits or choose fewer images.`);
+      openPremium("batch_limit");
+      return;
+    }
+    setBatchActionError(null);
+    setShowCreditConfirm(true);
+  }, [balance, billing.error, billing.loading, billing.session.data?.user, billing.session.isPending, maxCreditCost, startNewBatch]);
 
   const requestStart = useCallback(() => {
     if (selectionError || selectedCount === 0) return;
     if (hasPreviousOutputs) setShowReplaceNotice(true);
-    else startNewBatch();
-  }, [hasPreviousOutputs, selectedCount, selectionError, startNewBatch]);
+    else requestCreditConfirmation();
+  }, [hasPreviousOutputs, requestCreditConfirmation, selectedCount, selectionError]);
 
-  const retryFailed = useCallback(() => {
+  const retryFailed = useCallback(async () => {
     const snapshot = snapshotRef.current;
-    const retryItems = itemsRef.current.filter((item) => item.status === "failed" && !isPremiumLocked(item));
-    if (!snapshot || retryItems.length === 0) return;
+    const failed = itemsRef.current.filter((item) => item.status === "failed" && !isCreditLocked(item));
+    if (!snapshot || failed.length === 0) return;
+    setBatchActionError(null);
+    const retryItems: BatchItem[] = [];
+    try {
+      for (const item of failed) {
+        let billable = item.billable === true;
+        if (billable && item.creditOperationId) {
+          const prior = await settleBatchCreditItem(item.creditOperationId, item.id, false);
+          billable = prior.state !== "consumed";
+        }
+        retryItems.push({ ...item, billable, creditOperationId: undefined });
+      }
+    } catch (error) {
+      setBatchActionError(error instanceof Error ? error.message : "The previous credit charge could not be checked. Try again.");
+      return;
+    }
     setItems((current) => current.map((item) => retryItems.some((retryItem) => retryItem.id === item.id)
-      ? { ...item, status: "queued", error: undefined }
+      ? { ...item, status: "queued", error: undefined, billable: retryItems.find((retryItem) => retryItem.id === item.id)?.billable, creditOperationId: undefined }
       : item));
     void runQueue(retryItems, snapshot, true);
-  }, [runQueue, isPremiumLocked]);
+  }, [runQueue, isCreditLocked]);
 
   const stopAfterCurrent = useCallback(() => {
     stopRef.current = true;
@@ -394,9 +750,45 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   }, []);
 
   const downloadItem = useCallback((item: BatchItem) => {
-    if (item.status === "done" && item.result) downloadBlob(item.result.blob, item.result.filename, ownedObjectUrlsRef.current);
-    else if (item.status === "ready" && isBatchItemNoChange(item, settings)) downloadBlob(item.file, item.name, ownedObjectUrlsRef.current);
-  }, [settings]);
+    const analyticsContext = batchAnalyticsByItemRef.current.get(item.id);
+    let outputFormat: BatchImageFormat | undefined;
+    if (item.status === "done" && item.result) {
+      downloadBlob(item.result.blob, item.result.filename, ownedObjectUrlsRef.current);
+      outputFormat = item.result.format;
+    } else if (item.status === "ready" && isBatchItemNoChange(item, settings)) {
+      downloadBlob(item.file, item.name, ownedObjectUrlsRef.current);
+      outputFormat = item.format === "heic" ? undefined : item.format;
+    } else {
+      return;
+    }
+    if (analyticsContext) {
+      analyticsContext.downloadClickIndex += 1;
+      captureAnalyticsEvent("download_clicked", {
+        ...analyticsToolContext,
+        ...getBatchItemAnalyticsProperties(analyticsContext),
+        batch_task: task,
+        output_format: outputFormat,
+        result: "success",
+        download_click_index: analyticsContext.downloadClickIndex,
+      });
+    }
+  }, [analyticsToolContext, settings, task]);
+
+  const trackZipDownload = useCallback(() => {
+    const zipAnalytics = zipAnalyticsRef.current;
+    if (!zipAnalytics) return;
+    zipAnalytics.downloadClickIndex += 1;
+    captureAnalyticsEvent("download_clicked", {
+      ...analyticsToolContext,
+      flow_id: zipAnalytics.flowId,
+      export_id: zipAnalytics.exportId,
+      batch_task: task,
+      batch_file_count: completedItems.length,
+      output_format: "zip",
+      result: "success",
+      download_click_index: zipAnalytics.downloadClickIndex,
+    });
+  }, [analyticsToolContext, completedItems.length, task]);
 
   const createZip = useCallback(async () => {
     if (completedItems.length === 0 || zipStatus === "creating") return;
@@ -407,6 +799,18 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     }
     const archiveJobId = zipJobIdRef.current + 1;
     zipJobIdRef.current = archiveJobId;
+    const flowId = batchFlowIdRef.current ?? newId();
+    const exportId = newId();
+    const exportStartedAt = performance.now();
+    zipAnalyticsRef.current = { flowId, exportId, downloadClickIndex: 0 };
+    captureAnalyticsEvent("export_started", {
+      ...analyticsToolContext,
+      flow_id: flowId,
+      export_id: exportId,
+      batch_task: task,
+      batch_file_count: completedItems.length,
+      output_format: "zip",
+    });
     const controller = new AbortController();
     zipAbortRef.current = controller;
     setZipAddNotice(false);
@@ -426,7 +830,19 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
       if (controller.signal.aborted || !mountedRef.current || zipJobIdRef.current !== archiveJobId) return;
       setZipBlob(archive);
       setZipStatus("ready");
+      captureAnalyticsEvent("export_completed", {
+        ...analyticsToolContext,
+        flow_id: flowId,
+        export_id: exportId,
+        batch_task: task,
+        batch_file_count: completedItems.length,
+        output_format: "zip",
+        output_bytes: archive.size,
+        duration_ms: Math.round(performance.now() - exportStartedAt),
+        result: "success",
+      });
       downloadBlob(archive, getBatchArchiveFilename(task), ownedObjectUrlsRef.current);
+      trackZipDownload();
     } catch (error) {
       if (controller.signal.aborted || !mountedRef.current || zipJobIdRef.current !== archiveJobId) {
         if (controller.signal.aborted && mountedRef.current && zipJobIdRef.current === archiveJobId) setZipStatus("idle");
@@ -434,10 +850,22 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
       }
       setZipStatus("error");
       setZipError(error instanceof Error ? error.message : "The ZIP file could not be created.");
+      captureAnalyticsEvent("export_failed", {
+        ...analyticsToolContext,
+        flow_id: flowId,
+        export_id: exportId,
+        batch_task: task,
+        batch_file_count: completedItems.length,
+        output_format: "zip",
+        duration_ms: Math.round(performance.now() - exportStartedAt),
+        result: "failure",
+        failure_category: "encoding_failure",
+        reason_code: "batch_zip_creation_failed",
+      });
     } finally {
       if (zipAbortRef.current === controller) zipAbortRef.current = null;
     }
-  }, [completedItems, task, zipBudgetError, zipStatus]);
+  }, [analyticsToolContext, completedItems, task, trackZipDownload, zipBudgetError, zipStatus]);
 
   const cancelZip = useCallback(() => {
     const controller = zipAbortRef.current;
@@ -456,7 +884,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     // FileList is live: clearing the input before copying it empties the selection.
     const files = selected ? Array.from(selected) : [];
     event.currentTarget.value = "";
-    if (files.length) void addFiles(files);
+    if (files.length) void addFiles(files, "file_picker");
   }, [addFiles]);
 
   const showJpegBackground = settings.task === "resize"
@@ -475,7 +903,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   const outputList = completedItems;
 
   return (
-    <section className="bg-[#f6f6f3] p-3 sm:p-5 lg:p-7" aria-labelledby="batch-tool-heading">
+    <section className="bg-[var(--sit-paper)] p-3 sm:p-5 lg:p-7" aria-labelledby="batch-tool-heading">
       <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,0.7fr)] lg:gap-6">
         <div className="min-w-0 space-y-4">
           <div
@@ -483,11 +911,11 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
             onDragOver={(event) => { event.preventDefault(); }}
             onDrop={(event) => {
               event.preventDefault();
-              if (event.dataTransfer.files.length) void addFiles(event.dataTransfer.files);
+              if (event.dataTransfer.files.length) void addFiles(event.dataTransfer.files, "drag_drop");
             }}
           >
-            <p className="text-sm font-semibold text-[#252925]">Add images to {title.toLowerCase()}</p>
-            <p className="mt-1 text-xs leading-5 text-[#626760]">{formatList} · {entitlement.state === "active" ? "Up to 100 images per batch" : "Up to 5 images free"}</p>
+            <p className="text-sm font-semibold text-[var(--sit-ink)]">Add images to {title.toLowerCase()}</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{formatList} · {entitlement.state === "active" || entitlement.state === "wallet" ? "Up to 100 images per batch" : "First 5 ordinary images free"}</p>
             <input
               ref={fileInputRef}
               type="file"
@@ -502,11 +930,11 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isBusy}
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#1e211e] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
             >
               {items.length ? "Add images" : "Choose images"}
             </button>
-            {jobStatus === "preflighting" && <p className="mt-3 text-xs text-[#626760]" role="status">Checking images one at a time…</p>}
+            {jobStatus === "preflighting" && <p className="mt-3 text-xs text-[var(--sit-muted)]" role="status">Checking images one at a time…</p>}
             {zipAddNotice && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">Wait for ZIP creation to finish before adding images. The current batch was kept unchanged.</p>}
           </div>
 
@@ -516,19 +944,19 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
             <section className="overflow-hidden rounded-xl border border-[#d8dad4] bg-white" aria-label="Selected images">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e6e1] px-3 py-3 sm:px-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#252925]">Images</h2>
-                  <p className="mt-0.5 text-xs text-[#626760]" aria-live="polite">
-                    {readyItems.length} ready · {items.filter((item) => item.status === "invalid").length} invalid · {selectedCount} selected for {entitlement.state === "active" ? "this Premium batch" : "this free batch"}
+                  <h2 className="text-sm font-semibold text-[var(--sit-ink)]">Images</h2>
+                  <p className="mt-0.5 text-xs text-[var(--sit-muted)]" aria-live="polite">
+                    {readyItems.length} ready · {items.filter((item) => item.status === "invalid").length} invalid · {selectedCount} selected
                   </p>
                   {selectedCount >= fileLimit && selectableItems.some((item) => !item.selected) && (
-                    <p className="mt-1 text-xs leading-5 text-[#626760]">
-                      {entitlement.state === "active" ? `${"Premium batches"} include up to ${fileLimit} eligible images.` : `Free batches include up to ${fileLimit} images.`} Uncheck one selected image to choose a different file.
+                    <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">
+                      {entitlement.state === "active" || entitlement.state === "wallet" ? `Paid batches include up to ${fileLimit} eligible images.` : `Free batches include up to ${fileLimit} ordinary images.`} Uncheck one selected image to choose a different file.
                     </p>
                   )}
                 </div>
                 {selectableItems.length > FREE_BATCH_MAX_FILES && jobStatus !== "processing" && jobStatus !== "preflighting" && zipStatus !== "creating" && (
-                  <button type="button" onClick={entitlement.state === "active" ? selectAllEligible : selectFreeImages} className="min-h-9 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[#f6f6f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-                    {entitlement.state === "active" ? "Select all eligible" : "Choose up to 5 free"}
+                  <button type="button" onClick={entitlement.state === "active" || entitlement.state === "wallet" ? selectAllEligible : selectFreeImages} className="min-h-9 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
+                    {entitlement.state === "active" || entitlement.state === "wallet" ? "Select up to 100" : "Choose up to 5 free"}
                   </button>
                 )}
               </div>
@@ -536,14 +964,14 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                 {items.map((item) => {
                   const noChange = isBatchItemNoChange(item, settings);
                   const previewDimensions = getResizePreview(item, settings);
-                  const canSelect = (item.status === "ready" || item.status === "cancelled") && !noChange && !isPremiumLocked(item) && jobStatus !== "processing" && jobStatus !== "preflighting" && zipStatus !== "creating";
+                  const canSelect = (item.status === "ready" || item.status === "cancelled") && !noChange && !isCreditLocked(item) && jobStatus !== "processing" && jobStatus !== "preflighting" && zipStatus !== "creating" && !showCreditConfirm;
                   const downloadable = item.status === "done" && Boolean(item.result) || noChange && item.status === "ready";
                   return (
                     <li key={item.id} data-batch-item={item.id} data-clarity-mask="true" className="flex min-w-0 gap-3 px-3 py-3 sm:px-4">
                       {item.thumbnailUrl ? (
-                        <img src={item.thumbnailUrl} alt="" className="h-12 w-12 shrink-0 rounded-md border border-[#e1e2dd] bg-[#f5f5f2] object-contain sm:h-14 sm:w-14" />
+                        <img src={item.thumbnailUrl} alt="" className="h-12 w-12 shrink-0 rounded-md border border-[#e1e2dd] bg-[var(--sit-surface)] object-contain sm:h-14 sm:w-14" />
                       ) : (
-                        <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-[#e1e2dd] bg-[#f5f5f2] text-[10px] font-bold text-[#777c74] sm:h-14 sm:w-14">IMG</div>
+                        <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-[#e1e2dd] bg-[var(--sit-surface)] text-[10px] font-bold text-[#777c74] sm:h-14 sm:w-14">IMG</div>
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-start gap-2">
@@ -557,13 +985,13 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                               aria-label={`Include ${item.name} in this batch`}
                             />
                           )}
-                          <p className="min-w-0 break-all text-sm font-medium text-[#252925]">{item.name}</p>
+                          <p className="min-w-0 break-all text-sm font-medium text-[var(--sit-ink)]">{item.name}</p>
                         </div>
-                        <p className="mt-1 text-xs leading-5 text-[#626760]">
+                        <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">
                           {item.format ? `${fileFormatName(item.format)} · ${item.width} × ${item.height} · ${formatBytes(item.file.size)}` : formatBytes(item.file.size)}
                           {previewDimensions ? ` · output ${previewDimensions}` : ""}
                         </p>
-                        <p className={`mt-1 text-xs leading-5 ${item.status === "invalid" || item.status === "failed" ? "text-[#a33b33]" : "text-[#626760]"}`}>
+                        <p className={`mt-1 text-xs leading-5 ${item.status === "invalid" || item.status === "failed" ? "text-[#a33b33]" : "text-[var(--sit-muted)]"}`}>
                           {item.status === "checking" ? "Checking…" :
                             item.status === "invalid" ? (item.error ?? "Unsupported image.") :
                               item.status === "queued" ? "Queued" :
@@ -571,7 +999,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                                   item.status === "done" ? item.result?.alreadyUnderTarget ? "Already under target. Original file kept." : `Done · ${formatBytes(item.result?.outputBytes ?? 0)}` :
                                     item.status === "failed" ? (item.error ?? "Could not process this image.") :
                                       item.status === "cancelled" ? (item.error ?? "Not processed. You can start another batch.") :
-                                        isPremiumLocked(item) ? "Premium required for batch HEIC conversion" : noChange ? `Already ${fileFormatName(item.format)}. No conversion needed.` : "Ready"}
+                                      isCreditLocked(item) ? "Credits required for bulk HEIC conversion" : noChange ? settings.task === "convert" ? `Already ${fileFormatName(item.format)}. No conversion needed.` : "These settings do not change this image." : "Ready"}
                         </p>
                         {item.status === "done" && item.result?.resized && (
                           <p className="mt-1 text-xs text-[#7a5b0b]">Dimensions were reduced to reach the selected file-size target.</p>
@@ -579,12 +1007,12 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-2">
                         {downloadable && (
-                          <button type="button" onClick={() => downloadItem(item)} className="min-h-9 rounded border border-[#c9cbc5] px-2.5 text-xs font-semibold text-[#343832] hover:bg-[#f6f6f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
+                          <button type="button" onClick={() => downloadItem(item)} className="min-h-9 rounded border border-[#c9cbc5] px-2.5 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
                             {noChange && item.status === "ready" ? "Download original" : "Download"}
                           </button>
                         )}
                         {["ready", "invalid", "cancelled"].includes(item.status) && jobStatus !== "processing" && zipStatus !== "creating" && (
-                          <button type="button" onClick={() => removeItem(item.id)} className="min-h-8 px-2 text-xs text-[#626760] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={`Remove ${item.name}`}>
+                          <button type="button" onClick={() => removeItem(item.id)} className="min-h-8 px-2 text-xs text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={`Remove ${item.name}`}>
                             Remove
                           </button>
                         )}
@@ -598,12 +1026,12 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         </div>
 
         <aside className="h-fit rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-settings-heading">
-          <h2 id="batch-settings-heading" className="text-base font-semibold text-[#252925]">{title} settings</h2>
-          <p className="mt-1 text-xs leading-5 text-[#626760]">Apply to all selected images.</p>
+          <h2 id="batch-settings-heading" className="text-base font-semibold text-[var(--sit-ink)]">{title} settings</h2>
+          <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Apply to all selected images.</p>
 
-          {hasLockedHeic && <section aria-label="Premium HEIC conversion" className="mb-4 border border-[#d8dad4] bg-white p-4">
-            <p className="text-sm font-semibold">Batch HEIC conversion is included with Premium.</p>
-            <div className="mt-3 flex flex-wrap gap-3 text-sm"><a className="underline underline-offset-4" href="/pricing">View Premium plans</a><a className="underline underline-offset-4" href="/heic-to-jpg">Convert one HEIC photo free</a></div>
+          {hasLockedHeic && <section aria-label="Credits for bulk HEIC conversion" className="mb-4 border border-[#d8dad4] bg-white p-4">
+            <p className="text-sm font-semibold">Bulk HEIC conversion uses 1 credit per converted image.</p>
+            <div className="mt-3 flex flex-wrap gap-3 text-sm"><button type="button" className="min-h-11 underline underline-offset-4" onClick={() => openPremium("batch_heic")}>Get credits</button><a className="underline underline-offset-4" href="/heic-to-jpg">Convert one HEIC photo free</a></div>
           </section>}
           <fieldset disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="disabled:opacity-70">
           {settings.task === "resize" && (
@@ -611,11 +1039,11 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               <fieldset>
                 <legend className="text-xs font-semibold text-[#343832]">Resize method</legend>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <label className={`flex min-h-10 cursor-pointer items-center gap-2 rounded border px-3 text-xs ${settings.method === "fit" ? "border-[#1e211e] bg-[#f5f5f2] font-semibold" : "border-[#d8dad4]"}`}>
+                  <label className={`flex min-h-10 cursor-pointer items-center gap-2 rounded border px-3 text-xs ${settings.method === "fit" ? "border-[var(--sit-accent)] bg-[var(--sit-surface)] font-semibold" : "border-[#d8dad4]"}`}>
                     <input type="radio" name="batch-resize-method" checked={settings.method === "fit"} onChange={() => updateSettings((current) => current.task === "resize" ? { ...current, method: "fit" } : current)} />
                     Fit within
                   </label>
-                  <label className={`flex min-h-10 cursor-pointer items-center gap-2 rounded border px-3 text-xs ${settings.method === "percentage" ? "border-[#1e211e] bg-[#f5f5f2] font-semibold" : "border-[#d8dad4]"}`}>
+                  <label className={`flex min-h-10 cursor-pointer items-center gap-2 rounded border px-3 text-xs ${settings.method === "percentage" ? "border-[var(--sit-accent)] bg-[var(--sit-surface)] font-semibold" : "border-[#d8dad4]"}`}>
                     <input type="radio" name="batch-resize-method" checked={settings.method === "percentage"} onChange={() => updateSettings((current) => current.task === "resize" ? { ...current, method: "percentage" } : current)} />
                     Percentage
                   </label>
@@ -636,13 +1064,10 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                 </label>
               )}
               <label className="block text-xs font-medium text-[#343832]">Output format
-                <select value={settings.format} onChange={(event) => updateSettings((current) => current.task === "resize" ? { ...current, format: event.target.value as "original" | BatchImageFormat } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm">
-                  <option value="original">Keep each original format</option>
-                  <option value="jpeg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option>
-                </select>
+                <select disabled value="original" className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm"><option value="original">Keep original format</option></select>
               </label>
-              {showJpegBackground && <p className="text-xs leading-5 text-[#626760]">Transparent areas become white when output is JPG.</p>}
-              <p className="text-xs leading-5 text-[#626760]">Fit preserves each image’s aspect ratio, does not add padding, and does not enlarge smaller images.</p>
+              {showJpegBackground && <p className="text-xs leading-5 text-[var(--sit-muted)]">Transparent areas become white when output is JPG.</p>}
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">Fit preserves each image’s aspect ratio, does not add padding, and does not enlarge smaller images.</p>
             </div>
           )}
 
@@ -653,17 +1078,15 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               </label>
               <div className="flex flex-wrap gap-2">
                 {COMPRESSION_PRESETS_KB.map((target) => (
-                  <button key={target} type="button" onClick={() => updateSettings((current) => current.task === "compress" ? { ...current, targetKb: target } : current)} className={`min-h-8 rounded border px-2.5 text-xs ${settings.targetKb === target ? "border-[#1e211e] bg-[#f5f5f2] font-semibold" : "border-[#d8dad4]"}`}>
+                  <button key={target} type="button" onClick={() => updateSettings((current) => current.task === "compress" ? { ...current, targetKb: target } : current)} className={`min-h-8 rounded border px-2.5 text-xs ${settings.targetKb === target ? "border-[var(--sit-accent)] bg-[var(--sit-surface)] font-semibold" : "border-[#d8dad4]"}`}>
                     {target >= 1024 ? "1 MB" : `${target} KB`}
                   </button>
                 ))}
               </div>
               <label className="block text-xs font-medium text-[#343832]">Output format
-                <select value={settings.format} onChange={(event) => updateSettings((current) => current.task === "compress" ? { ...current, format: event.target.value as "auto" | "jpeg" | "png" | "webp" } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm">
-                  <option value="auto">Keep original format</option><option value="jpeg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option>
-                </select>
+                <select disabled value="auto" className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm"><option value="auto">Keep original format</option></select>
               </label>
-              <p className="text-xs leading-5 text-[#626760]">Small file limits may reduce image dimensions.</p>
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">Small file limits may reduce image dimensions.</p>
             </div>
           )}
 
@@ -684,33 +1107,33 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                   <input type="color" value={settings.background} onChange={(event) => updateSettings((current) => current.task === "convert" ? { ...current, background: event.target.value } : current)} className="h-10 w-14 cursor-pointer rounded border border-[#c9cbc5] bg-white p-1" />
                 </label>
               )}
-              <p className="text-xs leading-5 text-[#626760]">Images already in the target format remain available as originals and are excluded from the conversion ZIP.</p>
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">Images already in the target format remain available as originals and are excluded from the conversion ZIP.</p>
             </div>
           )}
           </fieldset>
 
           {settings.task === "convert" && readyItems.length > 0 && eligibleItems.length === 0 && (
-            <p className="mt-3 text-xs leading-5 text-[#626760]" role="status">
+            <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]" role="status">
               All ready images are already {fileFormatName(settings.format)}. Choose a different output format to create converted files.
             </p>
           )}
 
-          <details className="mt-4 text-xs leading-5 text-[#555a54]"><summary className="min-h-11 cursor-pointer py-3">Limits & details</summary>
+          <details className="mt-4 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">Limits & details</summary>
             <p>Browser safety limits apply to all users: up to {formatBytes(MAX_BATCH_INPUT_BYTES)} and {MAX_BATCH_INPUT_PIXELS / 1_000_000} megapixels per input image; up to {formatBytes(MAX_BATCH_OUTPUT_BYTES)} of completed outputs per batch. One ZIP can include up to {formatBytes(MAX_BATCH_ZIP_INPUT_BYTES)} so archive creation stays within device memory; larger results stay available individually.</p>
             <p className="mt-1">Keep this tab open while images process. Images stay on your device.</p>
           </details>
 
-          {entitlement.state === "active" && <p className="mt-3 text-xs leading-5 text-[#2f6844]" role="status">Premium · up to {PREMIUM_BATCH_MAX_FILES} images per batch</p>}
+          {(entitlement.state === "active" || entitlement.state === "wallet") && <p className="mt-3 text-xs leading-5 text-[#2f6844]" role="status">Up to {PREMIUM_BATCH_MAX_FILES} images per paid batch. Each paid image uses 1 credit.</p>}
 
-          {eligibleItems.length > FREE_BATCH_MAX_FILES && entitlement.state !== "active" && (
-            <section className="mt-4 rounded-lg border border-[#d8dad4] bg-white p-3 sm:p-4" aria-label="Premium batch options">
-              <p className="text-sm font-semibold leading-6 text-[#252925]">
-                {eligibleItems.length} images ready. Process 5 free, or up to 100 with Premium.
+          {eligibleItems.length > FREE_BATCH_MAX_FILES && (
+            <section className="mt-4 rounded-lg border border-[#d8dad4] bg-white p-3 sm:p-4" aria-label="Bulk credit options">
+              <p className="text-sm font-semibold leading-6 text-[var(--sit-ink)]">
+                {eligibleItems.length} images ready. The first 5 ordinary images are free; additional ordinary images and every HEIC conversion use 1 credit each.
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <a href={billing.session.data?.user ? "/pricing" : `/sign-in?${new URLSearchParams({ returnTo: "/pricing" })}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#1e211e] px-4 py-2 text-sm font-semibold text-white hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">View Premium plans</a>
-                <button type="button" onClick={selectFreeImages} disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="min-h-11 flex-1 rounded-lg border border-[#c9cbc5] px-4 py-2 text-sm font-semibold text-[#343832] hover:bg-[#f6f6f3] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-                  Choose up to 5 free
+                <button type="button" onClick={() => openPremium("batch_limit")} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Get credits</button>
+                <button type="button" onClick={selectFreeImages} disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="min-h-11 flex-1 rounded-lg border border-[#c9cbc5] px-4 py-2 text-sm font-semibold text-[#343832] hover:bg-[var(--sit-paper)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
+                  Choose up to 5 ordinary images free
                 </button>
               </div>
 
@@ -718,13 +1141,19 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
             </section>
           )}
           {selectionError && <p className="mt-3 text-xs leading-5 text-[#a33b33]" role="alert">{selectionError}</p>}
+          {selectedCount > 0 && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]" aria-live="polite">
+            Maximum cost for this selection: <strong>{maxCreditCost} {maxCreditCost === 1 ? "credit" : "credits"}</strong>.
+            {creditPlan.freeOrdinaryImages > 0 ? ` First ${creditPlan.freeOrdinaryImages} ordinary image${creditPlan.freeOrdinaryImages === 1 ? " is" : "s are"} free.` : ""}
+            {maxCreditCost > 0 && balance !== null ? ` Available balance: ${balance} ${balance === 1 ? "credit" : "credits"}.` : ""}
+          </p>}
+          {batchActionError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{batchActionError}</p>}
 
           {jobStatus === "processing" ? (
             <div className="mt-4 space-y-3" aria-live="polite" role="status">
-              <p className="text-sm font-semibold text-[#252925]">
+              <p className="text-sm font-semibold text-[var(--sit-ink)]">
                 Processing {Math.min(jobProgress.completed + 1, jobProgress.total)} of {jobProgress.total}{currentProcessingItem ? ` · ${currentProcessingItem.name}` : ""}
               </p>
-              <p className="text-xs text-[#626760]">Progress shows how many images have finished. Leave this tab open.</p>
+              <p className="text-xs text-[var(--sit-muted)]">Progress shows how many images have finished. Leave this tab open.</p>
               <button type="button" onClick={stopAfterCurrent} disabled={stopRequested} className="min-h-10 w-full rounded border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
                 {stopRequested ? "Stopping after current image…" : "Stop after current image"}
               </button>
@@ -734,7 +1163,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               type="button"
               onClick={requestStart}
               disabled={selectedCount === 0 || Boolean(selectionError) || jobStatus === "preflighting" || zipStatus === "creating"}
-              className="mt-4 min-h-12 w-full rounded-lg bg-[#1e211e] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+              className="mt-4 min-h-12 w-full rounded-lg bg-[var(--sit-accent)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
             >
               {jobStatus === "preflighting" ? "Checking images…" : `${title} ${selectedCount} ${selectedCount === 1 ? "image" : "images"}`}
             </button>
@@ -745,15 +1174,24 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               <p className="text-xs leading-5 text-[#554619]">Starting this batch will replace the previous outputs. Download them first if you want to keep them.</p>
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => setShowReplaceNotice(false)} className="min-h-9 flex-1 rounded border border-[#c9cbc5] px-2 text-xs font-semibold">Cancel</button>
-                <button type="button" onClick={startNewBatch} className="min-h-9 flex-1 rounded bg-[#1e211e] px-2 text-xs font-semibold text-white">Replace and start</button>
+                <button type="button" onClick={() => { setShowReplaceNotice(false); requestCreditConfirmation(); }} className="min-h-9 flex-1 rounded bg-[var(--sit-accent)] px-2 text-xs font-semibold text-white">Replace and continue</button>
               </div>
             </div>
           )}
 
+          {showCreditConfirm && <div className="mt-3 rounded-lg border border-[#c9b9ee] bg-[#f7f3ff] p-4" role="alertdialog" aria-labelledby="batch-credit-confirm-heading" aria-describedby="batch-credit-confirm-copy">
+            <h3 id="batch-credit-confirm-heading" className="text-sm font-semibold text-[var(--sit-ink)]">Confirm credit use</h3>
+            <p id="batch-credit-confirm-copy" className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">This batch can use up to {maxCreditCost} {maxCreditCost === 1 ? "credit" : "credits"}. We reserve that amount now and charge only for completed, validated results. Failed, cancelled, unchanged and unused items cost nothing. You can download completed results or create a ZIP without another charge.</p>
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={() => setShowCreditConfirm(false)} className="min-h-10 flex-1 rounded border border-[#c9cbc5] px-3 text-xs font-semibold">Cancel</button>
+              <button type="button" onClick={startNewBatch} className="min-h-10 flex-1 rounded bg-[var(--sit-accent)] px-3 text-xs font-semibold text-white">Confirm and process</button>
+            </div>
+          </div>}
+
           {jobStatus === "stopped" && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">Stopped after the current image. Completed results are preserved{cancelledCount ? `; ${cancelledCount} image${cancelledCount === 1 ? " was" : "s were"} not processed` : ""}.</p>}
           {jobStatus === "completed" && failedCount > 0 && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">The batch finished with {completedCount} completed and {failedCount} failed. Successful results are still available below.</p>}
           {failedCount > 0 && jobStatus !== "processing" && (
-            <button type="button" onClick={retryFailed} className="mt-3 min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[#f6f6f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
+            <button type="button" onClick={retryFailed} className="mt-3 min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
               Retry {failedCount} failed {failedCount === 1 ? "image" : "images"} with original settings
             </button>
           )}
@@ -764,11 +1202,11 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         <section className="mx-auto mt-5 max-w-6xl rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-results-heading">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="batch-results-heading" className="text-base font-semibold text-[#252925]">Batch results</h2>
-              <p className="mt-1 text-sm text-[#555a54]">{completedCount} ready · {failedCount} failed{cancelledCount ? ` · ${cancelledCount} not processed` : ""}</p>
+              <h2 id="batch-results-heading" className="text-base font-semibold text-[var(--sit-ink)]">Bulk results</h2>
+              <p className="mt-1 text-sm text-[var(--sit-muted)]">{completedCount} ready · {failedCount} failed{cancelledCount ? ` · ${cancelledCount} not processed` : ""}</p>
               {resultsUseEarlierSettings && <p className="mt-1 text-xs text-[#7a5b0b]" role="status">Previous results used earlier settings.</p>}
               {task === "compress" && completedCount > 0 && (
-                <p className="mt-1 text-xs text-[#626760]">
+                <p className="mt-1 text-xs text-[var(--sit-muted)]">
                   Successful files: {formatBytes(aggregateCompression.originalBytes)} → {formatBytes(aggregateCompression.outputBytes)}
                   {aggregateCompression.difference >= 0 ? ` · ${formatBytes(aggregateCompression.difference)} smaller` : ` · ${formatBytes(Math.abs(aggregateCompression.difference))} larger`}
                 </p>
@@ -778,45 +1216,46 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               <div className="flex flex-wrap gap-2">
                 {zipStatus === "creating" ? (
                   <>
-                    <span className="min-h-10 rounded bg-[#f5f5f2] px-3 py-2 text-xs text-[#555a54]" role="status">Preparing ZIP {zipProgress.completed} of {zipProgress.total}…</span>
+                    <span className="min-h-10 rounded bg-[var(--sit-surface)] px-3 py-2 text-xs text-[var(--sit-muted)]" role="status">Preparing ZIP {zipProgress.completed} of {zipProgress.total}…</span>
                     <button type="button" onClick={cancelZip} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold">Cancel ZIP</button>
                   </>
                 ) : (
-                  <button type="button" onClick={() => void createZip()} disabled={Boolean(zipBudgetError)} title={zipBudgetError ?? undefined} className="min-h-10 rounded-lg bg-[#1e211e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#343832] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
+                  <button type="button" onClick={() => void createZip()} disabled={Boolean(zipBudgetError)} title={zipBudgetError ?? undefined} className="min-h-10 rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
                     Download ZIP ({completedCount} {completedCount === 1 ? "image" : "images"})
                   </button>
                 )}
                 {zipBlob && zipStatus === "ready" && (
-                  <button type="button" onClick={() => downloadBlob(zipBlob, getBatchArchiveFilename(task), ownedObjectUrlsRef.current)} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832]">Save ZIP again</button>
+                  <button type="button" onClick={() => { downloadBlob(zipBlob, getBatchArchiveFilename(task), ownedObjectUrlsRef.current); trackZipDownload(); }} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832]">Save ZIP again</button>
                 )}
               </div>
             )}
           </div>
           {zipBudgetError && completedCount > 0 && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">{zipBudgetError} Individual downloads are still available.</p>}
           {zipError && <p className="mt-3 text-xs text-[#a33b33]" role="alert">{zipError} Individual downloads are still available.</p>}
-          {outputBytes > 0 && <p className="mt-2 text-xs text-[#626760]">{zipBudgetError ? `Completed outputs total ${formatBytes(outputBytes)}; they are too large for one ZIP.` : `ZIP includes ${completedCount} completed output${completedCount === 1 ? "" : "s"} (${formatBytes(outputBytes)} before archiving).`} No-change originals and failed files are excluded.</p>}
+          {outputBytes > 0 && <p className="mt-2 text-xs text-[var(--sit-muted)]">{zipBudgetError ? `Completed outputs total ${formatBytes(outputBytes)}; they are too large for one ZIP.` : `ZIP includes ${completedCount} completed output${completedCount === 1 ? "" : "s"} (${formatBytes(outputBytes)} before archiving).`} No-change originals and failed files are excluded.</p>}
           <ul className="mt-4 divide-y divide-[#ecece8] border-t border-[#ecece8]">
             {outputList.map((item) => (
               <li key={item.id} className="flex min-w-0 items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="break-all text-sm font-medium text-[#252925]">{item.result?.filename}</p>
-                  <p className="mt-1 text-xs text-[#626760]">
+                  <p className="break-all text-sm font-medium text-[var(--sit-ink)]">{item.result?.filename}</p>
+                  <p className="mt-1 text-xs text-[var(--sit-muted)]">
                     {item.result?.width} × {item.result?.height} · {formatBytes(item.result?.outputBytes ?? 0)} · {fileFormatName(item.result?.format)}
                     {task === "compress" && item.result?.alreadyUnderTarget ? " · already under target, unchanged" : ""}
                     {task === "resize" && item.result ? ` · from ${item.result.originalWidth} × ${item.result.originalHeight}` : ""}
                   </p>
                 </div>
-                <button type="button" onClick={() => downloadItem(item)} className="min-h-10 shrink-0 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[#f6f6f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download</button>
+                <button type="button" onClick={() => downloadItem(item)} className="min-h-10 shrink-0 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download</button>
               </li>
             ))}
           </ul>
-          {jobProgress.total > FREE_BATCH_MAX_FILES && entitlement.state !== "active" && <p className="mt-3 text-xs text-[#626760]">Each free batch is limited to {FREE_BATCH_MAX_FILES} eligible images. There is no daily quota.</p>}
+          {jobProgress.total > FREE_BATCH_MAX_FILES && <p className="mt-3 text-xs text-[var(--sit-muted)]">The first {FREE_BATCH_MAX_FILES} ordinary images in a batch are free. Paid items use credits only after a successful result.</p>}
         </section>
       )}
 
-      <p className="mx-auto mt-4 max-w-6xl px-1 text-xs leading-5 text-[#626760]">
+      <p className="mx-auto mt-4 max-w-6xl px-1 text-xs leading-5 text-[var(--sit-muted)]">
         {items.filter((item) => item.format).length} images checked. Supported input: {formatList}. Output quality is the same for every free batch; no account or watermark is added.
       </p>
+      <PremiumDialog batchCount={items.length} batchThumbnails={items.flatMap(item => item.thumbnailUrl ? [item.thumbnailUrl] : []).slice(0, 6)} onFreeBatch={selectFreeImages} open={premiumOpen} onOpenChange={setPremiumOpen} onCheckout={checkout.start} busy={checkout.busy} message={checkout.message} checkoutEnabled={!billing.session.data?.user || billing.data?.checkoutEnabled === true} subscriptionBlocked={Boolean(billing.data?.premiumActive || billing.data?.checkoutBlocked)} subscriptionNeedsAttention={Boolean(billing.data?.checkoutBlocked && !billing.data?.premiumActive)} context={{ source: premiumSource, toolId: `batch-${task}` }} />
     </section>
   );
 }

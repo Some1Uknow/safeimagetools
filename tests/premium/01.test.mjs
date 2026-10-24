@@ -228,6 +228,9 @@ test("Premium specification 01 integration gate", async (t) => {
         ["005-image-retention-guards.sql", "applied"],
         ["006-browser-premium-previews.sql", "applied"],
         ["007-cancelled-subscription-history.sql", "applied"],
+        ["008-credit-ledger.sql", "applied"],
+        ["009-batch-credit-wallet.sql", "applied"],
+        ["010-pricing-compatibility.sql", "applied"],
       ]);
       const snapshot = await pool.query(`
         SELECT count(*)::int AS count
@@ -246,6 +249,9 @@ test("Premium specification 01 integration gate", async (t) => {
         ["005-image-retention-guards.sql", "unchanged"],
         ["006-browser-premium-previews.sql", "unchanged"],
         ["007-cancelled-subscription-history.sql", "unchanged"],
+        ["008-credit-ledger.sql", "unchanged"],
+        ["009-batch-credit-wallet.sql", "unchanged"],
+        ["010-pricing-compatibility.sql", "unchanged"],
       ]);
       const afterSecond = await pool.query(`
         SELECT count(*)::int AS count

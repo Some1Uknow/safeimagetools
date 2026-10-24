@@ -1,3 +1,4 @@
+import { settleAiCredit } from "../api/_lib/credits.ts";
 import { randomUUID } from "node:crypto";
 import { estimateVariableCostMicroUsd, getImageRuntimeConfig } from "../api/_lib/image-config.ts";
 
@@ -86,6 +87,7 @@ async function settleQueuedRenders(client, jobId, now) {
     [jobId],
   );
   for (const render of result.rows) {
+    await settleAiCredit(client, render.id, false);
     await client.query(
       "UPDATE image_renders SET state = 'expired', safe_error_code = 'job_expired', updated_at = $2 WHERE id = $1",
       [render.id, now],

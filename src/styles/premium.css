@@ -1,0 +1,197 @@
+/* Plans and benefits fit the viewport; featured tools adapt to the available room. */
+.pricing-page { display:grid; grid-template-rows:minmax(0, 1.1fr) minmax(0, 1fr); height:100dvh; overflow:hidden; background:white; }
+.pricing-purchase { min-height:0; overflow:auto; display:flex; align-items:center; padding:1rem 1.25rem; }
+.pricing-purchase > div { margin:auto; width:100%; max-width:28rem; }
+.pricing-purchase h1 { margin-top:.6rem; font-size:1.5rem; }
+.pricing-purchase h1 + p { margin-top:.35rem; font-size:.8rem; line-height:1.4; }
+.pricing-purchase [aria-label="Billing frequency"] { margin-top:.75rem; }
+.pricing-purchase [aria-label="Billing frequency"] button { min-height:2.75rem; }
+.pricing-purchase [aria-live="polite"] { margin-top:.75rem; }
+.pricing-purchase [aria-live="polite"] > p:first-child { font-size:2.25rem; }
+.pricing-purchase [aria-live="polite"] > p + p { margin-top:.3rem; font-size:.75rem; }
+.pricing-purchase button.w-full { margin-top:.75rem; min-height:2.75rem; font-size:.875rem; }
+.pricing-purchase p.mt-6 { margin-top:.6rem; font-size:.7rem; line-height:1.4; }
+.pricing-purchase a.mt-7 { margin-top:.5rem; min-height:1.75rem; font-size:.75rem; }
+.pricing-purchase a > img { width:8rem; }
+.pricing-purchase a.inline-flex:has(> img) { min-height:1.5rem; }
+.premium-benefits { display:flex; min-height:0; overflow:hidden; background:#1e54cf; color:#fff; padding:.85rem 1.25rem; }
+.premium-benefits-content { display:flex; flex-direction:column; min-height:0; width:100%; max-width:40rem; margin:auto; height:auto; max-height:100%; }
+.premium-catalogue { display:flex; flex-direction:column; min-height:0; flex:1; margin-top:.65rem; padding-top:.5rem; border-top:1px solid #ffffff40; }
+.premium-catalogue-heading { display:flex; flex-shrink:0; justify-content:space-between; align-items:baseline; gap:.5rem; margin-bottom:.35rem; }
+.premium-catalogue-heading h3 { font-size:.7rem; }
+.premium-catalogue-heading span { font-size:.6rem; color:white; }
+.premium-dialog { height:min(90dvh,54rem); overflow:hidden; }
+.premium-dialog-grid { display:grid; grid-template-rows:minmax(0,1.1fr) minmax(0,1fr); height:100%; }
+.premium-plans { min-height:0; overflow:auto; padding:.85rem 1rem; }
+.premium-plans h2 { font-size:1.25rem; }
+.premium-plans #premium-dialog-description { margin-top:.4rem; font-size:.75rem; line-height:1.4; }
+.premium-plans [aria-label="Billing frequency"] { margin-top:.65rem; }
+.premium-plans [aria-label="Billing frequency"] button { min-height:2.5rem; }
+.premium-plans .rounded-2xl { margin-top:.65rem; padding:.6rem .75rem; }
+.premium-plans .rounded-2xl p:first-child { font-size:1.85rem; }
+.premium-plans .rounded-2xl p:not(:first-child) { margin-top:.25rem; font-size:.65rem; line-height:1.4; }
+.premium-plans > button { margin-top:.65rem; min-height:2.75rem; }
+.premium-plans > p:last-child { margin-top:.4rem; font-size:.65rem; line-height:1.4; }
+.premium-dialog-benefits { min-height:0; overflow:hidden; }
+.premium-dialog-benefits > aside { height:100%; }
+@media (min-width:640px) {
+  .pricing-page,.premium-dialog-grid { grid-template-columns:1fr 1fr; grid-template-rows:minmax(0,1fr); }
+  .pricing-purchase { padding:1.5rem 2rem; }
+  .pricing-purchase h1 { margin-top:1.25rem; font-size:2rem; }
+  .pricing-purchase h1 + p { font-size:.9rem; line-height:1.6; }
+  .pricing-purchase [aria-label="Billing frequency"] { margin-top:1.5rem; }
+  .pricing-purchase [aria-live="polite"] { margin-top:1.25rem; }
+  .pricing-purchase [aria-live="polite"] > p:first-child { font-size:3rem; }
+  .pricing-purchase button.w-full { margin-top:1.25rem; min-height:3.25rem; }
+  .pricing-purchase p.mt-6 { margin-top:1rem; font-size:.8rem; line-height:1.6; }
+  .pricing-purchase a.mt-7 { margin-top:1rem; }
+  .premium-benefits { padding:1.5rem 1.75rem; }
+  .premium-catalogue { margin-top:1rem; padding-top:.75rem; }
+  .premium-catalogue-heading { margin-bottom:.65rem; }
+  .premium-catalogue-heading h3 { font-size:.8rem; }
+  .premium-catalogue-heading span,.premium-tool-scroll p { font-size:.65rem; }
+  .premium-plans { padding:1.5rem 2rem; display:flex; flex-direction:column; justify-content:center; }
+  .premium-plans h2 { font-size:1.6rem; }
+  .premium-plans #premium-dialog-description { margin-top:.75rem; font-size:.85rem; line-height:1.6; }
+  .premium-plans [aria-label="Billing frequency"] { margin-top:1.25rem; }
+  .premium-plans .rounded-2xl { margin-top:1rem; padding:1rem; }
+  .premium-plans .rounded-2xl p:first-child { font-size:2.5rem; }
+  .premium-plans .rounded-2xl p:not(:first-child) { margin-top:.5rem; font-size:.75rem; }
+  .premium-plans > button { margin-top:1rem; min-height:3rem; flex-shrink:0; }
+  .premium-plans > p:last-child { margin-top:.75rem; font-size:.7rem; }
+}
+@media (max-height:650px) and (min-width:640px) {
+  .pricing-purchase,.premium-plans { padding:.8rem 1.25rem; justify-content:flex-start; }
+  .pricing-purchase h1 { margin-top:.5rem; font-size:1.5rem; }
+  .pricing-purchase [aria-label="Billing frequency"],.pricing-purchase [aria-live="polite"],.pricing-purchase button.w-full,.pricing-purchase p.mt-6 { margin-top:.6rem; }
+  .premium-benefits { padding:.8rem 1.25rem; }
+  .premium-catalogue { margin-top:.6rem; padding-top:.4rem; }
+}
+@media (max-width:639px) and (max-height:700px) {
+  .pricing-purchase { padding:.65rem 1rem; }
+  .pricing-purchase h1 + p { display:none; }
+  .pricing-purchase h1 { margin-top:.25rem; font-size:1.25rem; }
+  .pricing-purchase [aria-label="Billing frequency"],.pricing-purchase [aria-live="polite"],.pricing-purchase button.w-full { margin-top:.5rem; }
+  .pricing-purchase p.mt-6 { margin-top:.4rem; font-size:.6rem; }
+  .pricing-purchase a.mt-7 { margin-top:.25rem; min-height:1.25rem; font-size:.65rem; }
+  .premium-plans #premium-dialog-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .premium-plans .rounded-2xl p:last-child { display:none; }
+}
+@media (max-width:639px) {
+  .premium-benefits { padding:.7rem 1rem; }
+  .premium-catalogue { min-height:4.25rem; margin-top:.5rem; padding-top:.4rem; }
+  .premium-catalogue-heading { margin-bottom:.25rem; }
+}
+@media (max-width:639px) and (max-height:700px) {
+  .pricing-purchase [aria-label="Billing frequency"] button { min-height:2.5rem; }
+  .pricing-purchase [aria-live="polite"] > p:first-child { font-size:2rem; }
+  .pricing-purchase [aria-label="Billing frequency"],.pricing-purchase [aria-live="polite"],.pricing-purchase button.w-full { margin-top:.35rem; }
+  .pricing-purchase p.mt-6 { margin-top:.3rem; line-height:1.3; }
+}
+
+.premium-bullets { display:grid; grid-template-columns:1fr 1fr; gap:.55rem 1rem; flex-shrink:0; list-style:none; margin:0; padding:0; }
+
+
+.premium-bullets li { font-size:.7rem; line-height:1.45; font-weight:500; }
+.premium-tool-viewport { position:relative; min-height:0; height:17rem; flex:0 1 auto; overflow:hidden; }
+.premium-tool-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:.45rem .8rem; margin:0; padding:0; list-style:none; }
+.premium-tool-list li { font-size:.68rem; line-height:1.4; min-width:0; }
+.premium-tool-list a { color:white; text-decoration:none; }
+.premium-tool-list a:hover { text-decoration:underline; text-underline-offset:3px; }
+.premium-tool-list a:focus-visible,.premium-more-tools:focus-visible { outline:2px solid white; outline-offset:3px; }
+.premium-tool-measure { position:absolute; top:0; left:0; right:0; height:0; overflow:hidden; visibility:hidden; pointer-events:none; }
+.premium-more-tools { display:table; margin-top:.5rem; color:white; font-size:.7rem; font-weight:600; line-height:1.4; text-decoration:underline; text-underline-offset:3px; }
+@media (min-width:640px) {
+  .premium-bullets { grid-template-columns:1fr; gap:1rem; }
+  .premium-bullets li { font-size:.9rem; }
+  .premium-tool-list { gap:.6rem 1rem; }
+  .premium-tool-list li,.premium-more-tools { font-size:.8rem; }
+}
+@media (min-width:1024px) { .premium-bullets { grid-template-columns:1fr 1fr; } }
+@media (max-height:650px) and (min-width:640px) {
+  .premium-bullets { grid-template-columns:1fr 1fr; gap:.45rem .75rem; }
+  .premium-bullets li,.premium-tool-list li,.premium-more-tools { font-size:.65rem; }
+}
+@media (max-width:639px) and (max-height:700px) {
+  .premium-bullets { gap:.35rem .7rem; }
+  .premium-bullets li { font-size:.6rem; }
+  .premium-tool-list { gap:.35rem .7rem; }
+  .premium-tool-list li,.premium-more-tools { font-size:.6rem; }
+}
+
+/* A detached card, with its content centered as a single group. */
+.premium-benefits { align-items:center; margin:.5rem; border:1px solid #ffffff30; border-radius:1.15rem; box-shadow:0 8px 24px #173c9218; }
+.premium-catalogue { flex:0 1 auto; }
+.premium-bullets li,.premium-tool-list a { display:flex; align-items:center; gap:.55rem; }
+.premium-row-icon { width:1.05rem; height:1.05rem; flex-shrink:0; }
+.premium-tool-list .premium-row-icon { width:.9rem; height:.9rem; opacity:.85; }
+.premium-dialog-benefits > aside { height:calc(100% - 1rem); }
+@media (min-width:640px) {
+  .premium-benefits { margin:1.25rem; border-radius:1.5rem; }
+  .premium-dialog-benefits > aside { height:calc(100% - 2.5rem); }
+}
+@media (max-width:639px) {
+  .premium-bullets li,.premium-tool-list a { gap:.35rem; }
+  .premium-row-icon { width:.85rem; height:.85rem; }
+  .premium-tool-list .premium-row-icon { width:.75rem; height:.75rem; }
+}
+
+/* The purchase screen uses a single readable column; offers scroll naturally on small screens. */
+.monetization-pricing.pricing-page { display:block; height:auto; min-height:100dvh; overflow:visible; }
+.monetization-pricing .pricing-purchase { min-height:100dvh; overflow:visible; padding:3rem 1.25rem; }
+.monetization-pricing .pricing-purchase > div { max-width:36rem; }
+.monetization-pricing .pricing-purchase h1 + p { display:block; }
+.monetization-dialog.premium-dialog { height:auto; max-height:90dvh; overflow:auto; }
+
+/* Auth refinement: keep the action surface quiet and carry the pricing language across the split. */
+.auth-main { isolation:isolate; min-height:100dvh; padding-block:0; }
+.auth-shell { height:100dvh; min-height:100dvh; }
+.auth-action-panel { background:#fff; }
+.premium-benefits-login { position:relative; isolation:isolate; align-items:stretch; margin:0; min-height:100%; overflow:hidden; border:0; border-radius:0; background:#292039; color:#fff; padding:clamp(1.25rem,3dvh,2rem) clamp(1.5rem,3vw,2.5rem); box-shadow:none; }
+.premium-benefits-login::before,.premium-benefits-login::after { content:""; position:absolute; z-index:-1; border:1px solid #ffbd7550; border-radius:50%; pointer-events:none; }
+.premium-benefits-login::before { width:22rem; height:22rem; top:-12rem; right:-9rem; }
+.premium-benefits-login::after { width:15rem; height:15rem; bottom:-8rem; left:-8rem; border-color:#9e82f350; }
+.premium-benefits-login .premium-benefits-content { position:relative; max-width:34rem; height:auto; max-height:none; margin:auto; }
+.premium-login-intro h2 { max-width:18ch; color:#ffbd75; font-size:clamp(1.9rem,2.6vw,2.5rem); line-height:1.04; letter-spacing:-.045em; font-weight:650; }
+.premium-login-intro>p { max-width:34rem; margin-top:.75rem; color:#f4eefa; font-size:clamp(.9rem,1.2vw,1rem); line-height:1.5; }
+.premium-benefits-login .premium-bullets { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem 1rem; margin-top:1.25rem; padding-top:.9rem; border-top:1px solid #ffffff2e; }
+.premium-benefits-login .premium-bullets li { color:#fff; font-size:.8rem; line-height:1.45; }
+.premium-benefits-login .premium-row-icon { color:#ffbd75; }
+.premium-benefits-login .premium-catalogue { margin-top:1.25rem; padding-top:.75rem; border-top-color:#ffffff2e; }
+.premium-benefits-login .premium-catalogue-heading h3 { color:#fff; font-size:.82rem; }
+.premium-benefits-login .premium-catalogue-heading span { color:#d6c8e5; font-size:.68rem; }
+.premium-benefits-login .premium-tool-viewport { height:9rem; }
+.premium-benefits-login .premium-tool-list { gap:.55rem 1rem; }
+.premium-benefits-login .premium-tool-list li,.premium-benefits-login .premium-more-tools { font-size:.74rem; }
+
+/* A post-checkout acknowledgement should be compact and should never compete with the offers. */
+.sit-pricing .sit-checkout-feedback { width:min(100%,44rem); margin:0 auto 14px!important; padding:10px 14px; border:1px solid #d8cdf0; background:#f6f1ff; color:#4f3a79; font-size:12px; line-height:1.45; }
+.sit-pricing .sit-account-state { width:min(100%,44rem); margin-inline:auto; }
+
+@media (max-width: 1023px) {
+  .auth-main { min-height:0; padding-block:clamp(1rem,2.5dvh,2rem); }
+  .auth-shell { height:auto; min-height:0; }
+  .premium-benefits-login { padding:2.5rem 2rem 2.75rem; }
+  .premium-login-intro h2 { max-width:20ch; }
+}
+@media (max-height:560px) and (min-width:1024px) {
+  .premium-benefits-login { padding:1rem 1.5rem; }
+  .premium-login-intro h2 { font-size:1.75rem; }
+  .premium-login-intro>p { margin-top:.45rem; font-size:.8rem; line-height:1.35; }
+  .premium-benefits-login .premium-bullets { gap:.35rem .7rem; margin-top:.75rem; padding-top:.6rem; }
+  .premium-benefits-login .premium-bullets li { font-size:.7rem; }
+  .premium-benefits-login .premium-catalogue { margin-top:.75rem; padding-top:.55rem; }
+  .premium-benefits-login .premium-tool-viewport { height:7rem; }
+  .premium-benefits-login .premium-tool-list li,.premium-benefits-login .premium-more-tools { font-size:.68rem; }
+}
+@media (max-width: 639px) {
+  .auth-main { align-items:flex-start; padding-top:1.5rem; padding-bottom:2rem; }
+  .auth-shell { border-radius:0; }
+  .auth-action-panel { min-height:0; padding:2rem 1.25rem 2.5rem; }
+  .premium-benefits-login { padding:2.25rem 1.25rem 2.5rem; }
+  .premium-login-intro h2 { font-size:2rem; }
+  .premium-benefits-login .premium-bullets { grid-template-columns:1fr; gap:.55rem; margin-top:1.5rem; padding-top:1rem; }
+  .premium-benefits-login .premium-bullets li { font-size:.77rem; }
+  .premium-benefits-login .premium-catalogue { margin-top:1.4rem; }
+  .premium-benefits-login .premium-tool-viewport { height:9rem; }
+}

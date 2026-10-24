@@ -105,12 +105,17 @@ jobs:
       - name: Build and verify website
         env:
           PUBLIC_SITE_URL: https://safeimagetools.com
+          PUBLIC_RELEASE_VERSION: ${{ github.sha }}
           PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             test -n "$PUBLIC_MIXPANEL_TOKEN" || { echo "::error::PUBLIC_MIXPANEL_TOKEN is required for production analytics."; exit 1; }
           fi
           pnpm build
+      - name: Verify download formats across the tool catalogue
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:formats
       - name: Verify production analytics assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

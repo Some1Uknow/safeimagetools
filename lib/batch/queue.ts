@@ -16,6 +16,7 @@ export interface BatchQueueOptions<TItem extends BatchQueueItem, TSettings, TRes
   items: readonly TItem[];
   settings: TSettings;
   processItem: (item: TItem, settings: TSettings) => Promise<TResult>;
+  confirmPaidResult?: (item: TItem, result: TResult) => Promise<void>;
   updateItem: (id: string, update: BatchQueueUpdate<TResult>) => void;
   shouldStop?: () => boolean;
   initialOutputBytes?: number;
@@ -82,6 +83,11 @@ export async function runSequentialBatch<
           cancelled += 1;
         }
         break;
+      }
+
+      // No-op compression/resize results remain downloadable without a credit debit.
+      if (options.confirmPaidResult && !("alreadyUnderTarget" in processed && processed.alreadyUnderTarget) && !("unchanged" in processed && processed.unchanged)) {
+        await options.confirmPaidResult(item, processed);
       }
 
       outputBytes += processed.blob.size;

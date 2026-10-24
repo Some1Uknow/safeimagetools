@@ -22,7 +22,7 @@ export function requireImageTestDatabase() {
   return raw;
 }
 
-export async function prepareImagePremiumTest({ port = Number(process.env.PREMIUM_TEST_PORT ?? 4345), autoProcessImages = false } = {}) {
+export async function prepareImagePremiumTest({ port = Number(process.env.PREMIUM_TEST_PORT ?? 4345), autoProcessImages = false, disableExternalBilling = false } = {}) {
   configurePremiumTestEnvironment({origin: `http://127.0.0.1:${port}`});
   const databaseUrl = requireImageTestDatabase();
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 2, connectionTimeoutMillis: 3_000, statement_timeout: 5_000 });
@@ -36,7 +36,7 @@ export async function prepareImagePremiumTest({ port = Number(process.env.PREMIU
   await pool.query("UPDATE service_health SET parent_heartbeat_at = now(), image_ready = true, image_circuit_open = false, safe_version = 'premium-image-test' WHERE singleton = true");
   const { createNativeImageProcessor } = await import("../../background-service/image-processor.mjs");
   const imageProcessor = await createNativeImageProcessor();
-  const runtime = await startPremiumServer({ port, root: resolve("dist"), imageProcessor, autoProcessImages });
+  const runtime = await startPremiumServer({ port, root: resolve("dist"), imageProcessor, autoProcessImages, disableExternalBilling });
   const database = await import("../../api/_lib/db.ts");
 
   return {

@@ -9,7 +9,7 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:4321](http://localhost:4321).
+Open [http://localhost:4321](http://localhost:4321). This Astro server serves the site UI; API-backed image and account flows need the separate local runtime described in [Local API testing](docs/LOCAL_TESTING.md).
 
 ## Checks and production build
 
@@ -42,3 +42,5 @@ The site hosts its IndexNow key at `public/9bc736b82c684cb5ad9fbe872c079f07.txt`
 ## Batch and square tools
 
 Browser batch resize, compress and convert accept five images per free batch and up to 100 with the existing Premium subscription. ZIP and image processing stay on-device. See `lib/batch/limits.ts` for resource limits. Square fitting preserves the whole photo; `/square-image-cropper` crops to 1:1. Old square URLs redirect to the appropriate tool.
+
+Image download formats follow [the output format policy](docs/OUTPUT_FORMAT_POLICY.md). Run `pnpm test:formats` after adding or changing a tool; the suite automatically includes catalogue entries.

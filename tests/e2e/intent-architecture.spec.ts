@@ -45,7 +45,8 @@ for (const padding of ["black", "transparent"] as const) {
     await expect(background).toBeVisible();
     await expect(page.locator("details").filter({ has: background })).toHaveCount(0);
     await page.locator("#resize-square-size").fill("240");
-    await format.selectOption("png");
+    await expect(format).toHaveValue("png");
+    await expect(format).toBeDisabled();
     await background.selectOption(padding);
     await activate(page, page.getByRole("button", { name: "Make image square", exact: true }).last());
     const output = await downloadImage(page);

@@ -29,6 +29,8 @@ import {
 import { createUniqueBatchFilename, sanitizeBatchFilename } from "../lib/batch/filenames.ts";
 import { createBatchArchive } from "../lib/batch/archive.ts";
 import { runSequentialBatch } from "../lib/batch/queue.ts";
+import { getBatchCreditPlan } from "../lib/batch/credit-tariff.ts";
+import { createBatchFingerprint } from "../lib/batch/fingerprint.ts";
 import type { BatchResizeSettings } from "../lib/batch/types.ts";
 
 function makeFile(bytes: Uint8Array, name = "image.png", type = "image/png") {
@@ -465,12 +467,60 @@ test("HEIC signature is content-based and preflight requires an explicit convers
 });
 
 
-test("HEIC batch processing requires an active Premium entitlement", async () => {
+test("HEIC batch processing requires credits or Premium", async () => {
   for (const state of ["free", "checking", "unavailable"] as const) {
     assert.equal(isBatchItemPremiumLocked({ format: "heic" }, { state }), true);
     assert.equal(isBatchItemPremiumLocked({ format: "jpeg" }, { state }), false);
   }
   assert.equal(isBatchItemPremiumLocked({ format: "heic" }, { state: "active", product: "premium-subscription" }), false);
+  assert.equal(isBatchItemPremiumLocked({ format: "heic" }, { state: "wallet", product: "credit-balance" }), false);
   const file = makeFile(new Uint8Array([1]), "photo.heic", "image/heic");
-  await assert.rejects(processBatchItem({ id: "locked", name: file.name, file, format: "heic", width: 1200, height: 800, status: "ready", selected: true }, { task: "convert", format: "jpeg", quality: 90, background: "#ffffff" }), /requires Premium/);
+  await assert.rejects(processBatchItem({ id: "locked", name: file.name, file, format: "heic", width: 1200, height: 800, status: "ready", selected: true }, { task: "convert", format: "jpeg", quality: 90, background: "#ffffff" }), /needs credits/);
+});
+
+test("batch tariff keeps five ordinary images free and charges each HEIC conversion", () => {
+  const items = [
+    ...Array.from({ length: 7 }, (_, index) => ({ id: `ordinary-${index + 1}`, format: "jpeg" as const })),
+    { id: "heic-one", format: "heic" as const },
+    { id: "heic-two", format: "heic" as const },
+  ];
+  const plan = getBatchCreditPlan(items);
+  assert.deepEqual(plan.billableItemIds, ["ordinary-6", "ordinary-7", "heic-one", "heic-two"]);
+  assert.equal(plan.maxCredits, 4);
+  assert.equal(plan.freeOrdinaryImages, 5);
+  assert.deepEqual(getBatchCreditPlan(items.slice(0, 5)), { billableItemIds: [], maxCredits: 0, freeOrdinaryImages: 5 });
+});
+
+test("batch fingerprint is stable for a selection and changes with settings", async () => {
+  const makeItem = (id: string, name: string) => ({
+    id, name, status: "ready" as const, selected: true, format: "jpeg" as const, width: 24, height: 16,
+    file: Object.assign(new Blob(["same bytes"], { type: "image/jpeg" }), { name, lastModified: 123 }) as File,
+  });
+  const items = [makeItem("a", "a.jpg"), makeItem("b", "b.jpg")];
+  const settings = { task: "convert" as const, format: "webp" as const, quality: 90, background: "#ffffff" };
+  const first = await createBatchFingerprint(items, settings);
+  assert.match(first, /^[0-9a-f]{64}$/);
+  assert.equal(await createBatchFingerprint([...items].reverse(), settings), first);
+  assert.notEqual(await createBatchFingerprint(items, { ...settings, quality: 80 }), first);
+});
+
+test("paid queue items settle only after validation and never settle no-ops or failed results", async () => {
+  const events: string[] = [];
+  const summary = await runSequentialBatch({
+    items: [
+      { id: "success", billable: true },
+      { id: "failure", billable: true },
+      { id: "unchanged", billable: true },
+      { id: "unchanged-resize", billable: true },
+    ],
+    settings: {},
+    processItem: async (item) => {
+      if (item.id === "failure") throw new Error("encode failed");
+      return Object.assign({ blob: new Blob(["ok"]), filename: `${item.id}.png` }, item.id === "unchanged" ? { alreadyUnderTarget: true } : item.id === "unchanged-resize" ? { unchanged: true } : {});
+    },
+    confirmPaidResult: async (item) => { events.push(item.id); },
+    updateItem: () => undefined,
+  });
+  assert.deepEqual(events, ["success"]);
+  assert.deepEqual({ completed: summary.completed, failed: summary.failed, cancelled: summary.cancelled }, { completed: 3, failed: 1, cancelled: 0 });
 });

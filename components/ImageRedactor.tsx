@@ -1,16 +1,19 @@
+import { preservedOutputFormat, outputExtension, outputMime, encodeCanvas } from "@/lib/output-format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
-import { inspectImageMetadata, METADATA_MAX_BYTES } from "@/lib/image-metadata";
-import { MAX_REDACTION_BOXES, REDACTION_MAX_PIXELS, cleanRedactionPng, paintRedactions, redactionBox } from "@/lib/redaction";
+import { inspectImageMetadata, removeImageMetadata, METADATA_MAX_BYTES } from "@/lib/image-metadata";
+import { MAX_REDACTION_BOXES, REDACTION_MAX_PIXELS, paintRedactions, redactionBox } from "@/lib/redaction";
 import type { RedactionBox, RedactionPoint } from "@/lib/redaction";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 
 const action = "inline-flex min-h-11 items-center justify-center px-4 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 disabled:opacity-50";
-const secondary = `${action} border border-[#d9dad4] text-[#1e211e] hover:bg-[#f6f6f3]`;
-const primary = `${action} bg-[#1e211e] text-white hover:bg-[#343832]`;
+const secondary = `${action} border border-[var(--sit-line)] text-[var(--sit-ink)] hover:bg-[var(--sit-paper)]`;
+const primary = `${action} bg-[var(--sit-accent)] text-white hover:bg-[var(--sit-accent-hover)]`;
 type Selection = { start: RedactionPoint; end: RedactionPoint };
 
 export function ImageRedactor({ task }: { task: ToolDefinition }) {
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const format = preservedOutputFormat(sourceFile);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [boxes, setBoxes] = useState<RedactionBox[]>([]);
   const [draft, setDraft] = useState<Selection | null>(null);
@@ -47,6 +50,7 @@ export function ImageRedactor({ task }: { task: ToolDefinition }) {
     reset();
     if (files.length !== 1) { setError("Choose one image at a time."); return; }
     const file = files[0];
+    setSourceFile(file);
     if (!file.size) { setError("This file is empty. Choose another image."); return; }
     if (file.size > METADATA_MAX_BYTES) { setError("Choose an image smaller than 25 MB."); return; }
     const current = generation.current;
@@ -57,6 +61,7 @@ export function ImageRedactor({ task }: { task: ToolDefinition }) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (current !== generation.current) return;
       const inspected = inspectImageMetadata(bytes);
+      setSourceFile(new File([file], file.name, { type: `image/${inspected.format}` }));
       if (inspected.width * inspected.height > REDACTION_MAX_PIXELS) throw new Error("Choose an image up to 12 megapixels. Resize a larger image first.");
       const loaded = new Image();
       loaded.src = makeUrl(file);
@@ -119,19 +124,19 @@ export function ImageRedactor({ task }: { task: ToolDefinition }) {
     if (!image || !boxes.length || busy || draft) return;
     const current = generation.current;
     setBusy("exporting"); setError(null);
-    captureAnalyticsEvent("export_started", { ...context, ...identifiers.current, output_format: "png" });
+    captureAnalyticsEvent("export_started", { ...context, ...identifiers.current, output_format: format });
     const output = document.createElement("canvas");
     try {
       output.width = image.naturalWidth; output.height = image.naturalHeight;
       const paint = output.getContext("2d");
       if (!paint) throw new Error("Your browser could not create the download. Try another browser.");
       paint.drawImage(image, 0, 0); paintRedactions(paint, boxes);
-      const rendered = await new Promise<Blob>((resolve, reject) => output.toBlob(value => value ? resolve(value) : reject(new Error("The download could not be created. Try again.")), "image/png"));
-      const cleaned = cleanRedactionPng(new Uint8Array(await rendered.arrayBuffer()));
-      const blob = new Blob([new Uint8Array(cleaned)], { type: "image/png" });
+      const rendered = await encodeCanvas(output, format);
+      const cleaned = removeImageMetadata(new Uint8Array(await rendered.arrayBuffer()));
+      const blob = new Blob([new Uint8Array(cleaned.bytes)], { type: outputMime(format) });
       if (current !== generation.current) return;
       invalidateDownload(); setDownload(makeUrl(blob)); setBusy(null);
-      captureAnalyticsEvent("export_completed", { ...context, ...identifiers.current, output_format: "png", output_width: output.width, output_height: output.height, output_bytes: blob.size, result: "success" });
+      captureAnalyticsEvent("export_completed", { ...context, ...identifiers.current, output_format: format, output_width: output.width, output_height: output.height, output_bytes: blob.size, result: "success" });
     } catch (failure) {
       if (current !== generation.current) return;
       setBusy(null); setError(failure instanceof Error ? failure.message : "The download could not be created. Try again.");
@@ -142,8 +147,8 @@ export function ImageRedactor({ task }: { task: ToolDefinition }) {
   return <section aria-label="Image redactor" className="bg-white" onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy) void choose(event.dataTransfer.files); }}>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="Choose an image" data-clarity-mask="true" className="sr-only" onChange={event => { if (event.currentTarget.files?.length) void choose(event.currentTarget.files); event.currentTarget.value = ""; }} />
     {image ? <div className="p-4 sm:p-6">
-      <p id="redaction-help" className="mb-4 text-sm leading-6 text-[#555a54]">Drag over anything you want to hide. Cover the whole detail, including its edges.</p>
-      <div className="flex max-h-[65vh] justify-center overflow-auto bg-[#f6f6f3]">
+      <p id="redaction-help" className="mb-4 text-sm leading-6 text-[var(--sit-muted)]">Drag over anything you want to hide. Cover the whole detail, including its edges.</p>
+      <div className="flex max-h-[65vh] justify-center overflow-auto bg-[var(--sit-paper)]">
         <canvas ref={canvas} tabIndex={0} aria-label="Image to redact" aria-describedby="redaction-help redaction-keyboard" data-clarity-mask="true" className="max-h-[65vh] max-w-full touch-none object-contain outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#4264d8]" style={{ cursor: "crosshair", width: "auto", height: "auto" }}
           onPointerDown={event => { if (busy || pointer.current !== null || !event.isPrimary || event.button !== 0) return; event.preventDefault(); invalidateDownload(); event.currentTarget.focus(); setCursor(null); const start = point(event); gesture.current = { start, end: start }; setDraft(gesture.current); pointer.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); }}
           onPointerMove={event => { if (pointer.current !== event.pointerId || !gesture.current) return; gesture.current = { ...gesture.current, end: point(event) }; setDraft(gesture.current); }}
@@ -169,19 +174,19 @@ export function ImageRedactor({ task }: { task: ToolDefinition }) {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" className={secondary} disabled={!boxes.length || !!busy || !!draft} onClick={() => { invalidateDownload(); setBoxes(previous => previous.slice(0, -1)); setError(null); }}>Undo last box</button>
         <button type="button" className={secondary} disabled={!boxes.length || !!busy || !!draft} onClick={() => { invalidateDownload(); setBoxes([]); setError(null); }}>Clear boxes</button>
-        {download ? <a className={primary} href={download} download="redacted-image.png" onClick={() => captureAnalyticsEvent("download_clicked", { ...context, ...identifiers.current, output_format: "png", result: "success" })}>Download redacted image</a> : <button type="button" className={primary} disabled={!boxes.length || !!busy || !!draft} onClick={() => void exportImage()}>{busy === "exporting" ? "Preparing PNG…" : "Prepare download"}</button>}
+        {download ? <a className={primary} href={download} download={`redacted-image.${outputExtension(format)}`} onClick={() => captureAnalyticsEvent("download_clicked", { ...context, ...identifiers.current, output_format: format, result: "success" })}>Download redacted image</a> : <button type="button" className={primary} disabled={!boxes.length || !!busy || !!draft} onClick={() => void exportImage()}>{busy === "exporting" ? "Preparing PNG…" : "Prepare download"}</button>}
       </div>
-      <p role="status" className="mt-3 text-sm leading-6 text-[#555a54]">{download ? "Your PNG is ready. The covered pixels are replaced in this download." : `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"} added. Review every area before downloading.`}</p>
-      <p className="mt-2 text-xs leading-5 text-[#626760]">Downloads as a flat PNG at the image's original dimensions. Your original file stays unchanged.</p>
-      <details className="mt-2 text-sm text-[#555a54]"><summary className="min-h-11 cursor-pointer py-3">Keyboard controls</summary><p id="redaction-keyboard" className="max-w-xl leading-6">Focus the image and use arrow keys to move the crosshair. Press Enter to start a box, move to the opposite corner, then press Enter again. Hold Shift for smaller steps. Escape cancels an unfinished box.</p></details>
-      <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm text-[#555a54] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]" onClick={() => { reset(); requestAnimationFrame(() => select.current?.focus()); }}>Choose another image</button>
+      <p role="status" className="mt-3 text-sm leading-6 text-[var(--sit-muted)]">{download ? "Your PNG is ready. The covered pixels are replaced in this download." : `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"} added. Review every area before downloading.`}</p>
+      <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">Downloads as a flat PNG at the image's original dimensions. Your original file stays unchanged.</p>
+      <details className="mt-2 text-sm text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">Keyboard controls</summary><p id="redaction-keyboard" className="max-w-xl leading-6">Focus the image and use arrow keys to move the crosshair. Press Enter to start a box, move to the opposite corner, then press Enter again. Hold Shift for smaller steps. Escape cancels an unfinished box.</p></details>
+      <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm text-[var(--sit-muted)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]" onClick={() => { reset(); requestAnimationFrame(() => select.current?.focus()); }}>Choose another image</button>
     </div> : <div className="flex min-h-[320px] flex-col items-center justify-center p-5 text-center sm:min-h-[400px] sm:p-8">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mb-4 h-10 w-10 text-[#0f766e]"><path d="M4 4h16v16H4z"/><path d="M7 9h10M7 12h10M7 15h6"/></svg>
       <h2 data-upload-heading className="text-xl font-semibold sm:text-2xl">{busy ? "Opening your image…" : dragging ? "Drop your image here" : task.uploadHeading}</h2>
-      <p className="mt-3 text-sm text-[#555a54]">One JPG, PNG or WebP, up to 25 MB and 12 megapixels.</p>
+      <p className="mt-3 text-sm text-[var(--sit-muted)]">One JPG, PNG or WebP, up to 25 MB and 12 megapixels.</p>
       <button ref={select} type="button" className={`mt-6 ${primary}`} disabled={!!busy} onClick={() => input.current?.click()}>Select image</button>
       {busy && <button type="button" className="mt-2 min-h-11 text-sm underline underline-offset-4" onClick={reset}>Cancel</button>}
-      <p className="mt-4 text-xs text-[#626760]">Free. No account needed. Your image stays on this device.</p>
+      <p className="mt-4 text-xs text-[var(--sit-muted)]">Free. No account needed. Your image stays on this device.</p>
     </div>}
     {error && <p role="alert" className="px-5 pb-5 text-sm leading-6 text-[#a33b33]">{error}</p>}
     <noscript><p className="p-5 text-sm">Enable JavaScript to redact images in your browser.</p></noscript>

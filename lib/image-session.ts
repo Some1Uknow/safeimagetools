@@ -1,7 +1,7 @@
 import type { ImageAction } from "./image-client";
 
 const IMAGE_SESSION_KEY = "iloveimg.premium-image.v1";
-export interface SavedImageContext { jobId: string; action: ImageAction; strength: number }
+export interface SavedImageContext { jobId: string; action: ImageAction; strength: number; sourceFormat?: "jpeg" | "png" | "webp" }
 
 const jobIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -25,7 +25,8 @@ export function readImageContext(): SavedImageContext | null {
     if (typeof row.jobId !== "string" || !jobIdPattern.test(row.jobId) ||
       (row.action !== "remove-background" && row.action !== "blur-background") ||
       !Number.isInteger(row.strength) || Number(row.strength) < 0 || Number(row.strength) > 40) return null;
-    return { jobId: row.jobId, action: row.action, strength: Number(row.strength) };
+    if (row.sourceFormat !== undefined && !["jpeg", "png", "webp"].includes(String(row.sourceFormat))) return null;
+    return { jobId: row.jobId, action: row.action, strength: Number(row.strength), ...(row.sourceFormat ? { sourceFormat: row.sourceFormat as SavedImageContext["sourceFormat"] } : {}) };
   } catch {
     return null;
   }

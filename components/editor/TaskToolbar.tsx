@@ -48,7 +48,7 @@ export function TaskToolbar({
             if (openingDisabled) { event.preventDefault(); return; }
             if (onBack) { event.preventDefault(); onBack(); }
           }}
-          className="border border-[#d4d5cf] px-2.5 py-1.5 text-xs font-medium text-[#626760] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          className="border border-[var(--sit-line)] px-2.5 py-1.5 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
           Go back
         </a>
@@ -56,7 +56,7 @@ export function TaskToolbar({
           type="button"
           disabled={openingDisabled}
           onClick={() => fileInputRef.current?.click()}
-          className="border border-[#d4d5cf] px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 text-[#4d514c] transition-colors hover:bg-[#f0f1ed] hover:text-[#1e211e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          className="border border-[var(--sit-line)] px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
           Open another
         </button>
@@ -72,8 +72,8 @@ export function TaskToolbar({
               aria-pressed={activeTool === tool}
               className={`shrink-0 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:px-2.5 ${
                 activeTool === tool
-                  ? "bg-[#1e211e] text-white"
-                  : "bg-[#f0f1ed] text-[#626760] hover:bg-[#e5e6e0] hover:text-[#252925]"
+                  ? "bg-[var(--sit-accent)] text-white"
+                  : "bg-[var(--sit-wash)] text-[var(--sit-muted)] hover:bg-[#e5e6e0] hover:text-[var(--sit-ink)]"
               }`}
             >
               {toolLabels?.[tool] ?? (tool === "crop" ? "Crop" : "Resize")}
@@ -85,18 +85,18 @@ export function TaskToolbar({
       {relatedHref && relatedLabel && (
         <a
           href={relatedHref}
-          className="basis-full text-xs font-medium text-[#3154c8] underline underline-offset-4 hover:text-[#1e3b9b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:basis-auto sm:ml-auto"
+          className="basis-full text-xs font-medium text-[var(--sit-link)] underline underline-offset-4 hover:text-[#1e3b9b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:basis-auto sm:ml-auto"
         >
           {relatedLabel}
         </a>
       )}
 
-      <span className="hidden min-w-0 max-w-[22vw] truncate text-xs font-medium text-[#555a54] lg:block">{title}</span>
+      <span className="hidden min-w-0 max-w-[22vw] truncate text-xs font-medium text-[var(--sit-muted)] lg:block">{title}</span>
       {onComplete ? (
         <button
           type="button"
           onClick={onComplete}
-          className="shrink-0 bg-[#1e211e] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#343832] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          className="shrink-0 bg-[var(--sit-accent)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
           {completeLabel}
         </button>

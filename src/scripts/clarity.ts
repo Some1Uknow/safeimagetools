@@ -16,7 +16,7 @@ const projectId = import.meta.env.PUBLIC_CLARITY_PROJECT_ID?.trim();
 const hostname = window.location.hostname.toLowerCase();
 const isProductionHost = hostname === "safeimagetools.com" || hostname === "www.safeimagetools.com";
 const isStaging = import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
-const privateRoute = /^\/(?:account|billing|sign-in|sign-up|forgot-password|reset-password)(?:\/|$)/.test(
+const privateRoute = /^\/(?:account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\/|$)/.test(
   window.location.pathname,
 );
 const safeQueryKeys = new Set([

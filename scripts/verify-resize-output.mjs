@@ -63,6 +63,7 @@ for (const marker of [
 }
 
 const passportWorkflow = read("passport-size-photo.html");
+assert.doesNotMatch(passportWorkflow, /&quot;resizeFormat&quot;/, "passport crop must preserve the uploaded file format");
 for (const marker of [
   "&quot;activeTool&quot;:[0,&quot;crop&quot;]",
   "&quot;allowedTools&quot;:[1,[[0,&quot;crop&quot;]]]",
@@ -70,7 +71,6 @@ for (const marker of [
   "&quot;resizeMode&quot;:[0,&quot;crop&quot;]",
   "&quot;allowedResizeModes&quot;:[1,[[0,&quot;crop&quot;]]]",
   "&quot;lockedResizeMode&quot;:[0,&quot;crop&quot;]",
-  "&quot;resizeFormat&quot;:[0,&quot;jpeg&quot;]",
   "&quot;squareOutput&quot;:[0,true]",
   "&quot;continueAfterCrop&quot;:[0,true]",
 ]) {

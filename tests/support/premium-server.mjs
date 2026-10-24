@@ -90,7 +90,7 @@ async function staticPath(root, pathname) {
   return candidate;
 }
 
-export async function startPremiumServer({ port = Number(process.env.PREMIUM_TEST_PORT ?? 4345), root = resolve("dist"), imageStorage, imageProcessor, autoProcessImages = false } = {}) {
+export async function startPremiumServer({ port = Number(process.env.PREMIUM_TEST_PORT ?? 4345), root = resolve("dist"), imageStorage, imageProcessor, autoProcessImages = false, disableExternalBilling = false } = {}) {
   if (process.env.PREMIUM_TEST_MODE !== "1") {
     throw new Error("The Premium local runtime can only be started by the test process.");
   }
@@ -113,6 +113,7 @@ export async function startPremiumServer({ port = Number(process.env.PREMIUM_TES
     { default: imageClaimRoute },
     { default: imageRenderRoute },
     { default: imageDownloadRoute },
+    { default: batchCreditsRoute },
   ] = await Promise.all([
     import("../../api/_lib/image-storage.ts"),
     import("../../api/_handlers/auth/[...all].ts"),
@@ -130,6 +131,7 @@ export async function startPremiumServer({ port = Number(process.env.PREMIUM_TES
     import("../../api/_handlers/images/claim.ts"),
     import("../../api/_handlers/images/render.ts"),
     import("../../api/_handlers/images/download.ts"),
+    import("../../api/_handlers/batch/credits.ts"),
   ]);
   const storage = imageStorage ?? createImageMemoryStorage(`http://127.0.0.1:${port}`);
   setImageStorageForTest(storage);
@@ -145,6 +147,7 @@ export async function startPremiumServer({ port = Number(process.env.PREMIUM_TES
     billingStatusRoute,
     billingPortalRoute,
     dodoWebhookRoute,
+    batchCreditsRoute,
     imageRoutes: {
       create: imageCreateRoute,
       submit: imageSubmitRoute,
@@ -157,6 +160,7 @@ export async function startPremiumServer({ port = Number(process.env.PREMIUM_TES
     imageStorage: storage,
     imageProcessor,
     autoProcessImages,
+    disableExternalBilling,
     port,
     root,
     capturedEmails,
@@ -177,6 +181,8 @@ async function startStaticRuntime({
   imageStorage,
   imageProcessor,
   autoProcessImages = false,
+  disableExternalBilling = false,
+  batchCreditsRoute,
   port,
   root,
   capturedEmails = [],
@@ -253,10 +259,18 @@ async function startStaticRuntime({
         return;
       }
       if (url.pathname === "/api/billing/checkout") {
+        if (disableExternalBilling) {
+          sendLocalBillingDisabled(response);
+          return;
+        }
         await checkoutRoute(request, response);
         return;
       }
       if (url.pathname === "/api/billing/checkout-status") {
+        if (disableExternalBilling) {
+          sendLocalBillingDisabled(response);
+          return;
+        }
         await checkoutStatusRoute(request, response);
         return;
       }
@@ -269,11 +283,23 @@ async function startStaticRuntime({
         return;
       }
       if (url.pathname === "/api/billing/portal") {
+        if (disableExternalBilling) {
+          sendLocalBillingDisabled(response);
+          return;
+        }
         await billingPortalRoute(request, response);
         return;
       }
       if (url.pathname === "/api/dodo-webhook") {
+        if (disableExternalBilling) {
+          sendLocalBillingDisabled(response);
+          return;
+        }
         await dodoWebhookRoute(request, response);
+        return;
+      }
+      if (url.pathname === "/api/batch/credits" && batchCreditsRoute) {
+        await batchCreditsRoute(request, response);
         return;
       }
       const imageRoute = {
@@ -341,6 +367,13 @@ async function startStaticRuntime({
       }
     },
   };
+}
+
+function sendLocalBillingDisabled(response) {
+  response.writeHead(503, {
+    "Cache-Control": "private, no-store",
+    "Content-Type": "application/json; charset=utf-8",
+  }).end(JSON.stringify({ error: { code: "local_billing_disabled", message: "Checkout and payment actions are disabled in the local UX runtime." } }));
 }
 
 async function acceptTestUpload(request, response, storage, token) {
@@ -415,6 +448,7 @@ export async function startLocalPremiumServer({ port = Number(process.env.PREMIU
     { default: imageClaimRoute },
     { default: imageRenderRoute },
     { default: imageDownloadRoute },
+    { default: batchCreditsRoute },
   ] = await Promise.all([
     import("../../api/_handlers/auth/[...all].ts"),
     import("../../api/_handlers/account/set-password.ts"),
@@ -430,6 +464,7 @@ export async function startLocalPremiumServer({ port = Number(process.env.PREMIU
     import("../../api/_handlers/images/claim.ts"),
     import("../../api/_handlers/images/render.ts"),
     import("../../api/_handlers/images/download.ts"),
+    import("../../api/_handlers/batch/credits.ts"),
   ]);
   return startStaticRuntime({
     authRoute,
@@ -439,6 +474,7 @@ export async function startLocalPremiumServer({ port = Number(process.env.PREMIU
     billingStatusRoute,
     billingPortalRoute,
     dodoWebhookRoute,
+    batchCreditsRoute,
     imageRoutes: { create: imageCreateRoute, submit: imageSubmitRoute, status: imageStatusRoute, cancel: imageCancelRoute, claim: imageClaimRoute, render: imageRenderRoute, download: imageDownloadRoute },
     port,
     root,

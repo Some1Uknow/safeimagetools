@@ -2,11 +2,18 @@ import { getCatalogueToolDefinitions, getToolDefinition, getToolFamilyDefinition
 import type { ToolDefinition } from "./tools";
 
 const relatedSlugs: Record<string, readonly string[]> = {
+  "transparent-background-maker": ["background-remover", "white-background-maker", "add-background-to-photo", "change-image-background-color"],
+  "white-background-maker": ["transparent-background-maker", "change-image-background-color", "add-background-to-photo", "background-remover"],
+  "change-image-background-color": ["white-background-maker", "add-background-to-photo", "transparent-background-maker", "background-remover"],
+  "add-background-to-photo": ["transparent-background-maker", "white-background-maker", "change-image-background-color", "background-remover"],
+  "background-remover": ["transparent-background-maker", "white-background-maker", "change-image-background-color", "add-background-to-photo"],
+  "image-enhancer": ["brighten-image", "adjust-image", "darken-image", "image-filters"],
+  "brighten-image": ["image-enhancer", "adjust-image", "darken-image"],
+  "resize-image": ["square-image", "crop-image", "compress-image"],
   "gemini-watermark-remover": ["convert-image", "remove-image-metadata", "resize-image"],
   "remove-image-metadata": ["redact-image", "crop-image", "heic-to-jpg"],
   "redact-image": ["remove-image-metadata", "crop-image", "resize-image"],
   editor: ["crop-image", "resize-image", "compress-image"],
-  "resize-image": ["square-image", "crop-image", "compress-image"],
   "square-image": ["square-image-cropper", "resize-image"],
   "passport-size-photo": ["resize-image", "crop-image"],
   "compress-image": ["compress-image-to-50kb", "resize-image", "convert-image"],

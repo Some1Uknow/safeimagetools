@@ -1,10 +1,23 @@
 import type { CompressionFormat, ExportFormat, Tool } from "./types";
 import type { ToolDefinition } from "./tools";
 import type { Config as MixpanelConfig } from "mixpanel-browser";
+import type { HeicDiagnosticProperties } from "./heic-validation";
 
 type MixpanelClient = typeof import("mixpanel-browser").default;
 
 export type AnalyticsEvent =
+  | "paywall_opened"
+  | "paywall_closed"
+  | "premium_plan_selected"
+  | "subscribe_clicked"
+  | "checkout_auth_opened"
+  | "checkout_auth_completed"
+  | "checkout_started"
+  | "checkout_opened"
+  | "checkout_failed"
+  | "checkout_cancelled"
+  | "checkout_popup_blocked"
+  | "checkout_unavailable"
   | "page_viewed"
   | "tool_viewed"
   | "editor_opened"
@@ -21,6 +34,10 @@ export type AnalyticsEvent =
   | "export_failed"
   | "result_viewed"
   | "download_clicked"
+  | "download_failed"
+  | "batch_started"
+  | "batch_completed"
+  | "batch_failed"
   | "preview_ready"
   | "subscription_confirmed"
   | "related_tool_clicked"
@@ -62,7 +79,7 @@ export interface ToolAnalyticsContext {
   operation: string;
 }
 
-export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
+export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Partial<HeicDiagnosticProperties> {
   site_id?: string;
   hostname?: string;
   page_path?: string;
@@ -79,6 +96,7 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
   environment?: AnalyticsEnvironment;
   is_internal?: boolean;
   analytics_schema_version?: number;
+  release_version?: string;
   session_id?: string;
   device_class?: "mobile" | "desktop";
   editor_mode?: "standalone" | "tool_page";
@@ -111,9 +129,21 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
   output_width?: number;
   output_height?: number;
   input_format?: string;
-  output_format?: ExportFormat;
+  output_format?: ExportFormat | "zip";
   image_tier?: "preview" | "hd";
-  plan?: "monthly" | "yearly";
+  plan?: "monthly" | "yearly" | "starter" | "max";
+  paywall_source?: "pricing" | "portrait_hd" | "batch_heic" | "batch_limit";
+  paywall_surface?: "page" | "dialog" | "popup";
+  auth_state?: "signed_out" | "signed_in";
+  flow_id?: string;
+  batch_task?: "resize" | "compress" | "convert";
+  batch_file_count?: number;
+  batch_paid_item_count?: number;
+  batch_completed_count?: number;
+  batch_failed_count?: number;
+  batch_cancelled_count?: number;
+  batch_output_bytes?: number;
+  batch_stopped?: boolean;
   result?: "success" | "failure";
   failure_category?:
     | "unsupported_format"
@@ -140,11 +170,33 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext> {
 
 let analyticsClient: MixpanelClient | null = null;
 let analyticsInitialization: Promise<MixpanelClient | null> | null = null;
-const ANALYTICS_SCHEMA_VERSION = 3;
+const ANALYTICS_SCHEMA_VERSION = 5;
 const ANALYTICS_SESSION_KEY = "iloveimg.analytics.session.v1";
 const ANALYTICS_INTERNAL_KEY = "iloveimg.analytics.internal.v1";
 let volatileInternal = false;
 let volatileSessionContext: SessionAnalyticsContext | null = null;
+const FAST_LIFECYCLE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "page_viewed",
+  "tool_viewed",
+  "upload_started",
+  "upload_failed",
+  "image_loaded",
+  "export_started",
+  "export_completed",
+  "export_failed",
+  "result_viewed",
+  "download_clicked",
+  "download_failed",
+  "batch_started",
+  "batch_completed",
+  "batch_failed",
+  "checkout_started",
+  "checkout_opened",
+  "checkout_failed",
+  "checkout_cancelled",
+  "checkout_unavailable",
+  "subscription_confirmed",
+]);
 
 interface SessionAnalyticsContext {
   session_id: string;
@@ -280,6 +332,10 @@ function getCommonAnalyticsProperties(): Partial<AnalyticsProperties> {
   const hostname = window.location.hostname.toLowerCase();
   const environment = getAnalyticsEnvironment(hostname);
   const isMarkedInternal = new URL(window.location.href).searchParams.get("analytics_internal") === "1";
+  const configuredReleaseVersion = import.meta.env.PUBLIC_RELEASE_VERSION?.trim();
+  const releaseVersion = configuredReleaseVersion && /^[a-zA-Z0-9._-]{1,64}$/.test(configuredReleaseVersion)
+    ? configuredReleaseVersion
+    : "0.1.0";
   // Keep QA activity marked after navigating to another tool in the same tab.
   volatileInternal ||= isMarkedInternal;
   try {
@@ -290,14 +346,15 @@ function getCommonAnalyticsProperties(): Partial<AnalyticsProperties> {
   }
 
   return {
-    // Stable product identifier preserves historical dashboard/cohort continuity.
-    site_id: "iloveimg.fun",
+    // The site_id denotes the production product domain; hostname remains the actual request host.
+    site_id: "safeimagetools.com",
     hostname,
     page_path: window.location.pathname,
     ...getSessionAnalyticsContext(),
     environment,
     is_internal: environment !== "production" || volatileInternal,
     analytics_schema_version: ANALYTICS_SCHEMA_VERSION,
+    release_version: releaseVersion,
   };
 }
 
@@ -375,6 +432,7 @@ export function initializeAnalytics(): Promise<MixpanelClient | null> {
 export function captureAnalyticsEvent(
   event: AnalyticsEvent,
   properties: AnalyticsProperties = {},
+  immediate = false,
 ) {
   if (!import.meta.env.PUBLIC_MIXPANEL_TOKEN?.trim()) return;
 
@@ -387,7 +445,11 @@ export function captureAnalyticsEvent(
         : "desktop",
   };
 
-  void initializeAnalytics().then((mixpanel) => {
-    mixpanel?.track(event, safeProperties);
+  const sendImmediately = immediate || FAST_LIFECYCLE_EVENTS.has(event);
+
+  return initializeAnalytics().then((mixpanel) => {
+    mixpanel?.track(event, safeProperties, sendImmediately
+      ? { send_immediately: true, transport: "sendBeacon" }
+      : {});
   });
 }
