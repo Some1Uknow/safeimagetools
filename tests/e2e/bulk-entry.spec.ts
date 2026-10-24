@@ -8,6 +8,8 @@ for (const tool of bulkTools) test(`${tool.slug}: homepage navigation exposes a 
   await page.locator(`[data-catalogue-tool="/${tool.slug}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/${tool.slug}$`));
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const component = tool.slug === "bulk-background-remover" ? "BulkBackgroundRemover" : "BatchProcessor";
+  await page.locator(`astro-island[component-url*="${component}"]:not([ssr])`).waitFor();
   const choose = page.getByRole("button", { name: "Choose images", exact: true });
   await expect(choose).toBeVisible();
   await expect(choose).toBeEnabled();
