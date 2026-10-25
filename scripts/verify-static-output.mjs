@@ -6,7 +6,7 @@ import sharp from "sharp";
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const exists = (file) => fs.existsSync(path.join(dist, file));
-const expectedProductionOrigin = "https://safeimagetools.com";
+const expectedSiteOrigin = new URL(process.env.PUBLIC_SITE_URL ?? "https://safeimagetools.com").origin;
 const indexNowKey = "9bc736b82c684cb5ad9fbe872c079f07";
 assert.equal(read(`${indexNowKey}.txt`).trim(), indexNowKey, "the deployed IndexNow key file must match the submission key");
 const isStagingBuild = process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
@@ -218,8 +218,8 @@ assert.equal(
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
 assert.doesNotMatch(sitemap, /<changefreq>|<priority>/, "sitemap must not use ignored changefreq or priority tags");
 assert.ok(
-  sitemapUrls.every((url) => new URL(url).origin === expectedProductionOrigin),
-  "sitemap must use the final production origin",
+  sitemapUrls.every((url) => new URL(url).origin === expectedSiteOrigin),
+  "sitemap must use the configured site origin",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
 for (const route of [...expectedToolRoutes, ...batchRoutes, ...collectionRoutes, ...guideRoutes, ...trustRoutes]) {
@@ -256,11 +256,11 @@ assert.equal(new Set(sitemapTextUrls).size, sitemapTextUrls.length, "sitemap.txt
 assert.ok(
   sitemapTextUrls.every((url) => {
     const parsed = new URL(url);
-    return parsed.origin === expectedProductionOrigin && parsed.protocol === "https:" && !parsed.search && !parsed.hash;
+    return parsed.origin === expectedSiteOrigin && parsed.protocol === "https:" && !parsed.search && !parsed.hash;
   }),
-  "sitemap.txt must contain only absolute canonical production URLs",
+  "sitemap.txt must contain only absolute canonical site URLs",
 );
-assert.ok(sitemapTextUrls.includes(`${expectedProductionOrigin}/`), "sitemap.txt must include the homepage");
+assert.ok(sitemapTextUrls.includes(`${expectedSiteOrigin}/`), "sitemap.txt must include the homepage");
 for (const route of [
   "/crop-image-4x5",
   "/compress-image-to-50kb",
@@ -269,7 +269,7 @@ for (const route of [
   "/guides/how-to-make-passport-size-photo",
   "/guides/how-to-resize-photo-for-a-form",
 ]) {
-  assert.ok(sitemapTextUrls.includes(`${expectedProductionOrigin}${route}`), "sitemap.txt must include route: " + route);
+  assert.ok(sitemapTextUrls.includes(`${expectedSiteOrigin}${route}`), "sitemap.txt must include route: " + route);
 }
 
 const homepage = read("index.html");
@@ -295,7 +295,7 @@ assert.equal((editorCard.match(/fetchpriority="high"/g) ?? []).length, 1, "edito
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
 assert.match(homepage, /<meta name="application-name" content="SafeImageTools"/);
 assert.match(homepage, /<meta property="og:site_name" content="SafeImageTools"/);
-assert.match(homepage, /<meta property="og:image" content="https:\/\/safeimagetools\.com\/og-image\.png\?v=2"/);
+assert.ok(homepage.includes('<meta property="og:image" content="' + expectedSiteOrigin + '/og-image.png?v=2"'));
 assert.match(homepage, /<meta property="og:image:width" content="1200"/);
 assert.match(homepage, /<meta property="og:image:height" content="630"/);
 assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
@@ -303,15 +303,15 @@ assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest\?v=2"/);
 assert.match(homepage, /<link rel="icon" type="image\/svg\+xml" href="\/brand\/safeimagetools-icon\.svg\?v=2"/);
 assert.match(homepage, /<link rel="icon" type="image\/x-icon" href="\/favicon\.ico\?v=2" sizes="16x16 32x32 48x48"/);
 assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=2"/);
-assert.match(homepage, /<link rel="sitemap" href="https:\/\/safeimagetools\.com\/sitemap\.xml"/);
+assert.ok(homepage.includes('<link rel="sitemap" href="' + expectedSiteOrigin + '/sitemap.xml"'));
 assert.match(homepage, /"@type":"WebSite"/, "homepage is missing WebSite JSON-LD");
 assert.match(homepage, /"@type":"WebApplication"/, "homepage is missing WebApplication JSON-LD");
 assert.match(homepage, /"@type":"Organization"/, "homepage is missing Organization JSON-LD");
-assert.match(homepage, /"@id":"https:\/\/safeimagetools\.com\/#logo","url":"https:\/\/safeimagetools\.com\/safeimagetools-logo\.png"/, "Organization logo must use the master image mark");
+assert.ok(homepage.includes('"@id":"' + expectedSiteOrigin + '/#logo","url":"' + expectedSiteOrigin + '/safeimagetools-logo.png"'), "Organization logo must use the master image mark");
 assert.match(homepage, /"name":"Sekora Studios"/, "homepage is missing the operator identity");
 assert.match(homepage, /"name":"SafeImageTools"/, "homepage is missing the SafeImageTools product identity");
 assert.match(homepage, /"email":"iloveimg@proton\.me"/, "homepage is missing the support email in Organization JSON-LD");
-assert.match(homepage, /"publisher":\{"@id":"https:\/\/safeimagetools\.com\/#organization"\}/, "WebSite must reference the Organization entity");
+assert.ok(homepage.includes('"publisher":{"@id":"' + expectedSiteOrigin + '/#organization"}'), "WebSite must reference the Organization entity");
 assert.doesNotMatch(homepage, /"@type":"FAQPage"/, "homepage must not emit unsupported FAQPage JSON-LD");
 assert.doesNotMatch(homepage, /"@type":"BreadcrumbList"/, "homepage should not emit a one-item breadcrumb schema");
 assert.doesNotMatch(homepage, /"alternateName":"iloveimg\.fun"/);
@@ -347,7 +347,7 @@ for (const [file, mode, siblingPath, siblingLabel] of [
   assert.match(html, new RegExp(`href="${siblingPath}"[^>]*>[\\s\\S]*?${siblingLabel}`), `${file} is missing its contextual sibling-tool link`);
   assert.match(html, /animated[\s\S]{0,80}GIFs[\s\S]{0,40}use the first frame/i, `${file} must disclose animated GIF flattening near upload`);
   assert.match(html, /SVG[\s\S]{0,40}inputs are rasterized on export/i, `${file} must disclose SVG rasterization`);
-  assert.doesNotMatch(html, /"name":"Tools","item":"https:\/\/safeimagetools\.com\/"/, `${file} has a duplicate homepage breadcrumb`);
+  assert.equal(html.includes('"name":"Tools","item":"' + expectedSiteOrigin + '/"'), false, file + " has a duplicate homepage breadcrumb");
 }
 
 for (const [file, parentPath, familyLabel] of [
@@ -768,23 +768,15 @@ for (const { route, file } of pageEntries) {
     assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit unsupported FAQPage JSON-LD");
     assert.match(html, /"isAccessibleForFree":true/);
     assert.ok(html.includes(`"name":"${expectedApplicationNames.get(route)}"`), route + " has the wrong WebApplication name");
-    assert.match(
-      html,
-      /"isPartOf":\{"@id":"https:\/\/safeimagetools\.com\/#application"\}/,
-      route + " must link its application schema to the homepage application",
-    );
-    assert.match(
-      html,
-      /"provider":\{"@id":"https:\/\/safeimagetools\.com\/#organization"\}/,
-      route + " must link its application schema to the Organization entity",
-    );
+    assert.ok(html.includes('"isPartOf":{"@id":"' + expectedSiteOrigin + '/#application"}'), route + " must link its application schema to the homepage application");
+    assert.ok(html.includes('"provider":{"@id":"' + expectedSiteOrigin + '/#organization"}'), route + " must link its application schema to the Organization entity");
   }
   for (const expectedState of focusedStateExpectations.get(route) ?? []) {
     assert.ok(html.includes(expectedState), route + " is missing focused state: " + expectedState);
   }
 
   const canonicalUrl = new URL(canonical);
-  assert.equal(canonicalUrl.origin, expectedProductionOrigin, route + " canonical uses the wrong production origin");
+  assert.equal(canonicalUrl.origin, expectedSiteOrigin, route + " canonical uses the wrong configured site origin");
   assert.equal(canonicalUrl.pathname.replace(/\/$/, "") || "/", route, route + " canonical path is wrong");
   assert.equal(h1Count, 1, route + " must contain exactly one H1");
   assert.ok(title.length >= 20 && title.length <= 65, route + " title length is outside 20-65 characters");
@@ -1009,7 +1001,7 @@ if (isStagingBuild) {
 assert.match(robots, /User-agent:\s*\*\s*\nAllow:\s*\//s);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
-assert.equal(new URL(robotsSitemap).origin, expectedProductionOrigin, "robots.txt must use the final production origin");
+assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must use the configured site origin");
 assert.match(robotsSitemap, /sitemap\.xml$/);
 assert.doesNotMatch(robots, /sitemap-index\.xml|sitemap-0\.xml/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
@@ -1040,10 +1032,9 @@ assert.match(llms, /image that the user selects from their own device/);
 assert.match(llms, /browser website does not provide a remote file-processing API/);
 assert.match(llms, /^## Policies$/m);
 for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]) {
-  assert.match(
-    llms,
-    new RegExp(`\\]\\(https://safeimagetools\\.com${route.replaceAll(".", "\\.")}\\)`),
-    `llms.txt is missing Markdown link for ${route}`,
+  assert.ok(
+    llms.includes("](" + expectedSiteOrigin + route + ")"),
+    "llms.txt is missing Markdown link for " + route,
   );
 }
 assert.doesNotMatch(llms, /iLoveIMG|iLuvImage/);

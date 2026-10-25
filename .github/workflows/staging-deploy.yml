@@ -1,0 +1,157 @@
+name: Staging checks and deployment
+
+on:
+  pull_request:
+    branches:
+      - staging
+    paths:
+      - ".github/workflows/staging-deploy.yml"
+      - "wrangler.staging.jsonc"
+      - "astro.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "components/**"
+      - "lib/**"
+      - "src/**"
+      - "public/**"
+      - "api/**"
+      - "background-service/**"
+      - "cloudflare/**"
+      - "scripts/**"
+      - "tests/**"
+  push:
+    branches:
+      - staging
+    paths:
+      - ".github/workflows/staging-deploy.yml"
+      - "wrangler.staging.jsonc"
+      - "astro.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "components/**"
+      - "lib/**"
+      - "src/**"
+      - "public/**"
+      - "api/**"
+      - "background-service/**"
+      - "cloudflare/**"
+      - "scripts/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-worker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Staging build and tests
+    runs-on: ubuntu-latest
+    outputs:
+      site_artifact_sha256: ${{ steps.dist-digest.outputs.sha256 }}
+    env:
+      PUBLIC_SITE_URL: https://safeimagetools-candidate.raghu250407.workers.dev
+      PUBLIC_DEPLOYMENT_ENVIRONMENT: staging
+      PUBLIC_RELEASE_VERSION: ${{ github.sha }}
+    steps:
+      - name: Check out the exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify checkout SHA
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify staging target rules
+        run: |
+          node scripts/verify-staging-deploy.mjs
+          node --test tests/staging-deploy.test.mjs
+      - name: Build and verify the site
+        run: pnpm build
+      - name: Validate the staging Wrangler bundle without uploading it
+        run: pnpm dlx wrangler@4.151.1 deploy --dry-run --config wrangler.staging.jsonc
+      - name: Verify download formats
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:formats
+      - name: Verify API runtime guards
+        run: |
+          pnpm test:runtime
+          node --test tests/analytics-output.test.mjs
+      - name: Verify existing candidate backend isolation
+        run: node scripts/verify-staging-runtime.mjs
+      - name: Compute static artifact digest
+        id: dist-digest
+        shell: bash
+        run: |
+          digest="$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+          test -n "$digest"
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+      - name: Upload exact staging artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+        uses: actions/upload-artifact@v4
+        with:
+          name: safeimagetools-staging-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Cloudflare staging deployment
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://safeimagetools-candidate.raghu250407.workers.dev
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify checkout SHA
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Download the verified artifact for this SHA
+        uses: actions/download-artifact@v4
+        with:
+          name: safeimagetools-staging-${{ github.sha }}
+          path: dist/
+      - name: Verify staging target and remote isolation
+        env:
+          CLOUDFLARE_STAGING_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_STAGING_API_TOKEN" || { echo "::error::Add CLOUDFLARE_STAGING_API_TOKEN to the staging GitHub Environment."; exit 1; }
+          node scripts/verify-staging-deploy.mjs --remote
+      - name: Deploy only the staging Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          wranglerVersion: "4.151.1"
+          command: deploy --config wrangler.staging.jsonc
+      - name: Verify staging backend after deployment
+        run: node scripts/verify-staging-runtime.mjs
+      - name: Record deployment provenance
+        env:
+          SITE_ARTIFACT_SHA256: ${{ needs.verify.outputs.site_artifact_sha256 }}
+        run: |
+          {
+            echo "Commit SHA: $GITHUB_SHA"
+            echo "Worker target: safeimagetools-candidate"
+            echo "Site artifact SHA-256 tree digest: $SITE_ARTIFACT_SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"

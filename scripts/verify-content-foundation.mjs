@@ -4,6 +4,7 @@ import path from "node:path";
 
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
+const expectedSiteOrigin = new URL(process.env.PUBLIC_SITE_URL ?? "https://safeimagetools.com").origin;
 
 const homepage = read("index.html");
 const homepageVisibleText = homepage.replace(/<[^>]*>/g, "");
@@ -168,7 +169,7 @@ for (const route of [
   "/guides/crop-vs-resize",
 ]) {
   assert.ok(
-    llms.includes(`https://safeimagetools.com${route}`),
+    llms.includes(`${expectedSiteOrigin}${route}`),
     `llms.txt is missing the guide link: ${route}`,
   );
 }
