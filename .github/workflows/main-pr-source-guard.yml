@@ -1,0 +1,44 @@
+name: Main PR source branch guard
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - edited
+
+permissions: {}
+
+jobs:
+  main-pr-source-guard:
+    name: Main PR source branch guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the same-repository staging branch
+        shell: bash
+        env:
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          SOURCE_REPOSITORY_ID: ${{ github.event.pull_request.head.repo.id }}
+          TARGET_REPOSITORY_ID: ${{ github.event.pull_request.base.repo.id }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [[ "$TARGET_BRANCH" != "main" ]]; then
+            echo "::error::This guard applies only to pull requests targeting main."
+            exit 1
+          fi
+
+          if [[ "$SOURCE_BRANCH" != "staging" ]]; then
+            echo "::error::Only pull requests from the staging branch may target main."
+            exit 1
+          fi
+
+          if [[ -z "$SOURCE_REPOSITORY_ID" || "$SOURCE_REPOSITORY_ID" != "$TARGET_REPOSITORY_ID" ]]; then
+            echo "::error::The staging source must be in the same repository as main."
+            exit 1
+          fi
+
+          echo "The pull request is from this repository's staging branch."
