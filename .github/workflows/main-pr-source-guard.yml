@@ -1,10 +1,9 @@
 name: Main PR source branch guard
 
 on:
-  pull_request:
+  pull_request_target:
     branches:
       - main
-      - staging
     types:
       - opened
       - synchronize
@@ -28,8 +27,8 @@ jobs:
           TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
         run: |
           if [[ "$TARGET_BRANCH" != "main" ]]; then
-            echo "This guard only applies to pull requests targeting main."
-            exit 0
+            echo "::error::This guard applies only to pull requests targeting main."
+            exit 1
           fi
 
           if [[ "$SOURCE_BRANCH" != "staging" ]]; then
