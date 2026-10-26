@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
-  "name": "safeimagetools-candidate",
+  "name": "safeimagetools-staging",
   "account_id": "46fae98a8edbe57c0f2845990c3a4f59",
   "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-10-18",

@@ -2,21 +2,49 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
+  assertStagingImageAssetResponse,
+  assertStagingPageResponse,
   assertStagingRuntimeResponse,
+  assertUnauthenticatedStagingSessionResponse,
   hasStagingPlansPayload,
   validateStagingBackendEnv,
 } from "../scripts/verify-staging-runtime.mjs";
-import { validateStagingConfig, validateStagingPublicSiteUrl } from "../scripts/verify-staging-deploy.mjs";
+import {
+  validateStagingConfig,
+  createStagingBootstrapConfig,
+  validateStagingPublicSiteUrl,
+  validateStagingRailwayOrigin,
+} from "../scripts/verify-staging-deploy.mjs";
 
 const config = JSON.parse(await readFile(new URL("../wrangler.staging.jsonc", import.meta.url), "utf8"));
+const plansPayload = {
+  data: {
+    plans: {
+      monthly: { amountCents: 199, currency: "USD", interval: "month" },
+      yearly: { amountCents: 1999, currency: "USD", interval: "year" },
+    },
+    creditPacks: {
+      starter: { amountCents: 99, credits: 10 },
+      max: { amountCents: 399, credits: 75 },
+    },
+    checkoutEnabled: true,
+  },
+};
 
-test("staging Wrangler config targets only the candidate Worker", () => {
+test("staging Wrangler config targets only the new staging Worker", () => {
   assert.deepEqual(validateStagingConfig(config), []);
+  assert.equal(config.name, "safeimagetools-staging");
 });
 
-test("staging public site URL is fixed to the candidate Worker", () => {
-  assert.deepEqual(validateStagingPublicSiteUrl("https://safeimagetools-candidate.raghu250407.workers.dev"), []);
+test("staging public site URL is fixed to the new Worker", () => {
+  assert.deepEqual(validateStagingPublicSiteUrl("https://safeimagetools-staging.raghu250407.workers.dev"), []);
+  assert.ok(validateStagingPublicSiteUrl("https://safeimagetools-candidate.raghu250407.workers.dev").length > 0);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools.com").length > 0);
+});
+
+test("staging API proxy origin is fixed to the Railway staging service", () => {
+  assert.deepEqual(validateStagingRailwayOrigin("https://premium-worker-staging-staging.up.railway.app"), []);
+  assert.ok(validateStagingRailwayOrigin("https://premium-worker-production-production.up.railway.app").length > 0);
 });
 
 test("production Worker name is rejected", () => {
@@ -29,38 +57,75 @@ test("production host, routes, and extra resources are rejected", () => {
   assert.ok(validateStagingConfig({ ...config, kv_namespaces: [{ binding: "prod", id: "premium-images-production" }] }).length > 0);
 });
 
-test("read-only API response with staging marker is accepted", async () => {
-  const response = new Response(JSON.stringify({ data: { plans: [] } }), {
-    status: 200,
-    headers: { "content-type": "application/json", "x-robots-tag": "noindex, nofollow" },
-  });
-  assert.equal(await assertStagingRuntimeResponse(response), "staging-api");
+test("bootstrap config uses the same staging target without assets or secret requirements", () => {
+  const bootstrap = createStagingBootstrapConfig(config);
+  assert.equal(bootstrap.name, "safeimagetools-staging");
+  assert.equal(bootstrap.account_id, config.account_id);
+  assert.equal(bootstrap.main, "./cloudflare/staging-bootstrap.ts");
+  assert.equal(bootstrap.workers_dev, true);
+  assert.equal(bootstrap.preview_urls, false);
+  assert.equal("assets" in bootstrap, false);
+  assert.equal("secrets" in bootstrap, false);
+  assert.equal("routes" in bootstrap, false);
 });
 
-test("named monthly/yearly plans object is a valid staging payload", async () => {
-  assert.equal(hasStagingPlansPayload({ plans: { monthly: {}, yearly: {} } }), true);
-  const response = new Response(JSON.stringify({ data: { plans: { monthly: {}, yearly: {} }, creditPacks: {} } }), {
+test("read-only staging billing response must keep approved prices and packs", async () => {
+  assert.equal(hasStagingPlansPayload(plansPayload.data), true);
+  assert.equal(hasStagingPlansPayload({ ...plansPayload.data, plans: { ...plansPayload.data.plans, monthly: { amountCents: 1 } } }), false);
+  const response = new Response(JSON.stringify(plansPayload), {
     status: 200,
-    headers: { "content-type": "application/json", "x-robots-tag": "noindex, nofollow" },
+    headers: { "content-type": "application/json", "x-robots-tag": "noindex, nofollow", "x-railway-edge": "staging-test" },
   });
   assert.equal(await assertStagingRuntimeResponse(response), "staging-api");
+  await assert.rejects(assertStagingRuntimeResponse(new Response(JSON.stringify(plansPayload), {
+    status: 200,
+    headers: { "content-type": "application/json", "x-robots-tag": "noindex, nofollow" },
+  })), /did not confirm a Railway backend hop/);
 });
 
-test("staging backend env isolation skips when unset and rejects production markers", () => {
-  assert.equal(validateStagingBackendEnv({}).skipped, true);
+test("staging page, static asset, and unauthenticated session checks are read-only", async () => {
+  const page = new Response('<html><head><meta name="robots" content="noindex,nofollow"></head><body>Bulk Background Remover</body></html>', {
+    status: 200,
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+  assert.equal(await assertStagingPageResponse(page, "Bulk Background Remover"), true);
+  assert.equal(await assertStagingImageAssetResponse(new Response("png", {
+    status: 200,
+    headers: { "content-type": "image/png" },
+  })), true);
+  assert.equal(await assertUnauthenticatedStagingSessionResponse(new Response("null", {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  })), true);
+  await assert.rejects(assertUnauthenticatedStagingSessionResponse(new Response(JSON.stringify({ session: { id: "omitted" }, user: { id: "omitted" } }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  })), /authenticated session; response data was omitted/);
+});
+
+test("staging backend environment rejects production origin, billing mode, and products", () => {
   const rejected = validateStagingBackendEnv({
     RAILWAY_API_ORIGIN: "https://premium-worker-production.up.railway.app",
     BETTER_AUTH_URL: "https://safeimagetools.com",
     DODO_PAYMENTS_ENVIRONMENT: "live_mode",
+    DODO_PREMIUM_MONTHLY_PRODUCT_ID: "live-product",
     DATABASE_URL: "postgres://iluvimg_premium_prod@db/iluvimg_premium_prod",
   });
   assert.equal(rejected.skipped, false);
   assert.ok(rejected.errors.length > 0);
+});
+
+test("verified staging backend settings accept only the staging service, site, and Dodo sandbox", () => {
   const accepted = validateStagingBackendEnv({
     RAILWAY_API_ORIGIN: "https://premium-worker-staging-staging.up.railway.app",
-    BETTER_AUTH_URL: "https://safeimagetools-candidate.raghu250407.workers.dev",
+    BETTER_AUTH_URL: "https://safeimagetools-staging.raghu250407.workers.dev",
+    PREMIUM_SITE_ORIGIN: "https://safeimagetools-staging.raghu250407.workers.dev",
+    PUBLIC_SITE_URL: "https://safeimagetools-staging.raghu250407.workers.dev",
+    STAGING_PUBLIC_HOST: "safeimagetools-staging.raghu250407.workers.dev",
     DODO_PAYMENTS_ENVIRONMENT: "test_mode",
-    DATABASE_URL: "postgres://neondb_owner@ep-example/neondb",
+    DODO_PREMIUM_MONTHLY_PRODUCT_ID: "pdt_0NpUN0LkMTAFRCvaOUgxz",
+    DODO_PREMIUM_YEARLY_PRODUCT_ID: "pdt_0NpUNDYLcfCsmUc9y5rGs",
+    DATABASE_URL: "postgres://neondb_owner@ep-stage-example/neondb",
   });
   assert.deepEqual(accepted.errors, []);
 });
@@ -74,7 +139,7 @@ test("private staging response is accepted only with the staging marker", async 
 });
 
 test("production and proxy failure responses are rejected", async () => {
-  await assert.rejects(assertStagingRuntimeResponse(new Response(JSON.stringify({ data: { plans: [] } }), {
+  await assert.rejects(assertStagingRuntimeResponse(new Response(JSON.stringify(plansPayload), {
     status: 200,
     headers: { "content-type": "application/json" },
   })));
