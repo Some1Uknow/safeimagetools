@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { assertStagingRuntimeResponse } from "../scripts/verify-staging-runtime.mjs";
+import {
+  assertStagingRuntimeResponse,
+  hasStagingPlansPayload,
+  validateStagingBackendEnv,
+} from "../scripts/verify-staging-runtime.mjs";
 import { validateStagingConfig, validateStagingPublicSiteUrl } from "../scripts/verify-staging-deploy.mjs";
 
 const config = JSON.parse(await readFile(new URL("../wrangler.staging.jsonc", import.meta.url), "utf8"));
@@ -31,6 +35,34 @@ test("read-only API response with staging marker is accepted", async () => {
     headers: { "content-type": "application/json", "x-robots-tag": "noindex, nofollow" },
   });
   assert.equal(await assertStagingRuntimeResponse(response), "staging-api");
+});
+
+test("named monthly/yearly plans object is a valid staging payload", async () => {
+  assert.equal(hasStagingPlansPayload({ plans: { monthly: {}, yearly: {} } }), true);
+  const response = new Response(JSON.stringify({ data: { plans: { monthly: {}, yearly: {} }, creditPacks: {} } }), {
+    status: 200,
+    headers: { "content-type": "application/json", "x-robots-tag": "noindex, nofollow" },
+  });
+  assert.equal(await assertStagingRuntimeResponse(response), "staging-api");
+});
+
+test("staging backend env isolation skips when unset and rejects production markers", () => {
+  assert.equal(validateStagingBackendEnv({}).skipped, true);
+  const rejected = validateStagingBackendEnv({
+    RAILWAY_API_ORIGIN: "https://premium-worker-production.up.railway.app",
+    BETTER_AUTH_URL: "https://safeimagetools.com",
+    DODO_PAYMENTS_ENVIRONMENT: "live_mode",
+    DATABASE_URL: "postgres://iluvimg_premium_prod@db/iluvimg_premium_prod",
+  });
+  assert.equal(rejected.skipped, false);
+  assert.ok(rejected.errors.length > 0);
+  const accepted = validateStagingBackendEnv({
+    RAILWAY_API_ORIGIN: "https://premium-worker-staging-staging.up.railway.app",
+    BETTER_AUTH_URL: "https://safeimagetools-candidate.raghu250407.workers.dev",
+    DODO_PAYMENTS_ENVIRONMENT: "test_mode",
+    DATABASE_URL: "postgres://neondb_owner@ep-example/neondb",
+  });
+  assert.deepEqual(accepted.errors, []);
 });
 
 test("private staging response is accepted only with the staging marker", async () => {

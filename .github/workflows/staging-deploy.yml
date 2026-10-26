@@ -91,7 +91,7 @@ jobs:
         run: |
           pnpm test:runtime
           node --test tests/analytics-output.test.mjs
-      - name: Verify existing candidate backend isolation
+      - name: Probe existing candidate and staging backend isolation
         run: node scripts/verify-staging-runtime.mjs
       - name: Compute static artifact digest
         id: dist-digest
@@ -145,7 +145,7 @@ jobs:
           wranglerVersion: "4.151.1"
           command: deploy --config wrangler.staging.jsonc
       - name: Verify staging backend after deployment
-        run: node scripts/verify-staging-runtime.mjs
+        run: node scripts/verify-staging-runtime.mjs --post-deploy
       - name: Record deployment provenance
         env:
           SITE_ARTIFACT_SHA256: ${{ needs.verify.outputs.site_artifact_sha256 }}
