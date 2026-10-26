@@ -130,6 +130,10 @@ jobs:
       - name: Verify checkout SHA
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Set up pnpm for Wrangler
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
       - name: Download the verified artifact for this SHA
         uses: actions/download-artifact@v4
         with:
