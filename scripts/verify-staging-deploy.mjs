@@ -2,7 +2,6 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 const PRODUCTION_WORKER = "safeimagetools";
-const PRODUCTION_DOMAIN = "safeimagetools.com";
 const PRODUCTION_RESOURCES = [
   "safeimagetools.com",
   "premium-worker-production",
@@ -129,24 +128,11 @@ function sortedBindings(bindings) {
 }
 
 export async function verifyRemoteStagingTarget(config, token) {
-  const workerDomains = await cloudflareGet(config.account_id, "/workers/domains", token);
-  if (!Array.isArray(workerDomains)) throw new Error("Cloudflare Worker domain assignments could not be verified.");
-  if (workerDomains.some((domain) => domain?.service === STAGING_WORKER)) {
-    throw new Error("Refusing staging deployment: the staging Worker has a custom domain.");
-  }
-  const productionDomains = workerDomains.filter((domain) => domain?.hostname === PRODUCTION_DOMAIN);
-  if (productionDomains.length !== 1 || productionDomains[0]?.service !== PRODUCTION_WORKER) {
-    throw new Error("Refusing staging deployment: the production domain mapping changed.");
-  }
-
-  const accountSubdomain = await cloudflareGet(config.account_id, "/workers/subdomain", token);
-  if (accountSubdomain?.subdomain !== "raghu250407") {
-    throw new Error("Refusing staging deployment: the verified workers.dev account namespace changed.");
-  }
-
   const settingsPath = "/workers/scripts/" + STAGING_WORKER + "/settings";
   const settings = await cloudflareGet(config.account_id, settingsPath, token, { allowMissingWorker: true });
-  if (settings === null) return { bootstrapRequired: true };
+  if (settings === null) {
+    throw new Error("Refusing staging deployment: pre-create the fail-closed staging Worker before using an individually scoped deployment token.");
+  }
 
   const [secretBindings, subdomain] = await Promise.all([
     cloudflareGet(config.account_id, "/workers/scripts/" + STAGING_WORKER + "/secrets", token),
@@ -162,8 +148,14 @@ export async function verifyRemoteStagingTarget(config, token) {
     .filter((name) => typeof name === "string")
     .sort();
   const bindings = sortedBindings(settings.bindings);
+  const secretOnlyBindings = sortedBindings(EXPECTED_BINDINGS.filter((binding) => binding.type === "secret_text"));
+  const knownSecretState = secretNames.length === 0 ||
+    JSON.stringify(secretNames) === JSON.stringify([...EXPECTED_SECRETS].sort());
 
-  if (secretNames.length === 0 && bindings.length === 0) {
+  if (knownSecretState && (
+    bindings.length === 0 ||
+    JSON.stringify(bindings) === JSON.stringify(secretOnlyBindings)
+  )) {
     return { bootstrapRequired: true };
   }
   if (JSON.stringify(secretNames) !== JSON.stringify([...EXPECTED_SECRETS].sort())) {

@@ -155,7 +155,7 @@ jobs:
       - name: Prepare fail-closed staging bootstrap config
         if: steps.preflight.outputs.bootstrap_required == 'true'
         run: node scripts/verify-staging-deploy.mjs --write-bootstrap-config .wrangler.staging.bootstrap.jsonc
-      - name: Create the isolated staging Worker before adding required secrets
+      - name: Redeploy the fail-closed staging bootstrap before adding proxy secrets
         if: steps.preflight.outputs.bootstrap_required == 'true'
         uses: cloudflare/wrangler-action@v4
         with:

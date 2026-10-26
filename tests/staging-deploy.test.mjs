@@ -14,6 +14,7 @@ import {
   createStagingBootstrapConfig,
   validateStagingPublicSiteUrl,
   validateStagingRailwayOrigin,
+  verifyRemoteStagingTarget,
 } from "../scripts/verify-staging-deploy.mjs";
 
 const config = JSON.parse(await readFile(new URL("../wrangler.staging.jsonc", import.meta.url), "utf8"));
@@ -67,6 +68,46 @@ test("bootstrap config uses the same staging target without assets or secret req
   assert.equal("assets" in bootstrap, false);
   assert.equal("secrets" in bootstrap, false);
   assert.equal("routes" in bootstrap, false);
+});
+
+test("remote preflight uses only the individually scoped staging Worker API", async () => {
+  const originalFetch = globalThis.fetch;
+  const requestedPaths = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(input);
+    requestedPaths.push(url.pathname);
+    const result = url.pathname.endsWith("/settings")
+      ? { bindings: [] }
+      : url.pathname.endsWith("/secrets")
+        ? []
+        : { enabled: true, previews_enabled: false };
+    return new Response(JSON.stringify({ success: true, result }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    const result = await verifyRemoteStagingTarget(config, "test-token");
+    assert.deepEqual(result, { bootstrapRequired: true });
+    assert.equal(requestedPaths.length, 3);
+    assert.ok(requestedPaths.every((path) => path.includes("/workers/scripts/safeimagetools-staging/")));
+    assert.ok(requestedPaths.every((path) => !path.endsWith("/workers/domains") && !path.endsWith("/workers/subdomain")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("remote preflight refuses to create a missing Worker with a scoped deployment token", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    success: false,
+    errors: [{ code: 10007, message: "Worker does not exist." }],
+  }), { status: 404, headers: { "content-type": "application/json" } });
+  try {
+    await assert.rejects(verifyRemoteStagingTarget(config, "test-token"), /pre-create the fail-closed staging Worker/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("read-only staging billing response must keep approved prices and packs", async () => {
