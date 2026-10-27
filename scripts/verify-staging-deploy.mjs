@@ -76,8 +76,8 @@ export function validateStagingConfig(config) {
   if (config.assets?.directory !== "./dist" || config.assets?.binding !== "ASSETS") {
     errors.push("Static assets must use the verified staging build output.");
   }
-  if (JSON.stringify(config.assets?.run_worker_first) !== JSON.stringify(["/api/*"])) {
-    errors.push("Only API paths may be routed through the staging Worker.");
+  if (JSON.stringify(config.assets?.run_worker_first) !== JSON.stringify(["/*", "!/_astro/*", "!/tools/thumbnails/*", "!/brand/*", "!/fonts/*"])) {
+    errors.push("Only reviewed API and Markdown-negotiation paths may be routed through the staging Worker.");
   }
   const requiredSecrets = config.secrets?.required;
   if (!Array.isArray(requiredSecrets) ||

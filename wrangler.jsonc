@@ -16,7 +16,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/*", "!/_astro/*", "!/tools/thumbnails/*", "!/brand/*", "!/fonts/*"]
   },
   "secrets": {
     "required": ["API_PROXY_SECRET", "RAILWAY_API_ORIGIN"]

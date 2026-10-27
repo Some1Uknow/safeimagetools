@@ -5,10 +5,56 @@ interface Env {
   RAILWAY_API_ORIGIN?: string;
 }
 
+const contentSignal = "ai-train=no, search=yes, ai-input=no";
+const privatePage = /^\/(?:api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
+
+function acceptsMarkdown(accept: string | null): boolean {
+  return accept?.split(",").some((entry) => {
+    const [type, ...parameters] = entry.trim().toLowerCase().split(";");
+    if (type !== "text/markdown") return false;
+    const quality = parameters.find((parameter) => parameter.trim().startsWith("q="));
+    return !quality || Number(quality.trim().slice(2)) > 0;
+  }) ?? false;
+}
+
+function varyByAccept(response: Response): Response {
+  if (!response.headers.get("Content-Type")?.includes("text/html")) return response;
+  const outgoing = new Response(response.body, response);
+  const vary = outgoing.headers.get("Vary");
+  if (!vary?.split(",").some((value) => value.trim().toLowerCase() === "accept")) {
+    outgoing.headers.set("Vary", vary ? `${vary}, Accept` : "Accept");
+  }
+  return outgoing;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const incoming = new URL(request.url);
-    if (!incoming.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (!incoming.pathname.startsWith("/api/")) {
+      if (
+        (request.method === "GET" || request.method === "HEAD") &&
+        !request.headers.has("Range") &&
+        !privatePage.test(incoming.pathname) &&
+        (!/\.[^/]+$/.test(incoming.pathname) || incoming.pathname.endsWith(".html")) &&
+        acceptsMarkdown(request.headers.get("Accept"))
+      ) {
+        const markdownUrl = new URL(incoming);
+        const page = incoming.pathname.replace(/\/?$/, "").replace(/\.html$/, "") || "/index";
+        markdownUrl.pathname = `/agent-markdown${page}.md`;
+        const asset = await env.ASSETS.fetch(new Request(markdownUrl, { method: request.method }));
+        if (asset.ok && asset.headers.get("Content-Type")?.toLowerCase().includes("text/markdown")) {
+          const outgoing = new Response(request.method === "HEAD" ? null : asset.body, asset);
+          outgoing.headers.set("Content-Type", "text/markdown; charset=utf-8");
+          outgoing.headers.set("Content-Signal", contentSignal);
+          outgoing.headers.set("Cache-Control", "private, no-store");
+          outgoing.headers.set("Vary", "Accept");
+          outgoing.headers.set("X-Content-Type-Options", "nosniff");
+          for (const name of ["Content-Length", "Content-Encoding", "Content-Range", "ETag", "Last-Modified"]) outgoing.headers.delete(name);
+          return outgoing;
+        }
+      }
+      return varyByAccept(await env.ASSETS.fetch(request));
+    }
 
     const unavailable = () => Response.json(
       { error: { code: "service_unavailable", message: "This service is temporarily unavailable. Try again shortly." } },
@@ -80,6 +126,14 @@ export default {
         redirect: "manual",
         signal: AbortSignal.timeout(30000),
       });
+      if (response.status === 404 && !response.headers.has("Content-Type") && !(await response.clone().text()).trim()) {
+        const errorHeaders = new Headers(response.headers);
+        errorHeaders.delete("Content-Length");
+        errorHeaders.set("Content-Type", "application/json; charset=utf-8");
+        errorHeaders.set("Cache-Control", "private, no-store");
+        errorHeaders.set("X-Content-Type-Options", "nosniff");
+        return new Response(JSON.stringify({ error: { code: "not_found", message: "API endpoint not found.", hint: "Check the request path and method." } }), { status: 404, headers: errorHeaders });
+      }
       const outgoing = new Response(response.body, response);
       outgoing.headers.set("Cache-Control", "private, no-store");
       return outgoing;
