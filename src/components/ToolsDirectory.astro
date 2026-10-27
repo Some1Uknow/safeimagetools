@@ -82,7 +82,6 @@ const formatCardDescription = (description: string) =>
               resizeDimensions={tool.focus?.resizeDimensions}
               conversion={tool.conversion}
               priority={index === 0}
-              eager={primary && catalogueEntries.slice(0, index).filter(entry => entry.primary).length < 3}
               fill
             />
           </div>

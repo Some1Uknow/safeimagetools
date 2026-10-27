@@ -100,7 +100,10 @@ test("pricing uses the global navigation without duplicate branding", async ({ p
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
   await expect(page.getByRole("link", { name: "SafeImageTools home" })).toHaveCount(1);
-  await expect(page.locator('img[src="/SafeImageTools-logo_wordmark.png"]')).toHaveCount(1);
+  const wordmark = page.locator('img[src="/brand/safeimagetools-logo-wordmark-480.webp"]');
+  await expect(wordmark).toHaveCount(1);
+  await expect(wordmark).toHaveAttribute("srcset", /safeimagetools-logo-wordmark-240\.webp 240w, \/brand\/safeimagetools-logo-wordmark-480\.webp 480w/);
+  await expect(wordmark).toHaveAttribute("sizes", "(min-width: 1280px) 240px, (min-width: 640px) 210px, 116px");
   await expect(page.locator('img[src="/brand/safeimagetools-wordmark.svg"]')).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to tools" })).toBeVisible();
 });

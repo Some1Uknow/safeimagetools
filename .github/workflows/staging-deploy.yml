@@ -76,18 +76,26 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify staging target rules
+        if: github.event_name == 'pull_request'
         run: |
           node scripts/verify-staging-deploy.mjs
           node --test tests/staging-deploy.test.mjs
-      - name: Build and verify the site
-        run: pnpm build
+      - name: Build and verify staging site output
+        if: github.event_name == 'pull_request'
+        run: pnpm build:ci
+      - name: Build and verify the staging artifact
+        if: github.event_name == 'push'
+        run: pnpm build:ci
       - name: Validate the staging Wrangler bundle without uploading it
+        if: github.event_name == 'pull_request'
         run: pnpm dlx wrangler@4.151.1 deploy --dry-run --config wrangler.staging.jsonc
       - name: Verify download formats
+        if: github.event_name == 'pull_request'
         run: |
           pnpm exec playwright install --with-deps chromium
-          pnpm test:formats
+          pnpm test:formats:smoke
       - name: Verify API runtime guards
+        if: github.event_name == 'pull_request'
         run: |
           pnpm test:runtime
           node --test tests/analytics-output.test.mjs

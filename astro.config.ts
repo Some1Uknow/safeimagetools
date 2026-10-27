@@ -51,6 +51,8 @@ export default defineConfig({
   trailingSlash: "never",
   build: {
     format: "file",
+    // Keep the small shared styles available before first paint to avoid a stylesheet round trip.
+    inlineStylesheets: "always",
   },
   vite: {
     // A production build must not replace a running dev server's optimized React modules.

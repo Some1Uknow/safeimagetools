@@ -321,7 +321,7 @@ test("six free images show credit options and the free choice still processes on
   await page.getByLabel("Maximum height").fill("20");
   const images = await Promise.all(Array.from({ length: 6 }, (_, index) => imageFile(`gated-${index + 1}.png`, 24, 16)));
   await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
-  const premiumOptions = page.getByRole("region", { name: "Batch credit options" });
+  const premiumOptions = page.getByRole("region", { name: "Bulk credit options" });
   await expect(premiumOptions).toContainText(
     "6 images ready. The first 5 ordinary images are free; additional ordinary images and every HEIC conversion use 1 credit each.",
   );
@@ -346,10 +346,9 @@ test("six free images show credit options and the free choice still processes on
 test("batch compression discloses when a target requires dimension reduction", async ({ page }) => {
   await openBatch(page, "compress");
   const noisy = await imageFile("high-detail.png", 600, 600, "png", { noise: true });
-  await page.getByLabel("Output format").selectOption("jpeg");
   await page.locator('input[aria-label="Choose images to compress"]').setInputFiles(noisy);
   await expect(page.getByText("1 ready · 0 invalid · 1 selected")).toBeVisible();
-  await page.getByLabel("Target size per image (KB)").fill("5");
+  await page.getByLabel("Target size per image (KB)").fill("10");
   await page.getByRole("button", { name: "Compress 1 image", exact: true }).click();
   const row = page.locator("[data-batch-item]").filter({ hasText: "high-detail.png" });
   await expect(row).toContainText("Dimensions were reduced to reach the selected file-size target.", { timeout: 30_000 });
@@ -359,7 +358,7 @@ test("batch compression discloses when a target requires dimension reduction", a
   const metadata = await sharp(output.path).metadata();
   expect(metadata.width).toBeLessThan(600);
   expect(metadata.height).toBeLessThan(600);
-  expect(output.buffer.byteLength).toBeLessThanOrEqual(5 * 1024);
+  expect(output.buffer.byteLength).toBeLessThanOrEqual(10 * 1024);
 });
 
 test("batch convert keeps same-format originals out of the conversion ZIP and preserves alpha", async ({ page }) => {

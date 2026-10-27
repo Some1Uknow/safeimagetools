@@ -424,7 +424,11 @@ export function initializeAnalytics(): Promise<MixpanelClient | null> {
       analyticsClient = mixpanel;
       return mixpanel;
     })
-    .catch(() => null);
+    .catch(() => {
+      // A transient SDK load failure must not disable tracking for the rest of the visit.
+      analyticsInitialization = null;
+      return null;
+    });
 
   return analyticsInitialization;
 }

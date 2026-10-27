@@ -108,7 +108,7 @@ test("wordmark artwork is centered and batch tools are easy to find", async ({ p
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Login", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", {name:"SafeImageTools home"}).locator("img")).toHaveCount(1);
-  const centerOffset = await nav.locator('img[src="/SafeImageTools-logo_wordmark.png"]').evaluate(async image => {
+  const centerOffset = await nav.locator('img[src="/brand/safeimagetools-logo-wordmark-480.webp"]').evaluate(async image => {
     const img = image as HTMLImageElement;
     await img.decode();
     const canvas = document.createElement("canvas");
@@ -124,14 +124,14 @@ test("wordmark artwork is centered and batch tools are easy to find", async ({ p
     return Math.abs(box.y + (first + last) / 2 * box.width / canvas.width - (nav.y + nav.height / 2));
   });
   expect(centerOffset).toBeLessThan(1.5);
+  await nav.getByLabel("Browse image tools").click();
   for (const route of ["batch-resize", "bulk-background-remover"]) {
-    await expect(page.locator(`#batch-tools a[href="/${route}"]`)).toBeVisible();
+    await expect(nav.locator(`a[href="/${route}"]`)).toBeVisible();
   }
   for (const action of ["resize", "compress", "convert"]) {
     expect((await page.request.get(`/batch-${action}`)).status()).toBe(200);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await nav.getByLabel("Browse image tools").click();
-  await expect(nav.getByRole("link", { name: "Batch resize", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Bulk Image Resizer", exact: true })).toBeVisible();
   await screenshot(page, info.project.name, "navigation");
 });
