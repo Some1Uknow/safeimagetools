@@ -126,6 +126,14 @@ export default {
         redirect: "manual",
         signal: AbortSignal.timeout(30000),
       });
+      if (response.status === 404 && !response.headers.has("Content-Type") && !(await response.clone().text()).trim()) {
+        const errorHeaders = new Headers(response.headers);
+        errorHeaders.delete("Content-Length");
+        errorHeaders.set("Content-Type", "application/json; charset=utf-8");
+        errorHeaders.set("Cache-Control", "private, no-store");
+        errorHeaders.set("X-Content-Type-Options", "nosniff");
+        return new Response(JSON.stringify({ error: { code: "not_found", message: "API endpoint not found.", hint: "Check the request path and method." } }), { status: 404, headers: errorHeaders });
+      }
       const outgoing = new Response(response.body, response);
       outgoing.headers.set("Cache-Control", "private, no-store");
       return outgoing;
