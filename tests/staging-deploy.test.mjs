@@ -28,7 +28,7 @@ const plansPayload = {
       starter: { amountCents: 99, credits: 10 },
       max: { amountCents: 399, credits: 75 },
     },
-    checkoutEnabled: true,
+    checkoutEnabled: false,
   },
 };
 
