@@ -27,7 +27,7 @@ export function hasStagingPlansPayload(data) {
     yearly.amountCents === 1999 &&
     starter.amountCents === 99 && starter.credits === 10 &&
     max.amountCents === 399 && max.credits === 75 &&
-    data.checkoutEnabled === true,
+    data.checkoutEnabled === false,
   );
 }
 
