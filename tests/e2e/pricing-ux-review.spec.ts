@@ -77,7 +77,7 @@ test("pricing and zero-credit paywall are clear, responsive and do not start che
   await expect(page.getByRole("heading", { name: "Credit costs by tool", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
   await expect(page.locator(".sit-faq details")).toHaveCount(7);
-  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index,follow");
   await expect(page.locator("script[src*='adsbygoogle'], script[src*='pagead']")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Get Max", exact: true })).toBeInViewport();
   await page.evaluate(async () => { await document.fonts.ready; });

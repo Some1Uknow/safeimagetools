@@ -53,8 +53,21 @@ if (
   // Do not grant consent here; Clarity's regional Consent Mode stays denied by default.
   window.clarity = clarity;
 
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.clarity.ms/tag/${projectId}`;
-  document.head.appendChild(script);
+  let loaded = false;
+  const loadClarity = () => {
+    if (loaded) return;
+    loaded = true;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.clarity.ms/tag/${projectId}`;
+    document.head.appendChild(script);
+  };
+  const scheduleClarity = () => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(loadClarity, { timeout: 3000 });
+    else setTimeout(loadClarity, 1000);
+  };
+  window.addEventListener("pointerdown", loadClarity, { once: true, capture: true });
+  window.addEventListener("keydown", loadClarity, { once: true, capture: true });
+  if (document.readyState === "complete") scheduleClarity();
+  else window.addEventListener("load", scheduleClarity, { once: true });
 }

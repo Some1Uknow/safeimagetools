@@ -63,7 +63,7 @@ test("background color is composited locally after one AI result", async ({ page
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/change-image-background-color");
-  await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles(await fixture("jpeg"));
+  await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles(await fixture("png"));
   await page.getByRole("button", { name: "Proceed" }).click();
   await expect(page.getByRole("heading", { name: "Image ready" })).toBeVisible();
   await page.getByRole("button", { name: "Solid color" }).click();

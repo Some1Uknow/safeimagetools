@@ -10,16 +10,8 @@ const expectedSiteOrigin = new URL(process.env.PUBLIC_SITE_URL ?? "https://safei
 const indexNowKey = "9bc736b82c684cb5ad9fbe872c079f07";
 assert.equal(read(`${indexNowKey}.txt`).trim(), indexNowKey, "the deployed IndexNow key file must match the submission key");
 const isStagingBuild = process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
-function assertAdSense(html, expected = !isStagingBuild) {
-  const scripts = [...html.matchAll(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/g)];
-  assert.equal(scripts.length, expected ? 1 : 0, "AdSense must load once on public production pages only");
-  if (!expected) {
-    assert.doesNotMatch(html, /pagead2\.googlesyndication\.com|adsbygoogle|ca-pub-\d+/i, "staging/private pages must not embed AdSense");
-    return;
-  }
-  assert.ok(scripts[0][0].includes('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532"'));
-  assert.match(scripts[0][0], /\sasync(?:\s|=|>)/);
-  assert.match(scripts[0][0], /crossorigin="anonymous"/);
+function assertNoAdSense(html) {
+  assert.doesNotMatch(html, /<script\b[^>]*(?:pagead2\.googlesyndication\.com|adsbygoogle\.js)/i, "AdSense scripts must not be injected");
 }
 const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"];
 const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
@@ -123,6 +115,8 @@ assert.ok(!exists("sitemap-0.xml"), "legacy sitemap-0.xml must not be generated"
 assert.ok(!exists("tools.html"), "/tools must not be generated; the homepage is the tools catalogue");
 for (const asset of [
   "safeimagetools-logo.png",
+  "brand/safeimagetools-logo-wordmark-240.webp",
+  "brand/safeimagetools-logo-wordmark-480.webp",
   "brand/safeimagetools-mark.png",
   "brand/safeimagetools-wordmark.png",
   "brand/safeimagetools-wordmark.svg",
@@ -179,6 +173,17 @@ for (const file of [
   const stats = await sharp(imagePath).stats();
   assert.equal(metadata.hasAlpha, true, `${file} must preserve the logo's transparent background`);
   assert.equal(stats.channels[3]?.min, 0, `${file} must contain transparent pixels around the mark`);
+}
+
+for (const [file, width, height] of [
+  ["brand/safeimagetools-logo-wordmark-240.webp", 240, 68],
+  ["brand/safeimagetools-logo-wordmark-480.webp", 480, 135],
+]) {
+  const metadata = await sharp(path.join(dist, file)).metadata();
+  assert.deepEqual([metadata.width, metadata.height], [width, height], `${file} must be ${width}×${height}`);
+  const outputAlphaMin = (await sharp(path.join(dist, file)).stats()).channels[3]?.min ?? 255;
+  const sourceAlphaMin = (await sharp(path.join(dist, "SafeImageTools-logo_wordmark.png")).stats()).channels[3]?.min ?? 255;
+  assert.equal(outputAlphaMin < 255, sourceAlphaMin < 255, `${file} must preserve the source wordmark background`);
 }
 
 const maskableStats = await sharp(path.join(dist, "icons/pwa-maskable-512x512.png")).stats();
@@ -273,14 +278,18 @@ for (const route of [
 }
 
 const homepage = read("index.html");
+assert.match(homepage, /src="\/brand\/safeimagetools-logo-wordmark-480\.webp"[^>]*srcset="\/brand\/safeimagetools-logo-wordmark-240\.webp 240w, \/brand\/safeimagetools-logo-wordmark-480\.webp 480w"/);
+assert.match(homepage, /sizes="\(min-width: 1280px\) 240px, \(min-width: 640px\) 210px, 116px"/);
 const homepageMarkdown = read("agent-markdown/index.md");
 assert.match(homepageMarkdown, /^---\ntitle: "Free Online Image Tools \| SafeImageTools"/);
 assert.match(homepageMarkdown, /^# Free online image tools$/m);
+assert.match(homepageMarkdown, new RegExp(`^source: "${expectedSiteOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/"$`, "m"));
 assert.doesNotMatch(homepageMarkdown, /<script|<nav|<footer|astro-island/i);
 assert.ok(homepageMarkdown.length < homepage.length / 3, "Markdown must be substantially leaner than HTML");
 for (const route of ["account", "sign-in", "sign-up", "subscribe", "forgot-password", "reset-password", "billing/success", "404"]) {
   assert.equal(exists(`agent-markdown/${route}.md`), false, `${route} must not have a public Markdown asset`);
 }
+assert.match(read("agent-markdown/pricing.md"), /200 credits each month/);
 assert.match(homepage, /<title>Free Online Image Tools \| SafeImageTools<\/title>/);
 assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
 assert.ok(homepage.indexOf("<h1") < homepage.indexOf("<h2"), "homepage H1 must precede section headings in source order");
@@ -291,6 +300,7 @@ assert.doesNotMatch(homepage, /Choose the exact edit you need, or open the full 
 const homepageImageTags = [...homepage.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
 const highPriorityHomepageImages = homepageImageTags.filter((tag) => tag.includes('fetchpriority="high"'));
 assert.equal(highPriorityHomepageImages.length, 1, "homepage must contain exactly one high-priority image");
+assert.equal(homepageImageTags.filter((tag) => tag.includes('loading="eager"')).length, 1, "only the editor preview should load eagerly");
 assert.match(highPriorityHomepageImages[0], /editor-preview[^\"]*\.webp/);
 assert.match(highPriorityHomepageImages[0], /loading="eager"/);
 assert.match(highPriorityHomepageImages[0], /decoding="sync"/);
@@ -326,7 +336,7 @@ assert.doesNotMatch(homepage, /"@type":"BreadcrumbList"/, "homepage should not e
 assert.doesNotMatch(homepage, /"alternateName":"iloveimg\.fun"/);
 assert.match(homepage, /"applicationCategory":"MultimediaApplication"/);
 assert.match(homepage, /"isAccessibleForFree":true/);
-assertAdSense(homepage);
+assertNoAdSense(homepage);
 for (const section of ["How to use this tool", "Best for", "Privacy", "Limitations", "Questions"]) {
   assert.ok(homepage.includes(section), "homepage is missing static section: " + section);
 }
@@ -766,7 +776,7 @@ for (const { route, file } of pageEntries) {
   assert.doesNotMatch(html, /raghav\.codes/i, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
-  assertAdSense(html);
+  assertNoAdSense(html);
   assert.doesNotMatch(html, /iLoveIMG|iLuvImage/, route + " still exposes a previous brand spelling");
   if (route !== "/" && !batchRoutes.includes(route)) {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
@@ -984,8 +994,9 @@ for (const asset of [
 }
 const privacy = read("privacy.html");
 assert.match(privacy, /Google AdSense/, "privacy page must disclose AdSense");
+assert.match(privacy, /Google AdSense is currently disabled/, "privacy page must describe current advertising status");
 for (const page of ["sign-in", "sign-up", "forgot-password", "reset-password", "account", "pricing", "billing/success", "404"]) {
-  assertAdSense(read(`${page}.html`), false);
+  assertNoAdSense(read(`${page}.html`));
 }
 
 const notFound = read("404.html");
@@ -1000,14 +1011,14 @@ if (isStagingBuild) {
   for (const { route, file } of pageEntries) {
     const html = read(file);
     assert.match(html, /<meta name="robots" content="noindex,nofollow"/, route + " staging page must be noindex,nofollow");
-    assertAdSense(html, false);
+    assertNoAdSense(html);
   }
   if (exists("subscribe.html")) {
     assert.match(read("subscribe.html"), /<meta name="robots" content="noindex,nofollow"/, "subscribe staging page must be noindex,nofollow");
-    assertAdSense(read("subscribe.html"), false);
+    assertNoAdSense(read("subscribe.html"));
   }
 } else {
-assert.match(robots, /^User-agent: \*\nContent-Signal: ai-train=no, search=yes, ai-input=no\nAllow: \/\n/);
+assert.match(robots, /^User-agent: \*\nAllow: \/\n/);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
 assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must use the configured site origin");
@@ -1067,3 +1078,13 @@ console.log(
 
 assert.ok(exists("faq.html"), "General FAQ remains available");
 assert.match(read("faq.html"), /Frequently asked|Questions|questions/);
+
+// Check every generated page, including routes not covered by the content assertions above.
+function assertNoAdsInTree(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) assertNoAdsInTree(file);
+    else if (entry.name.endsWith(".html")) assertNoAdSense(fs.readFileSync(file, "utf8"));
+  }
+}
+assertNoAdsInTree(dist);

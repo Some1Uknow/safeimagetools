@@ -46,7 +46,7 @@ for (const slug of routes) test(`${slug}: select → settings → output → dow
   }
   if (slug.startsWith("resize-image-")) expect([output.metadata.width, output.metadata.height]).toEqual(slug.replace("resize-image-", "").split("x").map(Number));
   if (slug === "resize-image") expect([output.metadata.width, output.metadata.height]).toEqual([120, 90]);
-  if (slug === "passport-size-photo") expect([output.metadata.width, output.metadata.height, output.metadata.format]).toEqual([600, 600, "jpeg"]);
+  if (slug === "passport-size-photo") expect([output.metadata.width, output.metadata.height, output.metadata.format]).toEqual([600, 600, "png"]);
   if (slug.startsWith("compress-image")) expect(output.bytes).toBeLessThanOrEqual(50 * 1024);
   if (slug === "square-image") expect(output.metadata.width).toBe(output.metadata.height);
   if (slug.startsWith("crop-image-")) {

@@ -161,9 +161,9 @@ test("free users can convert ordinary images and see credit pricing for batch HE
   await page.locator('input[type="file"]').setInputFiles(['tests/fixtures/batch-guides/landscape.heic', 'tests/fixtures/batch-guides/portrait.png']);
   await expect(page.getByText('2 ready · 0 invalid · 1 selected')).toBeVisible({ timeout: 30_000 });
   const heic = page.locator('[data-batch-item]').filter({ hasText: 'landscape.heic' });
-  await expect(heic).toContainText('Credits required for batch HEIC conversion');
+  await expect(heic).toContainText('Credits required for bulk HEIC conversion');
   await expect(heic.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.locator('section[aria-label="Credits for batch HEIC conversion"]').getByRole('link', { name: 'Convert one HEIC photo free', exact: true })).toHaveAttribute('href', '/heic-to-jpg');
+  await expect(page.locator('section[aria-label="Credits for bulk HEIC conversion"]').getByRole('link', { name: 'Convert one HEIC photo free', exact: true })).toHaveAttribute('href', '/heic-to-jpg');
   await page.getByLabel('Convert all selected images to').selectOption('jpeg');
   await page.getByRole('button', { name: 'Convert 1 image', exact: true }).click();
   const results = page.locator('section[aria-labelledby="batch-results-heading"]');

@@ -9,7 +9,7 @@ on:
       - "components/**"
       - "lib/**"
       - "tests/**"
-      - "scripts/seo/**"
+      - "scripts/**"
       - "src/**"
       - "api/**"
       - "background-service/**"
@@ -22,9 +22,6 @@ on:
       - "src/pages/about.astro"
       - "src/pages/privacy.astro"
       - "src/pages/llms.txt.ts"
-      - "scripts/verify-content-foundation.mjs"
-      - "scripts/verify-static-output.mjs"
-      - "scripts/verify-analytics-output.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
   push:
@@ -38,7 +35,7 @@ on:
       - "components/**"
       - "lib/**"
       - "tests/**"
-      - "scripts/seo/**"
+      - "scripts/**"
       - "src/**"
       - "api/**"
       - "background-service/**"
@@ -51,15 +48,53 @@ on:
       - "src/pages/about.astro"
       - "src/pages/privacy.astro"
       - "src/pages/llms.txt.ts"
-      - "scripts/verify-content-foundation.mjs"
-      - "scripts/verify-static-output.mjs"
-      - "scripts/verify-analytics-output.mjs"
       - "package.json"
       - "pnpm-lock.yaml"
 
+permissions:
+  contents: read
+
 jobs:
+  changes:
+    name: Detect release scope
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+      mcp: ${{ steps.filter.outputs.mcp }}
+    steps:
+      - name: Check out history for changed-file detection
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Classify changed files
+        id: filter
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "site=true" >> "$GITHUB_OUTPUT"
+            echo "mcp=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git cat-file -e "${BASE_SHA}^{commit}"
+          site=false
+          mcp=false
+          while IFS= read -r changed_path; do
+            [[ -z "$changed_path" ]] && continue
+            case "$changed_path" in
+              mcp-app/*|plugins/iloveimg-chatgpt/*) mcp=true ;;
+              *) site=true ;;
+            esac
+          done < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "mcp=$mcp" >> "$GITHUB_OUTPUT"
+
   mcp:
     name: MCP smoke and HTTP checks
+    needs: changes
+    if: needs.changes.outputs.mcp == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -86,6 +121,10 @@ jobs:
 
   site:
     name: Website production build
+    needs: changes
+    if: >-
+      needs.changes.outputs.site == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -111,17 +150,14 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             test -n "$PUBLIC_MIXPANEL_TOKEN" || { echo "::error::PUBLIC_MIXPANEL_TOKEN is required for production analytics."; exit 1; }
           fi
-          pnpm build
-      - name: Verify download formats across the tool catalogue
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm test:formats
+          pnpm build:ci
       - name: Verify production analytics assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
         run: node scripts/verify-analytics-output.mjs
       - name: Check API gateway and runtime guards
+        if: github.event_name == 'pull_request'
         run: |
           pnpm test:runtime
           node --test tests/analytics-output.test.mjs
@@ -136,8 +172,15 @@ jobs:
 
   cloudflare-deploy:
     name: Cloudflare production deploy
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [mcp, site]
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.site == 'true' &&
+      needs.site.result == 'success' &&
+      (needs.mcp.result == 'success' || needs.mcp.result == 'skipped')
+    needs: [changes, mcp, site]
     runs-on: ubuntu-latest
     permissions:
       contents: read

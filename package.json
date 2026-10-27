@@ -5,8 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "pnpm check && pnpm lint && pnpm test:logic && pnpm test:seo && astro build && node scripts/generate-markdown.mjs && node scripts/verify-static-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
+    "build:fast": "node scripts/perf/build-fast.mjs",
+    "build:ci": "astro build && node scripts/generate-markdown.mjs && node scripts/verify-static-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
+    "build": "pnpm check && pnpm lint && pnpm test:logic && pnpm test:seo && pnpm build:ci",
     "start": "astro preview",
+    "perf:mobile": "pnpm build:fast && node scripts/perf/run-lighthouse.mjs mobile",
+    "perf:desktop": "pnpm build:fast && node scripts/perf/run-lighthouse.mjs desktop",
+    "perf:check": "pnpm build:fast && node scripts/verify-static-output.mjs && node scripts/perf/run-lighthouse.mjs check",
     "check": "astro check",
     "lint": "eslint",
     "test:static": "node scripts/verify-static-output.mjs",
@@ -41,7 +46,9 @@
     "test:runtime": "node --experimental-strip-types --test tests/cloudflare-markdown.test.ts tests/api-gateway.test.mjs tests/staging-access.test.ts tests/premium-router.test.ts tests/premium/runtime-config.test.ts tests/premium/owner-test-discount.test.mjs tests/premium/04.test.mjs tests/premium/05.test.mjs",
     "release:premium:prepare": "node scripts/prepare-premium-release.mjs",
     "test:premium:queue": "node --experimental-strip-types --test tests/premium/queue-priority.test.mjs",
-    "test:formats": "playwright test tests/e2e/format-contract.spec.ts tests/e2e/output-format.spec.ts tests/e2e/bulk-entry.spec.ts --project=desktop-chrome --project=mobile-chrome"
+    "test:formats": "playwright test tests/e2e/format-contract.spec.ts tests/e2e/output-format.spec.ts tests/e2e/bulk-entry.spec.ts --project=desktop-chrome --project=mobile-chrome",
+    "test:formats:smoke": "playwright test tests/e2e/output-format.spec.ts --project=desktop-chrome --project=mobile-chrome --grep='preserves jpeg'",
+    "verify:prepush": "PUBLIC_SITE_URL=https://safeimagetools.com pnpm build && PUBLIC_SITE_URL=https://safeimagetools-staging.raghu250407.workers.dev RAILWAY_API_ORIGIN=https://premium-worker-staging-staging.up.railway.app node scripts/verify-staging-deploy.mjs && pnpm test:formats && pnpm test:runtime && node --test tests/staging-deploy.test.mjs tests/analytics-output.test.mjs && PUBLIC_SITE_URL=https://safeimagetools-staging.raghu250407.workers.dev PUBLIC_DEPLOYMENT_ENVIRONMENT=staging RAILWAY_API_ORIGIN=https://premium-worker-staging-staging.up.railway.app pnpm dlx wrangler@4.151.1 deploy --dry-run --config wrangler.staging.jsonc"
   },
   "dependencies": {
     "@astrojs/react": "6.0.4",
@@ -72,6 +79,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
+    "lighthouse": "^12.8.2",
     "node-html-markdown": "1.3.0",
     "sharp": "0.35.5",
     "tailwindcss": "^4.3.3",

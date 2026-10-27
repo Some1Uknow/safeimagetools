@@ -16,13 +16,14 @@ const {
   noindex = false,
   noAds = false,
 } = Astro.props;
+// Retain noAds for existing page callers while ads are disabled sitewide.
+void noAds;
 
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate canonical and social URLs.");
 }
 const staging = import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 const site = Astro.site;
-const loadAdsense = import.meta.env.PROD && !staging && !noindex && !noAds && site.origin === "https://safeimagetools.com";
 const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og-image.png?v=2", site);
 const sitemapUrl = new URL("sitemap.xml", site);
@@ -40,7 +41,7 @@ const socialImageAlt = "SafeImageTools free image tools for resizing, compressin
     <meta name="theme-color" content="#f6f6f3" />
     <meta name="application-name" content="SafeImageTools" />
     <title>{title}</title>
-    {loadAdsense && <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532" crossorigin="anonymous"></script>}
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="sitemap" href={sitemapUrl} />
     <link rel="icon" type="image/svg+xml" href="/brand/safeimagetools-icon.svg?v=2" sizes="any" />
