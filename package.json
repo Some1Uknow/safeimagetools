@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "pnpm check && pnpm lint && pnpm test:logic && pnpm test:seo && astro build && node scripts/verify-static-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
+    "build": "pnpm check && pnpm lint && pnpm test:logic && pnpm test:seo && astro build && node scripts/generate-markdown.mjs && node scripts/verify-static-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
     "start": "astro preview",
     "check": "astro check",
     "lint": "eslint",
@@ -38,7 +38,7 @@
     "benchmark:premium:images": "node --experimental-strip-types scripts/benchmark-premium-images.mjs",
     "benchmark:premium:worker-memory": "node --experimental-strip-types scripts/benchmark-premium-worker-memory.mjs",
     "dev:premium:image-review": "node --experimental-strip-types tests/premium/03.review-server.mjs",
-    "test:runtime": "node --experimental-strip-types --test tests/api-gateway.test.mjs tests/staging-access.test.ts tests/premium-router.test.ts tests/premium/runtime-config.test.ts tests/premium/owner-test-discount.test.mjs tests/premium/04.test.mjs tests/premium/05.test.mjs",
+    "test:runtime": "node --experimental-strip-types --test tests/cloudflare-markdown.test.ts tests/api-gateway.test.mjs tests/staging-access.test.ts tests/premium-router.test.ts tests/premium/runtime-config.test.ts tests/premium/owner-test-discount.test.mjs tests/premium/04.test.mjs tests/premium/05.test.mjs",
     "release:premium:prepare": "node scripts/prepare-premium-release.mjs",
     "test:premium:queue": "node --experimental-strip-types --test tests/premium/queue-priority.test.mjs",
     "test:formats": "playwright test tests/e2e/format-contract.spec.ts tests/e2e/output-format.spec.ts tests/e2e/bulk-entry.spec.ts --project=desktop-chrome --project=mobile-chrome"
@@ -72,6 +72,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
+    "node-html-markdown": "1.3.0",
     "sharp": "0.35.5",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
