@@ -273,8 +273,17 @@ for (const route of [
 }
 
 const homepage = read("index.html");
+const homepageMarkdown = read("agent-markdown/index.md");
+assert.match(homepageMarkdown, /^---\ntitle: "Free Online Image Tools \| SafeImageTools"/);
+assert.match(homepageMarkdown, /^# Free online image tools$/m);
+assert.doesNotMatch(homepageMarkdown, /<script|<nav|<footer|astro-island/i);
+assert.ok(homepageMarkdown.length < homepage.length / 3, "Markdown must be substantially leaner than HTML");
+for (const route of ["account", "sign-in", "sign-up", "subscribe", "forgot-password", "reset-password", "billing/success", "404"]) {
+  assert.equal(exists(`agent-markdown/${route}.md`), false, `${route} must not have a public Markdown asset`);
+}
 assert.match(homepage, /<title>Free Online Image Tools \| SafeImageTools<\/title>/);
 assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
+assert.ok(homepage.indexOf("<h1") < homepage.indexOf("<h2"), "homepage H1 must precede section headings in source order");
 assert.match(homepage, /Choose the image task you need and start editing for free\./);
 assert.match(homepage, /Are these image tools free\?/);
 assert.doesNotMatch(homepage, /<h2[^>]*>Choose a tool<\/h2>/, "homepage must not repeat the tool directory heading");
@@ -998,7 +1007,7 @@ if (isStagingBuild) {
     assertAdSense(read("subscribe.html"), false);
   }
 } else {
-assert.match(robots, /User-agent:\s*\*\s*\nAllow:\s*\//s);
+assert.match(robots, /^User-agent: \*\nContent-Signal: ai-train=no, search=yes, ai-input=no\nAllow: \/\n/);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
 assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must use the configured site origin");
