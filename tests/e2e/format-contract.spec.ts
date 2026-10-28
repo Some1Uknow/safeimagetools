@@ -193,7 +193,8 @@ async function checkUtilityContract(page: Page, id: NonNullable<ToolDefinition["
       const pixels = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       if (format === "jpeg") expect(pixels.data[3]).toBe(255);
       else expect(pixels.data[3]).toBe(0);
-      await expect(page.getByRole("status")).toContainText(format === "jpeg" ? /JPG.*selected solid background/i : /transparent canvas areas remain transparent/i);
+      await expect(page.getByRole("status").filter({ hasText: format === "jpeg" ? /JPG.*selected solid background/i : /transparent canvas areas remain transparent/i }))
+        .toContainText(format === "jpeg" ? /JPG.*selected solid background/i : /transparent canvas areas remain transparent/i);
     }
     if (id === "blur-face") expect([metadata.width, metadata.height]).toEqual([240, 160]);
     if (id === "watermark-image") expect([metadata.width, metadata.height]).toEqual([240, 160]);
@@ -202,7 +203,10 @@ async function checkUtilityContract(page: Page, id: NonNullable<ToolDefinition["
       expect(pixels.data[3], `${format} alpha in an untouched corner`).toBeGreaterThan(80);
       expect(pixels.data[3], `${format} alpha in an untouched corner`).toBeLessThan(180);
     }
-    if (id === "blur-face") await expect(page.getByRole("status")).toContainText(format === "jpeg" ? /keeps the original JPG format/i : new RegExp(`${format.toUpperCase()} output keeps transparency`));
+    if (id === "blur-face") {
+      const notice = format === "jpeg" ? /keeps the original JPG format/i : new RegExp(`${format.toUpperCase()} output keeps transparency`);
+      await expect(page.getByRole("status").filter({ hasText: notice })).toContainText(notice);
+    }
     return;
   }
 
@@ -322,7 +326,8 @@ for (const format of formats) test(`photo collage: mixed JPG and PNG can explici
   await page.locator('input[aria-label="Choose images"]').setInputFiles([png, jpeg]);
   const create = page.getByRole("button", { name: "Create result", exact: true });
   await expect(create).toBeDisabled();
-  await expect(page.getByRole("status")).toContainText(/different formats.*choose JPG, PNG, or WebP/i);
+  const mixedFormatNotice = /different formats.*choose JPG, PNG, or WebP/i;
+  await expect(page.getByRole("status").filter({ hasText: mixedFormatNotice })).toContainText(mixedFormatNotice);
   await page.getByLabel("Output format").selectOption(format);
   if (format === "jpeg") {
     await page.getByLabel("JPG background color").fill("#e02030");
@@ -338,10 +343,12 @@ for (const format of formats) test(`photo collage: mixed JPG and PNG can explici
     expect(pixels.data[0]).toBeGreaterThan(180);
     expect(pixels.data[1]).toBeLessThan(70);
     expect(pixels.data[2]).toBeLessThan(70);
-    await expect(page.getByRole("status")).toContainText(/selected solid background/i);
+    const backgroundNotice = /selected solid background/i;
+    await expect(page.getByRole("status").filter({ hasText: backgroundNotice })).toContainText(backgroundNotice);
   } else {
     expect(pixels.data[3]).toBe(0);
-    await expect(page.getByRole("status")).toContainText(/transparent canvas areas remain transparent/i);
+    const transparencyNotice = /transparent canvas areas remain transparent/i;
+    await expect(page.getByRole("status").filter({ hasText: transparencyNotice })).toContainText(transparencyNotice);
   }
 });
 

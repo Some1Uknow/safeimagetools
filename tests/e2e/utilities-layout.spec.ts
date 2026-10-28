@@ -16,6 +16,10 @@ async function expectWorkspaceLocksPageScroll(page: import("@playwright/test").P
   expect(await page.evaluate(() => window.scrollY)).toBe(initialScrollY);
 }
 
+async function waitForWorkspaceHydration(page: import("@playwright/test").Page, component: "UtilityWorkspace" | "BatchProcessor") {
+  await page.locator(`astro-island[component-url*="${component}"]:not([ssr])`).waitFor();
+}
+
 test("utility upload and settings controls fit narrow and desktop viewports", async ({ page }, testInfo) => {
   for (const slug of routes) {
     await page.goto(`/${slug}`);
@@ -64,24 +68,27 @@ test("visual edit workspaces stay usable at mobile and desktop widths", async ({
     await page.setViewportSize({ width, height: 900 });
 
     await page.goto("/blur-face");
+    await waitForWorkspaceHydration(page, "UtilityWorkspace");
     await page.locator('input[type="file"]').first().setInputFiles(image);
-    await expectWorkspaceLocksPageScroll(page);
     await expect(page.getByRole("group", { name: "Selected area to blur or pixelate" })).toBeVisible();
+    await expectWorkspaceLocksPageScroll(page);
     await expect(page.getByRole("button", { name: "Create result", exact: true })).toBeVisible();
     expect((await page.locator("[data-utility-preview]").boundingBox())?.height).toBeGreaterThanOrEqual(width === 320 ? 120 : 300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await testInfo.attach(`blur-face-edit-${width}px.png`, { body: await page.screenshot({ fullPage: false }), contentType: "image/png" });
 
     await page.goto("/photo-collage");
+    await waitForWorkspaceHydration(page, "UtilityWorkspace");
     await page.locator('input[aria-label="Choose images"]').setInputFiles([image, jpeg]);
-    await expectWorkspaceLocksPageScroll(page);
     await expect(page.locator('[data-workflow-stage="edit"]')).toBeVisible();
+    await expectWorkspaceLocksPageScroll(page);
     await expect(page.getByRole("button", { name: "Create result", exact: true })).toBeVisible();
     expect((await page.locator("[data-utility-preview]").boundingBox())?.height).toBeGreaterThanOrEqual(width === 320 ? 120 : 300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await testInfo.attach(`photo-collage-edit-${width}px.png`, { body: await page.screenshot({ fullPage: false }), contentType: "image/png" });
 
     await page.goto("/bulk-crop");
+    await waitForWorkspaceHydration(page, "BatchProcessor");
     await page.locator('input[aria-label="Choose images to crop"]').setInputFiles(image);
     await expect(page.getByRole("button", { name: "Crop 1 image", exact: true })).toBeEnabled({ timeout: 15_000 });
     await expect(page.getByRole("group", { name: "Crop area" })).toBeVisible();
@@ -89,6 +96,7 @@ test("visual edit workspaces stay usable at mobile and desktop widths", async ({
     await testInfo.attach(`bulk-crop-edit-${width}px.png`, { body: await page.screenshot({ fullPage: false }), contentType: "image/png" });
 
     await page.goto("/bulk-watermark");
+    await waitForWorkspaceHydration(page, "BatchProcessor");
     await page.locator('input[aria-label="Choose images to watermark"]').setInputFiles(image);
     await expect(page.getByRole("button", { name: "Watermark 1 image", exact: true })).toBeEnabled({ timeout: 15_000 });
     await expect(page.getByRole("group", { name: "Place watermark" })).toBeVisible();

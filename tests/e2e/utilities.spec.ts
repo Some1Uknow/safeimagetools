@@ -322,7 +322,7 @@ test("pixel and KB resizing honors custom dimensions and preserves PNG bytes", a
   const metadata = await sharp(result.bytes).metadata();
   expect([metadata.format, metadata.width, metadata.height]).toEqual(["png", 64, 48]);
   expect(result.bytes.byteLength).toBeLessThanOrEqual(50 * 1024);
-  await expect(page.getByRole("status")).toContainText("64 × 48 px PNG");
+  await expect(page.getByRole("status").filter({ hasText: "64 × 48 px PNG" })).toContainText("64 × 48 px PNG");
 });
 
 test("signature image compression preserves PNG dimensions and reports size limits honestly", async ({ page }) => {
@@ -337,7 +337,7 @@ test("signature image compression preserves PNG dimensions and reports size limi
   expect([metadata.format, metadata.width, metadata.height]).toEqual(["png", 24, 16]);
   expect(result.bytes.byteLength).toBeLessThan(1024);
   expect(result.bytes.byteLength).toBeLessThanOrEqual(20 * 1024);
-  await expect(page.getByRole("status")).not.toContainText(/below.*minimum/i);
+  await expect(page.getByRole("status").filter({ hasText: /below.*minimum/i })).toHaveCount(0);
 });
 
 test("two-image combiner supports independently selected files and both layout modes", async ({ page }) => {
@@ -353,7 +353,8 @@ test("two-image combiner supports independently selected files and both layout m
   const result = await downloadResult(page);
   const metadata = await sharp(result.bytes).metadata();
   expect([metadata.format, metadata.width, metadata.height]).toEqual(["jpeg", 600, 600]);
-  await expect(page.getByRole("status")).toContainText(/no transparency|transparent/i);
+  const transparencyNotice = /no transparency|transparent/i;
+  await expect(page.getByRole("status").filter({ hasText: transparencyNotice })).toContainText(transparencyNotice);
 });
 
 test("physical resize converts millimeters and DPI into exact PNG pixels with resolution metadata", async ({ page }) => {
@@ -633,7 +634,8 @@ test("Open Graph generator wraps long unbroken words and keeps all text inside s
   expect(minY).toBeGreaterThanOrEqual(84);
   expect(maxY).toBeLessThanOrEqual(546);
   expect(maxY).toBeGreaterThan(minY);
-  await expect(page.getByRole("status")).toContainText(/fitted.*safe margins/i);
+  const safeMarginNotice = /fitted.*safe margins/i;
+  await expect(page.getByRole("status").filter({ hasText: safeMarginNotice })).toContainText(safeMarginNotice);
 });
 
 test("image to Base64 produces a copyable data URI for the selected file", async ({ page }) => {
@@ -707,7 +709,8 @@ test("GIF compression returns an animated GIF and reports the actual size outcom
   expect(result.name).toMatch(/\.gif$/);
   const metadata = await sharp(result.bytes, { animated: true }).metadata();
   expect([metadata.format, metadata.pages, metadata.width, metadata.height]).toEqual(["gif", 1, 1, 1]);
-  await expect(page.getByRole("status")).toContainText(/(reduced the file|same size|larger)/i);
+  const sizeOutcome = /(reduced the file|same size|larger)/i;
+  await expect(page.getByRole("status").filter({ hasText: sizeOutcome })).toContainText(sizeOutcome);
 });
 
 for (const loop of ["finite", "absent", "infinite"] as const) {
@@ -732,7 +735,8 @@ for (const loop of ["finite", "absent", "infinite"] as const) {
       worstChannelDelta = Math.max(worstChannelDelta, Math.abs(sourceDecoded.data[index] - resultDecoded.data[index]));
     }
     expect(worstChannelDelta, "decoded output frames must match the source's displayed composited animation").toBeLessThanOrEqual(12);
-    await expect(page.getByRole("status")).toContainText(/(reduced the file|same size|larger)/i);
+    const sizeOutcome = /(reduced the file|same size|larger)/i;
+    await expect(page.getByRole("status").filter({ hasText: sizeOutcome })).toContainText(sizeOutcome);
   });
 }
 
@@ -759,7 +763,8 @@ test("GIF compression decodes frame-local palettes without a global table and pr
     worstChannelDelta = Math.max(worstChannelDelta, delta);
   }
   expect(worstChannelDelta, "decoded output must retain transparent partial frames and disposal behavior").toBeLessThanOrEqual(12);
-  await expect(page.getByRole("status")).toContainText(/(reduced the file|same size|larger)/i);
+  const sizeOutcome = /(reduced the file|same size|larger)/i;
+  await expect(page.getByRole("status").filter({ hasText: sizeOutcome })).toContainText(sizeOutcome);
 });
 
 test("GIF compression rejects canvas and decoded-frame budgets before processing", async ({ page }) => {
@@ -831,7 +836,7 @@ test("canceling a multi-frame utility leaves no stale result and allows a retry"
   await page.locator('input[type="file"]').first().setInputFiles(Array.from({ length: 60 }, (_, index) => ({ ...first, name: `frame-${index}.png` })));
   await clickCreateAction(page);
   await expect(page.getByRole("button", { name: "Cancel processing", exact: true })).toBeVisible();
-  await testInfo.attach("gif-processing-with-cancel", { body: await page.getByRole("status").screenshot(), contentType: "image/png" });
+  await testInfo.attach("gif-processing-with-cancel", { body: await page.getByRole("status").filter({ hasText: "Working in your browser" }).screenshot(), contentType: "image/png" });
   await page.getByRole("button", { name: "Cancel processing", exact: true }).click();
   await expect(page.getByRole("button", { name: "Create result", exact: true })).toBeEnabled({ timeout: 10_000 });
   await expect(page.getByRole("heading", { name: /^(Image|Results|PDF|Files|Output) ready$/ })).toHaveCount(0);
