@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { databasePoolOptions } from "../../api/_lib/db.ts";
 import { isPremiumCheckoutAllowedForUser, parsePremiumCheckoutAccountAllowlist } from "../../api/_lib/billing.ts";
 import { createDodoClient } from "../../api/_lib/dodo-client.ts";
@@ -33,6 +34,17 @@ test("worker job module imports without loading Google/auth runtime", () => {
   const env = {...process.env};
   for (const key of ["BETTER_AUTH_URL", "BETTER_AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]) delete env[key];
   execFileSync(process.execPath, ["--experimental-strip-types", "--input-type=module", "-e", "await import('./api/_lib/image-jobs.ts')"], {env, stdio:"pipe"});
+});
+
+test("Railway runtime does not apply migrations automatically and keeps the explicit migration command", () => {
+  const startup = readFileSync(new URL("../../background-service/index.mjs", import.meta.url), "utf8");
+  const image = readFileSync(new URL("../../background-service/Dockerfile", import.meta.url), "utf8");
+  const packageJson = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.doesNotMatch(startup, /applyMigrations|db-migrate/);
+  assert.doesNotMatch(image, /COPY database\/migrations|COPY scripts\/migrations\.mjs/);
+  assert.equal(packageJson.scripts["db:migrate"], "node scripts/db-migrate.mjs");
+  const migrationCommand = readFileSync(new URL("../../scripts/db-migrate.mjs", import.meta.url), "utf8");
+  assert.match(migrationCommand, /applyMigrations\(pool\)/);
 });
 
 

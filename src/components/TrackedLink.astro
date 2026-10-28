@@ -8,6 +8,10 @@ interface Props {
   class?: string;
   hidden?: boolean;
   cataloguePrimary?: boolean;
+  catalogueFamily?: string;
+  catalogueAlternateFamily?: string;
+  catalogueGroup?: string;
+  catalogueOrder?: number;
 }
 
 const {
@@ -17,6 +21,10 @@ const {
   class: className,
   hidden,
   cataloguePrimary,
+  catalogueFamily,
+  catalogueAlternateFamily,
+  catalogueGroup,
+  catalogueOrder,
 } = Astro.props;
 ---
 
@@ -25,6 +33,10 @@ const {
   class={className}
   hidden={hidden}
   data-catalogue-primary={cataloguePrimary}
+  data-catalogue-family={catalogueFamily}
+  data-catalogue-alternate-family={catalogueAlternateFamily}
+  data-catalogue-group={catalogueGroup}
+  data-catalogue-order={catalogueOrder}
   data-related-tool={tool ? "true" : undefined}
   data-tool-id={tool?.slug}
   data-canonical-slug={tool ? `/${tool.slug}` : undefined}

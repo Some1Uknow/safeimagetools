@@ -1,6 +1,7 @@
 "use client";
 
 import { preservedOutputFormat } from "@/lib/output-format";
+import { detectSourceImageFormat } from "@/lib/image-signature";
 
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
@@ -64,36 +65,7 @@ import {
   type EditorActionType,
 } from "@/lib/analytics";
 
-const IMAGE_FILE_NAME_PATTERN = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
-
 type WorkflowStage = "upload" | "edit" | "result";
-
-function isImageFile(file: File) {
-  return file.type.startsWith("image/") || IMAGE_FILE_NAME_PATTERN.test(file.name);
-}
-
-function getInputFormat(file: File) {
-  const mimeType = file.type.toLowerCase();
-  const extension = file.name.split(".").pop()?.toLowerCase();
-  const formats: Record<string, string> = {
-    "image/avif": "avif",
-    "image/bmp": "bmp",
-    "image/gif": "gif",
-    "image/jpeg": "jpeg",
-    "image/jpg": "jpeg",
-    "image/png": "png",
-    "image/svg+xml": "svg",
-    "image/webp": "webp",
-  };
-  if (formats[mimeType]) return formats[mimeType];
-  if (
-    extension &&
-    ["avif", "bmp", "gif", "jpeg", "jpg", "png", "svg", "webp"].includes(extension)
-  ) {
-    return extension === "jpg" ? "jpeg" : extension;
-  }
-  return "unknown";
-}
 
 function getSizeBucket(bytes: number) {
   if (bytes < 1024 * 1024) return "under_1mb";
@@ -724,7 +696,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
   }, [getTaskAttemptId, task, toolContext]);
 
   const readFileIntoEditor = useCallback(
-    (file: File, uploadMethod: "file_picker" | "drag_drop") => {
+    async (file: File, uploadMethod: "file_picker" | "drag_drop") => {
       if (controlEventTimerRef.current) {
         clearTimeout(controlEventTimerRef.current);
         controlEventTimerRef.current = null;
@@ -732,10 +704,8 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       pendingControlChangeRef.current = null;
       const taskAttemptId = createAnalyticsId();
       const uploadStartedAt = performance.now();
-      const inputFormat = getInputFormat(file);
       taskAttemptIdRef.current = taskAttemptId;
       taskAttemptStartedAtRef.current = uploadStartedAt;
-      inputAnalyticsRef.current = { format: inputFormat, sizeBytes: file.size };
       exportAttemptCountRef.current = 0;
       usedActionsRef.current.clear();
       editActionCountRef.current = 0;
@@ -745,12 +715,19 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         ...toolContext,
         task_attempt_id: taskAttemptId,
         upload_method: uploadMethod,
-        input_format: inputFormat,
+        input_format: "unknown",
         input_size_bucket: getSizeBucket(file.size),
       };
 
-      if (!isImageFile(file)) {
-        setUploadError("Choose a browser-readable image file such as PNG, JPG, WebP, GIF, SVG, BMP, or AVIF.");
+      setIsLoading(true);
+      setUploadError(null);
+      setExportError(null);
+      let inputFormat: Awaited<ReturnType<typeof detectSourceImageFormat>>;
+      try {
+        inputFormat = await detectSourceImageFormat(file);
+      } catch (failure) {
+        setIsLoading(false);
+        setUploadError(failure instanceof Error ? failure.message : "Choose a still JPG, PNG, or WebP image.");
         captureAnalyticsEvent("upload_failed", {
           ...inputProperties,
           stage: "file_selection",
@@ -760,17 +737,17 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         return;
       }
 
-      setIsLoading(true);
-      setUploadError(null);
-      setExportError(null);
-      captureAnalyticsEvent("upload_started", inputProperties);
+      const sourceFile = new File([file], file.name, { type: inputFormat === "jpeg" ? "image/jpeg" : `image/${inputFormat}`, lastModified: file.lastModified });
+      inputAnalyticsRef.current = { format: inputFormat, sizeBytes: file.size };
+      const validatedProperties = { ...inputProperties, input_format: inputFormat };
+      captureAnalyticsEvent("upload_started", validatedProperties);
 
       const reader = new FileReader();
       reader.onerror = () => {
         setIsLoading(false);
         setUploadError("The image could not be read. Choose another file and try again.");
         captureAnalyticsEvent("upload_failed", {
-          ...inputProperties,
+          ...validatedProperties,
           stage: "file_read",
           result: "failure",
           failure_category: "file_read_error",
@@ -783,17 +760,17 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
           setIsLoading(false);
           setUploadError("This image could not be decoded by your browser.");
           captureAnalyticsEvent("upload_failed", {
-            ...inputProperties,
+            ...validatedProperties,
             stage: "image_decode",
             result: "failure",
             failure_category: "image_decode_error",
             upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
           });
         };
-        img.onload = () => loadImageToEditor(img, file);
+        img.onload = () => loadImageToEditor(img, sourceFile);
         img.src = event.target?.result as string;
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(sourceFile);
     },
     [loadImageToEditor, toolContext],
   );
@@ -1753,7 +1730,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         onChange={handleFileUpload}
         className="hidden"
       />

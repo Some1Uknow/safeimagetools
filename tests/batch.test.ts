@@ -349,6 +349,25 @@ test("stop takes effect after the active image and marks only unscheduled files 
   assert.deepEqual(updates, ["a:processing", "a:done", "b:cancelled", "c:cancelled"]);
 });
 
+test("AbortSignal cancels the active image and queued files without counting them as failures", async () => {
+  const controller = new AbortController();
+  const updates: string[] = [];
+  const result = await runSequentialBatch({
+    items: [{ id: "a" }, { id: "b" }, { id: "c" }],
+    settings: {},
+    signal: controller.signal,
+    processItem: async (_item, _settings, signal) => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      controller.abort();
+      signal?.throwIfAborted();
+      return { blob: new Blob(["unreachable"]), filename: "cancelled.png" };
+    },
+    updateItem: (id, update) => updates.push(`${id}:${update.status}`),
+  });
+  assert.deepEqual(result, { completed: 0, failed: 0, cancelled: 3, stopped: true, outputBytes: 0 });
+  assert.deepEqual(updates, ["a:processing", "a:cancelled", "b:cancelled", "c:cancelled"]);
+});
+
 test("output budget failure preserves completed outputs and cancels the remaining queue", async () => {
   const updates: string[] = [];
   const result = await runSequentialBatch({

@@ -8,7 +8,7 @@ export const config = { api: { bodyParser: false } };
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ITEM_ID = /^[A-Za-z0-9._:-]{1,80}$/;
-const TASKS = new Set<PaidBatchTask>(["resize", "compress", "convert"]);
+const TASKS = new Set<PaidBatchTask>(["resize", "compress", "convert", "crop", "watermark"]);
 
 function exactKeys(value: Record<string, unknown>, keys: readonly string[]) {
   return Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));

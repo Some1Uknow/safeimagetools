@@ -29,7 +29,7 @@ function bindTrackedLinks() {
     link.addEventListener("click", () => captureAnalyticsEvent("related_tool_clicked", {
       guide_slug: link.dataset.guideTool,
       page_path: window.location.pathname,
-      canonical_slug: link.getAttribute("href")?.replace(/^\//, ""),
+      canonical_slug: link.pathname,
       link_source: "guide",
     }));
   });

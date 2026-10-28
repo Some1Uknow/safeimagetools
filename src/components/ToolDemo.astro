@@ -3,6 +3,7 @@ import { Image } from "astro:assets";
 import type { ConversionConfig } from "../../lib/conversion";
 import type { PortraitAIAction, ToolOperation } from "../../lib/tools";
 import type { TransformMode } from "../../lib/transform";
+import type { UtilityToolId } from "../../lib/utilities/types";
 import editorPreview from "../assets/editor-preview.webp";
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   conversion?: ConversionConfig;
   transformMode?: TransformMode;
   portraitAiAction?: PortraitAIAction;
+  utilityId?: UtilityToolId;
   priority?: boolean;
   fill?: boolean;
 }
@@ -33,12 +35,32 @@ const {
   conversion,
   transformMode = "rotate",
   portraitAiAction = "remove-background",
+  utilityId,
   priority = false,
   fill = false,
 } = Astro.props;
 const toolThumbnails: Record<string, string> = {
+  "bulk-crop": "/tools/thumbnails/bulk-crop.webp",
   "batch-resize": "/tools/thumbnails/bulk-image-resizer.webp",
   "bulk-background-remover": "/tools/thumbnails/bulk-background-remover.webp",
+  "image-to-avif": "/tools/thumbnails/image-to-avif.webp",
+  "blur-face": "/tools/thumbnails/blur-face.webp",
+  "resize-pixels-kb": "/tools/thumbnails/resize-pixels-kb.webp",
+  "signature-resizer": "/tools/thumbnails/signature-resizer.webp",
+  "combine-images": "/tools/thumbnails/combine-images.webp",
+  "resize-cm-mm": "/tools/thumbnails/resize-cm-mm.webp",
+  "circle-crop": "/tools/thumbnails/circle-crop.webp",
+  "photo-collage": "/tools/thumbnails/photo-collage.webp",
+  "watermark-image": "/tools/thumbnails/watermark-image.webp",
+  "bulk-watermark": "/tools/thumbnails/bulk-watermark.webp",
+  "image-to-pdf": "/tools/thumbnails/image-to-pdf.webp",
+  "pdf-to-image": "/tools/thumbnails/pdf-to-image.webp",
+  "favicon-generator": "/tools/thumbnails/favicon-generator.webp",
+  "og-image-generator": "/tools/thumbnails/og-image-generator.webp",
+  "image-to-base64": "/tools/thumbnails/image-to-base64.webp",
+  "gif-maker": "/tools/thumbnails/gif-maker.webp",
+  "video-to-gif": "/tools/thumbnails/video-to-gif.webp",
+  "compress-gif": "/tools/thumbnails/compress-gif.webp",
   "transparent-background-maker": "/tools/thumbnails/transparent-background-maker.webp",
   "brighten-image": "/tools/thumbnails/brighten-image.webp",
   "white-background-maker": "/tools/thumbnails/white-background-maker.webp",
@@ -341,5 +363,12 @@ const conversionHint = conversion?.outputFormat === "jpeg"
       loading={priority ? "eager" : "lazy"}
       class="absolute inset-0 h-full w-full object-cover"
     />
+  </div>
+)}
+
+{!toolThumbnail && operation === "utility" && (
+  <div class={`flex flex-col justify-center gap-3 overflow-hidden rounded-lg bg-[#eef0eb] p-4 ${heightClass}`} data-demo-variant={utilityId ?? "utility"} aria-hidden="true">
+    <div class="flex items-center justify-between gap-2"><span class="rounded border border-[#d7d9d2] bg-white px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#555a54]">Local tool</span><span class="text-[10px] font-medium text-[#626760]">Choose → Adjust → Save</span></div>
+    <div class="flex min-h-10 items-center gap-2 rounded border border-[#d7d9d2] bg-white px-3"><span class="h-5 w-5 rounded bg-[#e7ecfc]"></span><span class="h-1.5 flex-1 rounded-full bg-[#dfe2db]"></span><span aria-hidden="true" class="text-sm text-[#4264d8]">↓</span></div>
   </div>
 )}

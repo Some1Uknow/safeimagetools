@@ -15,6 +15,7 @@ on:
       - "src/**"
       - "public/**"
       - "api/**"
+      - "database/**"
       - "background-service/**"
       - "cloudflare/**"
       - "scripts/**"
@@ -33,6 +34,7 @@ on:
       - "src/**"
       - "public/**"
       - "api/**"
+      - "database/**"
       - "background-service/**"
       - "cloudflare/**"
       - "scripts/**"
@@ -49,12 +51,27 @@ jobs:
   verify:
     name: Staging build and tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: safeimagetools_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d safeimagetools_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     outputs:
       site_artifact_sha256: ${{ steps.dist-digest.outputs.sha256 }}
     env:
       PUBLIC_SITE_URL: https://safeimagetools-staging.raghu250407.workers.dev
       PUBLIC_DEPLOYMENT_ENVIRONMENT: staging
       PUBLIC_RELEASE_VERSION: ${{ github.sha }}
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/safeimagetools_test?application_name=premium-test
     steps:
       - name: Check out the exact commit
         uses: actions/checkout@v4
@@ -75,6 +92,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Run browser-independent logic tests
+        run: pnpm test:logic
       - name: Verify staging target rules
         if: github.event_name == 'pull_request'
         run: |
@@ -89,16 +108,23 @@ jobs:
       - name: Validate the staging Wrangler bundle without uploading it
         if: github.event_name == 'pull_request'
         run: pnpm dlx wrangler@4.151.1 deploy --dry-run --config wrangler.staging.jsonc
-      - name: Verify download formats
-        if: github.event_name == 'pull_request'
+      - name: Install browser engines for artifact tests
         run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm test:formats:smoke
-      - name: Verify API runtime guards
-        if: github.event_name == 'pull_request'
+          pnpm exec playwright install --with-deps chromium webkit
+      - name: Verify downloaded format contracts on the built artifact
+        run: |
+          pnpm test:formats
+      - name: Verify utility workflows on the built artifact
+        run: |
+          pnpm test:utilities
+          pnpm test:utilities:layout
+          pnpm test:utilities:webkit
+      - name: Verify API runtime and regression guards
         run: |
           pnpm test:runtime
+          pnpm test:monetization
           node --test tests/analytics-output.test.mjs
+          node --test tests/staging-deploy.test.mjs
       - name: Compute static artifact digest
         id: dist-digest
         shell: bash

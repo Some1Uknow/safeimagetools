@@ -1,5 +1,20 @@
 # Local UI and API testing
 
+## Canonical origin for each build
+
+Production builds require `PUBLIC_SITE_URL=https://safeimagetools.com` and `PUBLIC_DEPLOYMENT_ENVIRONMENT=production`; the main production checks provide these values. Staging builds require `PUBLIC_SITE_URL=https://safeimagetools-staging.raghu250407.workers.dev` and `PUBLIC_DEPLOYMENT_ENVIRONMENT=staging`; the staging workflow provides the same values and points only at the staging Worker and Railway service. A local staging artifact can be built with:
+
+The Railway API process does not apply database migrations automatically. Before deploying backend code that needs a schema change, verify the database backup, apply the reviewed migration explicitly with `pnpm db:migrate` against the named Railway environment, verify its checksum, then deploy the backend. See `specs/premium/RUNBOOK.md` for the backup and release procedure.
+
+```sh
+PUBLIC_SITE_URL=https://safeimagetools-staging.raghu250407.workers.dev \\
+PUBLIC_DEPLOYMENT_ENVIRONMENT=staging \\
+PUBLIC_RELEASE_VERSION=local-test \\
+pnpm build:ci
+```
+
+`pnpm build:fast` also writes to `dist/` and is intended for Lighthouse iteration. It currently defaults those public values to production when they are unset. Set both values explicitly for the environment being measured, and do not run it after a staging build whose `dist/` is still under verification. Format and utility browser tests are build-independent and must run against the artifact already in `dist/`.
+
 ## Why a page can work while Proceed fails
 
 `pnpm dev` runs Astro's static site UI. The static preview at `localhost:4346` also serves built files, with a small session stub for browser tests. Neither server runs the image API. In that preview, `POST /api/images/create` returns 404, so an AI image tool cannot start its job. The browser has not uploaded the selected image when this create request fails.
@@ -11,7 +26,10 @@ Use the local UX runtime below to test a flow that calls the API. It serves the 
 Build the site after changing source files. The production build requires a non-local canonical origin; building is local and does not deploy anything:
 
 ```sh
-PUBLIC_SITE_URL=https://safeimagetools-candidate.raghu250407.workers.dev pnpm build
+PUBLIC_SITE_URL=https://safeimagetools-staging.raghu250407.workers.dev \
+PUBLIC_DEPLOYMENT_ENVIRONMENT=staging \
+PUBLIC_RELEASE_VERSION=local-test \
+pnpm build:ci
 ```
 
 Create a local database once if it does not exist, using your local PostgreSQL role:
@@ -47,7 +65,7 @@ This runtime is for local image and UI testing. It uses test-only auth credentia
 | Background remover and background blur | Yes: `/api/images/create`, `submit`, `status`, `cancel`, `claim`, `render` and `download` | The local server runs the ONNX processor. In the deployed app, these tools upload the selected photo for processing. |
 | Transparent, white, color and photo background pages | Yes: they reuse background removal through `/api/images/*` | After removal, background selection, color changes and compositing run in the browser. A replacement background photo is not uploaded. |
 | Bulk background remover | Yes: it reuses the background-removal API for each eligible image | Queue UI, preview ZIP creation and downloads run in the browser; the local runtime processes each image. |
-| Batch resize, compress and convert | Normally no image-processing API: the image operations and ZIP creation run in the browser. `/api/batch/credits` is used for authenticated credit reservation/settlement when an eligible paid batch operation needs credits. | The actual resize, compression, conversion and ZIP work stays in the browser. |
+| Batch resize, compress, convert, crop and watermark | No image-processing API: the image operations and ZIP creation run in the browser. `/api/batch/credits` is used for authenticated per-item credit reservation/settlement when an eligible paid batch operation needs credits. | The actual image processing and ZIP work stays in the browser. |
 | Everyday edit tools | No image API for compression, resize, crop, aspect-ratio presets, brightness/contrast, filters, format conversion, metadata tools, redaction and transforms. | The image is read and processed in the browser. |
 | Account and session UI | Yes: Better Auth endpoints under `/api/auth/*`; account password setup uses `/api/account/set-password`. | Auth data is isolated in the local test database. Test email links are captured by the test runtime. |
 | Pricing/account status | Read-only `/api/billing/plans` and authenticated `/api/billing/status` are served locally. | Local test database only. Checkout and provider-facing billing actions are disabled. |

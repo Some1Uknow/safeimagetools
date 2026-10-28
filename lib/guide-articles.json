@@ -663,7 +663,7 @@
   },
   {
     "slug": "how-to-remove-metadata-from-photos",
-    "updated": "2026-10-17",
+    "updated": "2026-10-28",
     "title": "How to remove metadata from photos before sharing",
     "seoTitle": "How to Remove Metadata from Photos | SafeImageTools",
     "description": "Remove GPS location, camera details, dates and author information from JPG, PNG and WebP photos. Check the cleaned copy before sharing it.",
@@ -672,11 +672,11 @@
       "href": "/remove-image-metadata",
       "label": "Remove metadata from a photo"
     },
-    "answer": "To remove metadata from a photo, open the metadata remover, choose a JPG, PNG or WebP file, review the details found and select Remove metadata. Download the cleaned copy and share that file. Your original stays unchanged, and the photo is processed on your device.",
+    "answer": "To remove metadata from a photo, open the metadata remover, choose a still JPG, PNG or WebP file, review the details found and select Remove metadata. Download the cleaned copy and share that file. Your original stays unchanged, and the photo is cleaned on your device without recompression.",
     "steps": [
-      "Choose one JPG, PNG or WebP photo, up to 25 MB. HEIC needs conversion first; animated images are not supported.",
+      "Choose one still JPG, PNG or WebP photo up to 25 MB, 24 megapixels and 12,000 pixels on either side. HEIC needs conversion to JPG first; animated images are not supported.",
       "Read the open details panel. It shows the values found in your file, including any camera, date or location fields. Large or unreadable blocks are summarized.",
-      "Leave Also remove colour profiles unchecked to preserve colours. Select it only if you also want the profile removed, then check the downloaded photo for colour changes.",
+      "To keep the colour profile, leave \"Also remove colour profiles\" unchecked. Select it if you want the profile removed too, then check the downloaded photo for colour changes.",
       "Select Remove metadata, then Download clean photo. If nothing removable is found, use Prepare a clean copy.",
       "Reopen the downloaded file in the remover or inspect it with ExifTool. Check that private details are gone, then share the downloaded copy instead of the original."
     ],
@@ -698,8 +698,8 @@
       {
         "heading": "What this does not hide",
         "paragraphs": [
-          "A face, house number or street sign is part of the picture, not its metadata. Cover visible private details with the redaction tool or crop them out before sharing. Metadata removal also does not remove invisible watermarks or other information encoded in the pixels.",
-          "The downloaded copy has a neutral filename. Your device may give it a new creation or modification date. This tool does not erase the original, previous uploads, backups or filesystem attributes attached to other copies."
+          "Metadata removal leaves the pixels unchanged, so faces, house numbers and street signs remain visible. Cover or crop those details before sharing. Invisible watermarks and other information encoded in the pixels remain too.",
+          "The downloaded copy has a neutral filename, and your device may give it a new creation or modification date. The tool leaves the original and earlier copies alone. It does not clear backups, filesystem attributes, XMP sidecar files, app caches or cloud storage."
         ]
       }
     ],
@@ -735,7 +735,7 @@
   },
   {
     "slug": "how-to-check-photo-metadata-after-removal",
-    "updated": "2026-10-17",
+    "updated": "2026-10-28",
     "title": "How to check photo metadata after removal",
     "seoTitle": "Check Photo Metadata After Removal | SafeImageTools",
     "description": "Check a cleaned photo for GPS, camera, author and date fields. Learn why dimensions, orientation, colour profiles and file dates may still appear.",
@@ -747,10 +747,11 @@
     "answer": "Inspect the downloaded copy, not the original. Look for GPS, camera, serial-number, author, caption and date fields. Width, height, file size or a filesystem date can still appear without those private tags being present. For an independent check, use ExifTool to list the file’s metadata.",
     "steps": [
       "Find the downloaded photo-clean file. Keep it separate from the original so you inspect the right copy.",
-      "Choose that copy in the metadata remover. The details panel lists supported removable information found in it. A clean result covers this tool’s removal policy; it cannot establish anonymity.",
+      "Open the downloaded copy in the metadata remover. The details panel lists supported removable information it finds. A clean result means the file has no remaining fields covered by this tool’s removal policy; it does not establish anonymity.",
       "For a separate check, run ExifTool with the read-only command below. Include group names and duplicate tags so you can distinguish embedded dates from filesystem dates.",
       "Look for private EXIF, GPS, XMP, IPTC and comment fields. Review any remaining ICC profile or orientation tag against the choices you made.",
-      "Open the photo normally and check its colours and rotation. Also inspect the picture for visible names, addresses or other details you meant to hide."
+      "Open the photo normally and check its dimensions, colours and rotation. Also inspect the picture for visible names, addresses or other details you meant to hide.",
+      "Check separately for XMP sidecar files and copies in other apps, backups or cloud storage. This image check cannot clear those separate files or caches."
     ],
     "commands": [
       {
@@ -762,7 +763,7 @@
       {
         "heading": "Why does a cleaned photo still have metadata?",
         "paragraphs": [
-          "Some inspection results describe the image structure: dimensions, compression type, bit depth or transparency. A viewer can report these even when personal EXIF information is gone. A minimal orientation tag can keep a rotated photo upright.",
+          "Inspection tools also report image structure, including dimensions, compression type, bit depth and transparency. Those details can remain after personal EXIF information is removed. A minimal orientation tag can keep a rotated photo upright.",
           "Our remover keeps ICC colour profiles by default. A profile can include its own description, copyright or creation information. Choose Also remove colour profiles if you want that block removed too, accepting that colours may change. Other rendering settings can remain."
         ]
       },
@@ -774,9 +775,15 @@
         ]
       },
       {
+        "heading": "Sidecars and app copies are separate files",
+        "paragraphs": [
+          "ExifTool inspects the image file you name. Manage matching .xmp sidecars, app caches, other copies and uploads stored by other services separately if they matter for sharing."
+        ]
+      },
+      {
         "heading": "How much does a clean result prove?",
         "paragraphs": [
-          "Reopening the file in the same tool is a useful check, but a separate parser gives you another view. We tested JPG, PNG and WebP outputs independently with ExifTool 13.55 using seeded camera, date, GPS, serial-number, caption and comment fields.",
+          "Reopening the file in the same tool is useful. A separate parser provides another check. We tested JPG, PNG and WebP outputs with ExifTool 13.55 using seeded camera, date, GPS, serial-number, caption and comment fields.",
           "That check does not establish forensic anonymity or cover every possible image. Unknown, binary or unusually large metadata may appear only as a block summary in the browser. Information in the picture itself, including invisible pixel watermarks, is outside this remover’s scope."
         ]
       }
@@ -820,7 +827,7 @@
     "seoTitle": "How to batch resize images | SafeImageTools",
     "description": "Batch resize JPG, PNG and WebP images by maximum dimensions or percentage. Compare mixed image shapes, check the results and download a ZIP.",
     "summary": "Resize a mixed group of images, keep their proportions and save the results together.",
-    "updated": "2026-10-19",
+    "updated": "2026-10-28",
     "tool": {
       "href": "/batch-resize",
       "label": "Open batch resize"
@@ -828,16 +835,16 @@
     "answer": "To batch resize images, choose your files in Batch Resize, set maximum dimensions or a percentage, then download the results. Each image keeps its own proportions. A shared width and height limit does not make every output the same size.",
     "steps": [
       "Open Batch Resize and choose JPG, PNG or WebP images. Wait for the file checks to finish.",
-      "Review the list and select the images to process. Each free batch handles up to five eligible images; Premium allows up to 100.",
+      "Review the list and select the images to process. The first five eligible ordinary images are free. Each successfully processed eligible ordinary image after the first five uses one credit; failed or unsupported images are not charged. A verified account with enough credits can retain up to 100 files.",
       "Choose Fit within and enter Maximum width and Maximum height, or choose Percentage and enter the scale.",
-      "Choose an output format. Select \"Keep each original format\" to export each resized copy in its source format.",
+      "Choose an output format. Select \"Keep original format\" to export each resized copy in its source format.",
       "Select Resize, then check the dimensions shown for each completed result. Download a result individually or choose Download ZIP for the completed images."
     ],
     "sections": [
       {
         "heading": "Fit within keeps the whole image",
         "paragraphs": [
-          "Fit within treats the width and height as upper limits. The tool reduces each image until it fits inside both limits, keeps its aspect ratio and adds no padding. It does not crop the edges or enlarge images that already fit.",
+          "Fit within scales each image down until it fits both limits, keeps its aspect ratio and adds no padding. Images that already fit stay at their original size.",
           "For a 600 × 600 limit, a 1200 × 800 landscape becomes 600 × 400. An 800 × 1200 portrait becomes 400 × 600. A 300 × 200 image stays 300 × 200. Choose the single-image resize tool if you need a fixed canvas with cropping or padding."
         ]
       },
@@ -851,7 +858,7 @@
       {
         "heading": "Choose the format before processing",
         "paragraphs": [
-          "\"Keep each original format\" keeps JPG as JPG, PNG as PNG and WebP as WebP. Selecting one output format applies it to the whole selected batch. Transparent areas become white in JPG. Use PNG or WebP when the output needs transparency.",
+          "\"Keep original format\" keeps JPG as JPG, PNG as PNG and WebP as WebP. Selecting one output format applies it to the whole selected batch. Transparent areas become white in JPG. Use PNG or WebP when the output needs transparency.",
           "Resizing sets pixel dimensions. If an upload form also asks for a file-size target in KB, use Batch Compress after resizing."
         ]
       },
@@ -870,7 +877,7 @@
       },
       {
         "question": "Can I batch resize HEIC photos?",
-        "answer": "Batch Resize accepts JPG, PNG and WebP. With Premium, convert HEIC photos in Batch Convert first, then add the converted files here. For one photo, use the free HEIC-to-JPG tool."
+        "answer": "Batch Resize accepts JPG, PNG and WebP. Convert HEIC photos in Batch Convert first; each successfully converted HEIC uses one credit from a pack or Premium subscription. For one photo, use the free HEIC-to-JPG tool."
       },
       {
         "question": "Can I use batch resize on my phone?",
@@ -915,15 +922,15 @@
     "seoTitle": "How to batch convert HEIC to JPG | SafeImageTools",
     "description": "Convert multiple HEIC or HEIF photos to JPG. Choose quality, process the selected images and download the converted files individually or as a ZIP.",
     "summary": "Convert the main still photo from each HEIC file and save the JPG copies together.",
-    "updated": "2026-10-19",
+    "updated": "2026-10-28",
     "tool": {
       "href": "/batch-convert",
       "label": "Open batch convert"
     },
-    "answer": "Batch HEIC-to-JPG conversion is included with Premium. Add your photos to Batch Convert, choose JPG as the shared output format and process the selected files. Download the completed JPGs individually or together in a ZIP.",
+    "answer": "Each successfully converted HEIC or HEIF image in Batch Convert uses one credit, even when it is among the first five ordinary images in the batch. Sign in with a verified account and enough credits from a one-time pack or Premium subscription. To convert one photo free without an account, use the single-image HEIC-to-JPG tool.",
     "steps": [
-      "Sign in with Premium, open Batch Convert and choose your HEIC or HEIF photos.",
-      "Wait for the checks to finish and select the photos to convert. Premium batches handle up to 100 eligible images.",
+      "Open Batch Convert and choose still HEIC or HEIF photos. Each file can be up to 20 MiB, at most 24 megapixels, and no more than 8,192 pixels on either side.",
+      "Wait for the checks to finish and select the photos to convert. An eligible verified account can retain up to 100 files, but each successful HEIC conversion needs one available credit.",
       "Set Convert all selected images to JPG. Choose the quality setting, then select Convert.",
       "Download a completed JPG and open it, or select Download ZIP to save the completed images together."
     ],
@@ -931,7 +938,7 @@
       {
         "heading": "Choose JPG as the shared format",
         "paragraphs": [
-          "Set Convert all selected images to JPG. The same quality setting applies to each selected photo. Each HEIC file produces one JPG from its main still image.",
+          "Set Convert all selected images to JPG. The same quality setting applies to each selected photo. Each HEIC file produces one JPG from its main still image. Batch conversion does not include Live Photo motion, extra images, HDR or wide-colour data, or source metadata. JPG is lossy, so colours can differ from an HDR or wide-colour source.",
           "You can include HEIC, PNG and WebP images in the same conversion batch. Files already in JPG stay available as originals and are excluded from the conversion ZIP."
         ]
       },
@@ -961,7 +968,7 @@
       },
       {
         "question": "Is batch HEIC conversion free?",
-        "answer": "Batch HEIC conversion requires Premium. Use the single-image HEIC-to-JPG tool to convert one photo for free."
+        "answer": "Each successful HEIC conversion in a batch uses one credit from a one-time pack or Premium subscription. The first-five free allowance applies to ordinary JPG, PNG and WebP items, not HEIC. Use the single-image HEIC-to-JPG tool to convert one still photo for free without an account."
       }
     ],
     "relatedTools": [

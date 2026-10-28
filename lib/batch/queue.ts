@@ -15,13 +15,14 @@ export type BatchQueueUpdate<TResult> =
 export interface BatchQueueOptions<TItem extends BatchQueueItem, TSettings, TResult extends { blob: Blob; filename: string }> {
   items: readonly TItem[];
   settings: TSettings;
-  processItem: (item: TItem, settings: TSettings) => Promise<TResult>;
+  processItem: (item: TItem, settings: TSettings, signal?: AbortSignal) => Promise<TResult>;
   confirmPaidResult?: (item: TItem, result: TResult) => Promise<void>;
   updateItem: (id: string, update: BatchQueueUpdate<TResult>) => void;
   shouldStop?: () => boolean;
   initialOutputBytes?: number;
   maxOutputBytes?: number;
   existingFilenames?: readonly string[];
+  signal?: AbortSignal;
 }
 
 export interface BatchQueueSummary {
@@ -55,7 +56,7 @@ export async function runSequentialBatch<
 
   for (let index = 0; index < options.items.length; index += 1) {
     const item = options.items[index];
-    if (options.shouldStop?.()) {
+    if (options.signal?.aborted || options.shouldStop?.()) {
       stopped = true;
       for (const remaining of options.items.slice(index)) {
         options.updateItem(remaining.id, { status: "cancelled" });
@@ -66,7 +67,8 @@ export async function runSequentialBatch<
 
     options.updateItem(item.id, { status: "processing" });
     try {
-      const processed = await options.processItem(item, options.settings);
+      const processed = await options.processItem(item, options.settings, options.signal);
+      options.signal?.throwIfAborted();
       if (processed.blob.size <= 0) throw new Error("The image processor returned an empty file.");
       if (outputBytes + processed.blob.size > maxOutputBytes) {
         options.updateItem(item.id, {
@@ -98,9 +100,21 @@ export async function runSequentialBatch<
       options.updateItem(item.id, { status: "done", result });
       completed += 1;
     } catch (error) {
+      if (options.signal?.aborted || (error instanceof Error && error.name === "AbortError")) {
+        options.updateItem(item.id, { status: "cancelled", error: "Processing was canceled. You can retry this image." });
+        cancelled += 1;
+        stopped = true;
+        for (const remaining of options.items.slice(index + 1)) {
+          options.updateItem(remaining.id, { status: "cancelled", error: "Not processed because the batch was canceled." });
+          cancelled += 1;
+        }
+        break;
+      }
       options.updateItem(item.id, { status: "failed", error: errorMessage(error) });
       failed += 1;
     }
+    // Let input events and paint run before the next image so Cancel remains responsive.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
 
   if (options.shouldStop?.() && cancelled === 0 && completed + failed < options.items.length) {

@@ -13,13 +13,66 @@ for (const tool of bulkTools) test(`${tool.slug}: homepage navigation exposes a 
   const choose = page.getByRole("button", { name: "Choose images", exact: true });
   await expect(choose).toBeVisible();
   await expect(choose).toBeEnabled();
+  const pending = page.waitForEvent("filechooser");
+  await choose.click();
+  await (await pending).setFiles(await fixture("jpeg"));
   if (tool.slug === "batch-resize") {
     await page.getByLabel("Maximum width").fill("120");
     await page.getByLabel("Maximum height").fill("120");
   }
-  const pending = page.waitForEvent("filechooser");
-  await choose.click();
-  await (await pending).setFiles(await fixture("jpeg"));
   await expect(page.getByText("fixture.jpg", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: tool.slug === "bulk-background-remover" ? "Process queued images" : /^(Resize|Compress|Convert) 1 image$/ })).toBeVisible();
+  const actionName = tool.slug === "bulk-background-remover" ? "Process queued images" : /^(Resize|Compress|Convert|Crop|Watermark) 1 image$/;
+  await expect(page.getByRole("button", { name: actionName })).toBeVisible();
+});
+
+test("Bulk filter includes primary crop and watermark cards", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Bulk", exact: true }).click();
+  for (const route of ["/bulk-crop", "/bulk-watermark"]) {
+    await expect(page.locator(`[data-catalogue-tool="${route}"]`)).toBeVisible();
+  }
+  await expect(page.locator('[data-catalogue-tool="/crop-image"]')).toBeHidden();
+});
+
+test("single-image watermark is discoverable from the homepage", async ({ page }) => {
+  await page.goto("/");
+  const single = page.locator('[data-catalogue-tool="/watermark-image"]');
+  await expect(single).toBeVisible();
+  await expect(single).toContainText("Add Watermark to Image");
+
+  await page.getByRole("button", { name: "Watermark", exact: true }).click();
+  await expect(single).toBeVisible();
+  await expect(page.locator('[data-catalogue-tool="/bulk-watermark"]')).toBeVisible();
+
+  await single.click();
+  await expect(page).toHaveURL(/\/watermark-image$/);
+  await expect(page.getByRole("heading", { name: "Add Watermark to Image", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select image", exact: true })).toBeVisible();
+});
+
+test("new utility catalogue thumbnails decode from the lazy 720 by 405 WebP assets", async ({ page }) => {
+  const entries = [
+    ["Crop", "bulk-crop"], ["Convert", "image-to-avif"], ["Privacy", "blur-face"],
+    ["Resize", "resize-pixels-kb"], ["Compress", "signature-resizer"], ["Editor", "combine-images"],
+    ["Resize", "resize-cm-mm"], ["Crop", "circle-crop"], ["Crop", "photo-collage"],
+    ["Watermark", "watermark-image"], ["Watermark", "bulk-watermark"], ["Documents", "image-to-pdf"],
+    ["Documents", "pdf-to-image"], ["Developer", "favicon-generator"], ["Developer", "og-image-generator"],
+    ["Developer", "image-to-base64"], ["GIF & animation", "gif-maker"], ["GIF & animation", "video-to-gif"],
+    ["GIF & animation", "compress-gif"],
+  ] as const;
+  await page.goto("/");
+  for (const [family, slug] of entries) {
+    await page.getByRole("button", { name: family, exact: true }).click();
+    const card = page.locator(`[data-catalogue-tool="/${slug}"]`);
+    await expect(card).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    const image = card.locator(`img[src="/tools/thumbnails/${slug}.webp"]`);
+    await expect(image).toHaveCount(1);
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => ({
+      width: element.naturalWidth,
+      height: element.naturalHeight,
+      loading: element.loading,
+      decoding: element.decoding,
+    }))).toEqual({ width: 720, height: 405, loading: "lazy", decoding: "async" });
+  }
 });

@@ -1866,7 +1866,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         heading: "Save a transparent PNG",
         paragraphs: [
           "The cutout has a transparent background, so you can place it over another image in a design or presentation. This tool doesn't add a new background. JPG doesn't support transparency.",
-          "Choose a static JPG, PNG, or WebP photo under 10 MB and 8 megapixels. The free preview has a maximum 900-pixel edge. Premium HD keeps your accepted photo’s original dimensions.",
+          "Choose a static JPG, PNG, or WebP photo under 10 MB and 8 megapixels. The free preview has a maximum 900-pixel edge. An original-size HD result keeps the accepted photo’s dimensions and requires sign-in plus one available credit from a pack or Premium subscription.",
         ],
       },
     ],
@@ -1880,8 +1880,8 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     faqs: [
       { question: "How do I make an image background transparent?", answer: "Choose a static JPG, PNG, or WebP photo, process the subject, and download the transparent result (JPG uses PNG; PNG and WebP keep their formats)." },
       { question: "Can I make a JPG transparent?", answer: "The source can be JPG, but the result is a PNG because JPG does not support transparent pixels." },
-      { question: "Does transparent background removal run in my browser?", answer: "The subject photo is uploaded securely for AI background removal. The resulting cutout is available as a resized preview, with an eligible original-size result using one credit." },
-      { question: "What size is the free transparent PNG?", answer: "The free preview has a maximum 900-pixel edge. An eligible original-size result keeps the accepted source dimensions and uses one credit." },
+      { question: "Does transparent background removal run in my browser?", answer: "The subject photo is uploaded for server-side AI background removal. A resized preview is free; an original-size result requires sign-in and one available credit from a pack or Premium subscription." },
+      { question: "What size is the free transparent PNG?", answer: "The free preview has a maximum 900-pixel edge. An eligible original-size result keeps the accepted source dimensions and uses one credit from a pack or Premium subscription." },
     ],
   },
   "white-background-maker": {
@@ -1943,7 +1943,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Check the edges",
         paragraphs: [
-          "Blurry photos and clothing that blends into the background can leave uneven edges. Check hair, hands, and nearby objects in the preview. The preview edge is at most 900 pixels; Premium HD keeps the accepted original dimensions.",
+          "Blurry photos and clothing that blends into the background can leave uneven edges. Check hair, hands, and nearby objects in the preview. The preview edge is at most 900 pixels; an original-size HD result keeps the accepted dimensions and requires one available credit after sign-in.",
           "Moving the blur slider updates the preview on your device without repeating the AI processing.",
         ],
       },
