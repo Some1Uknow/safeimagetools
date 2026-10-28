@@ -39,12 +39,12 @@ const guides = getGuidesForTool(`batch-${task}`);
   <section class="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
     <h2 class="text-xl font-semibold tracking-[-0.025em]">How bulk {task === "compress" ? "compression" : task === "convert" ? "conversion" : "resizing"} works</h2>
     <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
-      Choose {task === "convert" ? "HEIC, JPG, PNG, or WebP" : "JPG, PNG, or WebP"} images, check the files, and apply the same {task} operation. Images stay on your device. Each free batch handles up to five eligible JPG, PNG, or WebP images. Download results individually or as a ZIP.
+      Choose {task === "convert" ? "HEIC, JPG, PNG, or WebP" : "JPG, PNG, or WebP"} images, check the files, and apply the same {task} operation. Images stay on your device. The first five eligible ordinary JPG, PNG, or WebP images are free; each successfully processed eligible ordinary image after that uses one credit. Failed or unsupported files are not charged. A verified account with enough credits can process up to 100 files. Download results individually or as a ZIP.
     </p>
     <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
       Failed or unsupported files stay visible in the list. A failure on one image does not remove results from the others. Keep this page open until processing finishes.
     </p>
-    {task === "convert" && <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">Bulk HEIC conversion requires Premium. <a href="/heic-to-jpg" class="underline underline-offset-4">Convert one HEIC photo free</a>.</p>}
+    {task === "convert" && <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">Each successfully converted HEIC or HEIF file uses one credit, even when the batch contains fewer than five files. Supported still files are up to 20 MiB, 24 megapixels, and 8,192 pixels per edge. <a href="/heic-to-jpg" class="underline underline-offset-4">Convert one HEIC photo free</a>.</p>}
     {guides.length > 0 && <div class="mt-6"><h2 class="text-xl font-semibold">Useful guides</h2><ul class="mt-3 space-y-2">{guides.map(guide => <li><a href={`/guides/${guide.slug}`} class="text-sm underline underline-offset-4">{guide.title}</a></li>)}</ul></div>}
   </section>
   <SiteFooter />

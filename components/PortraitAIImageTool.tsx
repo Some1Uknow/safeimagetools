@@ -23,6 +23,7 @@ import {
 import { clearImageContext, readImageContext, saveImageContext } from "@/lib/image-session";
 import { makeBlurPreview, makeCutoutPreview, prepareLocalPreview } from "@/lib/image-preview";
 import { preservedOutputFormat, preserveDownloadedFormat, outputExtension } from "@/lib/output-format";
+import { detectSourceImageFormat } from "@/lib/image-signature";
 import type { ExportFormat } from "@/lib/types";
 import { compositePng } from "@/lib/image-composite";
 import { useBillingState, clearBillingState } from "@/lib/billing-state";
@@ -273,12 +274,13 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       task_attempt_id: taskAttemptId,
       attempt_number: attemptNumber,
       upload_method: uploadMethod,
-      input_format: selected.type || "unknown",
+      input_format: "unknown",
       input_size_bucket: getInputSizeBucket(selected.size),
     };
-    if (toolContext) captureAnalyticsEvent("upload_started", uploadProperties);
-    if (!selected.type || !["image/jpeg", "image/png", "image/webp"].includes(selected.type.toLowerCase())) {
-      setError("Choose a static JPG, PNG, or WebP photo.");
+    let detectedFormat: Awaited<ReturnType<typeof detectSourceImageFormat>>;
+    try { detectedFormat = await detectSourceImageFormat(selected); }
+    catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Choose a static JPG, PNG, or WebP photo.");
       if (toolContext) captureAnalyticsEvent("upload_failed", {
         ...uploadProperties,
         stage: "file_selection",
@@ -288,10 +290,13 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       });
       return;
     }
-    if (selected.size > MAX_FILE_BYTES) {
+    const sourceFile = new File([selected], selected.name, { type: detectedFormat === "jpeg" ? "image/jpeg" : `image/${detectedFormat}`, lastModified: selected.lastModified });
+    const validatedProperties = { ...uploadProperties, input_format: detectedFormat };
+    if (toolContext) captureAnalyticsEvent("upload_started", validatedProperties);
+    if (sourceFile.size > MAX_FILE_BYTES) {
       setError("Choose a photo smaller than 10 MB.");
       if (toolContext) captureAnalyticsEvent("upload_failed", {
-        ...uploadProperties,
+        ...validatedProperties,
         stage: "file_selection",
         result: "failure",
         failure_category: "invalid_image",
@@ -301,11 +306,11 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       return;
     }
     let bitmap: ImageBitmap;
-    try { bitmap = await createImageBitmap(selected); }
+    try { bitmap = await createImageBitmap(sourceFile); }
     catch {
       setError("This photo could not be opened. Try a JPG, PNG, or WebP image.");
       if (toolContext) captureAnalyticsEvent("upload_failed", {
-        ...uploadProperties,
+        ...validatedProperties,
         stage: "image_decode",
         result: "failure",
         failure_category: "image_decode_error",
@@ -319,7 +324,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     if (!width || !height || width * height > MAX_SOURCE_PIXELS || Math.max(width, height) > MAX_SOURCE_EDGE) {
       setError("Choose an image up to 8 megapixels with an edge no longer than 8,192 pixels.");
       if (toolContext) captureAnalyticsEvent("upload_failed", {
-        ...uploadProperties,
+        ...validatedProperties,
         stage: "image_decode",
         result: "failure",
         failure_category: "invalid_dimensions",
@@ -329,10 +334,10 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       return;
     }
     revokeObjectUrl(sourceUrlRef.current);
-    const url = makeObjectUrl(selected);
+    const url = makeObjectUrl(sourceFile);
     sourceUrlRef.current = url;
-    originalFileRef.current = selected;
-    setFile(selected);
+    originalFileRef.current = sourceFile;
+    setFile(sourceFile);
     setSourceUrl(url);
     setPreviewDimensions(null);
     setHdDimensions(null);
@@ -352,7 +357,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     createdJobRef.current = null;
     submitKeyRef.current = null;
     if (toolContext) captureAnalyticsEvent("image_loaded", {
-      ...uploadProperties,
+      ...validatedProperties,
       input_pixel_bucket: getInputPixelBucket(width, height),
       upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
     });

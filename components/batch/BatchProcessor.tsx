@@ -22,6 +22,7 @@ import {
   MAX_BATCH_ZIP_INPUT_BYTES,
 } from "@/lib/batch/limits";
 import { isBatchItemNoChange, processBatchItem, calculateBatchResizeDimensions } from "@/lib/batch/operations";
+import { drawBatchWatermark } from "@/lib/batch/watermark";
 import { preflightBatchFile } from "@/lib/batch/preflight";
 import { runSequentialBatch } from "@/lib/batch/queue";
 import type { BatchQueueUpdate } from "@/lib/batch/queue";
@@ -33,6 +34,7 @@ import { captureAnalyticsEvent, type AnalyticsProperties } from "@/lib/analytics
 
 interface BatchProcessorProps {
   task: BatchTask;
+  uploadHeading?: string;
 }
 
 type ZipStatus = "idle" | "creating" | "ready" | "error";
@@ -69,6 +71,8 @@ function newId() {
 }
 
 function getDefaultSettings(task: BatchTask): BatchSettings {
+  if (task === "crop") return { task, x: 10, y: 10, width: 80, height: 80 };
+  if (task === "watermark") return { task, text: "Your name or brand", color: "#ffffff", opacity: 0.55, scale: 16, position: "bottom-right", tiled: false, logoSelected: false };
   if (task === "resize") {
     return { task, method: "fit", maxWidth: 1080, maxHeight: 1080, percentage: 50, format: "original" };
   }
@@ -156,21 +160,36 @@ function getResizePreview(item: BatchItem, settings: BatchSettings) {
   }
 }
 
-export function BatchProcessor({ task }: BatchProcessorProps) {
+function containedPreviewRect(width: number, height: number, edge = 224) {
+  const scale = Math.min(edge / width, edge / height);
+  const renderedWidth = width * scale;
+  const renderedHeight = height * scale;
+  return {
+    left: (edge - renderedWidth) / 2,
+    top: (edge - renderedHeight) / 2,
+    width: renderedWidth,
+    height: renderedHeight,
+  };
+}
+
+export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
+  const routeSlug = task === "crop" ? "bulk-crop" : task === "watermark" ? "bulk-watermark" : `batch-${task}`;
   const analyticsToolContext = useMemo(() => ({
-    tool_id: `batch-${task}`,
-    canonical_slug: `/batch-${task}`,
-    family: "batch",
-    operation: `batch-${task}`,
-  }), [task]);
+    tool_id: routeSlug,
+    canonical_slug: `/${routeSlug}`,
+    family: task === "crop" ? "crop" : task === "watermark" ? "watermark" : "batch",
+    operation: task === "crop" || task === "watermark" ? task : `batch-${task}`,
+  }), [routeSlug, task]);
   const billing = useBillingState();
   const [premiumOpen, setPremiumOpen] = useState(false);
   const [premiumSource, setPremiumSource] = useState<PaywallSource>("batch_limit");
-  const checkout = usePremiumCheckout({ source: premiumSource, toolId: `batch-${task}` }, Boolean(billing.session.data?.user));
+  const checkout = usePremiumCheckout({ source: premiumSource, toolId: routeSlug }, Boolean(billing.session.data?.user));
   const openPremium = (source: PaywallSource) => { setPremiumSource(source); setPremiumOpen(true); };
   useEffect(() => { if (billing.data?.premiumActive) setPremiumOpen(false); }, [billing.data?.premiumActive]);
   const [items, setItems] = useState<BatchItem[]>([]);
+  const [outputPreviewUrls, setOutputPreviewUrls] = useState<Map<string, string>>(() => new Map());
   const [settings, setSettings] = useState<BatchSettings>(() => getDefaultSettings(task));
+  const [watermarkLogo, setWatermarkLogo] = useState<File | null>(null);
   const [jobStatus, setJobStatus] = useState<"empty" | "preflighting" | "configuring" | "processing" | "completed" | "stopped">("empty");
   const [zipStatus, setZipStatus] = useState<ZipStatus>("idle");
   const [zipError, setZipError] = useState<string | null>(null);
@@ -199,9 +218,13 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   const itemsRef = useRef(items);
   const stopRef = useRef(false);
   const runLockRef = useRef(false);
+  const batchControllerRef = useRef<AbortController | null>(null);
   const snapshotRef = useRef<BatchSettings | null>(null);
+  const snapshotWatermarkLogoRef = useRef<File | null>(null);
   const zipAbortRef = useRef<AbortController | null>(null);
   const zipJobIdRef = useRef(0);
+  const cropPreviewRef = useRef<HTMLDivElement>(null);
+  const cropGestureRef = useRef<{ pointerId: number; mode: "draw" | "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
   const ownedObjectUrlsRef = useRef(new Set<string>());
   const ownedThumbnailUrlsRef = useRef(new Set<string>());
   const batchAnalyticsByItemRef = useRef(new Map<string, BatchAnalyticsContext>());
@@ -214,7 +237,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   const fileLimit = getBatchFileLimit(entitlement);
   const isCreditLocked = useCallback((item: Pick<BatchItem, "format">) => isBatchItemPremiumLocked(item, entitlement), [entitlement.state]);
   const hasLockedHeic = items.some(item => item.format === "heic" && isCreditLocked(item));
-  const title = task === "resize" ? "Resize" : task === "compress" ? "Compress" : "Convert";
+  const title = task === "resize" ? "Resize" : task === "compress" ? "Compress" : task === "convert" ? "Convert" : task === "crop" ? "Crop" : "Watermark";
   const formatList = task === "convert" ? "HEIC (1 credit each), JPG, PNG and WebP" : "JPG, PNG and WebP";
 
   useEffect(() => {
@@ -232,6 +255,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     }
     const stopOnPageHide = () => {
       stopRef.current = true;
+      batchControllerRef.current?.abort();
       zipAbortRef.current?.abort();
     };
     window.addEventListener("pagehide", stopOnPageHide);
@@ -248,6 +272,9 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   }, []);
 
   const readyItems = useMemo(() => items.filter((item) => item.status === "ready"), [items]);
+  const watermarkPreviewRef = useRef<HTMLCanvasElement>(null);
+  const [watermarkPreviewError, setWatermarkPreviewError] = useState<string | null>(null);
+  const representativeItem = items.find((item) => item.status === "ready" && item.selected) ?? readyItems[0] ?? null;
   const eligibleItems = useMemo(
     () => readyItems.filter((item) => !isBatchItemNoChange(item, settings) && !isCreditLocked(item)),
     [readyItems, settings, isCreditLocked],
@@ -267,6 +294,14 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     () => items.filter((item) => item.status === "done" && item.result),
     [items],
   );
+  useEffect(() => {
+    const urls = new Map<string, string>();
+    for (const item of completedItems) {
+      if (item.result) urls.set(item.id, URL.createObjectURL(item.result.blob));
+    }
+    setOutputPreviewUrls(urls);
+    return () => { for (const url of urls.values()) URL.revokeObjectURL(url); };
+  }, [completedItems]);
   const failedItems = useMemo(() => items.filter((item) => item.status === "failed"), [items]);
   const processingItems = useMemo(() => items.filter((item) => item.status === "processing"), [items]);
   const completedCount = completedItems.length;
@@ -279,6 +314,46 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   const resultsUseEarlierSettings = completedItems.length > 0 && snapshotRef.current !== null &&
     JSON.stringify(snapshotRef.current) !== JSON.stringify(settings);
   const isBusy = jobStatus === "preflighting" || jobStatus === "processing" || zipStatus === "creating" || showCreditConfirm;
+
+  useEffect(() => {
+    if (task !== "watermark" || settings.task !== "watermark" || !representativeItem || !watermarkPreviewRef.current) return;
+    let cancelled = false;
+    let source: ImageBitmap | null = null;
+    let logo: ImageBitmap | null = null;
+    setWatermarkPreviewError(null);
+    const render = async () => {
+      try {
+        source = await createImageBitmap(representativeItem.file, { imageOrientation: "from-image" });
+        if (cancelled) return;
+        const scale = Math.min(640 / source.width, 640 / source.height, 1);
+        const width = Math.max(1, Math.round(source.width * scale));
+        const height = Math.max(1, Math.round(source.height * scale));
+        const canvas = watermarkPreviewRef.current;
+        if (!canvas) return;
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("The browser could not prepare the watermark preview.");
+        context.drawImage(source, 0, 0, width, height);
+        if (watermarkLogo) {
+          logo = await createImageBitmap(watermarkLogo, { imageOrientation: "from-image" });
+          if (cancelled) return;
+        }
+        drawBatchWatermark(context, width, height, settings, logo);
+      } catch {
+        if (!cancelled) setWatermarkPreviewError("Preview unavailable for this file. The selected watermark settings will still be used during processing.");
+      } finally {
+        source?.close();
+        logo?.close();
+      }
+    };
+    void render();
+    return () => {
+      cancelled = true;
+      source?.close();
+      logo?.close();
+    };
+  }, [representativeItem, settings, task, watermarkLogo]);
 
   const revokeItemThumbnail = useCallback((item: BatchItem) => {
     if (item.thumbnailUrl) {
@@ -339,7 +414,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         batch_task: task,
       });
     }
-    let selectedSlots = existing.filter((item) => item.status === "ready" && item.selected && !isBatchItemNoChange(item, settings) && !isCreditLocked(item)).length;
+    let selectedSlots = existing.filter((item) => item.status === "ready" && item.selected && !isCreditLocked(item)).length;
     const nextItems = [...existing, ...additions];
     itemsRef.current = nextItems;
     setItems(nextItems);
@@ -369,7 +444,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
             upload_duration_ms: Math.round(performance.now() - analyticsContext.uploadStartedAt),
           });
         }
-        const selected = !isBatchItemNoChange(readyItem, settings) && !isCreditLocked(readyItem) && selectedSlots < fileLimit;
+        const selected = !isCreditLocked(readyItem) && selectedSlots < fileLimit;
         if (selected) selectedSlots += 1;
         setItems((current) => current.map((existingItem) => existingItem.id === item.id
           ? { ...readyItem, selected }
@@ -432,6 +507,79 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     setSettings(next);
   }, [analyticsToolContext, settings, task]);
 
+  const updateCropRectangle = useCallback((x: number, y: number, width: number, height: number) => {
+    updateSettings((current) => {
+      if (current.task !== "crop") return current;
+      const safeWidth = Math.max(5, Math.min(100, width));
+      const safeHeight = Math.max(5, Math.min(100, height));
+      return { ...current, x: Math.max(0, Math.min(100 - safeWidth, x)), y: Math.max(0, Math.min(100 - safeHeight, y)), width: safeWidth, height: safeHeight };
+    });
+  }, [updateSettings]);
+
+  const cropPreviewPoint = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const frame = cropPreviewRef.current;
+    if (!frame || !representativeItem?.width || !representativeItem.height) return null;
+    const bounds = frame.getBoundingClientRect();
+    const box = containedPreviewRect(representativeItem.width, representativeItem.height, frame.clientWidth);
+    const x = (event.clientX - bounds.left - box.left) / box.width * 100;
+    const y = (event.clientY - bounds.top - box.top) / box.height * 100;
+    if (x < 0 || x > 100 || y < 0 || y > 100) return null;
+    return { x, y };
+  }, [representativeItem]);
+
+  const beginCropGesture = (event: React.PointerEvent<HTMLDivElement>, mode: "draw" | "move" | "resize") => {
+    if (settings.task !== "crop" || jobStatus === "processing" || !event.isPrimary || event.button !== 0) return;
+    const point = cropPreviewPoint(event);
+    if (!point) return;
+    event.preventDefault();
+    cropGestureRef.current = { pointerId: event.pointerId, mode, startX: point.x, startY: point.y, x: settings.x, y: settings.y, width: settings.width, height: settings.height };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (mode === "draw") updateCropRectangle(point.x, point.y, 5, 5);
+  };
+
+  const moveCropGesture = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = cropGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const point = cropPreviewPoint(event);
+    if (!point) return;
+    const dx = point.x - gesture.startX, dy = point.y - gesture.startY;
+    if (gesture.mode === "draw") {
+      updateCropRectangle(Math.min(gesture.startX, point.x), Math.min(gesture.startY, point.y), Math.abs(dx), Math.abs(dy));
+    } else if (gesture.mode === "move") {
+      updateCropRectangle(gesture.x + dx, gesture.y + dy, gesture.width, gesture.height);
+    } else {
+      updateCropRectangle(gesture.x, gesture.y, gesture.width + dx, gesture.height + dy);
+    }
+  };
+
+  const endCropGesture = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = cropGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const point = cropPreviewPoint(event);
+    if (point && gesture.mode === "draw") {
+      updateCropRectangle(Math.min(gesture.startX, point.x), Math.min(gesture.startY, point.y), Math.abs(point.x - gesture.startX), Math.abs(point.y - gesture.startY));
+    }
+    cropGestureRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+
+  const chooseWatermarkLogo = useCallback(async (file?: File) => {
+    if (!file) {
+      setWatermarkLogo(null);
+      updateSettings((current) => current.task === "watermark" ? { ...current, logoSelected: false } : current);
+      return;
+    }
+    try {
+      const checked = await preflightBatchFile(file, { allowHeic: false });
+      if (checked.thumbnailUrl) URL.revokeObjectURL(checked.thumbnailUrl);
+      setWatermarkLogo(file);
+      updateSettings((current) => current.task === "watermark" ? { ...current, logoSelected: true } : current);
+      setBatchActionError(null);
+    } catch (error) {
+      setBatchActionError(error instanceof Error ? `Watermark logo: ${error.message}` : "Choose a valid JPG, PNG, or WebP watermark logo.");
+    }
+  }, [updateSettings]);
+
   const toggleSelected = useCallback((id: string, selected: boolean) => {
     const current = itemsRef.current;
     const item = current.find((candidate) => candidate.id === id);
@@ -490,7 +638,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     itemsRef.current = nextItems;
     setItems(nextItems);
     setFileLimitNotice(null);
-  }, [revokeItemThumbnail]);
+  }, [revokeItemThumbnail, task]);
 
   const applyQueueUpdate = useCallback((id: string, update: BatchQueueUpdate<NonNullable<BatchItem["result"]>>) => {
     if (!mountedRef.current) return;
@@ -536,6 +684,8 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   const runQueue = useCallback(async (queueItems: BatchItem[], snapshot: BatchSettings, retry: boolean) => {
     if (queueItems.length === 0 || !mountedRef.current || runLockRef.current) return;
     runLockRef.current = true;
+    const controller = new AbortController();
+    batchControllerRef.current = controller;
     stopRef.current = false;
     setStopRequested(false);
     setBatchActionError(null);
@@ -596,7 +746,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
       summary = await runSequentialBatch({
         items: queueItems,
         settings: snapshot,
-        processItem: async (item, savedSettings) => {
+        processItem: async (item, savedSettings, signal) => {
           const analyticsContext = batchAnalyticsByItemRef.current.get(item.id);
           if (analyticsContext) {
             analyticsContext.exportStartedAt = performance.now();
@@ -607,7 +757,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
               format_scope: savedSettings.task === "compress" ? "compression" : savedSettings.task === "resize" ? "resize" : "export",
             });
           }
-          return processBatchItem(item, savedSettings, entitlement);
+          return processBatchItem(item, savedSettings, entitlement, snapshotWatermarkLogoRef.current, signal);
         },
         confirmPaidResult: async (item) => {
           if (!item.billable || !operationId) return;
@@ -616,6 +766,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         },
         updateItem: applyQueueUpdate,
         shouldStop: () => stopRef.current,
+        signal: controller.signal,
         initialOutputBytes: countOutputBytes(alreadyDone),
         existingFilenames: alreadyDone.flatMap((item) => item.result ? [item.result.filename] : []),
       });
@@ -638,6 +789,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
         void billing.refresh();
       }
       runLockRef.current = false;
+      if (batchControllerRef.current === controller) batchControllerRef.current = null;
     }
     if (!mountedRef.current) return;
     const commonBatchProperties = {
@@ -670,6 +822,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     const billableIds = new Set(selectedCreditPlan.billableItemIds);
     const snapshot = Object.freeze({ ...settings }) as BatchSettings;
     snapshotRef.current = snapshot;
+    snapshotWatermarkLogoRef.current = watermarkLogo;
     const queueItems = selected.map((item) => ({ ...item, billable: billableIds.has(item.id), creditOperationId: undefined }));
     setItems((current) => current.map((item) => {
       if (item.status === "invalid") return item;
@@ -688,7 +841,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
     setShowReplaceNotice(false);
     setShowCreditConfirm(false);
     void runQueue(queueItems, snapshot, false);
-  }, [fileLimit, runQueue, settings, isCreditLocked]);
+  }, [fileLimit, runQueue, settings, watermarkLogo, isCreditLocked]);
 
   const requestCreditConfirmation = useCallback(() => {
     if (maxCreditCost === 0) { startNewBatch(); return; }
@@ -742,7 +895,7 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
       ? { ...item, status: "queued", error: undefined, billable: retryItems.find((retryItem) => retryItem.id === item.id)?.billable, creditOperationId: undefined }
       : item));
     void runQueue(retryItems, snapshot, true);
-  }, [runQueue, isCreditLocked]);
+  }, [runQueue, isCreditLocked, task]);
 
   const stopAfterCurrent = useCallback(() => {
     stopRef.current = true;
@@ -901,44 +1054,71 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
   }, [completedItems]);
 
   const outputList = completedItems;
+  const batchCompleted = jobStatus === "completed" || jobStatus === "stopped";
 
   return (
-    <section className="bg-[var(--sit-paper)] p-3 sm:p-5 lg:p-7" aria-labelledby="batch-tool-heading">
-      <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,0.7fr)] lg:gap-6">
+    <section className="rounded-xl border border-[var(--sit-line)] bg-white p-3 sm:p-5 lg:p-7" aria-labelledby="batch-tool-heading">
+      <h2 id="batch-tool-heading" data-upload-heading className="sr-only">{uploadHeading ?? `Choose images to ${title.toLowerCase()}`}</h2>
+      <div className={`mx-auto grid gap-4 lg:gap-6 ${items.length && !batchCompleted ? "max-w-6xl lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,0.7fr)]" : "max-w-6xl grid-cols-1"}`}>
         <div className="min-w-0 space-y-4">
           <div
-            className={`rounded-xl border-2 border-dashed bg-white p-5 text-center transition-colors sm:p-7 ${jobStatus === "processing" || jobStatus === "preflighting" ? "border-[#c8cbc4]" : "border-[#b8bcb4] hover:border-[#626760]"}`}
+            className={`rounded-xl border-2 border-dashed bg-[#fafaf8] transition-colors ${items.length > 0 && task === "watermark" ? "p-3 text-left" : "p-5 text-center sm:p-7"} ${jobStatus === "processing" || jobStatus === "preflighting" ? "border-[#c8cbc4]" : "border-[#b8bcb4] hover:border-[#626760]"}`}
             onDragOver={(event) => { event.preventDefault(); }}
             onDrop={(event) => {
               event.preventDefault();
               if (event.dataTransfer.files.length) void addFiles(event.dataTransfer.files, "drag_drop");
             }}
           >
-            <p className="text-sm font-semibold text-[var(--sit-ink)]">Add images to {title.toLowerCase()}</p>
-            <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{formatList} · {entitlement.state === "active" || entitlement.state === "wallet" ? "Up to 100 images per batch" : "First 5 ordinary images free"}</p>
             <input
               ref={fileInputRef}
               type="file"
               multiple
               accept={task === "convert" ? "image/heic,image/heif,.heic,.heif,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" : "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"}
+              tabIndex={-1}
               className="sr-only"
               onChange={handleFilesChange}
               disabled={isBusy}
               aria-label={`Choose images to ${title.toLowerCase()}`}
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isBusy}
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
-            >
-              {items.length ? "Add images" : "Choose images"}
-            </button>
+            {items.length > 0 && task === "watermark" ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-[var(--sit-ink)]">{items.length} {items.length === 1 ? "image" : "images"} added</p>
+                  <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">JPG, PNG, or WebP · add more images here</p>
+                </div>
+                <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isBusy} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Add images</button>
+              </div>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-[var(--sit-ink)]">{uploadHeading ?? `Add images to ${title.toLowerCase()}`}</p>
+                <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{formatList} · {entitlement.state === "active" || entitlement.state === "wallet" ? "Up to 100 images per batch" : "First 5 ordinary images free"}</p>
+                <p data-upload-limits className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Up to 100 images retained · 32 MB and 24 MP per image. The first 5 ordinary images are free; any additional paid items follow the existing credit confirmation.</p>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isBusy}
+                  className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+                >
+                  {items.length ? "Add images" : "Choose images"}
+                </button>
+              </>
+            )}
             {jobStatus === "preflighting" && <p className="mt-3 text-xs text-[var(--sit-muted)]" role="status">Checking images one at a time…</p>}
             {zipAddNotice && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">Wait for ZIP creation to finish before adding images. The current batch was kept unchanged.</p>}
           </div>
 
           {fileLimitNotice && <p className="rounded-lg border border-[#d5c69a] bg-[#fff9e7] p-3 text-sm text-[#554619]" role="status">{fileLimitNotice}</p>}
+
+          {task === "watermark" && representativeItem && (
+            <figure data-watermark-preview className="rounded-xl border border-[#d8dad4] bg-white p-3 sm:p-4">
+              <h2 className="mb-3 text-sm font-semibold text-[var(--sit-ink)]">Live watermark preview</h2>
+              <div className="flex min-h-64 w-full items-center justify-center overflow-hidden rounded-lg border border-[var(--sit-line)] bg-[var(--sit-paper)] p-3 sm:min-h-80 sm:p-5">
+                <canvas ref={watermarkPreviewRef} aria-label="Watermark preview on the first ready image" className="max-h-[min(60vh,480px)] max-w-full object-contain" />
+              </div>
+              <figcaption className="mt-3 break-all text-xs leading-5 text-[var(--sit-muted)]">Preview on {representativeItem.name}. The position, size, opacity, and tiling match the images you create.</figcaption>
+              {watermarkPreviewError && <p className="mt-2 text-xs text-[#7a5b0b]" role="status">{watermarkPreviewError}</p>}
+            </figure>
+          )}
 
           {items.length > 0 && (
             <section className="overflow-hidden rounded-xl border border-[#d8dad4] bg-white" aria-label="Selected images">
@@ -1025,15 +1205,83 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
           )}
         </div>
 
-        <aside className="h-fit rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-settings-heading">
-          <h2 id="batch-settings-heading" className="text-base font-semibold text-[var(--sit-ink)]">{title} settings</h2>
-          <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Apply to all selected images.</p>
+        {items.length > 0 && !batchCompleted && <aside className="h-fit rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-settings-heading">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="batch-settings-heading" className="text-base font-semibold text-[var(--sit-ink)]">{title} settings</h2>
+              <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Apply to all selected images. {selectedCount} selected.</p>
+            </div>
+          </div>
 
           {hasLockedHeic && <section aria-label="Credits for bulk HEIC conversion" className="mb-4 border border-[#d8dad4] bg-white p-4">
             <p className="text-sm font-semibold">Bulk HEIC conversion uses 1 credit per converted image.</p>
             <div className="mt-3 flex flex-wrap gap-3 text-sm"><button type="button" className="min-h-11 underline underline-offset-4" onClick={() => openPremium("batch_heic")}>Get credits</button><a className="underline underline-offset-4" href="/heic-to-jpg">Convert one HEIC photo free</a></div>
           </section>}
           <fieldset disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="disabled:opacity-70">
+          {settings.task === "crop" && (
+            <div className="mt-4 space-y-4">
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">Drag on the photo to mark the crop. Move the blue frame or resize its corner. This same relative crop is used for every selected image.</p>
+              {representativeItem && settings.task === "crop" && (() => {
+                const box = containedPreviewRect(representativeItem.width ?? 1, representativeItem.height ?? 1);
+                return <figure className="mt-4">
+                  <div ref={cropPreviewRef} className="relative h-56 w-56 max-w-full touch-none overflow-hidden bg-[var(--sit-paper)] ring-1 ring-inset ring-[var(--sit-line)]" aria-label="Crop preview" onPointerDown={(event) => {
+                    const target = event.target as HTMLElement;
+                    const resizeGrip = target.closest<HTMLElement>("[data-crop-resize]");
+                    const resizeBounds = resizeGrip?.getBoundingClientRect();
+                    const onVisibleResizeGrip = resizeBounds && event.clientX >= resizeBounds.right - 24 && event.clientY >= resizeBounds.bottom - 24;
+                    beginCropGesture(event, onVisibleResizeGrip ? "resize" : target.closest("[data-crop-selection]") ? "move" : "draw");
+                  }} onPointerMove={moveCropGesture} onPointerUp={endCropGesture} onPointerCancel={() => { cropGestureRef.current = null; }} onLostPointerCapture={() => { cropGestureRef.current = null; }}>
+                    {representativeItem.thumbnailUrl && <img src={representativeItem.thumbnailUrl} alt="Reference image crop preview" className="absolute inset-0 h-full w-full object-contain" />}
+                    <div data-crop-selection role="group" tabIndex={0} aria-label="Crop area" onKeyDown={(event) => {
+                      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+                      event.preventDefault(); const step = event.shiftKey ? 5 : 1;
+                      updateCropRectangle(settings.x + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), settings.y + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0), settings.width, settings.height);
+                    }} className="absolute cursor-move border-2 border-[#4264d8] bg-[#4264d8]/15 outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#4264d8]" style={{
+                      left: box.left + box.width * settings.x / 100,
+                      top: box.top + box.height * settings.y / 100,
+                      width: box.width * settings.width / 100,
+                      height: box.height * settings.height / 100,
+                    }}>
+                      <span aria-hidden="true" className="absolute left-1 top-1 rounded bg-[#4264d8] px-1.5 py-0.5 text-[10px] font-semibold text-white">Crop area</span>
+                      <button type="button" data-crop-resize aria-label="Resize crop area" onKeyDown={(event) => {
+                        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+                        event.preventDefault(); event.stopPropagation(); const step = event.shiftKey ? 5 : 1;
+                        updateCropRectangle(settings.x, settings.y, settings.width + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), settings.height + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0));
+                      }} className="absolute bottom-0 right-0 z-10 inline-flex h-11 w-11 cursor-nwse-resize items-end justify-end rounded-full bg-transparent p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"><span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white bg-[#4264d8] shadow" /></button>
+                    </div>
+                  </div>
+                  <figcaption className="mt-2 break-all text-[11px] leading-5 text-[var(--sit-muted)]">Crop preview on {representativeItem.name}; the same relative area is used for every selected image.</figcaption>
+                </figure>;
+              })()}
+            </div>
+          )}
+          {settings.task === "watermark" && (
+            <div className="mt-4 space-y-4">
+              <label className="block text-xs font-medium text-[#343832]">Watermark text
+                <input type="text" maxLength={100} value={settings.text} onChange={(event) => updateSettings((current) => current.task === "watermark" ? { ...current, text: event.target.value } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-sm" />
+              </label>
+              <label className="block text-xs font-medium text-[#343832]">Or choose a logo image
+                <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void chooseWatermarkLogo(file); }} className="mt-1 block min-h-10 w-full text-xs" aria-label="Choose a watermark logo image" />
+              </label>
+              {watermarkLogo && <p className="flex items-center justify-between gap-2 text-xs text-[var(--sit-muted)]"><span className="min-w-0 truncate">Logo: {watermarkLogo.name}</span><button type="button" onClick={() => void chooseWatermarkLogo()} className="min-h-9 shrink-0 px-2 underline underline-offset-2">Remove logo</button></p>}
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_5rem]">
+                <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">Place watermark</legend><div className="grid w-fit grid-cols-3 gap-1" aria-label="Watermark position">
+                  {["top-left", "top-right", "center", "bottom-left", "bottom-right"].map((position) => {
+                    const label = position.replaceAll("-", " ");
+                    const coordinates: Record<typeof position, string> = { "top-left": "col-start-1 row-start-1", "top-right": "col-start-3 row-start-1", center: "col-start-2 row-start-2", "bottom-left": "col-start-1 row-start-3", "bottom-right": "col-start-3 row-start-3" };
+                    return <button key={position} type="button" aria-label={`Place watermark ${label}`} aria-pressed={settings.position === position} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, position: position as typeof current.position } : current)} className={`${coordinates[position as keyof typeof coordinates]} min-h-11 min-w-11 rounded-lg border ${settings.position === position ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white hover:bg-[var(--sit-paper)]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]`}><span aria-hidden="true" className="mx-auto block h-2.5 w-2.5 rounded-full bg-[#4264d8]" /></button>;
+                  })}
+                </div></fieldset>
+                <label className="text-xs font-medium text-[#343832]">Text color
+                  <input type="color" value={settings.color} onChange={(event) => updateSettings((current) => current.task === "watermark" ? { ...current, color: event.target.value } : current)} className="mt-1 h-11 w-full cursor-pointer rounded border border-[#c9cbc5] bg-white p-1" />
+                </label>
+              </div>
+              <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">Size</legend><div className="grid grid-cols-3 gap-2">{[{ label: "Small", value: 8 }, { label: "Medium", value: 16 }, { label: "Large", value: 26 }].map((size) => <button key={size.value} type="button" aria-pressed={settings.scale === size.value} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, scale: size.value } : current)} className={`min-h-10 rounded-lg border text-xs font-semibold ${settings.scale === size.value ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white"}`}>{size.label}</button>)}</div></fieldset>
+              <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">Opacity</legend><div className="grid grid-cols-3 gap-2">{[{ label: "Subtle", value: 0.35 }, { label: "Standard", value: 0.55 }, { label: "Bold", value: 0.75 }].map((level) => <button key={level.value} type="button" aria-pressed={settings.opacity === level.value} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, opacity: level.value } : current)} className={`min-h-10 rounded-lg border text-xs font-semibold ${settings.opacity === level.value ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white"}`}>{level.label}</button>)}</div></fieldset>
+              <label className="flex min-h-11 items-center gap-3 text-sm text-[var(--sit-ink)]"><input type="checkbox" checked={settings.tiled} onChange={(event) => updateSettings((current) => current.task === "watermark" ? { ...current, tiled: event.target.checked } : current)} className="h-4 w-4 accent-[#1e211e]" />Tile across each image</label>
+              <p className="text-[11px] leading-5 text-[var(--sit-muted)]">The watermark is applied to each selected image in its original JPG, PNG, or WebP format. Your files stay on this device.</p>
+            </div>
+          )}
           {settings.task === "resize" && (
             <div className="mt-4 space-y-4">
               <fieldset>
@@ -1154,8 +1402,8 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                 Processing {Math.min(jobProgress.completed + 1, jobProgress.total)} of {jobProgress.total}{currentProcessingItem ? ` · ${currentProcessingItem.name}` : ""}
               </p>
               <p className="text-xs text-[var(--sit-muted)]">Progress shows how many images have finished. Leave this tab open.</p>
-              <button type="button" onClick={stopAfterCurrent} disabled={stopRequested} className="min-h-10 w-full rounded border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-                {stopRequested ? "Stopping after current image…" : "Stop after current image"}
+              <button type="button" onClick={stopAfterCurrent} disabled={stopRequested} className="min-h-10 w-full rounded border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Cancel this batch after the current image finishes">
+                {stopRequested ? "Canceling after current image…" : "Cancel batch after current image"}
               </button>
             </div>
           ) : (
@@ -1188,21 +1436,14 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
             </div>
           </div>}
 
-          {jobStatus === "stopped" && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">Stopped after the current image. Completed results are preserved{cancelledCount ? `; ${cancelledCount} image${cancelledCount === 1 ? " was" : "s were"} not processed` : ""}.</p>}
-          {jobStatus === "completed" && failedCount > 0 && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">The batch finished with {completedCount} completed and {failedCount} failed. Successful results are still available below.</p>}
-          {failedCount > 0 && jobStatus !== "processing" && (
-            <button type="button" onClick={retryFailed} className="mt-3 min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-              Retry {failedCount} failed {failedCount === 1 ? "image" : "images"} with original settings
-            </button>
-          )}
-        </aside>
+        </aside>}
       </div>
 
-      {items.some((item) => item.status === "done" || item.status === "failed") && (
+      {(items.some((item) => item.status === "done" || item.status === "failed") || batchCompleted) && (
         <section className="mx-auto mt-5 max-w-6xl rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-results-heading">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="batch-results-heading" className="text-base font-semibold text-[var(--sit-ink)]">Bulk results</h2>
+              <h2 id="batch-results-heading" className="text-lg font-semibold text-[var(--sit-ink)]">Bulk results</h2>
               <p className="mt-1 text-sm text-[var(--sit-muted)]">{completedCount} ready · {failedCount} failed{cancelledCount ? ` · ${cancelledCount} not processed` : ""}</p>
               {resultsUseEarlierSettings && <p className="mt-1 text-xs text-[#7a5b0b]" role="status">Previous results used earlier settings.</p>}
               {task === "compress" && completedCount > 0 && (
@@ -1229,14 +1470,29 @@ export function BatchProcessor({ task }: BatchProcessorProps) {
                 )}
               </div>
             )}
+            {batchCompleted && <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setJobStatus("configuring")} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Back to settings</button>
+            </div>}
           </div>
+          {batchActionError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{batchActionError}</p>}
+          {failedCount > 0 && jobStatus !== "processing" && <button type="button" onClick={retryFailed} className="mt-3 min-h-11 rounded-lg border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Retry {failedCount} failed {failedCount === 1 ? "image" : "images"} with original settings</button>}
           {zipBudgetError && completedCount > 0 && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">{zipBudgetError} Individual downloads are still available.</p>}
           {zipError && <p className="mt-3 text-xs text-[#a33b33]" role="alert">{zipError} Individual downloads are still available.</p>}
           {outputBytes > 0 && <p className="mt-2 text-xs text-[var(--sit-muted)]">{zipBudgetError ? `Completed outputs total ${formatBytes(outputBytes)}; they are too large for one ZIP.` : `ZIP includes ${completedCount} completed output${completedCount === 1 ? "" : "s"} (${formatBytes(outputBytes)} before archiving).`} No-change originals and failed files are excluded.</p>}
+          {failedItems.length > 0 && <section className="mt-4 rounded-lg border border-[#ead1ce] bg-[#fff8f7] p-3" aria-label="Failed files">
+            <h3 className="text-sm font-semibold text-[#7b302a]">Files that need attention</h3>
+            <ul className="mt-2 divide-y divide-[#f0dfdd]">
+              {failedItems.map((item) => <li key={item.id} className="py-2">
+                <p className="break-all text-sm font-medium text-[var(--sit-ink)]">{item.name}</p>
+                <p className="mt-1 text-xs leading-5 text-[#8b3932]" role="status">{item.error ?? "This image could not be processed."}</p>
+              </li>)}
+            </ul>
+          </section>}
           <ul className="mt-4 divide-y divide-[#ecece8] border-t border-[#ecece8]">
             {outputList.map((item) => (
-              <li key={item.id} className="flex min-w-0 items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
+              <li key={item.id} className="flex min-w-0 items-center gap-3 py-3">
+                {outputPreviewUrls.get(item.id) && <img src={outputPreviewUrls.get(item.id)} alt={`Preview of ${item.result?.filename ?? "completed image"}`} className="h-14 w-14 shrink-0 rounded border border-[#e1e2dd] bg-[var(--sit-surface)] object-contain sm:h-16 sm:w-16" />}
+                <div className="min-w-0 flex-1">
                   <p className="break-all text-sm font-medium text-[var(--sit-ink)]">{item.result?.filename}</p>
                   <p className="mt-1 text-xs text-[var(--sit-muted)]">
                     {item.result?.width} × {item.result?.height} · {formatBytes(item.result?.outputBytes ?? 0)} · {fileFormatName(item.result?.format)}

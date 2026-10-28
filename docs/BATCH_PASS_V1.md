@@ -1,5 +1,5 @@
-# Archived Batch Pass proposal
+# Batch credit lifecycle
 
-This one-time licensing proposal was never released and had no buyers. It has been removed.
+The separate one-time Batch Pass was never released and had no buyers. It has been removed.
 
-Batch tools now use the existing Premium subscription: five JPG/PNG/WebP images per free batch, up to 100 per Premium batch. Batch HEIC/HEIF conversion requires Premium, including batches below five files. Single-image HEIC-to-JPG conversion stays free. Processing and ZIP creation run locally; batch work does not consume the 200-image AI allowance. See lib/batch/limits.ts for device safety limits. There are no separate checkout, license, receipt, or restore endpoints.
+Batch tools use the existing credit balance: the first five eligible ordinary JPG/PNG/WebP items are free, and each ordinary item after that costs one credit. Every HEIC/HEIF item costs one credit, including the first five items in a mixed batch. A verified account can process up to 100 retained files when it has an active Premium subscription or purchased credits. Single-image HEIC-to-JPG conversion stays free. Processing and ZIP creation run locally; batch work uses its own per-item credits and does not consume the 200-credit AI subscription allowance. Resize, compress, convert, crop, and watermark use the same per-item reservation and settlement endpoint. Successful billable outputs consume one credit; failed, cancelled, or unused items release their reservations. See `lib/batch/limits.ts` for device safety limits. There are no separate checkout, license, receipt, or restore endpoints.

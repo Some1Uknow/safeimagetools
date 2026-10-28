@@ -156,7 +156,7 @@ for (const copy of [
 for (const copy of [
   "## Privacy and processing",
   "Most ordinary editing tools process images locally in the browser.",
-  "Background removal and background blur upload supported photos securely for server-side processing.",
+  "Background removal and blur upload supported photos securely for processing on the server under a 24-hour retention and deletion policy.",
   "Ordinary editing and resized AI previews are available without Premium",
   "do not include image files or image contents as event properties",
   "Terms & conditions",

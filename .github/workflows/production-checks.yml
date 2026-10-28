@@ -12,6 +12,7 @@ on:
       - "scripts/**"
       - "src/**"
       - "api/**"
+      - "database/**"
       - "background-service/**"
       - "plugins/iloveimg-chatgpt/**"
       - "public/**"
@@ -38,6 +39,7 @@ on:
       - "scripts/**"
       - "src/**"
       - "api/**"
+      - "database/**"
       - "background-service/**"
       - "plugins/iloveimg-chatgpt/**"
       - "public/**"
@@ -144,6 +146,7 @@ jobs:
       - name: Build and verify website
         env:
           PUBLIC_SITE_URL: https://safeimagetools.com
+          PUBLIC_DEPLOYMENT_ENVIRONMENT: production
           PUBLIC_RELEASE_VERSION: ${{ github.sha }}
           PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
         run: |

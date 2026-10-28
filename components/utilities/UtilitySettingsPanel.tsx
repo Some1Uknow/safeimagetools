@@ -1,0 +1,35 @@
+import type { UtilityImageFormat, UtilitySettings, UtilityToolId } from "@/lib/utilities/types";
+import { AnimationSettings } from "./AnimationSettings";
+import { CompositionSettings } from "./CompositionSettings";
+import { DeveloperSettings } from "./DeveloperSettings";
+import { DocumentSettings } from "./DocumentSettings";
+import { ImageSettings } from "./ImageSettings";
+import { WatermarkSettings } from "./WatermarkSettings";
+
+export function UtilitySettingsPanel({ id, settings, setSettings, asset, setAsset, sourceFormats, sourceCount }: {
+  id: UtilityToolId;
+  settings: UtilitySettings;
+  setSettings: (patch: UtilitySettings) => void;
+  asset?: File | null;
+  setAsset?: (asset: File | null) => void;
+  sourceFormats?: UtilityImageFormat[] | null;
+  sourceCount?: number;
+}) {
+  if (id === "watermark-image") return <WatermarkSettings settings={settings} setSettings={setSettings} asset={asset ?? null} setAsset={setAsset ?? (() => {})} />;
+  if (["blur-face", "resize-cm-mm", "circle-crop", "resize-pixels-kb", "signature-resizer"].includes(id)) {
+    return <ImageSettings id={id} settings={settings} setSettings={setSettings} />;
+  }
+  if (id === "photo-collage" || id === "combine-images") {
+    return <CompositionSettings id={id} settings={settings} setSettings={setSettings} sourceFormats={sourceFormats} sourceCount={sourceCount} />;
+  }
+  if (id === "image-to-pdf" || id === "pdf-to-image") {
+    return <DocumentSettings id={id} settings={settings} setSettings={setSettings} />;
+  }
+  if (["og-image-generator", "favicon-generator", "image-to-base64"].includes(id)) {
+    return <DeveloperSettings id={id} settings={settings} setSettings={setSettings} />;
+  }
+  if (["gif-maker", "video-to-gif", "compress-gif"].includes(id)) {
+    return <AnimationSettings id={id} settings={settings} setSettings={setSettings} />;
+  }
+  return <p className="text-sm leading-6 text-[var(--sit-muted)]">Choose a file and review the output before downloading.</p>;
+}

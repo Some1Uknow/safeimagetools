@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "components/UtilityWorkspace.tsx"
+        ],
+        "createdAt": "2026-10-28T12:04:46.649Z",
+        "reason": "Agent: the preview img is rendered only after a current File-owned object URL exists; loading text renders while the URL is absent, so this is a conditional-rendering false positive."
+      }
+    ]
+  }
+}

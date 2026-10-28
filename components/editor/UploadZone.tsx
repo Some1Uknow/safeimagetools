@@ -5,18 +5,30 @@ import { FormatText } from "../FormatText";
 
 interface UploadZoneProps {
   onFileSelect: (file: File, uploadMethod: "drag_drop") => void;
+  onFilesSelect?: (files: File[], uploadMethod: "drag_drop") => void;
   onOpenFile: () => void;
   isLoading: boolean;
   taskTitle?: string;
   taskDescription?: string;
+  headingId?: string;
+  buttonLabel?: string;
+  dropText?: string;
+  limitsText?: string;
+  detailText?: string;
   errorMessage?: string | null;
 }
 
 export function UploadZone({
   onFileSelect,
+  onFilesSelect,
   onOpenFile,
   isLoading,
   taskTitle,
+  headingId,
+  buttonLabel = "Select image",
+  dropText = "Drop an image here, or choose one from your device.",
+  limitsText = "JPG, PNG, WebP",
+  detailText = "The editor checks the image contents and keeps the source format in the download. Convert AVIF to JPG, PNG, or WebP first.",
   errorMessage,
 }: UploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -38,10 +50,11 @@ export function UploadZone({
       event.preventDefault();
       event.stopPropagation();
       setIsDragging(false);
-      const file = event.dataTransfer.files[0];
-      if (file) onFileSelect(file, "drag_drop");
+      const files = Array.from(event.dataTransfer.files);
+      if (onFilesSelect && files.length) onFilesSelect(files, "drag_drop");
+      else if (files[0]) onFileSelect(files[0], "drag_drop");
     },
-    [onFileSelect],
+    [onFileSelect, onFilesSelect],
   );
 
   return (
@@ -61,11 +74,11 @@ export function UploadZone({
           </div>
         ) : (
           <>
-            <h2 data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[var(--sit-ink)] sm:text-2xl">
+            <h2 id={headingId} data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[var(--sit-ink)] sm:text-2xl">
               <FormatText>{taskTitle ?? "Select an image"}</FormatText>
             </h2>
             <p className="mt-3 text-base leading-7 text-[var(--sit-muted)]">
-              <FormatText>{"Drop an image here, or choose one from your device."}</FormatText>
+              <FormatText>{dropText}</FormatText>
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
               <button
@@ -85,11 +98,11 @@ export function UploadZone({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 14.5v3A2.5 2.5 0 007.5 20h9a2.5 2.5 0 002.5-2.5v-3" />
                 </svg>
-                Select image
+                {buttonLabel}
               </button>
             </div>
-            <p className="mt-5 text-sm text-[var(--sit-muted)]"><FormatText>JPG, PNG, WebP</FormatText></p>
-            <details className="mt-2 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">Other formats & privacy</summary><p>Also opens GIF, SVG, BMP and AVIF when supported by your browser. Images stay on your device.</p></details>
+            <p data-upload-limits className="mt-5 text-sm leading-6 text-[var(--sit-muted)]"><FormatText>{limitsText}</FormatText></p>
+            <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{detailText}</p>
             {errorMessage && (
               <p role="alert" className="mt-4 text-xs font-medium text-[#a33b33]">
                 {errorMessage}

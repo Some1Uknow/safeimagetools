@@ -176,7 +176,8 @@ export default function BulkBackgroundRemover() {
         if (checked.width * checked.height > MAX_PIXELS || Math.max(checked.width, checked.height) > MAX_EDGE) {
           throw new Error("Choose an image up to 8 megapixels with an edge no longer than 8,192 pixels.");
         }
-        additions.push({ id: crypto.randomUUID(), file, state: "queued" });
+        const normalizedFile = new File([file], file.name, { type: checked.format === "jpeg" ? "image/jpeg" : `image/${checked.format}`, lastModified: file.lastModified });
+        additions.push({ id: crypto.randomUUID(), file: normalizedFile, state: "queued" });
       } catch (error) {
         setValidationError(error instanceof Error ? error.message : "One of these files is not a supported still image.");
         break;

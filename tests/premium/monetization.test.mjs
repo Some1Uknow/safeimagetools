@@ -139,6 +139,25 @@ test('monetization database, checkout, processing and webhook scenarios',async t
   const finished=await tx(c=>finishBatchCreditOperation(c,u.id,operationId));assert.equal(finished.releasedCredits,1);assert.equal((await tx(c=>finishBatchCreditOperation(c,u.id,operationId))).reused,true);
   assert.equal((await getAccessSnapshot(pool,u.id)).purchasedCredits,9);const ledger=await pool.query("SELECT kind,count(*)::int AS count FROM ai_credit_ledger WHERE batch_operation_id=$1 GROUP BY kind",[operationId]);assert.deepEqual(Object.fromEntries(ledger.rows.map(row=>[row.kind,row.count])),{consume:1,release:2,reserve:3});
  });
+ await t.test('bulk crop and watermark use the existing reservation, partial-failure, and cancellation release lifecycle',async()=>{
+  const u=await user();const {p}=await purchase(u,'starter');await event(p);
+  for(const task of ['crop','watermark']){
+   const operationId=randomUUID(),fingerprint=randomUUID().replaceAll('-','').padEnd(64,'0').slice(0,64),itemIds=[`${task}-success`,`${task}-invalid`,`${task}-cancelled`];
+   const reserved=await tx(c=>reserveBatchCredits(c,u.id,operationId,task,fingerprint,itemIds));assert.equal(reserved.reservedCredits,3);
+   const duplicate=await tx(c=>reserveBatchCredits(c,u.id,operationId,task,fingerprint,itemIds));assert.equal(duplicate.reused,true);assert.equal((await getAccessSnapshot(pool,u.id)).purchasedCredits,task==='crop'?7:6);
+   await assert.rejects(tx(c=>reserveBatchCredits(c,u.id,randomUUID(),task,fingerprint,[`${task}-duplicate-tab`])),e=>e.code==='batch_already_running');
+   assert.equal((await pool.query('SELECT task FROM batch_credit_operations WHERE id=$1',[operationId])).rows[0].task,task);
+   assert.equal((await tx(c=>settleBatchCreditItem(c,u.id,operationId,itemIds[0],true))).state,'consumed');
+   assert.equal((await tx(c=>settleBatchCreditItem(c,u.id,operationId,itemIds[0],true))).reused,true);
+   assert.equal((await tx(c=>settleBatchCreditItem(c,u.id,operationId,itemIds[1],false))).state,'released');
+   const finished=await tx(c=>finishBatchCreditOperation(c,u.id,operationId));assert.equal(finished.releasedCredits,1);
+   const states=await pool.query('SELECT item_id,state FROM batch_credit_operation_items WHERE operation_id=$1 ORDER BY item_id',[operationId]);
+   assert.deepEqual(Object.fromEntries(states.rows.map(row=>[row.item_id,row.state])),{[itemIds[0]]:'consumed',[itemIds[1]]:'released',[itemIds[2]]:'released'});
+   const ledger=await pool.query("SELECT kind,count(*)::int AS count FROM ai_credit_ledger WHERE batch_operation_id=$1 GROUP BY kind",[operationId]);
+   assert.deepEqual(Object.fromEntries(ledger.rows.map(row=>[row.kind,row.count])),{consume:1,release:2,reserve:3});
+  }
+  assert.equal((await getAccessSnapshot(pool,u.id)).purchasedCredits,8,'only successful crop and watermark items consume credits');
+ });
  await t.test('concurrent batch jobs cannot overspend a ten-credit wallet',async()=>{
   const u=await user();const {p}=await purchase(u,'starter');await event(p);const operations=Array.from({length:11},()=>({id:randomUUID(),fingerprint:randomUUID().replaceAll('-','').padEnd(64,'0').slice(0,64)}));
   const outcomes=await Promise.all(operations.map(async operation=>{try{return await tx(c=>reserveBatchCredits(c,u.id,operation.id,'convert',operation.fingerprint,[`item-${operation.id}`]));}catch(error){return error;}}));

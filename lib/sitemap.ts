@@ -15,7 +15,9 @@ const guidePaths = [
 export function getSitemapUrls(site: URL): string[] {
   const paths = [
     "/",
-    ...getIndexableToolDefinitions().map((tool) => `/${tool.slug}`),
+    // Bulk tools are already included through bulkPaths; keep their routes in
+    // the tool catalogue without emitting a second sitemap entry.
+    ...getIndexableToolDefinitions().filter((tool) => !tool.isBulk).map((tool) => `/${tool.slug}`),
     ...bulkPaths,
     ...guidePaths,
     ...trustPaths,

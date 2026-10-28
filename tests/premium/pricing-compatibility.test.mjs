@@ -34,6 +34,9 @@ test('production-shaped customer and in-flight legacy jobs survive additive migr
   const userId=randomUUID(),customerId='cus_synthetic_first_customer',subscriptionId='sub_synthetic_first_customer';
   const anchor=new Date('2026-10-22T08:44:00Z'),paidThrough=new Date('2026-11-22T08:44:00Z');
   await pool.query('INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,$2,$3,true)',[userId,'Synthetic first customer','first-customer-fixture@example.test']);
+  const historicalBatchOperationId=randomUUID();
+  await pool.query(`INSERT INTO batch_credit_operations(id,user_id,task,fingerprint,request_hash,max_credits,reserved_credits,state,expires_at)
+    VALUES($1,$2,'resize',$3,$4,1,1,'reserved',now()+interval '1 hour')`,[historicalBatchOperationId,userId,'c'.repeat(64),'d'.repeat(64)]);
   await pool.query("INSERT INTO billing_customers(user_id,customer_id,creation_state,billing_cycle_anchor_at) VALUES($1,$2,'ready',$3)",[userId,customerId,anchor]);
   await pool.query(`INSERT INTO billing_subscriptions(provider_subscription_id,user_id,customer_id,product_id,plan,currency,provider_status,last_confirmed_paid_from,last_confirmed_paid_through,last_verified_at)
    VALUES($1,$2,$3,$4,'monthly','USD','active',$5,$6,$5)`,[subscriptionId,userId,customerId,LIVE_SUBSCRIPTION_PRODUCT_IDS.monthly,anchor,paidThrough]);
@@ -58,7 +61,12 @@ test('production-shaped customer and in-flight legacy jobs survive additive migr
     VALUES($1,$2,$3,$4,'monthly','USD','active',100,now())`,[`sub_${revisedUser}`,revisedUser,`cus_${revisedUser}`,LIVE_SUBSCRIPTION_PRODUCT_IDS.monthly]);
   await pool.query(`INSERT INTO entitlement_periods(user_id,period_index,period_start,period_end,quota,consumed,reserved)
     VALUES($1,0,now()-interval '60 days',now()-interval '30 days',100,4,0),($1,1,now()-interval '1 day',now()+interval '29 days',100,17,3)`,[revisedUser]);
-  const outcomes=await applyMigrations(pool);assert.equal(outcomes.filter(x=>x.status==='applied').length,1);
+  const outcomes=await applyMigrations(pool);assert.deepEqual(outcomes.filter(x=>x.status==='applied').map(x=>x.name),['010-pricing-compatibility.sql','011-batch-credit-tasks.sql']);
+  assert.deepEqual((await pool.query('SELECT id,task,fingerprint,request_hash,max_credits,reserved_credits,state FROM batch_credit_operations WHERE id=$1',[historicalBatchOperationId])).rows[0],{
+   id:historicalBatchOperationId,task:'resize',fingerprint:'c'.repeat(64),request_hash:'d'.repeat(64),max_credits:1,reserved_credits:1,state:'reserved'
+  });
+  const taskConstraint=(await pool.query(`SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='batch_credit_operations'::regclass AND conname='batch_credit_operations_task_check'`)).rows[0].definition;
+  for(const task of ['resize','compress','convert','crop','watermark'])assert.match(taskConstraint,new RegExp(`'${task}'`));
   assert.deepEqual((await pool.query('SELECT quota,consumed,reserved FROM entitlement_periods WHERE user_id=$1 ORDER BY period_index',[revisedUser])).rows,[{quota:100,consumed:4,reserved:0},{quota:200,consumed:17,reserved:3}]);
   assert.deepEqual((await pool.query("SELECT credits,consumed,reserved,blocked FROM purchased_credit_grants WHERE payment_id='pay_historical_fixture'")).rows[0],{credits:10,consumed:3,reserved:1,blocked:false});
   assert.deepEqual((await pool.query('SELECT * FROM entitlement_periods WHERE user_id=$1',[userId])).rows[0],before);

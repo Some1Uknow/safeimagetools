@@ -41,6 +41,8 @@ const structuredData = {
         ? "Requires a modern browser with JavaScript and Web Worker support."
         : tool.operation === "portrait-ai"
         ? "Requires a modern browser with JavaScript, WebAssembly, and Canvas support."
+        : tool.operation === "utility" && ["pdf-to-image", "gif-maker", "video-to-gif", "compress-gif"].includes(tool.utilityId ?? "")
+        ? "Requires a modern browser with JavaScript, Canvas, and Worker support."
         : "Requires a modern browser with JavaScript and Canvas support.",
       isAccessibleForFree: true,
       isPartOf: {
@@ -53,6 +55,11 @@ const structuredData = {
         "@type": "Offer",
         price: "0",
         priceCurrency: "USD",
+        description: tool.operation === "portrait-ai"
+          ? "A resized preview is free. Original-size HD requires sign-in and one available AI credit from a pack or Premium subscription."
+          : tool.operation === "utility"
+          ? "Free browser-based image utility."
+          : "Free image editing in your browser.",
       },
     },
   ],

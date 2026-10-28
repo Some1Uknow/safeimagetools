@@ -1,0 +1,84 @@
+## fix/lighthouse-performance-20261027
+ M .github/workflows/production-checks.yml
+ M .github/workflows/staging-deploy.yml
+ M .gitignore
+ M README.md
+ M api/router.ts
+ M astro.config.ts
+ M cloudflare/worker.ts
+ M components/batch/BatchTaskPage.astro
+ M docs/BATCH_PASS_V1.md
+ M lib/analytics.ts
+ M lib/content.ts
+ M lib/faq.json
+ M lib/guide-articles.json
+ M lib/tool-seo-content.ts
+ M lib/tools.ts
+ M package.json
+ M pnpm-lock.yaml
+ M public/tools/thumbnails/add-background-to-photo.webp
+ M public/tools/thumbnails/background-remover.webp
+ M public/tools/thumbnails/blur-background.webp
+ M public/tools/thumbnails/brighten-image.webp
+ M public/tools/thumbnails/bulk-background-remover.webp
+ M public/tools/thumbnails/bulk-image-resizer.webp
+ M public/tools/thumbnails/change-image-background-color.webp
+ M public/tools/thumbnails/gemini-watermark-remover.webp
+ M public/tools/thumbnails/image-enhancer.webp
+ M public/tools/thumbnails/resize-image.webp
+ M public/tools/thumbnails/transparent-background-maker.webp
+ M public/tools/thumbnails/white-background-maker.webp
+ M reports/new-pages-2026-10-19/browser/gemini.png
+ M scripts/verify-content-foundation.mjs
+ M scripts/verify-staging-deploy.mjs
+ M scripts/verify-static-output.mjs
+ M src/components/HomepageStructuredData.astro
+ M src/components/SiteNav.astro
+ M src/components/ToolDemo.astro
+ M src/components/ToolIcon.astro
+ M src/components/ToolPage.astro
+ M src/components/ToolStructuredData.astro
+ M src/components/ToolsDirectory.astro
+ M src/components/TrackedLink.astro
+ M src/components/TrustSignals.astro
+ M src/layouts/SiteLayout.astro
+ M src/pages/about.astro
+ M src/pages/batch-convert.astro
+ M src/pages/bulk-background-remover.astro
+ M src/pages/bulk-tools.astro
+ M src/pages/guides/how-to-resize-photo-for-a-form.astro
+ M src/pages/llms.txt.ts
+ M src/pages/privacy.astro
+ M src/pages/terms.astro
+ M src/scripts/clarity.ts
+ M src/scripts/tracked-links.ts
+ M tests/e2e/account-dashboard.spec.ts
+ M tests/e2e/background-mode.spec.ts
+ M tests/e2e/batch.spec.ts
+ M tests/e2e/metadata-guides.spec.ts
+ M tests/e2e/navigation.spec.ts
+ M tests/e2e/new-pages.spec.ts
+ M tests/e2e/platform.spec.ts
+ M tests/e2e/pricing-ux-review.spec.ts
+ M tests/e2e/seo-tools.spec.ts
+ M tests/premium-router.test.ts
+ M wrangler.jsonc
+ M wrangler.staging.jsonc
+?? components/UtilityWorkspace.tsx
+?? docs/growth/
+?? docs/seo-growth-implementation-plan-2026-10-27.md
+?? lib/utilities/
+?? public/_headers
+?? public/brand/safeimagetools-logo-wordmark-240.webp
+?? public/brand/safeimagetools-logo-wordmark-480.webp
+?? public/brand/safeimagetools-wordmark-480.webp
+?? reports/phase2.5-pricing-ux-20261020/
+?? reports/phase2.5-tools-20261021/
+?? reports/seo-growth-2026-10-27/
+?? reports/tool-expansion-2026-10-28/
+?? scripts/generate-markdown.mjs
+?? scripts/perf/
+?? tests/cloudflare-markdown.test.ts
+?? tests/e2e/analytics-attribution.spec.ts
+?? tests/e2e/utilities.spec.ts
+?? tests/fixtures/utilities-short.webm

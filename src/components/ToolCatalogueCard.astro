@@ -1,0 +1,53 @@
+---
+import type { ToolDefinition } from "../../lib/tools";
+import TrackedLink from "./TrackedLink.astro";
+import ToolDemo from "./ToolDemo.astro";
+import ToolIcon from "./ToolIcon.astro";
+
+interface Props {
+  tool: ToolDefinition;
+  cataloguePrimary: boolean;
+  catalogueGroup: string;
+  catalogueOrder: number;
+}
+
+const { tool, cataloguePrimary, catalogueGroup, catalogueOrder } = Astro.props;
+---
+
+<TrackedLink
+  href={`/${tool.slug}`}
+  tool={tool}
+  catalogueSlug={`/${tool.slug}`}
+  cataloguePrimary={cataloguePrimary}
+  catalogueFamily={tool.isBulk ? "bulk" : tool.family}
+  catalogueAlternateFamily={tool.isBulk && tool.family !== "bulk" ? tool.family : undefined}
+  catalogueGroup={catalogueGroup}
+  catalogueOrder={catalogueOrder}
+  class="sit-tool-entry group"
+>
+  <div class="sit-tool-thumbnail">
+    <ToolDemo
+      operation={tool.operation}
+      slug={tool.slug}
+      transformMode={tool.focus?.transformMode}
+      portraitAiAction={tool.portraitAiAction}
+      compact
+      aspectRatio={tool.focus?.lockedAspectRatio}
+      filterId={tool.defaultState?.filterId}
+      brightness={tool.defaultState?.adjustments?.brightness}
+      compressionTargetKb={tool.focus?.compressionTargetKb}
+      resizeDimensions={tool.focus?.resizeDimensions}
+      conversion={tool.conversion}
+      utilityId={tool.utilityId}
+      priority={tool.slug === "editor"}
+      fill
+    />
+  </div>
+  <div class="sit-tool-caption">
+    <ToolIcon tool={tool} class="mt-1 h-6 w-6 shrink-0" color="currentColor" />
+    <div>
+      <h3 class="text-xl font-medium leading-7 tracking-[-0.02em] text-[var(--sit-ink)]">{tool.cardTitle}</h3>
+      <p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]" set:html={tool.cardDescription.replace(/\b(PNG|JPG|JPEG|WEBP|GIFs?|SVG|BMP|AVIF|TIF|PSD|HEIC|RAW)\b/gi, "<strong>$1</strong>")}></p>
+    </div>
+  </div>
+</TrackedLink>
