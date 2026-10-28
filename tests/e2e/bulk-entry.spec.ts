@@ -20,7 +20,17 @@ for (const tool of bulkTools) test(`${tool.slug}: homepage navigation exposes a 
     await page.getByLabel("Maximum width").fill("120");
     await page.getByLabel("Maximum height").fill("120");
   }
-  await expect(page.getByText("fixture.jpg", { exact: true }).first()).toBeVisible();
+  if (tool.slug === "bulk-background-remover") {
+    // This tool uses a separate queue UI and adds its rows only after preflight.
+    await expect(page.getByText("fixture.jpg", { exact: true })).toBeVisible();
+    await expect(page.getByText("Queued", { exact: true })).toBeVisible();
+  } else {
+    const uploadedImage = page.locator("[data-batch-item]").filter({ hasText: "fixture.jpg" });
+    await expect(uploadedImage.getByText("fixture.jpg", { exact: true })).toBeVisible();
+    // The filename is rendered while preflight is still decoding the image. Wait for
+    // that asynchronous check before asserting that the ready image can be processed.
+    await expect(uploadedImage.getByText("Ready", { exact: true })).toBeVisible();
+  }
   const actionName = tool.slug === "bulk-background-remover" ? "Process queued images" : /^(Resize|Compress|Convert|Crop|Watermark) 1 image$/;
   await expect(page.getByRole("button", { name: actionName })).toBeVisible();
 });

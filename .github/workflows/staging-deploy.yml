@@ -112,11 +112,10 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium webkit
       - name: Verify downloaded format contracts on the built artifact
-        run: |
-          pnpm test:formats
+        run: pnpm test:formats:ci
       - name: Verify utility workflows on the built artifact
         run: |
-          pnpm test:utilities
+          pnpm test:utilities:ci
           pnpm test:utilities:layout
           pnpm test:utilities:webkit
       - name: Verify API runtime and regression guards
