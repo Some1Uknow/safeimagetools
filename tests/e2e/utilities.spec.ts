@@ -105,6 +105,7 @@ test("single-image watermark previews text and logo while preserving the image f
 test("bulk crop applies one crop to each image and returns valid individual and ZIP outputs", async ({ page }) => {
   const image = await fixture("png");
   await page.goto("/bulk-crop");
+  await page.locator('astro-island[component-url*="BatchProcessor"]:not([ssr])').waitFor();
   await page.locator('input[aria-label="Choose images to crop"]').setInputFiles([image, { ...image, name: "second.png" }]);
   await expect(page.getByRole("button", { name: "Crop 2 images", exact: true })).toBeEnabled({ timeout: 15_000 });
   await page.getByRole("button", { name: "Crop 2 images", exact: true }).click();
@@ -128,6 +129,7 @@ test("bulk crop applies one crop to each image and returns valid individual and 
 test("bulk crop frame can be moved and resized directly on its reference image", async ({ page }) => {
   const image = await fixture("png");
   await page.goto("/bulk-crop");
+  await page.locator('astro-island[component-url*="BatchProcessor"]:not([ssr])').waitFor();
   await page.locator('input[aria-label="Choose images to crop"]').setInputFiles(image);
   const crop = page.getByRole("group", { name: "Crop area" });
   await expect(crop).toBeVisible({ timeout: 15_000 });
@@ -416,6 +418,7 @@ test("photo collage templates reflect the selected photo count and exported layo
 
 test("bulk watermark controls placement and exports the selected source format", async ({ page }) => {
   await page.goto("/bulk-watermark");
+  await page.locator('astro-island[component-url*="BatchProcessor"]:not([ssr])').waitFor();
   const image = await fixture("png");
   await page.locator('input[aria-label="Choose images to watermark"]').setInputFiles([image, { ...image, name: "second.png" }]);
   await expect(page.getByRole("button", { name: "Watermark 2 images", exact: true })).toBeEnabled({ timeout: 15_000 });
