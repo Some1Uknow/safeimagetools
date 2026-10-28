@@ -18,6 +18,9 @@ function expectImageSignature(bytes: Buffer, format: Format) {
     expect(bytes.toString("ascii", 8, 12)).toBe("WEBP");
   }
 }
+async function waitForIsland(page: Page, component: string) {
+  await page.locator(`astro-island[component-url*="${component}"]:not([ssr])`).waitFor();
+}
 async function downloaded(page: Page, action: Locator, expected: Format) {
   const href = await action.getAttribute("href");
   if (href?.startsWith("blob:")) {
@@ -74,7 +77,15 @@ async function checkTool(page: Page, tool: ToolDefinition, format: Format, origi
   }
   if (operation === "portrait-ai") await mockAi(page, origin, tool.portraitAiAction ?? "remove-background");
   await page.goto(`/${tool.slug}`);
-  await page.locator('astro-island:not([ssr]):not([component-url*="NavAccount"])').first().waitFor();
+  const component = operation === "gemini-watermark" ? "GeminiWatermarkRemover"
+    : operation === "redaction" ? "ImageRedactor"
+      : operation === "metadata" ? "MetadataRemover"
+        : tool.conversion?.inputFormat === "heic" ? "HeicConverter"
+          : operation === "conversion" ? "FormatConverter"
+            : operation === "transform" ? "TransformTool"
+              : operation === "portrait-ai" ? "PortraitAIImageTool"
+                : "UtilityWorkspace";
+  await waitForIsland(page, component);
   await page.locator('input[type="file"]').first().setInputFiles(file);
   if (operation === "metadata") {
     await page.getByRole("button", { name: /^(Remove metadata|Prepare a clean copy)$/ }).click();
@@ -117,7 +128,7 @@ async function checkUtilityContract(page: Page, id: NonNullable<ToolDefinition["
   if (["bulk-crop", "bulk-watermark"].includes(id)) {
     await recordDownloadBlobMime(page);
     await page.goto(`/${id}`);
-    await page.locator('astro-island:not([ssr]):not([component-url*="NavAccount"])').first().waitFor();
+    await waitForIsland(page, "BatchProcessor");
     const task = id === "bulk-crop" ? "crop" : "watermark";
     const input = page.locator(`input[aria-label="Choose images to ${task}"]`);
     await input.setInputFiles([file, { ...file, name: `second.${extension(format)}` }]);
@@ -428,7 +439,7 @@ for (const tool of bulkTools.filter(tool => tool.slug !== "bulk-crop" && tool.sl
     const ai = tool.slug === "bulk-background-remover";
     if (ai) await mockAi(page, baseURL!, "remove-background");
     await page.goto(`/${tool.slug}`);
-    await page.locator('astro-island:not([ssr]):not([component-url*="NavAccount"])').first().waitFor();
+    await waitForIsland(page, ai ? "BulkBackgroundRemover" : "BatchProcessor");
     await page.locator('input[type="file"]').first().setInputFiles(await fixture(format));
     if (tool.slug === "batch-resize") { await page.getByLabel("Maximum width").fill("120"); await page.getByLabel("Maximum height").fill("120"); }
     if (tool.slug === "batch-convert") await page.getByLabel("Convert all selected images to").selectOption(format === "png" ? "jpeg" : "png");
@@ -463,6 +474,7 @@ for (const slug of ["background-remover", "blur-background"]) {
 }
 for (const task of ["resize", "compress"]) test(`bulk ${task}: mixed JPG, PNG and WebP keep separate formats in one ZIP`, async ({ page }) => {
   await page.goto(`/batch-${task}`);
+  await waitForIsland(page, "BatchProcessor");
   await page.locator('input[type="file"]').first().setInputFiles(await Promise.all(formats.map(format => fixture(format))));
   if (task === "resize") { await page.getByLabel("Maximum width").fill("120"); await page.getByLabel("Maximum height").fill("120"); }
   else await page.getByLabel("Target size per image (KB)").fill("5");
