@@ -450,6 +450,7 @@ for (const slug of ["background-remover", "blur-background"]) {
   for (const format of formats) test(`${slug}: restored ${format} job keeps its download format`, async ({ page, baseURL }) => {
     await mockAi(page, baseURL!, slug === "blur-background" ? "blur-background" : "remove-background");
     await page.goto(`/${slug}`);
+    await page.locator('astro-island[component-url*="PortraitAIImageTool"]:not([ssr])').waitFor();
     await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles(await fixture(format));
     await page.getByRole("button", { name: "Proceed", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Image ready", exact: true })).toBeVisible();

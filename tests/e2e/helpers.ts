@@ -14,6 +14,11 @@ export const test = base.extend({
       const url = route.request().url();
       return url.startsWith(baseURL!) || /^(blob:|data:)/.test(url) ? route.continue() : route.abort();
     });
+    // Remote format/utility coverage is client-side and unauthenticated; keep
+    // repeated page loads from exhausting staging's real auth session limit.
+    if (process.env.E2E_BASE_URL) {
+      await page.route("**/api/auth/get-session", route => route.fulfill({ json: null }));
+    }
     await use(page);
     expect(errors, "runtime errors and missing local assets").toEqual([]);
   },
