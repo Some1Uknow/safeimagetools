@@ -9,6 +9,8 @@ const reviewLocales = (process.env.I18N_REVIEW_LOCALES ?? "")
   .split(",")
   .map((locale) => locale.trim())
   .filter(Boolean);
+const siteOrigin = (process.env.PUBLIC_SITE_URL ?? "https://safeimagetools.com").replace(/\/+$/, "");
+const escapedSiteOrigin = siteOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const sitemap = read("sitemap.xml");
 const productionLocales = ["fr", "de"];
@@ -39,7 +41,7 @@ if (reviewLocales.length === 0) {
       const html = read(file);
       assert.match(html, new RegExp(`<html lang="${locale}"`), `${file} has the wrong html language`);
       assert.match(html, /<meta name="robots" content="noindex,nofollow"/, `${file} must be noindex in review builds`);
-      assert.match(html, new RegExp(`rel="canonical" href="https://safeimagetools\\.com/${locale}(?:/|\")`), `${file} has the wrong canonical`);
+      assert.match(html, new RegExp(`rel="canonical" href="${escapedSiteOrigin}/${locale}(?:/|\")`), `${file} has the wrong canonical`);
       assert.match(html, /data-i18n-review-only/, `${file} is missing the review banner`);
       assert.doesNotMatch(html, /rel="alternate"[^>]+hreflang=/, `${file} must not publish draft hreflang`);
     }
