@@ -2,13 +2,15 @@ import { test, expect } from "./helpers";
 
 test.use({ locale: "fr-FR" });
 
+const siteOrigin = process.env.E2E_SITE_URL ?? "https://safeimagetools.com";
+
 test("French review homepage is localized, protected, and linked to English", async ({ page }) => {
   const response = await page.goto("/fr");
 
   expect(response?.status()).toBe(200);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://safeimagetools.com/fr");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteOrigin}/fr`);
   await expect(page).toHaveTitle("Éditeur d’images en ligne gratuit sans filigrane | SafeImageTools");
   await expect(page.locator("[data-i18n-review-only]")).toBeVisible();
   await expect(page.locator('[data-language-choice="en"]')).toHaveAttribute("href", "/");
@@ -30,7 +32,7 @@ test("localized tool routes preserve the locale in metadata and internal links",
 
   expect(response?.status()).toBe(200);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://safeimagetools.com/fr/resize-image");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteOrigin}/fr/resize-image`);
   await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText("Redimensionner une image en ligne gratuitement");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
   expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
