@@ -16,6 +16,8 @@ Create a Railway **project token scoped to the staging environment** in project 
 
 The controller stores `STAGING_SESSION_EXPIRES_AT` and the last healthy `STAGING_SESSION_DEPLOYMENT_ID` as staging Railway service variables, with `skipDeploys: true`. It resumes the existing image rather than uploading code. Both manual control and deployment verification share one GitHub concurrency group to avoid racing a stop with verification.
 
+The GitHub `staging` Environment allows the trusted `main` and `staging` branches: scheduled/manual session control runs from `main`, while staging deployments run from `staging`. There are no human approval requirements on the watchdog; production environment policies are unchanged.
+
 `staging-session.yml` must be present on the default branch (`main`) for scheduled runs and manual dispatch. Changes follow release branch → staging PR → main PR. Creating the workflow on a feature branch alone does not activate the watchdog.
 
 ## Verify and recover
