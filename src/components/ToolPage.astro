@@ -24,6 +24,8 @@ import ToolsDirectory from "./ToolsDirectory.astro";
 import TrustSignals from "./TrustSignals.astro";
 import CompressionExamples from "./CompressionExamples.astro";
 import { getGuidesForTool } from "../../lib/guides";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
 
 interface Props {
   tool: ToolDefinition;
@@ -31,7 +33,45 @@ interface Props {
 }
 
 const { tool, homepage = false } = Astro.props;
+const { locale, tx } = getPageTranslator(Astro.url);
 const bulkUtilityTask = tool.utilityId === "bulk-crop" ? "crop" : tool.utilityId === "bulk-watermark" ? "watermark" : null;
+
+const translateFaq = (faq: { question: string; answer: string }) => ({
+  question: tx(faq.question),
+  answer: tx(faq.answer),
+});
+const translateSection = (section: ContentSection): ContentSection => ({
+  ...section,
+  heading: tx(section.heading),
+  paragraphs: section.paragraphs?.map((paragraph) => tx(paragraph)),
+  bullets: section.bullets?.map((bullet) => tx(bullet)),
+  links: section.links?.map((link) => ({ ...link, label: tx(link.label) })),
+  table: section.table
+    ? {
+        headers: section.table.headers.map((header) => tx(header)),
+        rows: section.table.rows.map((row) => row.map((cell) => tx(cell))),
+      }
+    : undefined,
+});
+const displayTool: ToolDefinition = {
+  ...tool,
+  title: tx(tool.title),
+  cardTitle: tx(tool.cardTitle),
+  cardDescription: tx(tool.cardDescription),
+  description: tx(tool.description),
+  h1: tx(tool.h1),
+  intro: tx(tool.intro),
+  uploadHeading: tool.uploadHeading ? tx(tool.uploadHeading) : undefined,
+  content: {
+    ...tool.content,
+    whatItDoes: tx(tool.content.whatItDoes),
+    bestFor: tx(tool.content.bestFor),
+    privacy: tx(tool.content.privacy),
+    steps: tool.content.steps.map((step) => tx(step)),
+    limitations: tool.content.limitations.map((limitation) => tx(limitation)),
+    faqs: tool.content.faqs.map(translateFaq),
+  },
+};
 
 const family = getToolFamilyDefinition(tool.family);
 const relatedGuides = getGuidesForTool(tool.slug);
@@ -40,12 +80,12 @@ const breadcrumbItems = homepage
   : family?.parentSlug && tool.slug !== family.parentSlug
     ? [
         { label: "Home", href: "/" },
-        { label: family.label, href: `/${family.parentSlug}` },
-        { label: tool.title },
+        { label: tx(family.label), href: `/${family.parentSlug}` },
+        { label: displayTool.title },
       ]
     : [
         { label: "Home", href: "/" },
-        { label: tool.title },
+        { label: displayTool.title },
       ];
 
 const toolSeoContent = homepage ? undefined : getToolSeoContent(tool.slug);
@@ -70,15 +110,17 @@ const intentEnhancements: Record<string, ContentSection[]> = {
   ],
 };
 const renderedSections = homepage
-  ? homepageSections
-  : [...(toolSeoContent?.sections ?? []), ...(intentEnhancements[tool.slug] ?? [])];
-const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" : tool.h1;
+  ? homepageSections.map(translateSection)
+  : [...(toolSeoContent?.sections ?? []), ...(intentEnhancements[tool.slug] ?? [])].map(translateSection);
+const localizedHomepageFaqs = homepageFaqs.map(translateFaq);
+const localizedSeoFaqs = toolSeoContent?.faqs?.map(translateFaq);
+const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online") : displayTool.h1;
 ---
 
 <main class="sit-tool-page min-h-screen bg-[var(--sit-paper)] text-[var(--sit-ink)]">
   {!homepage && (
     <ToolStructuredData
-      tool={tool}
+      tool={displayTool}
       breadcrumbItems={breadcrumbItems}
     />
   )}
@@ -89,14 +131,14 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
       <header class:list={[homepage ? "sit-page-width sit-directory-header" : "mx-auto max-w-7xl border-b border-[var(--sit-line)] px-4 pb-6 pt-4 sm:px-6 sm:pb-8 sm:pt-5"]}>
         {!homepage && <Breadcrumbs items={breadcrumbItems} />}
         <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{renderedH1}</h1>
-        <p class="mt-2 max-w-xl text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tool.intro} /></p>
+        <p class="mt-2 max-w-xl text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={displayTool.intro} /></p>
       </header>
       <ToolsDirectory />
       {homepage && <TrustSignals />}
       <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
-          tool={tool}
-          faqs={homepage ? homepageFaqs : undefined}
+          tool={displayTool}
+          faqs={homepage ? localizedHomepageFaqs : undefined}
           sections={renderedSections}
         />
       </section>
@@ -106,15 +148,15 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
       <header data-tool-intro class="mx-auto max-w-7xl px-4 pb-5 pt-4 sm:px-6 sm:pt-5">
         <Breadcrumbs items={breadcrumbItems} />
         <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{renderedH1}</h1>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tool.intro} /></p>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={displayTool.intro} /></p>
       </header>
 
       <section class="mx-auto max-w-7xl px-3 pb-10 sm:px-6">
         {(tool.slug === "square-image" || tool.slug === "square-image-cropper") && <p class="mb-3 text-sm leading-6 text-[var(--sit-muted)]">
           {tool.slug === "square-image" ? (
-            <>Want to cut the image instead? <a href="/square-image-cropper" class="font-medium text-[var(--sit-link)] underline underline-offset-4">Crop it to a square →</a></>
+            <>{tx("Want to cut the image instead?")} <a href={localizeHref("/square-image-cropper", locale)} class="font-medium text-[var(--sit-link)] underline underline-offset-4">{tx("Crop it to a square →")}</a></>
           ) : (
-            <>Want to keep the whole photo? <a href="/square-image" class="font-medium text-[var(--sit-link)] underline underline-offset-4">Make it square without cropping →</a></>
+            <>{tx("Want to keep the whole photo?")} <a href={localizeHref("/square-image", locale)} class="font-medium text-[var(--sit-link)] underline underline-offset-4">{tx("Make it square without cropping →")}</a></>
           )}
         </p>}
         <div class="sit-workspace">
@@ -144,14 +186,14 @@ const renderedH1 = tool.slug === "invert-image" ? "Invert image colors online" :
 
       <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
-          tool={tool}
-          faqs={toolSeoContent?.faqs}
+          tool={displayTool}
+          faqs={localizedSeoFaqs}
           sections={renderedSections}
         />
         {tool.operation === "compression" && <CompressionExamples />}
         {relatedGuides.length > 0 && <section class="mt-10 border-t border-[var(--sit-line)] pt-6">
-          <h2 class="text-xl font-semibold">Useful guides</h2>
-          <ul class="mt-3 space-y-3">{relatedGuides.map((guide) => <li><a href={`/guides/${guide.slug}`} class="underline underline-offset-4">{guide.title}</a><p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]">{guide.summary}</p></li>)}</ul>
+          <h2 class="text-xl font-semibold">{tx("Useful guides")}</h2>
+          <ul class="mt-3 space-y-3">{relatedGuides.map((guide) => <li><a href={localizeHref(`/guides/${guide.slug}`, locale)} class="underline underline-offset-4">{tx(guide.title)}</a><p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]">{tx(guide.summary)}</p></li>)}</ul>
         </section>}
       </section>
     </>

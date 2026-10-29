@@ -1,0 +1,57 @@
+---
+import Home from "../pages/index.astro";
+import ToolRoute from "../pages/[slug].astro";
+import Guides from "../pages/guides/index.astro";
+import GuideRoute from "../pages/guides/[slug].astro";
+import AspectRatios from "../pages/guides/image-aspect-ratios.astro";
+import CropResize from "../pages/guides/crop-vs-resize.astro";
+import Passport from "../pages/guides/how-to-make-passport-size-photo.astro";
+import Form from "../pages/guides/how-to-resize-photo-for-a-form.astro";
+import About from "../pages/about.astro";
+import Brand from "../pages/brand.astro";
+import Contact from "../pages/contact.astro";
+import Privacy from "../pages/privacy.astro";
+import Terms from "../pages/terms.astro";
+import Faq from "../pages/faq.astro";
+import BulkTools from "../pages/bulk-tools.astro";
+import BatchResize from "../pages/batch-resize.astro";
+import BatchCompress from "../pages/batch-compress.astro";
+import BatchConvert from "../pages/batch-convert.astro";
+import BulkBackgroundRemover from "../pages/bulk-background-remover.astro";
+import { getPageRecord } from "../../lib/i18n/routes";
+import { getToolDefinition } from "../../lib/tools";
+import articles from "../../lib/guide-articles.json";
+
+const { path } = Astro.props as { path: string };
+const page = getPageRecord(path);
+if (!page) throw new Error(`Unknown localized page: ${path}`);
+
+const fixedPages = {
+  "/": Home,
+  "/guides": Guides,
+  "/about": About,
+  "/brand": Brand,
+  "/contact": Contact,
+  "/privacy": Privacy,
+  "/terms": Terms,
+  "/faq": Faq,
+  "/bulk-tools": BulkTools,
+  "/batch-resize": BatchResize,
+  "/batch-compress": BatchCompress,
+  "/batch-convert": BatchConvert,
+  "/bulk-background-remover": BulkBackgroundRemover,
+  "/guides/image-aspect-ratios": AspectRatios,
+  "/guides/crop-vs-resize": CropResize,
+  "/guides/how-to-make-passport-size-photo": Passport,
+  "/guides/how-to-resize-photo-for-a-form": Form,
+} as const;
+
+const FixedPage = fixedPages[path as keyof typeof fixedPages];
+const tool = page.kind === "tool" ? getToolDefinition(path.slice(1)) : undefined;
+const guide = page.kind === "guide" ? articles.find((item) => `/guides/${item.slug}` === path) : undefined;
+
+if (!FixedPage && !tool && !guide) throw new Error(`No renderer for localized page: ${path}`);
+---
+
+{FixedPage ? <FixedPage /> : tool ? <ToolRoute tool={tool} /> : guide ? <GuideRoute guide={guide} /> : null}
+

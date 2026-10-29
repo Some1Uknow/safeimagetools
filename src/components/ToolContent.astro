@@ -4,6 +4,8 @@ import type { ToolDefinition, ToolFaq } from "../../lib/tools";
 import ContentSections from "./ContentSections.astro";
 import FormatText from "./FormatText.astro";
 import { getRelatedTools } from "../../lib/related-tools";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
 
 interface Props {
   tool: ToolDefinition;
@@ -12,6 +14,7 @@ interface Props {
 }
 
 const { tool, faqs, sections = [] } = Astro.props;
+const { locale, tx } = getPageTranslator(Astro.url);
 const visibleFaqs = faqs ?? tool.content.faqs;
 const relatedTools = getRelatedTools(tool);
 ---
@@ -19,29 +22,29 @@ const relatedTools = getRelatedTools(tool);
 <article class="border-t border-[var(--sit-line)] pt-8">
   <div class="grid gap-8 md:grid-cols-[1.15fr_0.85fr]">
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">How to use this tool</h2>
-      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tool.content.whatItDoes} /></p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">{tx("How to use this tool")}</h2>
+      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tx(tool.content.whatItDoes)} /></p>
       <ol class="mt-5 space-y-3 text-sm leading-6 text-[var(--sit-muted)]">
         {tool.content.steps.map((step, index) => (
           <li class="flex gap-3">
             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e5e6e0] text-xs font-medium text-[#4a5049]">{index + 1}</span>
-            <span><FormatText text={step} /></span>
+            <span><FormatText text={tx(step)} /></span>
           </li>
         ))}
       </ol>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">Best for</h2>
-      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tool.content.bestFor} /></p>
-      <details class="mt-5"><summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[var(--sit-ink)]">Privacy</summary>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">{tx("Best for")}</h2>
+      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tx(tool.content.bestFor)} /></p>
+      <details class="mt-5"><summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[var(--sit-ink)]">{tx("Privacy")}</summary>
       <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
-        <FormatText text={tool.content.privacy} />{" "}
+        <FormatText text={tx(tool.content.privacy)} />{" "}
         <a
-          href="/privacy"
+          href={localizeHref("/privacy", locale)}
           class="font-medium underline decoration-[#b9bcb6] underline-offset-4 hover:text-[var(--sit-ink)]"
         >
-          Read our privacy policy
+          {tx("Read our privacy policy")}
         </a>
       </p></details>
     </section>
@@ -51,20 +54,20 @@ const relatedTools = getRelatedTools(tool);
 
   {tool.content.limitations.length > 0 && (
     <section class="mt-8 border-t border-[#e4e5df] pt-5">
-      <h2 class="text-sm font-semibold text-[var(--sit-ink)]">Limitations</h2>
+      <h2 class="text-sm font-semibold text-[var(--sit-ink)]">{tx("Limitations")}</h2>
       <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[var(--sit-muted)]">
-        {tool.content.limitations.map((limitation) => <li><FormatText text={limitation} /></li>)}
+        {tool.content.limitations.map((limitation) => <li><FormatText text={tx(limitation)} /></li>)}
       </ul>
     </section>
   )}
 
   <section class="mt-8 border-t border-[var(--sit-line)] pt-7">
-    <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">Questions</h2>
+    <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">{tx("Questions")}</h2>
     <div class="mt-4 space-y-5">
       {visibleFaqs.map((faq) => (
         <div>
-          <h3 class="text-sm font-medium text-[var(--sit-ink)]"><FormatText text={faq.question} /></h3>
-          <p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={faq.answer} /></p>
+          <h3 class="text-sm font-medium text-[var(--sit-ink)]"><FormatText text={tx(faq.question)} /></h3>
+          <p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tx(faq.answer)} /></p>
         </div>
       ))}
     </div>
@@ -72,14 +75,14 @@ const relatedTools = getRelatedTools(tool);
 
   {relatedTools.length > 0 && (
     <section class="mt-10 border-t border-[var(--sit-line)] pt-6">
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">Related tools</h2>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">{tx("Related tools")}</h2>
       <ul class="mt-4 space-y-4">
         {relatedTools.map((relatedTool) => (
           <li>
-            <a href={`/${relatedTool.slug}`} class="font-medium text-[var(--sit-ink)] underline underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
-              {relatedTool.cardTitle}
+            <a href={localizeHref(`/${relatedTool.slug}`, locale)} class="font-medium text-[var(--sit-ink)] underline underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+              {tx(relatedTool.cardTitle)}
             </a>
-            <p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={relatedTool.cardDescription} /></p>
+            <p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={tx(relatedTool.cardDescription)} /></p>
           </li>
         ))}
       </ul>

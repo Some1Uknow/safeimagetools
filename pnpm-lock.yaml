@@ -53,6 +53,9 @@ importers:
       heic-to:
         specifier: 1.6.6
         version: 1.6.6
+      intl-messageformat:
+        specifier: 10.7.18
+        version: 10.7.18
       mixpanel-browser:
         specifier: ^2.84.0
         version: 2.84.0

@@ -1,6 +1,6 @@
 # Full site localization in Astro
 
-Date: 12 October 2026. Revision: 2, finalized after self-critique and review of official Google, Astro and FormatJS documentation. Status: implementation specification; localization is not implemented or enabled.
+Date: 12 October 2026. Revision: 2, finalized after self-critique and review of official Google, Astro and FormatJS documentation. Foundation status: implemented on 29 October 2026; English remains the only production locale. French and German are draft review locales only and are not emitted, indexed, listed in the production sitemap, or included in production hreflang. Full translation, native review, and release approval are still required before enabling either locale.
 
 ## Outcome
 
@@ -20,7 +20,7 @@ Translate the entire public product experience: landing pages, tools, interactiv
 | Traffic signals were weak | A few users in a country cannot establish demand, preferred language or conversion effects | French then German remain provisional; verify GSC country/query evidence and explicit language preferences before commissioning full translations |
 | All-locale revision gating lacked operational detail | One English change could unexpectedly block every language or leave factual drift | Hash individual source records; invalidate only affected approvals; sequence new features and their translations together |
 
-The plan is defensible as a design, not proven as an implementation. No route spike, localization acceptance tests or native review has been completed yet. Production rollout is conditional on the evidence specified below. SEO annotations cannot guarantee indexing or rankings.
+The plan remains a rollout specification, while the routing spike and initial localization acceptance checks are now implemented. Native review, complete content coverage, and production approval have not been completed. Production rollout is conditional on the evidence specified below. SEO annotations cannot guarantee indexing or rankings.
 
 ## First languages and evidence
 
@@ -42,6 +42,28 @@ The earlier Mixpanel review of production events from October 7–11 found Franc
 | Delivery | Build translated HTML; load only the active island’s message namespaces |
 | Translation operations | Export/import files or connect a translation service later; production does not need a runtime translation API |
 | Missing content | Fail the build for enabled locales; draft locales are excluded from routes, sitemap, and switcher |
+
+## Implemented foundation
+
+The initial implementation uses the architecture above without changing existing English URLs or publishing an incomplete translation:
+
+- `lib/i18n/locales.ts`, `routes.ts`, `messages.ts`, `selection.ts`, and `server.ts` provide the locale registry, page manifest, ICU-backed translator, browser-language suggestion, and server helpers.
+- `src/pages/[locale]/index.astro` and `src/pages/[locale]/[...path].astro` render the current public route inventory for explicitly requested draft locales. `src/components/LocalizedRoute.astro` reuses the existing page renderers.
+- `src/components/LanguageSwitcher.astro` provides accessible equivalent-page links and a non-blocking browser-language suggestion. It never redirects or replaces an English URL based on country or browser language.
+- Shared layout, navigation, footer, breadcrumbs, tool content, structured data, internal links, and sitemap generation use the manifest and active locale. Analytics adds only the locale code to existing events.
+- `scripts/verify-i18n-output.mjs` is part of `build:ci`. It verifies that production excludes draft locale HTML and sitemap entries, while review builds verify `lang`, `noindex`, localized canonicals, review labeling, and route generation.
+- `tests/i18n.test.ts` covers canonical locale paths and language-selection precedence. The complete logic suite and production/review builds remain required release checks.
+
+To inspect the current French draft without publishing it:
+
+```sh
+I18N_REVIEW_LOCALES=fr \
+PUBLIC_SITE_URL=https://safeimagetools.com \
+PUBLIC_MIXPANEL_TOKEN=test-token \
+pnpm build
+```
+
+Do not set `I18N_REVIEW_LOCALES` for a production build. The current French dictionary is intentionally a draft subset; untranslated content falls back to the English source text and must not be treated as publication-ready. German remains a route-generation draft with no approved copy.
 
 Astro provides locale routing configuration and URL helpers; the application supplies translations and page generation. Configure `defaultLocale: "en"`, the enabled locale list, and `routing: { prefixDefaultLocale: false }`. [Astro routing documentation](https://docs.astro.build/en/guides/internationalization/)
 
@@ -195,7 +217,7 @@ Translation exports must not contain secrets, analytics records or user images. 
 
 ## 7. Required release gates
 
-These are planned checks for the localization implementation; no localization tests are introduced by this FAQ release.
+Initial path, route-output, and build-safety checks now exist. The remaining checks below are still required before a locale can be published; these checks do not establish translation quality or replace native review.
 
 | Gate | Required outcome |
 | --- | --- |

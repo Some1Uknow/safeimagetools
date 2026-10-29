@@ -2,6 +2,7 @@ import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { validateToolDefinitions } from "./lib/tools";
+import { localeDefinitions } from "./lib/i18n/locales";
 
 const localSiteUrl = "http://localhost:4321";
 
@@ -49,6 +50,13 @@ export default defineConfig({
   site,
   output: "static",
   trailingSlash: "never",
+  i18n: {
+    defaultLocale: "en",
+    locales: localeDefinitions.map((locale) => locale.code),
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
   build: {
     format: "file",
     // Keep the small shared styles available before first paint to avoid a stylesheet round trip.
