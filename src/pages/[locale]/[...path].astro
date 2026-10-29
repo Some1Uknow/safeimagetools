@@ -1,0 +1,22 @@
+---
+import LocalizedRoute from "../../components/LocalizedRoute.astro";
+import { getRenderLocales } from "../../../lib/i18n/locales";
+import { getPageRecords } from "../../../lib/i18n/routes";
+
+export function getStaticPaths() {
+  return getRenderLocales()
+    .filter((locale) => locale.code !== "en")
+    .flatMap((locale) =>
+      getPageRecords()
+        .filter((page) => page.path !== "/")
+        .map((page) => ({
+          params: { locale: locale.code, path: page.path.slice(1) },
+          props: { path: page.path },
+        })),
+    );
+}
+
+const { path } = Astro.props as { path: string };
+---
+
+<LocalizedRoute path={path} />

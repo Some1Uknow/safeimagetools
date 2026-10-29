@@ -1,5 +1,8 @@
 ---
 import "../styles/global.css";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { getLocaleDefinition, getPublishedLocales } from "../../lib/i18n/locales";
+import { getAlternates } from "../../lib/i18n/routes";
 
 interface Props {
   title: string;
@@ -16,6 +19,8 @@ const {
   noindex = false,
   noAds = false,
 } = Astro.props;
+const { locale, tx } = getPageTranslator(Astro.url);
+const localeDefinition = getLocaleDefinition(locale);
 // Retain noAds for existing page callers while ads are disabled sitewide.
 void noAds;
 
@@ -24,10 +29,15 @@ if (!Astro.site) {
 }
 const staging = import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 const site = Astro.site;
-const canonicalUrl = canonicalPath ? new URL(canonicalPath, site) : undefined;
+const localizedCanonicalPath = canonicalPath
+  ? getAlternates(Astro.url.pathname).find((alternate) => alternate.language === locale)?.path ??
+    (locale === "en" ? canonicalPath : `/${locale}${canonicalPath === "/" ? "" : canonicalPath}`)
+  : undefined;
+const canonicalUrl = localizedCanonicalPath ? new URL(localizedCanonicalPath, site) : undefined;
 const ogImageUrl = new URL("/og-image.png?v=2", site);
 const sitemapUrl = new URL("sitemap.xml", site);
 const socialImageAlt = "SafeImageTools free image tools for resizing, compressing, converting, and cropping in your browser";
+const isDraftLocale = localeDefinition.status === "draft";
 /*
  * AdSense is paused sitewide. Keep this snippet commented until ads are deliberately re-enabled:
  * <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532" crossorigin="anonymous"></script>
@@ -35,18 +45,21 @@ const socialImageAlt = "SafeImageTools free image tools for resizing, compressin
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale} dir={localeDefinition.direction}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="description" content={description} />
-    <meta name="robots" content={noindex || staging ? "noindex,nofollow" : "index,follow"} />
+    <meta name="description" content={tx(description)} />
+    <meta name="robots" content={noindex || staging || isDraftLocale ? "noindex,nofollow" : "index,follow"} />
     <meta name="theme-color" content="#f6f6f3" />
     <meta name="application-name" content="SafeImageTools" />
-    <title>{title}</title>
+    <title>{tx(title)}</title>
     <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {getPublishedLocales().length > 1 && getAlternates(Astro.url.pathname).map((alternate) => (
+      <link rel="alternate" hreflang={alternate.language} href={new URL(alternate.path, site)} />
+    ))}
     <link rel="sitemap" href={sitemapUrl} />
     <link rel="icon" type="image/svg+xml" href="/brand/safeimagetools-icon.svg?v=2" sizes="any" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48" />
@@ -55,26 +68,30 @@ const socialImageAlt = "SafeImageTools free image tools for resizing, compressin
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
     <link rel="manifest" href="/site.webmanifest?v=2" />
 
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={tx(title)} />
+    <meta property="og:description" content={tx(description)} />
     <meta property="og:type" content="website" />
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:site_name" content="SafeImageTools" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={localeDefinition.ogLocale} />
+    {getPublishedLocales().filter((publishedLocale) => publishedLocale.code !== locale).map((publishedLocale) => (
+      <meta property="og:locale:alternate" content={publishedLocale.ogLocale} />
+    ))}
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={socialImageAlt} />
+    <meta property="og:image:alt" content={tx(socialImageAlt)} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@iloveimgdotfun" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={tx(title)} />
+    <meta name="twitter:description" content={tx(description)} />
     <meta name="twitter:image" content={ogImageUrl} />
-    <meta name="twitter:image:alt" content={socialImageAlt} />
+    <meta name="twitter:image:alt" content={tx(socialImageAlt)} />
   </head>
   <body class="bg-[var(--sit-paper)] text-[var(--sit-ink)] antialiased">
+    {isDraftLocale && <aside data-i18n-review-only class="border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950" role="note">{tx(`Translation review draft (${locale}). This page is excluded from search indexing.`)}</aside>}
     <slot />
     <script>
       import "../scripts/tracked-links";

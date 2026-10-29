@@ -4,9 +4,12 @@ import { bulkTools } from "../../lib/bulk-tools";
 import BulkToolCard from "./BulkToolCard.astro";
 import ToolCatalogueCard from "./ToolCatalogueCard.astro";
 import ToolIcon from "./ToolIcon.astro";
+import { getLocaleFromPath } from "../../lib/i18n/locales";
+import { localizeHref } from "../../lib/i18n/routes";
 
 const allCatalogueTools = getCatalogueToolDefinitions();
 let catalogueOrder = 0;
+const locale = getLocaleFromPath(Astro.url.pathname);
 const families = getToolFamilyDefinitions()
   .map((family) => ({
     ...family,
@@ -58,7 +61,7 @@ const popularEntries = popularSlugs
     </div>
 
     <p id="batch-tools" class="mb-7 text-sm leading-6 text-[var(--sit-muted)]">
-      Working with multiple images? <a href="/bulk-tools" class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
+      Working with multiple images? <a href={localizeHref("/bulk-tools", locale)} class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
     </p>
 
     <div class="sit-catalogue-search">

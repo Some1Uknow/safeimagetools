@@ -74,6 +74,8 @@ jobs:
       PUBLIC_DEPLOYMENT_ENVIRONMENT: staging
       PUBLIC_RELEASE_VERSION: ${{ github.sha }}
       TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/safeimagetools_test?application_name=premium-test
+      I18N_REVIEW_LOCALES: fr
+      E2E_SITE_URL: https://safeimagetools-staging.raghu250407.workers.dev
     steps:
       - name: Check out the exact commit
         uses: actions/checkout@v4
@@ -120,6 +122,8 @@ jobs:
           pnpm test:utilities:ci
           pnpm test:utilities:layout
           pnpm test:utilities:webkit
+      - name: Verify localization review routes on the built artifact
+        run: pnpm exec playwright test tests/e2e/localization.spec.ts --project=desktop-chrome
       - name: Verify API runtime and regression guards
         run: |
           pnpm test:runtime

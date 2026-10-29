@@ -1,5 +1,7 @@
 ---
 import type { ToolDefinition } from "../../lib/tools";
+import { getLocaleFromPath } from "../../lib/i18n/locales";
+import { localizeHref } from "../../lib/i18n/routes";
 
 interface Props {
   href: string;
@@ -26,10 +28,11 @@ const {
   catalogueGroup,
   catalogueOrder,
 } = Astro.props;
+const locale = getLocaleFromPath(Astro.url.pathname);
 ---
 
 <a
-  href={href}
+  href={localizeHref(href, locale)}
   class={className}
   hidden={hidden}
   data-catalogue-primary={cataloguePrimary}

@@ -91,8 +91,8 @@ assert.match(
   /href="https:\/\/x\.com\/iloveimgdotfun"/,
   "contact page must link to the official SafeImageTools X account",
 );
-assert.match(contact, /href="mailto:iloveimg@proton\.me"/, "contact page must expose private email support");
-assert.ok(contact.includes("iloveimg@proton.me"), "contact page must display private email support");
+assert.match(contact, /href="mailto:safeimagetools@proton\.me"/, "contact page must expose private email support");
+assert.ok(contact.includes("safeimagetools@proton.me"), "contact page must display private email support");
 assert.ok(contact.includes("Public posts and replies on X can be visible to others."), "contact page is missing its public-channel privacy warning");
 assert.doesNotMatch(contact, /github\.com|GitHub/i, "contact page must not reference private repository support");
 
@@ -129,7 +129,7 @@ assert.ok(
   "privacy page must explain Clarity's default consent behavior in relevant regions",
 );
 assert.ok(privacy.includes("Effective date:"), "privacy page must include an effective date");
-assert.ok(privacy.includes("iloveimg@proton.me"), "privacy page must include the privacy support email");
+assert.ok(privacy.includes("safeimagetools@proton.me"), "privacy page must include the privacy support email");
 assert.match(privacy, /Google AdSense/, "privacy page must disclose advertising");
 assert.match(privacy, /https:\/\/policies\.google\.com\/technologies\/partner-sites/);
 
@@ -138,7 +138,7 @@ assert.ok(brand.includes("Sekora Studios"), "brand page must identify the produc
 assert.match(brand, /href="\/brand\/safeimagetools-wordmark\.png"/, "brand page must link the SafeImageTools wordmark asset");
 assert.match(brand, /href="\/og-image\.png"/, "brand page must link the Open Graph asset");
 assert.match(brand, /href="\/icons\/pwa-512x512\.png"/, "brand page must link the app icon asset");
-assert.match(brand, /href="mailto:iloveimg@proton\.me"/, "brand page must expose the support email");
+assert.match(brand, /href="mailto:safeimagetools@proton\.me"/, "brand page must expose the support email");
 
 for (const copy of [
   "Terms &amp; Conditions",
@@ -148,7 +148,7 @@ for (const copy of [
   "Intellectual property",
   "No warranty",
   "Effective date:",
-  "iloveimg@proton.me",
+  "safeimagetools@proton.me",
 ]) {
   assert.ok(terms.includes(copy), `terms page is missing required copy: ${copy}`);
 }

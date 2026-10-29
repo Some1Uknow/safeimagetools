@@ -240,7 +240,7 @@
       {
         "id": "privacy-5",
         "question": "How can I report a problem or request a feature?",
-        "answer": "Email iloveimg@proton.me. Include the tool name, your browser and device, the steps that caused the problem, and any error message. You do not need to send a private photo to describe a problem.",
+        "answer": "Email safeimagetools@proton.me. Include the tool name, your browser and device, the steps that caused the problem, and any error message. You do not need to send a private photo to describe a problem.",
         "href": "/contact",
         "label": "Contact support"
       }

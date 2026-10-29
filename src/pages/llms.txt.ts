@@ -34,7 +34,7 @@ export const GET: APIRoute = ({ site }) => {
     "## Operator and support",
     "",
     "- SafeImageTools is built and maintained by Sekora Studios, an independent software studio.",
-    "- Private support and privacy questions: iloveimg@proton.me",
+    "- Private support and privacy questions: safeimagetools@proton.me",
     "",
     "## Tools",
     "",

@@ -18,6 +18,7 @@ const sepia = await data(sharp(source).resize(600,400).recomb([[.393,.769,.189],
 const contrast = await data(sharp(source).resize(600,400).linear(1.25,-32));
 const sideways = await data(sharp(source).resize(600,400).rotate(90));
 const crop = await data(sharp(source).resize(600,400).extract({left:180,top:100,width:220,height:220}));
+const soft = await data(sharp(source).resize(600,400).blur(7));
 // Use the existing generated portrait cover as a source, not as a photo-sheet proof.
 const portraitPath = 'public/blog/sources/portrait-source.png';
 await mkdir('public/blog/sources', {recursive:true});
@@ -51,10 +52,38 @@ const scenes={
   crop:text('CROP vs RESIZE',400,61,34)+image(photo,35,151,300,200)+handles(125,196,110,110)+arrow(386,250)+image(crop,452,102,142,142)+text('Crop: keep a detail',603,277,23)+image(photo,500,311,204,136)+text('Resize: keep it all',603,479,23),
   passport:text('PREPARE A PASSPORT PHOTO',400,61,30)+image(portrait,42,126,305,220,'xMidYMid slice')+handles(119,133,134,201)+arrow()+rect(460,107,284,291)+[0,1,2,3].map(i=>image(portrait,477+(i%2)*130,124+Math.floor(i/2)*131,116,118,'xMidYMid slice')).join('')+text('Frame the portrait',194,435,26)+text('Photo sheet',602,435,26),
   form:text('PHOTO FOR AN ONLINE FORM',400,61,29)+image(photo,40,151,285,190)+arrow(377,250)+rect(441,95,320,325)+rect(471,123,260,15,'#dce2ec')+rect(471,151,180,15,'#dce2ec')+rect(471,187,145,145,'#eef2fb')+image(photo,480,211,127,85,'xMidYMid meet')+`<path d="M 647 250 l 15 15 l 32 -39" fill="none" stroke="#2f8a5f" stroke-width="8" stroke-linecap="round"/>`+text('Fits the photo box',601,391,24)+text('Keep the whole photo',182,403,23),
+  'batch-resize': text('BATCH RESIZE',400,61,34)+[0,1,2].map(i=>image(photo,48+i*168,150,148,99)+text(['1200 px','800 px','600 px'][i],122+i*168,300,22)).join('')+arrow(400,360)+text('Same shape. Shared size.',400,430,28),
+  'heic-jpg': text('HEIC → JPG',400,61,36)+conversion('HEIC','JPG'),
+  metadata: text('REMOVE HIDDEN DETAILS',400,61,30)+image(photo,48,140,280,186)+text('GPS · camera · date',188,390,22)+arrow()+image(photo,470,140,280,186)+text('Photo only',610,390,26),
+  'metadata-check': text('CHECK THE CLEAN COPY',400,61,30)+rect(70,130,280,250)+image(photo,90,150,240,160)+text('Before',210,420,26)+arrow()+rect(450,130,280,250)+text('No GPS',590,230,28)+text('No camera',590,280,28)+text('After',590,420,26),
+  'pdf-jpg': text('PDF PAGES → JPG',400,61,32)+rect(70,120,220,280)+image(photo,90,160,180,120)+text('Page',180,340,24)+arrow()+image(photo,470,155,260,173)+label('JPG',600,390,140),
+  'img-pdf': text('IMAGES → PDF',400,61,34)+image(photo,40,160,180,120)+image(photo,70,200,180,120)+arrow()+rect(470,110,250,300)+image(photo,490,140,210,140)+text('One page each',595,400,24),
+  'phone-pdf': text('PHONE PHOTOS → PDF',400,61,30)+rect(90,110,170,300,ink)+image(photo,104,150,142,180)+arrow(330,260)+rect(430,110,250,300)+image(photo,450,150,210,140)+text('No watermark',555,400,24),
+  receipts: text('RECEIPTS → ONE PDF',400,61,30)+[0,1,2].map(i=>rect(40+i*90,150,70,180,'white')+text(String(i+1),75+i*90,250,22)).join('')+arrow(360,250)+rect(430,120,280,280)+text('Page 1–3',570,270,28),
+  email: text('SMALL ENOUGH TO EMAIL',400,61,28)+image(photo,40,150,280,186)+text('4.8 MB',180,400,26)+arrow()+image(photo,470,170,250,150)+text('900 KB',595,390,28),
+  kb100: text('COMPRESS TO 100 KB',400,61,30)+image(photo,40,150,280,186)+text('2.1 MB',180,400,26)+arrow()+image(photo,490,175,220,147)+label('100 KB',600,390,160),
+  mb1: text('COMPRESS TO 1 MB',400,61,32)+image(photo,40,150,280,186)+text('6 MB',180,400,26)+arrow()+image(photo,480,165,240,160)+label('1 MB',600,390,140),
+  watermark: text('WATERMARK THE SET',400,61,30)+image(photo,150,130,500,280)+text('YOUR NAME',400,280,36,'white')+text('Same mark on every photo',400,450,24),
+  redact: text('COVER PRIVATE DETAILS',400,61,30)+image(photo,160,130,480,270)+rect(210,180,160,46,ink)+rect(420,250,140,40,ink)+text('Black boxes stay in the file',400,450,24),
+  ironon: text('MIRROR FOR IRON-ON',400,61,30)+pair(photo,flip,'Reads normally','Mirrored'),
+  private: text('STAYS ON YOUR DEVICE',400,61,30)+rect(230,120,340,260)+image(photo,270,155,260,150)+text('Browser',400,360,28)+text('Not uploaded',400,430,24),
+  soft: text('SOFT PHOTO, BY HAND',400,61,30)+pair(soft,contrast,'Soft','Sharper edges'),
+  combine: text('PUT TWO PHOTOS TOGETHER',400,61,28)+image(photo,70,150,250,166)+image(photo,480,150,250,166)+text('Side by side',400,400,26),
+  'combine-iphone': text('COMBINE ON iPHONE',400,61,30)+rect(70,100,180,320,ink)+image(photo,84,150,152,180)+arrow(330,260)+image(photo,400,175,320,150)+text('Saved download',560,400,24),
+  'combine-android': text('COMBINE ON ANDROID',400,61,28)+rect(70,100,180,320,'#202735')+image(photo,84,150,152,180)+arrow(330,260)+image(photo,400,175,320,150)+text('Chrome download',560,400,24),
+  compare: text('COMPRESS. CONVERT. RESIZE.',400,61,26)+['TinyPNG','Squoosh','Browser'].map((s,i)=>rect(40+i*250,140,220,220)+text(s,150+i*250,270,24)).join(''),
+  alt: text('SAME JOB. THIS BROWSER.',400,61,28)+tile('Compress',55)+arrow(400,250)+tile('Download',467),
+  students: text('STUDENT PHOTO JOBS',400,61,30)+['ID','16:9','100 KB'].map((s,i)=>rect(40+i*250,140,220,200)+text(s,150+i*250,255,32)).join(''),
+  teachers: text('CROP A WORKSHEET',400,61,30)+image(photo,50,140,280,186)+handles(90,175,180,110)+arrow()+rect(470,130,260,220)+image(photo,490,155,220,146)+text('Page only',600,400,24),
+  hr: text('SHARE A CLEANER PHOTO',400,61,28)+image(portrait,60,130,220,250,'xMidYMid slice')+arrow()+rect(430,140,280,220)+text('No GPS',570,230,28)+text('Details covered',570,290,24),
+  listing: text('LISTING PHOTO',400,61,32)+image(photo,40,170,300,169)+handles(40,170,300,169)+arrow()+image(photo,470,175,280,158)+text('16:9',610,400,26),
+  freelance: text('PROOF, THEN FINAL',400,61,32)+image(photo,50,150,280,186)+text('YOUR NAME',190,250,22,'white')+arrow()+image(photo,470,150,280,186)+text('Clean file',610,400,26),
+  signature: text('SMALLER SIGNATURE FILE',400,61,28)+text('Alex Rivera',220,230,36)+arrow()+label('Under the limit',590,230,240)+text('Same width and height',400,400,24),
+  headshot: text('CV HEADSHOT',400,61,34)+image(portrait,70,120,240,280,'xMidYMid slice')+handles(110,150,160,200)+arrow()+image(portrait,500,140,180,210,'xMidYMid slice')+text('600 × 600',590,400,24),
 };
 for(const [id,body] of Object.entries(scenes)) {
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#eaf0fc"/>${body}</svg>`;
   for(const width of [800,480]) await sharp(Buffer.from(svg)).resize(width,width*5/8).webp({quality:88}).toFile(`${out}/${id}${width===480?'-480':''}.webp`);
 }
-await writeFile('reports/seo-only-release-2026-10-10/thumbnail-provenance.md',`# Guide covers\n\n17 editorial operation diagrams rendered by scripts/seo/build-guide-thumbnails.mjs.\n\nPhoto source: public/examples/compression/landscape-original.jpg. Flip, invert and brighten examples use previously captured editor exports in public/examples/guides. Grayscale, sepia, contrast, darkening, rotation and crop are deterministic same-source illustrative treatments. These covers are diagrams, not product screenshots or measured performance claims.\n\nThe generated portrait is preserved in public/blog/sources/portrait-source.png. Passport layout is illustrative; it does not claim official compliance. Conversion covers retain the same opaque landscape, avoiding false transparency or quality-recovery claims.\n`);
+await writeFile('reports/seo-only-release-2026-10-10/thumbnail-provenance.md',`# Guide covers\n\nEditorial operation diagrams rendered by scripts/seo/build-guide-thumbnails.mjs. Each cover is 800×500 and a 480-wide WebP.\n\nPhoto source: public/examples/compression/landscape-original.jpg. Flip, invert and brighten examples use previously captured editor exports in public/examples/guides. Grayscale, sepia, contrast, darkening, rotation and crop are deterministic same-source illustrative treatments. These covers are diagrams, not product screenshots or measured performance claims.\n\nThe generated portrait is preserved in public/blog/sources/portrait-source.png. Passport layout is illustrative; it does not claim official compliance. Conversion covers retain the same opaque landscape, avoiding false transparency or quality-recovery claims.\n`);
 console.log(`Rendered ${Object.keys(scenes).length} guide covers at 800 and 480 pixels.`);

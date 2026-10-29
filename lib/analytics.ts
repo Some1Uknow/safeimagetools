@@ -2,6 +2,7 @@ import type { CompressionFormat, ExportFormat, Tool } from "./types";
 import type { ToolDefinition } from "./tools";
 import type { Config as MixpanelConfig } from "mixpanel-browser";
 import type { HeicDiagnosticProperties } from "./heic-validation";
+import { getLocaleFromPath } from "./i18n/locales";
 
 type MixpanelClient = typeof import("mixpanel-browser").default;
 
@@ -95,6 +96,7 @@ export interface ToolAnalyticsContext {
 }
 
 export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Partial<HeicDiagnosticProperties> {
+  locale?: string;
   product_id?: "safeimagetools";
   site_id?: string;
   hostname?: string;
@@ -474,6 +476,7 @@ function getCommonAnalyticsProperties(): Partial<AnalyticsProperties> {
     site_id: "safeimagetools.com",
     hostname,
     page_path: window.location.pathname,
+    locale: getLocaleFromPath(window.location.pathname),
     ...getSessionAnalyticsContext(),
     environment,
     is_internal: environment !== "production" || volatileInternal,
