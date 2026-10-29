@@ -20,4 +20,3 @@ export function getPageTranslator(url: URL) {
     link: (href: string) => localizeHref(href, locale),
   };
 }
-

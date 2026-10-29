@@ -45,4 +45,3 @@ export function selectSuggestedLocale({
   const hint = country ? countryHints[country.toUpperCase()] : undefined;
   return hint && locales.some((locale) => locale.code === hint) ? hint : "en";
 }
-

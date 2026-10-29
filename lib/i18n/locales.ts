@@ -82,4 +82,3 @@ export function localePath(pathname: string, locale: string): string {
   const path = stripLocale(pathname);
   return locale === defaultLocale ? path : `/${locale}${path === "/" ? "" : path}`;
 }
-

@@ -54,4 +54,3 @@ if (!FixedPage && !tool && !guide) throw new Error(`No renderer for localized pa
 ---
 
 {FixedPage ? <FixedPage /> : tool ? <ToolRoute tool={tool} /> : guide ? <GuideRoute guide={guide} /> : null}
-

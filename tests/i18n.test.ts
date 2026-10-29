@@ -19,4 +19,3 @@ test("language suggestions prefer explicit choice and ordered browser languages"
   assert.equal(selectSuggestedLocale({ languages: ["es-ES"], locales, country: "DE", countryHints: { DE: "de" } }), "de");
   assert.equal(selectSuggestedLocale({ languages: ["es-ES"], locales }), "en");
 });
-

@@ -49,4 +49,3 @@ if (reviewLocales.length === 0) {
   }
   console.log(`Verified ${reviewLocales.join(", ")} review locale routes are noindex, canonicalized, and excluded from production sitemap.`);
 }
-

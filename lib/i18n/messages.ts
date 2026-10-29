@@ -140,4 +140,3 @@ export function createTranslator(locale: string) {
   };
   return { t, tx };
 }
-

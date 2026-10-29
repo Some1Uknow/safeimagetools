@@ -81,4 +81,3 @@ export function localizeHref(href: string, locale: string): string {
 
   return `${localePath(page.path, locale)}${url.search}${url.hash}`;
 }
-
