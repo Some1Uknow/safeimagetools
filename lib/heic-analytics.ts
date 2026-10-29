@@ -24,6 +24,7 @@ export class HeicAnalyticsFlow {
   private readonly track: AnalyticsTrack;
   private readonly context?: ToolAnalyticsContext;
   private started = false;
+  private hasUploaded = false;
   private imageLoaded = false;
   private exportStarted = false;
   private completed = false;
@@ -50,6 +51,17 @@ export class HeicAnalyticsFlow {
       validation_stage: "file_selected",
       normalized_error_code: "none",
       conversion_outcome: "in_progress",
+    }, true);
+  }
+
+  uploaded() {
+    if (!this.started || this.settled || this.hasUploaded || !this.context) return;
+    this.hasUploaded = true;
+    this.emit("file_uploaded", {
+      validation_stage: "file_selected",
+      normalized_error_code: "none",
+      conversion_outcome: "in_progress",
+      result: "success",
     }, true);
   }
 

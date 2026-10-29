@@ -22,6 +22,7 @@ import {
 } from "@/lib/image-client";
 import { makeCutoutPreview, prepareLocalPreview } from "@/lib/image-preview";
 import PremiumDialog from "./PremiumDialog";
+import { captureAnalyticsEvent, createAnalyticsId, type AnalyticsErrorCategory } from "@/lib/analytics";
 
 const MAX_ITEMS = 20;
 const MAX_TOTAL_BYTES = 100 * 1024 * 1024;
@@ -33,6 +34,8 @@ type ItemState = "queued" | "processing" | "done" | "failed" | "cancelled";
 interface Item {
   id: string;
   file: File;
+  taskAttemptId: string;
+  exportId?: string;
   state: ItemState;
   jobId?: string;
   preview?: Blob;
@@ -42,6 +45,32 @@ interface Item {
   hdWidth?: number;
   hdHeight?: number;
   error?: string;
+}
+
+const analyticsContext = {
+  tool_id: "bulk-background-remover",
+  canonical_slug: "/bulk-background-remover",
+  family: "ai-image",
+  operation: "portrait-ai-batch",
+  tool_category: "ai-image",
+};
+
+function analyticsFormat(file: File) {
+  const mime = file.type.toLowerCase();
+  if (mime === "image/jpeg") return "jpeg";
+  if (mime === "image/png") return "png";
+  if (mime === "image/webp") return "webp";
+  return "unknown";
+}
+
+function analyticsErrorCategory(error: unknown): AnalyticsErrorCategory {
+  if (error instanceof ImageClientError) {
+    if (["unsupported_file", "animated_image", "staging_tester_required"].includes(error.code)) return "unsupported_format";
+    if (["image_too_large", "upload_too_large"].includes(error.code)) return "invalid_image";
+    if (error.code === "network_error" || error.code === "request_timeout") return "file_read_error";
+    if (error.code === "download_failed" || error.code === "preview_missing") return "download_error";
+  }
+  return "unknown";
 }
 
 function wait(milliseconds: number, signal: AbortSignal): Promise<void> {
@@ -141,6 +170,10 @@ export default function BulkBackgroundRemover() {
   const completed = items.filter((item) => item.state === "done" && item.preview);
   const queued = items.filter((item) => item.state === "queued");
 
+  useEffect(() => {
+    captureAnalyticsEvent("tool_viewed", analyticsContext);
+  }, []);
+
   useEffect(() => () => {
     abortRef.current?.abort();
     for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
@@ -151,7 +184,7 @@ export default function BulkBackgroundRemover() {
     setItems((current) => current.map((item) => item.id === id ? update(item) : item));
   }, []);
 
-  const addFiles = useCallback(async (list: FileList | File[]) => {
+  const addFiles = useCallback(async (list: FileList | File[], uploadMethod: "file_picker" | "drag_drop" = "file_picker") => {
     const incoming = Array.from(list);
     if (incoming.length === 0) return;
     if (isProcessing || isPreflighting) return;
@@ -170,6 +203,16 @@ export default function BulkBackgroundRemover() {
     setIsPreflighting(true);
     const additions: Item[] = [];
     for (const file of incoming) {
+      const taskAttemptId = createAnalyticsId();
+      const uploadProperties = {
+        ...analyticsContext,
+        task_attempt_id: taskAttemptId,
+        file_count: 1,
+        processing_mode: "server" as const,
+        upload_method: uploadMethod,
+        input_format: analyticsFormat(file),
+      };
+      captureAnalyticsEvent("upload_started", uploadProperties, true);
       try {
         if (file.size > MAX_ITEM_BYTES) throw new Error("Choose an image under 10 MB.");
         const checked = await preflightBatchFile(file, { createThumbnail: async () => undefined });
@@ -177,8 +220,17 @@ export default function BulkBackgroundRemover() {
           throw new Error("Choose an image up to 8 megapixels with an edge no longer than 8,192 pixels.");
         }
         const normalizedFile = new File([file], file.name, { type: checked.format === "jpeg" ? "image/jpeg" : `image/${checked.format}`, lastModified: file.lastModified });
-        additions.push({ id: crypto.randomUUID(), file: normalizedFile, state: "queued" });
+        const itemId = createAnalyticsId();
+        additions.push({ id: itemId, taskAttemptId, file: normalizedFile, state: "queued" });
+        const acceptedProperties = { ...uploadProperties, input_format: checked.format, result: "success" as const };
+        captureAnalyticsEvent("file_uploaded", acceptedProperties, true);
+        captureAnalyticsEvent("image_loaded", acceptedProperties, true);
       } catch (error) {
+        captureAnalyticsEvent("upload_failed", {
+          ...uploadProperties,
+          result: "failure",
+          failure_category: error instanceof Error && error.message.includes("supported") ? "unsupported_format" : "invalid_image",
+        }, true);
         setValidationError(error instanceof Error ? error.message : "One of these files is not a supported still image.");
         break;
       }
@@ -197,13 +249,27 @@ export default function BulkBackgroundRemover() {
     try {
       for (const item of queued) {
         if (controller.signal.aborted) break;
+        const exportId = createAnalyticsId();
         updateItem(item.id, (current) => ({ ...current, state: "processing", error: undefined }));
         setActiveMessage(`Processing ${item.file.name}…`);
+        updateItem(item.id, (current) => ({ ...current, exportId }));
+        const exportProperties = {
+          ...analyticsContext,
+          task_attempt_id: item.taskAttemptId,
+          export_id: exportId,
+          file_count: 1,
+          processing_mode: "server" as const,
+          input_format: analyticsFormat(item.file),
+          output_format: preservedOutputFormat(item.file, true),
+        };
+        let exportStarted = false;
         try {
           const created = await createImageJob("remove-background", newImageOperationId(), controller.signal);
           activeJobIdRef.current = created.jobId;
           updateItem(item.id, (current) => ({ ...current, jobId: created.jobId }));
           await uploadImage(created, item.file, controller.signal);
+          captureAnalyticsEvent("export_started", exportProperties, true);
+          exportStarted = true;
           await submitImageJob(created.jobId, newImageOperationId(), controller.signal);
           const status = await waitForImage(created.jobId, controller.signal, (current) => {
             if (current.hdDimensions) updateItem(item.id, (existing) => ({ ...existing, hdWidth: current.hdDimensions!.width, hdHeight: current.hdDimensions!.height }));
@@ -236,6 +302,14 @@ export default function BulkBackgroundRemover() {
             hdHeight: status.hdDimensions?.height ?? current.hdHeight,
             error: undefined,
           }));
+          captureAnalyticsEvent("export_completed", {
+            ...exportProperties,
+            output_bytes: preview.size,
+            output_width: signed.dimensions.width,
+            output_height: signed.dimensions.height,
+            result: "success",
+          }, true);
+          captureAnalyticsEvent("result_viewed", { ...exportProperties, result: "success" }, true);
           void billing.refresh();
         } catch (error) {
           if (controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) {
@@ -244,6 +318,11 @@ export default function BulkBackgroundRemover() {
           }
           const message = safeMessage(error);
           updateItem(item.id, (current) => ({ ...current, state: "failed", error: message }));
+          captureAnalyticsEvent(exportStarted ? "export_failed" : "upload_failed", {
+            ...exportProperties,
+            result: "failure",
+            failure_category: analyticsErrorCategory(error),
+          }, true);
           if (error instanceof ImageClientError && ["free_daily_limit", "image_queue_full", "staging_tester_required"].includes(error.code)) {
             setActiveMessage(message);
             break;
@@ -266,10 +345,33 @@ export default function BulkBackgroundRemover() {
     setActiveMessage("Stopping after the current request…");
   }, []);
 
+  const downloadPreview = useCallback((item: Item) => {
+    if (!item.preview) return;
+    downloadBlob(item.preview, downloadName(item.file, "background-removed-preview"));
+    captureAnalyticsEvent("download_clicked", {
+      ...analyticsContext,
+      task_attempt_id: item.taskAttemptId,
+      export_id: item.exportId,
+      file_count: 1,
+      processing_mode: "server",
+      output_format: preservedOutputFormat(item.file, true),
+      result: "success",
+    }, true);
+  }, []);
+
   const downloadZip = useCallback(async () => {
     if (completed.length === 0 || zipBusy) return;
+    const exportId = createAnalyticsId();
+    const exportProperties = {
+      ...analyticsContext,
+      export_id: exportId,
+      file_count: completed.length,
+      processing_mode: "batch" as const,
+      output_format: "zip" as const,
+    };
     setZipBusy(true);
     setZipError("");
+    captureAnalyticsEvent("export_started", exportProperties, true);
     try {
       const used = new Set<string>();
       const entries = completed.flatMap((item) => item.preview ? [{
@@ -277,9 +379,13 @@ export default function BulkBackgroundRemover() {
         blob: item.preview,
       }] : []);
       const zip = await createBatchArchive(entries);
+      captureAnalyticsEvent("export_completed", { ...exportProperties, output_bytes: zip.size, result: "success" }, true);
+      captureAnalyticsEvent("result_viewed", { ...exportProperties, result: "success" }, true);
       downloadBlob(zip, "safeimagetools-bulk-background-remover.zip");
+      captureAnalyticsEvent("download_clicked", { ...exportProperties, result: "success" }, true);
     } catch (error) {
       setZipError(error instanceof Error ? error.message : "The ZIP could not be created. Download images individually.");
+      captureAnalyticsEvent("export_failed", { ...exportProperties, result: "failure", failure_category: "encoding_failure" }, true);
     } finally {
       setZipBusy(false);
     }
@@ -303,6 +409,17 @@ export default function BulkBackgroundRemover() {
       return;
     }
     const controller = new AbortController();
+    const exportId = createAnalyticsId();
+    const exportProperties = {
+      ...analyticsContext,
+      task_attempt_id: item.taskAttemptId,
+      export_id: exportId,
+      file_count: 1,
+      processing_mode: "server" as const,
+      input_format: analyticsFormat(item.file),
+      output_format: preservedOutputFormat(item.file, true),
+    };
+    captureAnalyticsEvent("export_started", exportProperties, true);
     setActiveMessage(`Preparing HD result for ${item.file.name}…`);
     try {
       const render = await createImageRender(item.jobId, 0, newImageOperationId(), controller.signal);
@@ -310,7 +427,10 @@ export default function BulkBackgroundRemover() {
       const signed = await getImageDownload(item.jobId, "hd", render.renderId, controller.signal);
       if (!signed.downloadUrl) throw new ImageClientError("This HD download is unavailable.", "download_failed", 0);
       const output = await preserveDownloadedFormat(await fetchPrivateImage(signed.downloadUrl, controller.signal), item.file, true);
+      captureAnalyticsEvent("export_completed", { ...exportProperties, output_bytes: output.size, result: "success" }, true);
+      captureAnalyticsEvent("result_viewed", { ...exportProperties, result: "success" }, true);
       downloadBlob(output, downloadName(item.file, "background-removed-hd"));
+      captureAnalyticsEvent("download_clicked", { ...exportProperties, image_tier: "hd", result: "success" }, true);
       setActiveMessage(`HD result downloaded for ${item.file.name}.`);
       void billing.refresh();
     } catch (error) {
@@ -321,6 +441,7 @@ export default function BulkBackgroundRemover() {
         setDialogOpen(true);
       } else {
         setActiveMessage(safeMessage(error));
+        captureAnalyticsEvent("export_failed", { ...exportProperties, result: "failure", failure_category: analyticsErrorCategory(error) }, true);
       }
     }
   }, [billing]);
@@ -338,8 +459,8 @@ export default function BulkBackgroundRemover() {
 
   const selectFreePreview = useCallback(() => {
     setDialogOpen(false);
-    if (paywallItem?.preview) downloadBlob(paywallItem.preview, downloadName(paywallItem.file, "background-removed-preview"));
-  }, [paywallItem]);
+    if (paywallItem) downloadPreview(paywallItem);
+  }, [downloadPreview, paywallItem]);
 
   return <section className="bg-[var(--sit-paper)] p-3 sm:p-5 lg:p-7" data-testid="bulk-background-remover">
     <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,0.7fr)] lg:gap-6">
@@ -349,12 +470,12 @@ export default function BulkBackgroundRemover() {
           onDragEnter={(event) => { event.preventDefault(); setIsDragging(true); }}
           onDragOver={(event) => { event.preventDefault(); }}
           onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false); }}
-          onDrop={(event) => { event.preventDefault(); setIsDragging(false); if (event.dataTransfer.files.length) void addFiles(event.dataTransfer.files); }}
+          onDrop={(event) => { event.preventDefault(); setIsDragging(false); if (event.dataTransfer.files.length) void addFiles(event.dataTransfer.files, "drag_drop"); }}
         >
           <p id="bulk-background-upload-heading" className="text-sm font-semibold text-[var(--sit-ink)]">Choose images to remove backgrounds</p>
           <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Add up to {MAX_ITEMS} static JPG, PNG, or WebP photos. Each image runs one at a time.</p>
           <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Up to 10 MB and 8 megapixels per image · 100 MiB total · previews follow account limits · each eligible HD result uses one credit</p>
-          <input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { if (event.currentTarget.files) void addFiles(event.currentTarget.files); event.currentTarget.value = ""; }} className="sr-only" aria-label="Choose multiple JPG, PNG, or WebP images" disabled={isProcessing || isPreflighting} />
+          <input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { if (event.currentTarget.files) void addFiles(event.currentTarget.files, "file_picker"); event.currentTarget.value = ""; }} className="sr-only" aria-label="Choose multiple JPG, PNG, or WebP images" disabled={isProcessing || isPreflighting} />
           <button type="button" onClick={() => inputRef.current?.click()} disabled={isProcessing || isPreflighting} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{isPreflighting ? "Checking images…" : items.length ? "Add images" : "Choose images"}</button>
           {validationError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{validationError}</p>}
         </div>
@@ -384,7 +505,7 @@ export default function BulkBackgroundRemover() {
               </div>
               <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
                 {item.state === "done" && item.preview && <>
-                  <button type="button" onClick={() => downloadBlob(item.preview!, downloadName(item.file, "background-removed-preview"))} className="min-h-9 rounded border border-[#c9cbc5] px-2.5 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download preview</button>
+                  <button type="button" onClick={() => downloadPreview(item)} className="min-h-9 rounded border border-[#c9cbc5] px-2.5 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download preview</button>
                   <button type="button" onClick={() => void downloadHd(item)} className="min-h-9 rounded bg-[var(--sit-accent)] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download HD · 1 credit</button>
                 </>}
                 {!isProcessing && <button type="button" onClick={() => removeItem(item.id)} aria-label={`Remove ${item.file.name} from batch`} className="min-h-8 px-2 text-xs font-medium text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Remove</button>}

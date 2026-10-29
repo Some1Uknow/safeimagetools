@@ -132,6 +132,14 @@ export function FormatConverter({ task }: FormatConverterProps) {
       return;
     }
 
+    if (toolContext) captureAnalyticsEvent("file_uploaded", {
+      ...uploadProperties,
+      input_format: detectedFormat,
+      validation_stage: "file_selected",
+      normalized_error_code: "none",
+      conversion_outcome: "in_progress",
+    }, true);
+
     const url = URL.createObjectURL(file);
     setIsLoading(true);
     try {

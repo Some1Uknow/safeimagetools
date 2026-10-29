@@ -179,6 +179,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
     canonical_slug: `/${routeSlug}`,
     family: task === "crop" ? "crop" : task === "watermark" ? "watermark" : "batch",
     operation: task === "crop" || task === "watermark" ? task : `batch-${task}`,
+    tool_category: task === "crop" ? "crop" : task === "watermark" ? "watermark" : "batch",
   }), [routeSlug, task]);
   const billing = useBillingState();
   const [premiumOpen, setPremiumOpen] = useState(false);
@@ -436,6 +437,14 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         if (analyticsContext) {
           analyticsContext.inputFormat = result.format;
           analyticsContext.inputPixelBucket = getInputPixelBucket(result.width, result.height);
+          captureAnalyticsEvent("file_uploaded", {
+            ...analyticsToolContext,
+            ...getBatchItemAnalyticsProperties(analyticsContext),
+            batch_task: task,
+            input_format: result.format,
+            result: "success",
+            upload_duration_ms: Math.round(performance.now() - analyticsContext.uploadStartedAt),
+          });
           captureAnalyticsEvent("image_loaded", {
             ...analyticsToolContext,
             ...getBatchItemAnalyticsProperties(analyticsContext),
@@ -656,6 +665,13 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         output_width: update.result.width,
         output_height: update.result.height,
         duration_ms: Math.round(performance.now() - (analyticsContext.exportStartedAt ?? performance.now())),
+        result: "success",
+      });
+      captureAnalyticsEvent("result_viewed", {
+        ...analyticsToolContext,
+        ...getBatchItemAnalyticsProperties(analyticsContext),
+        batch_task: task,
+        output_format: update.result.format,
         result: "success",
       });
       analyticsContext.exportStartedAt = undefined;
@@ -992,6 +1008,15 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         output_format: "zip",
         output_bytes: archive.size,
         duration_ms: Math.round(performance.now() - exportStartedAt),
+        result: "success",
+      });
+      captureAnalyticsEvent("result_viewed", {
+        ...analyticsToolContext,
+        flow_id: flowId,
+        export_id: exportId,
+        batch_task: task,
+        batch_file_count: completedItems.length,
+        output_format: "zip",
         result: "success",
       });
       downloadBlob(archive, getBatchArchiveFilename(task), ownedObjectUrlsRef.current);

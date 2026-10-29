@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createBatchArchive } from "@/lib/batch/archive";
-import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
+import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext, type AnalyticsErrorCategory } from "@/lib/analytics";
 import { processUtility } from "@/lib/utilities/process";
 import type { UtilityImageFormat, UtilityOutput, UtilitySettings, UtilityToolId } from "@/lib/utilities/types";
 import { utilityWorkspaceConfig } from "@/lib/utilities/workspace-config";
@@ -40,6 +40,23 @@ function analyticsFormat(mimeType?: string): "jpeg" | "png" | "webp" | "avif" | 
   if (mimeType === "application/zip") return "zip";
   if (mimeType === "image/x-icon") return "ico";
   if (mimeType?.startsWith("text/")) return "text";
+}
+
+function analyticsInputFormat(file?: File) {
+  const format = analyticsFormat(file?.type.toLowerCase());
+  if (format) return format;
+  const extension = file?.name.split(".").pop()?.toLowerCase();
+  if (extension === "jpg" || extension === "jpeg") return "jpeg";
+  if (["png", "webp", "avif", "gif", "pdf", "ico", "mp4", "webm", "mov"].includes(extension ?? "")) return extension;
+  return "unknown";
+}
+
+function utilityErrorCategory(failure: unknown): AnalyticsErrorCategory {
+  const message = failure instanceof Error ? failure.message.toLowerCase() : "";
+  if (message.includes("dimension") || message.includes("size")) return "invalid_dimensions";
+  if (message.includes("decode") || message.includes("read")) return "image_decode_error";
+  if (message.includes("format") || message.includes("encode") || message.includes("canvas")) return "encoding_failure";
+  return "unknown";
 }
 
 
@@ -81,6 +98,12 @@ export function UtilityWorkspace({ task }: Props) {
   const [collageSlotUrls, setCollageSlotUrls] = useState<(string | null)[]>([]);
   const [pairSlotUrls, setPairSlotUrls] = useState<(string | null)[]>([]);
   const pointerGestureRef = useRef<{ pointerId: number; mode: "draw" | "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
+  const loadedFilesRef = useRef(new Set<File>());
+  const taskAttemptIdRef = useRef<string | null>(null);
+  const exportIdRef = useRef<string | null>(null);
+  const resultViewedExportRef = useRef<string | null>(null);
+  const zipExportIdRef = useRef<string | null>(null);
+  const zipDownloadIndexRef = useRef(0);
   const context = useMemo(() => getToolAnalyticsContext(task), [task]);
   const previewFile = files[0];
   const previewUrl = previewResource && previewResource.file === previewFile ? previewResource.url : null;
@@ -103,6 +126,50 @@ export function UtilityWorkspace({ task }: Props) {
       : id === "watermark-image"
         ? files.length >= minRequired && (String(settings.text ?? "").trim().length > 0 || Boolean(watermarkLogo))
       : files.length >= minRequired);
+
+  const trackFileSelection = useCallback((selected: File[], uploadMethod: "file_picker" | "drag_drop") => {
+    if (!context || selected.length === 0) return;
+    const formats = selected.map(analyticsInputFormat);
+    const inputFormat = formats.every((format) => format === formats[0]) ? formats[0] : undefined;
+    const properties = {
+      ...context,
+      file_count: selected.length,
+      processing_mode: selected.length > 1 ? "batch" as const : "client" as const,
+      upload_method: uploadMethod,
+      ...(inputFormat ? { input_format: inputFormat } : {}),
+    };
+    captureAnalyticsEvent("upload_started", properties, true);
+    captureAnalyticsEvent("file_uploaded", { ...properties, result: "success" }, true);
+  }, [context]);
+
+  const markImageLoaded = useCallback((file: File | undefined) => {
+    if (!context || !file || loadedFilesRef.current.has(file)) return;
+    loadedFilesRef.current.add(file);
+    captureAnalyticsEvent("image_loaded", {
+      ...context,
+      file_count: 1,
+      processing_mode: "client",
+      input_format: analyticsInputFormat(file),
+      result: "success",
+    }, true);
+  }, [context]);
+
+  useEffect(() => {
+    if (stage !== "result" || results.length === 0 || !context || !exportIdRef.current) return;
+    if (resultViewedExportRef.current === exportIdRef.current) return;
+    resultViewedExportRef.current = exportIdRef.current;
+    const firstResult = results[0];
+    const selectedCount = id === "combine-images" ? pairFiles.filter(Boolean).length : id === "photo-collage" ? collageSlots.filter(Boolean).length : files.length;
+    captureAnalyticsEvent("result_viewed", {
+      ...context,
+      task_attempt_id: taskAttemptIdRef.current ?? undefined,
+      export_id: exportIdRef.current,
+      file_count: selectedCount,
+      processing_mode: selectedCount > 1 ? "batch" : "client",
+      output_format: analyticsFormat(firstResult?.mimeType),
+      result: "success",
+    }, true);
+  }, [collageSlots, context, files.length, id, pairFiles, results, stage]);
 
   useEffect(() => {
     if (!previewFile) { setPreviewResource(null); return; }
@@ -310,12 +377,13 @@ export function UtilityWorkspace({ task }: Props) {
     return incoming;
   }, [files, id, maxAllowed, stage]);
 
-  const selectIncomingFiles = useCallback((incoming: File[], append = false) => {
+  const selectIncomingFiles = useCallback((incoming: File[], append = false, uploadMethod: "file_picker" | "drag_drop" = "file_picker") => {
     if (incoming.length === 0) return;
     if (id === "combine-images") {
       const selected = incoming.slice(0, 2);
       setPairFiles([selected[0] ?? null, selected[1] ?? null]);
       chooseFiles(selected, { stage: "edit" });
+      trackFileSelection(selected, uploadMethod);
       return;
     }
     if (id === "photo-collage") {
@@ -330,16 +398,19 @@ export function UtilityWorkspace({ task }: Props) {
       setCollageCount(count);
       setCollageSlots([...slots.slice(0, count), ...Array.from({ length: Math.max(0, count - slots.length) }, () => null)]);
       chooseFiles(selected, { stage: "edit" });
+      trackFileSelection(append ? incoming.slice(0, Math.max(0, maxAllowed - files.length)) : selected, uploadMethod);
       return;
     }
+    const accepted = (append ? incoming.slice(0, Math.max(0, maxAllowed - files.length)) : incoming.slice(0, maxAllowed));
     chooseFiles(incoming, { append, stage: "edit" });
-  }, [chooseFiles, collageSlots, files, id, maxAllowed]);
+    trackFileSelection(accepted, uploadMethod);
+  }, [chooseFiles, collageSlots, files, id, maxAllowed, trackFileSelection]);
 
   const onFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
     const incoming = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
     const append = filePickerModeRef.current === "append" && isMultiple;
-    selectIncomingFiles(incoming, append);
+    selectIncomingFiles(incoming, append, "file_picker");
     filePickerModeRef.current = "replace";
   };
 
@@ -367,8 +438,12 @@ export function UtilityWorkspace({ task }: Props) {
     setProgress({ completed: 0, total: selected.length });
     const attemptId = createAnalyticsId();
     const exportId = createAnalyticsId();
-    const inputFormat = selected[0]?.type.split("/")[1] ?? (selected[0]?.name.split(".").pop()?.toLowerCase() || "unknown");
-    if (context) captureAnalyticsEvent("export_started", { ...context, task_attempt_id: attemptId, export_id: exportId, input_format: inputFormat });
+    taskAttemptIdRef.current = attemptId;
+    exportIdRef.current = exportId;
+    resultViewedExportRef.current = null;
+    const inputFormat = analyticsInputFormat(selected[0]);
+    const processingMode = selected.length > 1 ? "batch" as const : "client" as const;
+    if (context) captureAnalyticsEvent("export_started", { ...context, task_attempt_id: attemptId, export_id: exportId, file_count: selected.length, processing_mode: processingMode, input_format: inputFormat });
     try {
       const outputs = await processUtility(id, {
         files: selected,
@@ -381,12 +456,12 @@ export function UtilityWorkspace({ task }: Props) {
       setResults(outputs);
       setStage("result");
       setNotice(outputs.map((item) => item.notice).filter(Boolean).join(" ") || null);
-      if (context) captureAnalyticsEvent("export_completed", { ...context, task_attempt_id: attemptId, export_id: exportId, output_format: analyticsFormat(outputs[0]?.mimeType), output_bytes: outputs.reduce((sum, item) => sum + item.blob.size, 0), result: "success" });
+      if (context) captureAnalyticsEvent("export_completed", { ...context, task_attempt_id: attemptId, export_id: exportId, file_count: selected.length, processing_mode: processingMode, input_format: inputFormat, output_format: analyticsFormat(outputs[0]?.mimeType), output_bytes: outputs.reduce((sum, item) => sum + item.blob.size, 0), result: "success" });
     } catch (failure) {
       if (controller.signal.aborted || !mountedRef.current || activeJobRef.current !== jobId) return;
       const message = failure instanceof Error ? failure.message : "The tool could not create this result. Try another file or settings.";
       setError(message);
-      if (context) captureAnalyticsEvent("export_failed", { ...context, task_attempt_id: attemptId, export_id: exportId, input_format: inputFormat, failure_category: "unknown", result: "failure" });
+      if (context) captureAnalyticsEvent("export_failed", { ...context, task_attempt_id: attemptId, export_id: exportId, file_count: selected.length, processing_mode: processingMode, input_format: inputFormat, failure_category: utilityErrorCategory(failure), result: "failure" });
     } finally {
       if (activeControllerRef.current === controller) activeControllerRef.current = null;
       if (mountedRef.current && activeJobRef.current === jobId) setBusy(false);
@@ -397,9 +472,19 @@ export function UtilityWorkspace({ task }: Props) {
     if (zipBusy || results.length < 2) return;
     const jobId = ++zipJobRef.current;
     const controller = new AbortController();
+    const zipExportId = createAnalyticsId();
+    zipExportIdRef.current = zipExportId;
+    zipDownloadIndexRef.current = 0;
     zipControllerRef.current = controller;
     setZipBusy(true);
     setError(null);
+    if (context) captureAnalyticsEvent("export_started", {
+      ...context,
+      export_id: zipExportId,
+      file_count: results.length,
+      processing_mode: "batch",
+      output_format: "zip",
+    }, true);
     try {
       const archive = await createBatchArchive(
         results.map((item) => ({ name: item.filename, blob: item.blob })),
@@ -407,9 +492,31 @@ export function UtilityWorkspace({ task }: Props) {
       );
       if (controller.signal.aborted || !mountedRef.current || zipJobRef.current !== jobId) return;
       setZipUrl(URL.createObjectURL(archive));
+      if (context) {
+        const properties = {
+          ...context,
+          export_id: zipExportId,
+          file_count: results.length,
+          processing_mode: "batch" as const,
+          output_format: "zip" as const,
+          output_bytes: archive.size,
+          result: "success" as const,
+        };
+        captureAnalyticsEvent("export_completed", properties, true);
+        captureAnalyticsEvent("result_viewed", properties, true);
+      }
     } catch (failure) {
       if (controller.signal.aborted || !mountedRef.current || zipJobRef.current !== jobId) return;
       setError(failure instanceof Error ? failure.message : "The ZIP could not be created. Download files individually.");
+      if (context) captureAnalyticsEvent("export_failed", {
+        ...context,
+        export_id: zipExportId,
+        file_count: results.length,
+        processing_mode: "batch",
+        output_format: "zip",
+        failure_category: "encoding_failure",
+        result: "failure",
+      }, true);
     } finally {
       if (zipControllerRef.current === controller) zipControllerRef.current = null;
       if (mountedRef.current && zipJobRef.current === jobId) setZipBusy(false);
@@ -436,6 +543,12 @@ export function UtilityWorkspace({ task }: Props) {
     setWatermarkLogo(null);
     setWatermarkPreviewError(null);
     setStage(id === "og-image-generator" ? "edit" : "upload");
+    loadedFilesRef.current.clear();
+    taskAttemptIdRef.current = null;
+    exportIdRef.current = null;
+    resultViewedExportRef.current = null;
+    zipExportIdRef.current = null;
+    zipDownloadIndexRef.current = 0;
     setCollageCount(2);
     setCollageSlots([null, null]);
     setPairFiles([null, null]);
@@ -448,6 +561,7 @@ export function UtilityWorkspace({ task }: Props) {
     next[index] = file;
     setCollageSlots(next);
     chooseFiles(next.filter((item): item is File => item !== null), { stage: "edit" });
+    if (file) trackFileSelection([file], "file_picker");
   };
 
   const changeCollageCount = (count: number) => {
@@ -533,6 +647,35 @@ export function UtilityWorkspace({ task }: Props) {
     }
   };
 
+  const trackResultDownload = (result: UtilityOutput, index: number) => {
+    if (!context) return;
+    const selectedCount = id === "combine-images" ? pairFiles.filter(Boolean).length : id === "photo-collage" ? collageSlots.filter(Boolean).length : files.length;
+    captureAnalyticsEvent("download_clicked", {
+      ...context,
+      task_attempt_id: taskAttemptIdRef.current ?? undefined,
+      export_id: exportIdRef.current ?? undefined,
+      file_count: selectedCount,
+      processing_mode: selectedCount > 1 ? "batch" : "client",
+      output_format: analyticsFormat(result.mimeType),
+      download_click_index: index + 1,
+      result: "success",
+    }, true);
+  };
+
+  const trackZipDownload = () => {
+    if (!context || !zipExportIdRef.current) return;
+    zipDownloadIndexRef.current += 1;
+    captureAnalyticsEvent("download_clicked", {
+      ...context,
+      export_id: zipExportIdRef.current,
+      file_count: results.length,
+      processing_mode: "batch",
+      output_format: "zip",
+      download_click_index: zipDownloadIndexRef.current,
+      result: "success",
+    }, true);
+  };
+
   const reorder = (index: number, direction: -1 | 1) => {
     const next = [...files];
     const other = index + direction;
@@ -574,8 +717,8 @@ export function UtilityWorkspace({ task }: Props) {
 
     {stage === "upload" && <div className="flex min-h-[480px] flex-1 flex-col">
       <UploadZone
-        onFileSelect={(file) => selectIncomingFiles([file])}
-        onFilesSelect={(incoming) => selectIncomingFiles(incoming)}
+        onFileSelect={(file, uploadMethod) => selectIncomingFiles([file], false, uploadMethod)}
+        onFilesSelect={(incoming, uploadMethod) => selectIncomingFiles(incoming, false, uploadMethod)}
         onOpenFile={() => openFilePicker()}
         isLoading={busy}
         taskTitle={task.uploadHeading ?? "Select an image"}
@@ -627,23 +770,23 @@ export function UtilityWorkspace({ task }: Props) {
             >
               {id === "photo-collage" ? <div className="grid h-full min-h-0 w-full max-w-5xl gap-2 p-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${collageColumns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${collageRows}, minmax(0, 1fr))`, backgroundColor: collagePreviewTransparent ? "transparent" : String(settings.background ?? "#ffffff") }}>
                 {collageSlots.slice(0, collageCount).map((file, index) => <div key={`preview-slot-${index}`} className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-sm" style={{ backgroundColor: collagePreviewTransparent ? "transparent" : String(settings.background ?? "#ffffff") }}>
-                  {file && collageSlotUrls[index] ? <img src={collageSlotUrls[index]!} alt={`Photo ${index + 1} in collage`} className="h-full w-full" style={{ objectFit: settings.fit === "fit" ? "contain" : "cover" }} /> : <span className="text-xs font-semibold text-[var(--sit-muted)]">Photo {index + 1}</span>}
+                  {file && collageSlotUrls[index] ? <img src={collageSlotUrls[index]!} alt={`Photo ${index + 1} in collage`} onLoad={() => markImageLoaded(file)} className="h-full w-full" style={{ objectFit: settings.fit === "fit" ? "contain" : "cover" }} /> : <span className="text-xs font-semibold text-[var(--sit-muted)]">Photo {index + 1}</span>}
                 </div>)}
               </div> : id === "combine-images" ? <div className={`grid h-full min-h-0 w-full max-w-5xl gap-2 sm:gap-3 ${settings.layout === "stacked" ? "grid-cols-1 grid-rows-2" : "grid-cols-2 grid-rows-1"}`}>
                 {pairFiles.map((file, index) => <div key={`pair-preview-${index}`} className="flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-sm bg-[var(--sit-paper)]">
-                  {file && pairSlotUrls[index] ? <img src={pairSlotUrls[index]!} alt={`Image ${index + 1} in combined result`} className="max-h-full max-w-full object-contain" /> : <span className="text-xs font-semibold text-[var(--sit-muted)]">Choose image {index + 1}</span>}
+                  {file && pairSlotUrls[index] ? <img src={pairSlotUrls[index]!} alt={`Image ${index + 1} in combined result`} onLoad={() => markImageLoaded(file)} className="max-h-full max-w-full object-contain" /> : <span className="text-xs font-semibold text-[var(--sit-muted)]">Choose image {index + 1}</span>}
                 </div>)}
               </div> : id === "og-image-generator" && !previewFile ? <div className="flex aspect-[1200/630] max-h-full w-full max-w-5xl items-center justify-center overflow-hidden rounded-lg px-8 py-6 text-center text-white sm:px-16" style={{ backgroundColor: String(settings.background ?? "#253746") }}>
                 <div className="max-w-3xl"><p className="text-2xl font-bold leading-tight sm:text-5xl">{String(settings.title ?? "A clear title for your page")}</p>{String(settings.subtitle ?? "") && <p className="mt-4 text-sm leading-6 text-white/85 sm:text-xl">{String(settings.subtitle)}</p>}</div>
               </div> : id === "og-image-generator" && previewUrl ? <div className="relative flex aspect-[1200/630] max-h-full w-full max-w-5xl items-center justify-center overflow-hidden rounded-lg px-8 py-6 text-center text-white sm:px-16">
-                <img src={previewUrl} alt="Open Graph background image preview" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={previewUrl} alt="Open Graph background image preview" onLoad={() => markImageLoaded(previewFile)} className="absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-black/35" />
                 <div className="relative max-w-3xl"><p className="text-2xl font-bold leading-tight sm:text-5xl">{String(settings.title ?? "A clear title for your page")}</p>{String(settings.subtitle ?? "") && <p className="mt-4 text-sm leading-6 text-white/85 sm:text-xl">{String(settings.subtitle)}</p>}</div>
               </div> : id === "pdf-to-image" && files[0] ? <div className="max-w-sm text-center">
                 <span aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--sit-wash)] text-sm font-bold text-[var(--sit-accent)]">PDF</span>
                 <p className="mt-4 break-all text-sm font-semibold text-[var(--sit-ink)]">{files[0].name}</p>
                 <p className="mt-1 text-xs text-[var(--sit-muted)]">{fileSize(files[0].size)} · preview pages after conversion</p>
-              </div> : id === "video-to-gif" && previewUrl ? <video src={previewUrl} controls className="max-h-full max-w-full rounded-lg bg-black" aria-label="Selected video preview" /> : id === "compress-gif" && previewUrl ? previewUnavailableFor !== previewFile ? <img src={previewUrl} alt="Selected animated GIF preview" onError={() => previewFile && setPreviewUnavailableFor(previewFile)} className="max-h-full max-w-full rounded-lg object-contain" /> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]" role="status">This browser can’t preview this GIF, but you can still try to compress it.</p> : previewFile?.type.startsWith("image/") ? previewUrl && previewUnavailableFor !== previewFile ? <img ref={previewImageRef} onLoad={() => setPreviewBounds((current) => current ? { ...current } : current)} onError={() => setPreviewUnavailableFor(previewFile)} src={previewUrl} alt="Selected image preview" className="h-full max-h-full max-w-full object-contain" /> : <p className="p-8 text-center text-sm text-[var(--sit-muted)]" role="status">{previewUrl ? "This browser can’t preview this image. You can still try creating the result." : "Preparing your image preview…"}</p> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]">Preview will be available after processing.</p>}
+              </div> : id === "video-to-gif" && previewUrl ? <video src={previewUrl} controls className="max-h-full max-w-full rounded-lg bg-black" aria-label="Selected video preview" /> : id === "compress-gif" && previewUrl ? previewUnavailableFor !== previewFile ? <img src={previewUrl} alt="Selected animated GIF preview" onLoad={() => markImageLoaded(previewFile)} onError={() => previewFile && setPreviewUnavailableFor(previewFile)} className="max-h-full max-w-full rounded-lg object-contain" /> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]" role="status">This browser can’t preview this GIF, but you can still try to compress it.</p> : previewFile?.type.startsWith("image/") ? previewUrl && previewUnavailableFor !== previewFile ? <img ref={previewImageRef} onLoad={() => { markImageLoaded(previewFile); setPreviewBounds((current) => current ? { ...current } : current); }} onError={() => setPreviewUnavailableFor(previewFile)} src={previewUrl} alt="Selected image preview" className="h-full max-h-full max-w-full object-contain" /> : <p className="p-8 text-center text-sm text-[var(--sit-muted)]" role="status">{previewUrl ? "This browser can’t preview this image. You can still try creating the result." : "Preparing your image preview…"}</p> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]">Preview will be available after processing.</p>}
 
               {id === "watermark-image" && previewBounds && (String(settings.text ?? "").trim() || watermarkLogo) && <canvas
                 ref={watermarkPreviewCanvasRef}
@@ -703,7 +846,7 @@ export function UtilityWorkspace({ task }: Props) {
             <div><p className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Number of photos</p><div className="flex items-center gap-2"><button type="button" aria-label="Remove one photo from collage" disabled={collageCount <= 2} onClick={() => changeCollageCount(collageCount - 1)} className="min-h-11 min-w-11 rounded-lg border border-[var(--sit-line)] bg-white text-lg disabled:opacity-40">−</button><span aria-live="polite" className="min-w-20 text-center text-sm font-semibold">{collageCount} photos</span><button type="button" aria-label="Add one photo to collage" disabled={collageCount >= 9} onClick={() => changeCollageCount(collageCount + 1)} className="min-h-11 min-w-11 rounded-lg border border-[var(--sit-line)] bg-white text-lg disabled:opacity-40">+</button></div></div>
             <section aria-label="Collage photo slots"><p className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Photos</p><div className="grid grid-cols-2 gap-2">{collageSlots.slice(0, collageCount).map((file, index) => <label key={`collage-slot-${index}`} className="flex min-h-20 cursor-pointer flex-col justify-center rounded-lg border border-[var(--sit-line)] bg-white p-2 focus-within:ring-2 focus-within:ring-[#4264d8]"><span className="truncate text-[11px] font-semibold text-[var(--sit-ink)]">Photo {index + 1}</span><span className="mt-1 truncate text-[10px] text-[var(--sit-muted)]">{file?.name ?? "Choose photo"}</span><input className="sr-only" type="file" accept={workspaceConfig.acceptedFiles} aria-label={`${file ? "Replace" : "Choose"} photo ${index + 1}`} onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (chosen) chooseCollageSlot(index, chosen); }} /></label>)}</div></section>
           </div>}
-          {id === "combine-images" && <section className="mt-4 grid grid-cols-2 gap-2" aria-label="Images to combine">{pairFiles.map((file, index) => <label key={`pair-slot-${index}`} className="flex min-h-24 cursor-pointer flex-col justify-center rounded-lg border border-[var(--sit-line)] bg-white p-2 focus-within:ring-2 focus-within:ring-[#4264d8]"><span className="text-xs font-semibold">Image {index + 1}</span><span className="mt-1 truncate text-[10px] text-[var(--sit-muted)]">{file?.name ?? "Choose image"}</span><input className="sr-only" type="file" accept={workspaceConfig.acceptedFiles} aria-label={`Choose image ${index + 1}`} onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (!chosen) return; const next = [...pairFiles]; next[index] = chosen; setPairFiles(next); chooseFiles(next.filter((item): item is File => item !== null), { stage: "edit" }); }} /></label>)}</section>}
+          {id === "combine-images" && <section className="mt-4 grid grid-cols-2 gap-2" aria-label="Images to combine">{pairFiles.map((file, index) => <label key={`pair-slot-${index}`} className="flex min-h-24 cursor-pointer flex-col justify-center rounded-lg border border-[var(--sit-line)] bg-white p-2 focus-within:ring-2 focus-within:ring-[#4264d8]"><span className="text-xs font-semibold">Image {index + 1}</span><span className="mt-1 truncate text-[10px] text-[var(--sit-muted)]">{file?.name ?? "Choose image"}</span><input className="sr-only" type="file" accept={workspaceConfig.acceptedFiles} aria-label={`Choose image ${index + 1}`} onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (!chosen) return; const next = [...pairFiles]; next[index] = chosen; setPairFiles(next); chooseFiles(next.filter((item): item is File => item !== null), { stage: "edit" }); trackFileSelection([chosen], "file_picker"); }} /></label>)}</section>}
           {((id === "gif-maker" || id === "image-to-pdf") && <section className="mt-4" aria-label={id === "gif-maker" ? "GIF frames" : "PDF pages"}>
             <h3 className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{id === "gif-maker" ? "Frame order" : "Page order"}</h3>
             <ul className="space-y-2">{files.map((file, index) => <li key={`${file.name}-${file.size}-${index}`} className="flex min-h-10 items-center gap-1 rounded-lg border border-[var(--sit-line)] bg-white p-1.5"><span className="min-w-0 flex-1 truncate text-[10px] text-[var(--sit-ink)]">{index + 1}. {file.name}</span><button type="button" disabled={index === 0} aria-label={`Move ${file.name} up`} onClick={() => reorder(index, -1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↑</button><button type="button" disabled={index === files.length - 1} aria-label={`Move ${file.name} down`} onClick={() => reorder(index, 1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↓</button><button type="button" aria-label={`Remove ${file.name}`} onClick={() => chooseFiles(files.filter((_, fileIndex) => fileIndex !== index), { stage: "edit" })} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs">×</button></li>)}</ul>
@@ -742,7 +885,7 @@ export function UtilityWorkspace({ task }: Props) {
               <p>{result.width && result.height ? `${result.width} × ${result.height}px · ` : ""}{fileSize(result.blob.size)} · {result.mimeType}</p>
             </div>
             <div className="mx-auto flex w-full max-w-[452px] shrink-0 flex-col gap-3 px-0 pb-1">
-              {resultUrls[0] ? <a href={resultUrls[0]} download={result.filename} className="inline-flex items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{downloadLabel}</a> : <button type="button" disabled className="bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white opacity-50">Preparing download…</button>}
+              {resultUrls[0] ? <a href={resultUrls[0]} download={result.filename} onClick={() => trackResultDownload(result, 0)} className="inline-flex items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{downloadLabel}</a> : <button type="button" disabled className="bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white opacity-50">Preparing download…</button>}
               <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm"><button type="button" onClick={() => setStage("edit")} className="font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button></div>
             </div>
           </section>;
@@ -753,10 +896,10 @@ export function UtilityWorkspace({ task }: Props) {
             {result.mimeType.startsWith("image/") && !resultUrls[index] && <div className="mb-3 flex h-48 items-center justify-center rounded-lg bg-[var(--sit-paper)] text-xs text-[var(--sit-muted)]" role="status">Preparing preview…</div>}
             {result.text && <div className="mb-3"><textarea readOnly aria-label="Generated Base64 data URI" value={result.text} className="h-40 w-full resize-y rounded border border-[var(--sit-control-line)] p-2 font-mono text-[10px] leading-4 text-[var(--sit-ink)]" /><button type="button" onClick={() => void copyResult(result.text!)} className="mt-2 min-h-10 w-full rounded border border-[var(--sit-line)] text-xs font-semibold text-[var(--sit-ink)]">{copied ? "Copied" : "Copy data URI"}</button></div>}
             <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="min-w-0 truncate text-sm font-semibold text-[var(--sit-ink)]" title={result.filename}>{result.filename}</p><p className="text-xs text-[var(--sit-muted)]">{result.width && result.height ? `${result.width} × ${result.height} px · ` : ""}{fileSize(result.blob.size)} · {result.mimeType}</p></div>
-            {resultUrls[index] ? <a href={resultUrls[index]!} download={result.filename} className={`mt-3 w-full ${primaryActionClass}`}>Download</a> : <button type="button" disabled className={`mt-3 w-full ${primaryActionClass}`}>Preparing download…</button>}
+            {resultUrls[index] ? <a href={resultUrls[index]!} download={result.filename} onClick={() => trackResultDownload(result, index)} className={`mt-3 w-full ${primaryActionClass}`}>Download</a> : <button type="button" disabled className={`mt-3 w-full ${primaryActionClass}`}>Preparing download…</button>}
           </article>)}
         </div>}
-        {results.length > 1 && <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-3">{zipUrl ? <a href={zipUrl} download={`${id}-results.zip`} className={primaryActionClass}>Download all as ZIP</a> : <button type="button" onClick={() => void makeZip()} disabled={zipBusy} className={`${primaryActionClass} disabled:opacity-60`}>{zipBusy ? "Preparing ZIP…" : "Download all as ZIP"}</button>}<span className="text-xs text-[var(--sit-muted)]">Only successful outputs are included.</span></div>}
+        {results.length > 1 && <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-3">{zipUrl ? <a href={zipUrl} download={`${id}-results.zip`} onClick={trackZipDownload} className={primaryActionClass}>Download all as ZIP</a> : <button type="button" onClick={() => void makeZip()} disabled={zipBusy} className={`${primaryActionClass} disabled:opacity-60`}>{zipBusy ? "Preparing ZIP…" : "Download all as ZIP"}</button>}<span className="text-xs text-[var(--sit-muted)]">Only successful outputs are included.</span></div>}
         {results.length > 1 && <div className="mx-auto mt-4 pb-4"><button type="button" onClick={() => setStage("edit")} className="text-sm font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button></div>}
         {results.length === 0 && <p className="mx-auto max-w-xl py-16 text-center text-sm text-[var(--sit-muted)]">No output was created. Choose another file or adjust the settings and try again.</p>}
       </main>

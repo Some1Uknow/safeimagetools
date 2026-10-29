@@ -71,6 +71,7 @@ export function GeminiWatermarkRemover({ task }: { task: ToolDefinition }) {
       loaded.src = url; await loaded.decode();
       if (current !== generation.current) return;
       if (loaded.naturalWidth * loaded.naturalHeight > 12_000_000 || loaded.naturalWidth < 80 || loaded.naturalHeight < 80) throw new Error("Choose an image at least 80 pixels per edge and no larger than 12 megapixels.");
+      captureAnalyticsEvent("file_uploaded", { ...context, ...ids.current, input_format: inspected.format, result: "success" });
       setDimensions({ width: loaded.naturalWidth, height: loaded.naturalHeight }); setSource(url);
       captureAnalyticsEvent("image_loaded", { ...context, ...ids.current });
     } catch (failure) {

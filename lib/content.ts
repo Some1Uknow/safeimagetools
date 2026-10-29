@@ -14,7 +14,7 @@ export interface ContentSection {
 }
 
 export const homepageDescription =
-  "Free online image tools for cropping, resizing, converting, and editing photos. Most edits run on your device. Try free background removal and blur previews.";
+  "Edit, crop, resize, compress, convert, and enhance images in your browser. Free to use with no watermark. Most tools work offline, so local edits stay on your device.";
 
 export const homepageFaqs: ToolFaq[] = [
   {
@@ -51,10 +51,10 @@ export const homepageFaqs: ToolFaq[] = [
 
 export const homepageSections: ContentSection[] = [
   {
-    heading: "Free image editing directly in your browser",
+    heading: "Free online image editing without watermarks",
     paragraphs: [
-      "Crop an image, change its light and color, or apply a photo filter. The full editor lets you make several changes in one place.",
-      "If you already know the exact task, open the dedicated tool so the controls you need are ready. If you need several edits, use the full image editor and export the finished result as PNG, JPG, or WebP.",
+      "Edit, crop, resize, compress, convert, and enhance images instantly in your browser. The full editor lets you make several changes in one place.",
+      "If you already know the exact task, open the dedicated tool so the controls you need are ready. Download the finished image without a watermark as PNG, JPG, or WebP.",
     ],
   },
   {
