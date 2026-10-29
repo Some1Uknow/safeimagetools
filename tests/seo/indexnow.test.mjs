@@ -62,3 +62,46 @@ test("a missing or mismatched live key prevents submission", async () => {
   } }), /key file is unavailable or does not match/);
   assert.equal(posts, 0);
 });
+
+test("retries transient live responses with crawler-safe headers", async () => {
+  let sitemapAttempts = 0;
+  let sleeps = 0;
+  const requests = [];
+  const fetchImpl = async (url, options) => {
+    requests.push({ url, options });
+    if (url.endsWith("sitemap.xml")) {
+      sitemapAttempts += 1;
+      if (sitemapAttempts < 3) return new Response("temporary edge failure", { status: 503 });
+      return new Response(sitemap);
+    }
+    return new Response(key);
+  };
+
+  assert.deepEqual(
+    await submitIndexNow({ urls: [], dryRun: true, fetchImpl, sleepImpl: async () => { sleeps += 1; } }),
+    { status: "dry-run", count: 2 },
+  );
+  assert.equal(sitemapAttempts, 3);
+  assert.equal(sleeps, 2);
+  const sitemapRequest = requests.find((request) => request.url.endsWith("sitemap.xml"));
+  assert.equal(sitemapRequest.options.headers["user-agent"], "safeimagetools-indexnow/1.0");
+  assert.match(sitemapRequest.options.headers.accept, /application\/xml/);
+  assert.ok(sitemapRequest.options.signal instanceof AbortSignal);
+});
+
+test("reports the final sitemap status after transient retries are exhausted", async () => {
+  let sitemapAttempts = 0;
+  const fetchImpl = async (url) => {
+    if (url.endsWith("sitemap.xml")) {
+      sitemapAttempts += 1;
+      return new Response("temporary edge failure", { status: 503 });
+    }
+    return new Response(key);
+  };
+
+  await assert.rejects(
+    submitIndexNow({ urls: [], fetchImpl, sleepImpl: async () => {} }),
+    /live sitemap is unavailable \(HTTP 503 at https:\/\/safeimagetools\.com\/sitemap\.xml\)/,
+  );
+  assert.equal(sitemapAttempts, 5);
+});
