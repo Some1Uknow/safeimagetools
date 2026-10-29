@@ -23,7 +23,7 @@ test("explicit Markdown requests receive generated text while browsers receive H
   const { env, paths } = environment();
   const markdown = await worker.fetch(new Request("https://safeimagetools.com/", { headers: { Accept: "text/html, text/markdown;q=0.9" } }), env);
   assert.equal(markdown.headers.get("Content-Type"), "text/markdown; charset=utf-8");
-  assert.equal(markdown.headers.get("Content-Signal"), "ai-train=no, search=yes, ai-input=no");
+  assert.equal(markdown.headers.get("Content-Signal"), "ai-train=no, search=yes, ai-input=yes");
   assert.equal(markdown.headers.get("Vary"), "Accept");
   assert.equal(markdown.headers.get("Cache-Control"), "private, no-store");
   assert.equal(markdown.headers.get("ETag"), null);
@@ -32,13 +32,15 @@ test("explicit Markdown requests receive generated text while browsers receive H
 
   const html = await worker.fetch(new Request("https://safeimagetools.com/", { headers: { Accept: "text/html" } }), env);
   assert.equal(await html.text(), "<main>Browser HTML</main>");
+  assert.equal(html.headers.get("Content-Signal"), "ai-train=no, search=yes, ai-input=yes");
   assert.equal(html.headers.get("Vary"), "Accept-Language, Accept");
 });
 
 test("private routes, assets, rejected media types, and unknown pages remain unchanged", async () => {
   const { env, paths } = environment();
   for (const route of ["/account", "/billing/success", "/sign-in", "/style.css"]) {
-    await worker.fetch(new Request(`https://safeimagetools.com${route}`, { headers: { Accept: "text/markdown" } }), env);
+    const response = await worker.fetch(new Request(`https://safeimagetools.com${route}`, { headers: { Accept: "text/markdown" } }), env);
+    assert.equal(response.headers.get("Content-Signal"), null);
   }
   await worker.fetch(new Request("https://safeimagetools.com/", { headers: { Accept: "text/markdown;q=0" } }), env);
   await worker.fetch(new Request("https://safeimagetools.com/missing", { headers: { Accept: "text/markdown" } }), env);
@@ -50,6 +52,7 @@ test("HEAD requests return Markdown headers without a body", async () => {
   const { env } = environment();
   const response = await worker.fetch(new Request("https://safeimagetools.com/guides/example", { method: "HEAD", headers: { Accept: "text/markdown" } }), env);
   assert.equal(response.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(response.headers.get("Content-Signal"), "ai-train=no, search=yes, ai-input=yes");
   assert.equal(await response.text(), "");
 });
 
