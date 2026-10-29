@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { authClient } from "../../lib/auth-client";
 import { clearBillingState, useBillingState } from "../../lib/billing-state";
+import { identifyAnalyticsUser, resetAnalyticsIdentity } from "../../lib/analytics";
 
 import { AccountIcon } from "../icons/AccountIcon";
 
@@ -10,6 +11,7 @@ export default function NavAccount() {
   const detail = useRef<HTMLDetailsElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const analyticsUserIdRef = useRef<string | null>(null);
   useEffect(() => {
     const outside = (event: PointerEvent) => {if (event.target instanceof Node && !detail.current?.contains(event.target) && detail.current) detail.current.open = false;};
     const escape = (event: KeyboardEvent) => {if(event.key === "Escape" && detail.current?.open){detail.current.open=false;detail.current.querySelector("summary")?.focus();}};
@@ -17,6 +19,17 @@ export default function NavAccount() {
     return () => {document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
   }, []);
   const signedIn = Boolean(session.data?.user);
+  const userId = session.data?.user.id ?? null;
+  useEffect(() => {
+    if (session.isPending || session.error) return;
+    if (userId) {
+      analyticsUserIdRef.current = userId;
+      void identifyAnalyticsUser(userId);
+    } else if (analyticsUserIdRef.current) {
+      analyticsUserIdRef.current = null;
+      void resetAnalyticsIdentity();
+    }
+  }, [session.error, session.isPending, userId]);
   const credits = billing.data?.aiCreditsRemaining;
   const hasBalance = signedIn && !session.isPending && !session.error && !billing.loading && !billing.error && typeof credits === "number" && Number.isFinite(credits) && credits >= 0;
   const exactBalance = hasBalance ? credits.toLocaleString("en-US") : null;

@@ -60,6 +60,7 @@ export function MetadataRemover({ task }: { task: ToolDefinition }) {
     const ids = { task_attempt_id: identifiers.current.attempt, export_id: identifiers.current.exported };
     setStage("reading");
     captureAnalyticsEvent("upload_started", { ...context, ...ids });
+    captureAnalyticsEvent("file_uploaded", { ...context, ...ids, input_format: file.type || "unknown", result: "success" });
     let worker: Worker;
     try { worker = new Worker(new URL("../lib/image-metadata.worker.ts", import.meta.url), { type: "module" }); }
     catch { fail("This browser could not start the photo reader. Reload the page or try another browser."); return; }

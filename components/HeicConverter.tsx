@@ -49,6 +49,7 @@ export function HeicConverter({ task }: { task: ToolDefinition }) {
       if (!inspection.valid) {
         throw new HeicDiagnosticError(inspection.error_message ?? "Choose a HEIC or HEIF photo.", inspection.diagnostics);
       }
+      analyticsFlow.uploaded();
 
       const converted = await convertHeicToJpg(file, controller.signal, {
         inspection,

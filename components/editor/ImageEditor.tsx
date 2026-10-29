@@ -741,6 +741,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
       inputAnalyticsRef.current = { format: inputFormat, sizeBytes: file.size };
       const validatedProperties = { ...inputProperties, input_format: inputFormat };
       captureAnalyticsEvent("upload_started", validatedProperties);
+      captureAnalyticsEvent("file_uploaded", { ...validatedProperties, result: "success" });
 
       const reader = new FileReader();
       reader.onerror = () => {

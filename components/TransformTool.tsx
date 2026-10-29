@@ -173,6 +173,13 @@ export function TransformTool({ task }: TransformToolProps) {
       return;
     }
 
+    if (toolContext) captureAnalyticsEvent("file_uploaded", {
+      ...uploadProperties,
+      input_format: file.type || "unknown",
+      stage: "file_selection",
+      result: "success",
+    });
+
     const url = URL.createObjectURL(file);
     setIsLoading(true);
     try {

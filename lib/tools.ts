@@ -850,14 +850,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "directory",
     family: "directory",
     operation: "editor",
-    title: "Free Online Image Tools",
+    title: "Free Online Image Editor Without Watermark",
     cardTitle: "Image Tools",
     cardDescription: "Browse the available image editing tools.",
     description:
-      "Use free online image tools to crop, brighten, and filter pictures. Pick the edit you need or open the full image editor.",
-    h1: "Free online image tools",
+      "Edit, crop, resize, compress, convert, and enhance images instantly in your browser. Free to use with no watermark.",
+    h1: "Free online image editor without watermark",
     intro:
-      "Choose the image task you need and start editing for free.",
+      "Edit, crop, resize, compress, convert, and enhance images instantly in your browser. Most tools work offline, and local edits keep your files on your device.",
     content: {
       whatItDoes:
         "Choose a tool for the exact image edit you want. Each tool opens with the right controls ready to use.",

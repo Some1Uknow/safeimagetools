@@ -333,6 +333,12 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       });
       return;
     }
+    if (toolContext) captureAnalyticsEvent("file_uploaded", {
+      ...validatedProperties,
+      input_pixel_bucket: getInputPixelBucket(width, height),
+      result: "success",
+      upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
+    });
     revokeObjectUrl(sourceUrlRef.current);
     const url = makeObjectUrl(sourceFile);
     sourceUrlRef.current = url;

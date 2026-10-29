@@ -20,6 +20,7 @@ export type AnalyticsEvent =
   | "checkout_unavailable"
   | "page_viewed"
   | "tool_viewed"
+  | "file_uploaded"
   | "editor_opened"
   | "editor_tool_selected"
   | "editor_action_applied"
@@ -71,12 +72,26 @@ export type EditorActionType =
 
 type AttributionMethod = "utm" | "referrer" | "direct_or_unknown";
 type AnalyticsEnvironment = "development" | "preview" | "production" | "other";
+export type AnalyticsProcessingMode = "client" | "server" | "batch";
+export type AnalyticsErrorCategory =
+  | "unsupported_format"
+  | "canvas_error"
+  | "download_error"
+  | "invalid_target"
+  | "impossible_target"
+  | "invalid_dimensions"
+  | "invalid_image"
+  | "file_read_error"
+  | "image_decode_error"
+  | "encoding_failure"
+  | "unknown";
 
 export interface ToolAnalyticsContext {
   tool_id: string;
   canonical_slug: string;
   family: string;
   operation: string;
+  tool_category?: string;
 }
 
 export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Partial<HeicDiagnosticProperties> {
@@ -99,6 +114,10 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Part
   release_version?: string;
   session_id?: string;
   device_class?: "mobile" | "desktop";
+  file_count?: number;
+  processing_mode?: AnalyticsProcessingMode;
+  success?: boolean;
+  error_category?: AnalyticsErrorCategory;
   editor_mode?: "standalone" | "tool_page";
   editor_tool?: Tool;
   previous_editor_tool?: Tool;
@@ -145,18 +164,7 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Part
   batch_output_bytes?: number;
   batch_stopped?: boolean;
   result?: "success" | "failure";
-  failure_category?:
-    | "unsupported_format"
-    | "canvas_error"
-    | "download_error"
-    | "invalid_target"
-    | "impossible_target"
-    | "invalid_dimensions"
-    | "invalid_image"
-    | "file_read_error"
-    | "image_decode_error"
-    | "encoding_failure"
-    | "unknown";
+  failure_category?: AnalyticsErrorCategory;
   control_key?: string;
   control_value?: number | string;
   target_kb?: number;
@@ -170,7 +178,12 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Part
 
 let analyticsClient: MixpanelClient | null = null;
 let analyticsInitialization: Promise<MixpanelClient | null> | null = null;
-const ANALYTICS_SCHEMA_VERSION = 5;
+let analyticsLoadPromise: Promise<MixpanelClient | null> | null = null;
+let scheduledAnalyticsStart: (() => void) | null = null;
+let scheduledAnalyticsCancel: (() => void) | null = null;
+let analyticsAccountId: string | null = null;
+let analyticsIdentityGeneration = 0;
+const ANALYTICS_SCHEMA_VERSION = 6;
 const ANALYTICS_SESSION_KEY = "iloveimg.analytics.session.v1";
 const ANALYTICS_INTERNAL_KEY = "iloveimg.analytics.internal.v1";
 const PENDING_NAVIGATION_EVENTS_KEY = "iloveimg.analytics.pending-navigation.v1";
@@ -180,6 +193,7 @@ let volatileSessionContext: SessionAnalyticsContext | null = null;
 
 interface PendingNavigationEvent {
   id: string;
+  event: "page_viewed" | "related_tool_clicked";
   properties: AnalyticsProperties;
 }
 
@@ -190,6 +204,8 @@ function readPendingNavigationEvents(): PendingNavigationEvent[] {
     return parsed.filter((event): event is PendingNavigationEvent =>
       typeof event === "object" && event !== null &&
       typeof (event as PendingNavigationEvent).id === "string" &&
+      ((event as PendingNavigationEvent).event === "page_viewed" ||
+        (event as PendingNavigationEvent).event === "related_tool_clicked") &&
       typeof (event as PendingNavigationEvent).properties === "object" &&
       (event as PendingNavigationEvent).properties !== null,
     );
@@ -211,10 +227,13 @@ function writePendingNavigationEvents(events: PendingNavigationEvent[]): boolean
   }
 }
 
-function persistPendingNavigationEvent(properties: AnalyticsProperties): string | null {
+function persistPendingNavigationEvent(
+  event: PendingNavigationEvent["event"],
+  properties: AnalyticsProperties,
+): string | null {
   const id = createAnalyticsId();
   const events = readPendingNavigationEvents();
-  events.push({ id, properties });
+  events.push({ id, event, properties });
   return writePendingNavigationEvents(events.slice(-MAX_PENDING_NAVIGATION_EVENTS)) ? id : null;
 }
 
@@ -229,7 +248,7 @@ function flushPendingNavigationEvents(mixpanel: MixpanelClient): void {
   const events = readPendingNavigationEvents();
   if (!events.length || !writePendingNavigationEvents([])) return;
   for (const event of events) {
-    mixpanel.track("related_tool_clicked", event.properties, {
+    mixpanel.track(event.event, event.properties, {
       send_immediately: true,
       transport: "sendBeacon",
     });
@@ -238,6 +257,7 @@ function flushPendingNavigationEvents(mixpanel: MixpanelClient): void {
 const FAST_LIFECYCLE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
   "page_viewed",
   "tool_viewed",
+  "file_uploaded",
   "upload_started",
   "upload_failed",
   "image_loaded",
@@ -257,6 +277,44 @@ const FAST_LIFECYCLE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
   "checkout_cancelled",
   "checkout_unavailable",
   "subscription_confirmed",
+]);
+
+const SUCCESS_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "file_uploaded",
+  "image_loaded",
+  "export_completed",
+  "result_viewed",
+  "download_clicked",
+  "batch_completed",
+  "subscription_confirmed",
+]);
+
+const FAILURE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "upload_failed",
+  "export_failed",
+  "download_failed",
+  "batch_failed",
+]);
+
+const SENSITIVE_PROPERTY = /(?:^|_)(?:email|filename|file_name|image_data|image_bytes|image_content|file_contents|pixels|blob)(?:$|_)/i;
+
+const LIFECYCLE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "file_uploaded",
+  "upload_started",
+  "upload_failed",
+  "image_loaded",
+  "export_started",
+  "export_completed",
+  "export_failed",
+  "result_viewed",
+  "download_clicked",
+  "download_failed",
+]);
+
+const BATCH_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "batch_started",
+  "batch_completed",
+  "batch_failed",
 ]);
 
 interface SessionAnalyticsContext {
@@ -416,6 +474,7 @@ function getCommonAnalyticsProperties(): Partial<AnalyticsProperties> {
     is_internal: environment !== "production" || volatileInternal,
     analytics_schema_version: ANALYTICS_SCHEMA_VERSION,
     release_version: releaseVersion,
+    auth_state: analyticsAccountId ? "signed_in" : "signed_out",
   };
 }
 
@@ -427,6 +486,7 @@ export function getToolAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsCon
     canonical_slug: `/${tool.slug}`,
     family: tool.family,
     operation: tool.operation,
+    tool_category: tool.family,
   };
 }
 
@@ -437,19 +497,20 @@ export function getEditorAnalyticsContext(tool?: ToolDefinition): ToolAnalyticsC
       canonical_slug: "/editor",
       family: "editor",
       operation: "image-editing",
+      tool_category: "editor",
     }
   );
 }
 
-export function initializeAnalytics(): Promise<MixpanelClient | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
+interface AnalyticsInitializationOptions {
+  defer?: boolean;
+}
+
+function loadAnalyticsNow(token: string): Promise<MixpanelClient | null> {
   if (analyticsClient) return Promise.resolve(analyticsClient);
-  if (analyticsInitialization) return analyticsInitialization;
+  if (analyticsLoadPromise) return analyticsLoadPromise;
 
-  const token = import.meta.env.PUBLIC_MIXPANEL_TOKEN?.trim();
-  if (!token) return Promise.resolve(null);
-
-  analyticsInitialization = import("mixpanel-browser")
+  analyticsLoadPromise = import("mixpanel-browser")
     .then(({ default: mixpanel }) => {
       const config = {
         autocapture: false,
@@ -486,37 +547,140 @@ export function initializeAnalytics(): Promise<MixpanelClient | null> {
       flushPendingNavigationEvents(mixpanel);
       return mixpanel;
     })
-    .catch(() => {
+    .catch((error) => {
+      analyticsLoadPromise = null;
+      throw error;
+    });
+
+  return analyticsLoadPromise;
+}
+
+export function initializeAnalytics(options: AnalyticsInitializationOptions = {}): Promise<MixpanelClient | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (analyticsClient) return Promise.resolve(analyticsClient);
+  if (analyticsInitialization) {
+    // A user action should never wait for the idle timeout. The queued page view
+    // remains safe because it is flushed by the same singleton initialization.
+    if (!options.defer && scheduledAnalyticsStart) scheduledAnalyticsStart();
+    return analyticsInitialization;
+  }
+
+  const token = import.meta.env.PUBLIC_MIXPANEL_TOKEN?.trim();
+  if (!token) return Promise.resolve(null);
+
+  if (!options.defer) {
+    analyticsInitialization = loadAnalyticsNow(token).catch(() => {
       // A transient SDK load failure must not disable tracking for the rest of the visit.
       analyticsInitialization = null;
       return null;
     });
+    return analyticsInitialization;
+  }
+
+  analyticsInitialization = new Promise<MixpanelClient | null>((resolve, reject) => {
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      scheduledAnalyticsStart = null;
+      const cancel = scheduledAnalyticsCancel;
+      scheduledAnalyticsCancel = null;
+      cancel?.();
+      loadAnalyticsNow(token).then(resolve, reject);
+    };
+    scheduledAnalyticsStart = start;
+
+    // Let the first render settle while still sending page views promptly.
+    const timeoutId = window.setTimeout(start, 1200);
+    scheduledAnalyticsCancel = () => window.clearTimeout(timeoutId);
+  }).catch(() => {
+    // A transient SDK load failure must not disable tracking for the rest of the visit.
+    analyticsInitialization = null;
+    return null;
+  });
 
   return analyticsInitialization;
+}
+
+function normalizeAnalyticsAccountId(accountId: string | null | undefined): string | null {
+  const normalized = accountId?.trim() ?? "";
+  // Account IDs are opaque internal identifiers. Reject malformed values rather than
+  // ever forwarding an email address, display name, or arbitrary user input.
+  return /^[A-Za-z0-9_-]{1,128}$/.test(normalized) ? normalized : null;
+}
+
+/** Associate future events with an opaque internal account ID, never an email. */
+export function identifyAnalyticsUser(accountId: string | null | undefined): Promise<void> {
+  const normalized = normalizeAnalyticsAccountId(accountId);
+  const generation = ++analyticsIdentityGeneration;
+  if (!normalized) return Promise.resolve();
+  if (analyticsAccountId === normalized) return Promise.resolve();
+
+  return initializeAnalytics().then((mixpanel) => {
+    if (!mixpanel || generation !== analyticsIdentityGeneration) return;
+    mixpanel.identify(normalized);
+    analyticsAccountId = normalized;
+  });
+}
+
+/** End the authenticated identity and let Mixpanel create a fresh anonymous identity. */
+export function resetAnalyticsIdentity(): Promise<void> {
+  const generation = ++analyticsIdentityGeneration;
+  analyticsAccountId = null;
+  return initializeAnalytics().then((mixpanel) => {
+    if (!mixpanel || generation !== analyticsIdentityGeneration) return;
+    mixpanel.reset();
+  });
+}
+
+function sanitizeAnalyticsProperties(
+  event: AnalyticsEvent,
+  properties: AnalyticsProperties,
+): AnalyticsProperties {
+  const filtered = Object.fromEntries(
+    Object.entries(properties).filter(([key]) => !SENSITIVE_PROPERTY.test(key)),
+  ) as AnalyticsProperties;
+  const withLifecycleDefaults = (LIFECYCLE_EVENTS.has(event) || BATCH_EVENTS.has(event))
+    ? {
+        ...filtered,
+        file_count: filtered.file_count ?? (typeof filtered.batch_file_count === "number" ? filtered.batch_file_count : 1),
+        processing_mode: filtered.processing_mode ?? (filtered.batch_task ? "batch" : "client"),
+      }
+    : filtered;
+  const withOutcome = SUCCESS_EVENTS.has(event) && withLifecycleDefaults.success === undefined
+    ? { ...withLifecycleDefaults, success: true }
+    : FAILURE_EVENTS.has(event) && withLifecycleDefaults.success === undefined
+      ? { ...withLifecycleDefaults, success: false }
+      : withLifecycleDefaults;
+  if (FAILURE_EVENTS.has(event) && withOutcome.error_category === undefined && withOutcome.failure_category) {
+    return { ...withOutcome, error_category: withOutcome.failure_category };
+  }
+  return withOutcome;
 }
 
 export function captureAnalyticsEvent(
   event: AnalyticsEvent,
   properties: AnalyticsProperties = {},
   immediate = false,
+  options: AnalyticsInitializationOptions = {},
 ) {
   if (!import.meta.env.PUBLIC_MIXPANEL_TOKEN?.trim()) return;
 
-  const safeProperties: AnalyticsProperties = {
+  const safeProperties: AnalyticsProperties = sanitizeAnalyticsProperties(event, {
     ...getCommonAnalyticsProperties(),
     ...properties,
     device_class:
       typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
         ? "mobile"
         : "desktop",
-  };
+  });
 
   const sendImmediately = immediate || FAST_LIFECYCLE_EVENTS.has(event);
-  const pendingNavigationId = event === "related_tool_clicked"
-    ? persistPendingNavigationEvent(safeProperties)
+  const pendingNavigationId = event === "related_tool_clicked" || event === "page_viewed"
+    ? persistPendingNavigationEvent(event, safeProperties)
     : null;
 
-  return initializeAnalytics().then((mixpanel) => {
+  return initializeAnalytics(options).then((mixpanel) => {
     if (!mixpanel) return;
     if (pendingNavigationId && !removePendingNavigationEvent(pendingNavigationId)) return;
     mixpanel.track(event, safeProperties, sendImmediately

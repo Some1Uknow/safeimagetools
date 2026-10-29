@@ -1,26 +1,36 @@
 import { captureAnalyticsEvent, initializeAnalytics, type ToolAnalyticsContext } from "../../lib/analytics";
 
-let pageViewStarted = false;
-function startAnalytics() {
-  if (pageViewStarted) return;
-  pageViewStarted = true;
-  void initializeAnalytics();
-  void captureAnalyticsEvent("page_viewed", { page_path: window.location.pathname });
+let lastPageViewPath: string | null = null;
+function trackPageView() {
+  const pagePath = window.location.pathname;
+  if (lastPageViewPath === pagePath) return;
+  const isFirstPageView = lastPageViewPath === null;
+  lastPageViewPath = pagePath;
+  const deferInitialHomepageLoad = isFirstPageView && pagePath === "/";
+  void captureAnalyticsEvent("page_viewed", { page_path: pagePath }, true, { defer: deferInitialHomepageLoad });
 }
 
-// An early interaction starts tracking immediately. Otherwise wait until the page has painted.
-window.addEventListener("pointerdown", startAnalytics, { once: true, capture: true });
-window.addEventListener("keydown", startAnalytics, { once: true, capture: true });
-window.addEventListener("pagehide", startAnalytics, { once: true });
-function scheduleAnalytics() {
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(startAnalytics, { timeout: 2000 });
-  } else {
-    setTimeout(startAnalytics, 500);
-  }
+// Persist the homepage view synchronously, then load the SDK after the first
+// render settles. Tool pages initialize immediately; any interaction captured
+// before the homepage delay promotes initialization immediately.
+void initializeAnalytics({ defer: window.location.pathname === "/" });
+trackPageView();
+document.addEventListener("astro:page-load", trackPageView);
+document.addEventListener("astro:after-swap", trackPageView);
+window.addEventListener("popstate", trackPageView);
+window.addEventListener("pagehide", () => { void initializeAnalytics(); }, { once: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") void initializeAnalytics();
+}, { once: true });
+
+for (const method of ["pushState", "replaceState"] as const) {
+  const original = window.history[method];
+  window.history[method] = ((...args: Parameters<History[typeof method]>) => {
+    const result = original.apply(window.history, args);
+    trackPageView();
+    return result;
+  }) as History[typeof method];
 }
-if (document.readyState === "complete") scheduleAnalytics();
-else window.addEventListener("load", scheduleAnalytics, { once: true });
 
 function bindTrackedLinks() {
   document.querySelectorAll<HTMLAnchorElement>("[data-guide-tool]").forEach((link) => {

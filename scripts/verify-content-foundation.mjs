@@ -16,7 +16,7 @@ const terms = read("terms.html");
 const llms = read("llms.txt");
 
 const homepageDescription =
-  "Free online image tools for cropping, resizing, converting, and editing photos. Most edits run on your device. Try free background removal and blur previews.";
+  "Edit, crop, resize, compress, convert, and enhance images in your browser. Free to use with no watermark. Most tools work offline, so local edits stay on your device.";
 assert.match(
   homepage,
   new RegExp(`<meta name="description" content="${homepageDescription.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`),
@@ -50,7 +50,7 @@ for (const copy of [
   "No account required",
   "Free to use",
   "PNG · JPG · WebP",
-  "Free image editing directly in your browser",
+  "Free online image editing without watermarks",
   "Most edits stay on your device",
 ]) {
   assert.ok(homepageVisibleText.includes(copy), `homepage is missing content foundation copy: ${copy}`);

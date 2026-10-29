@@ -281,8 +281,8 @@ const homepage = read("index.html");
 assert.match(homepage, /src="\/brand\/safeimagetools-logo-wordmark-480\.webp"[^>]*srcset="\/brand\/safeimagetools-logo-wordmark-240\.webp 240w, \/brand\/safeimagetools-logo-wordmark-480\.webp 480w"/);
 assert.match(homepage, /sizes="\(min-width: 1280px\) 240px, \(min-width: 640px\) 210px, 116px"/);
 const homepageMarkdown = read("agent-markdown/index.md");
-assert.match(homepageMarkdown, /^---\ntitle: "Free Online Image Tools \| SafeImageTools"/);
-assert.match(homepageMarkdown, /^# Free online image tools$/m);
+assert.match(homepageMarkdown, /^---\ntitle: "Free Online Image Editor Without Watermark \| SafeImageTools"/);
+assert.match(homepageMarkdown, /^# Free online image editor without watermark$/m);
 assert.match(homepageMarkdown, new RegExp(`^source: "${expectedSiteOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/"$`, "m"));
 assert.doesNotMatch(homepageMarkdown, /<script|<nav|<footer|astro-island/i);
 assert.ok(homepageMarkdown.length < homepage.length / 3, "Markdown must be substantially leaner than HTML");
@@ -290,10 +290,10 @@ for (const route of ["account", "sign-in", "sign-up", "subscribe", "forgot-passw
   assert.equal(exists(`agent-markdown/${route}.md`), false, `${route} must not have a public Markdown asset`);
 }
 assert.match(read("agent-markdown/pricing.md"), /200 credits each month/);
-assert.match(homepage, /<title>Free Online Image Tools \| SafeImageTools<\/title>/);
-assert.match(homepage, /<h1\b[^>]*>Free online image tools<\/h1>/);
+assert.match(homepage, /<title>Free Online Image Editor Without Watermark \| SafeImageTools<\/title>/);
+assert.match(homepage, /<h1\b[^>]*>Free online image editor without watermark<\/h1>/);
 assert.ok(homepage.indexOf("<h1") < homepage.indexOf("<h2"), "homepage H1 must precede section headings in source order");
-assert.match(homepage, /Choose the image task you need and start editing for free\./);
+assert.match(homepage, /Edit, crop, resize, compress, convert, and enhance images instantly in your browser\./);
 assert.match(homepage, /Are these image tools free\?/);
 assert.doesNotMatch(homepage, /<h2[^>]*>Choose a tool<\/h2>/, "homepage must not repeat the tool directory heading");
 assert.doesNotMatch(homepage, /Choose the exact edit you need, or open the full editor\./, "homepage must not repeat the tool directory intro");

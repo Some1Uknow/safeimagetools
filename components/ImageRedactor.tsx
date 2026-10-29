@@ -57,6 +57,7 @@ export function ImageRedactor({ task }: { task: ToolDefinition }) {
     setBusy("reading");
     identifiers.current = { task_attempt_id: createAnalyticsId(), export_id: createAnalyticsId() };
     captureAnalyticsEvent("upload_started", { ...context, ...identifiers.current });
+    captureAnalyticsEvent("file_uploaded", { ...context, ...identifiers.current, input_format: file.type || "unknown", result: "success" });
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (current !== generation.current) return;
