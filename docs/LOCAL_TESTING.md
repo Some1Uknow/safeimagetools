@@ -79,3 +79,7 @@ To check whether a feature needs the server, search its source for `/api/` insid
 With the runtime running, `GET /api/auth/get-session` should reach the local auth handler and return an unauthenticated session result. `POST /api/images/create` with an unsupported action should return a validation error from the local API, not a 404. `POST /api/billing/checkout` returns `503 local_billing_disabled` without contacting a payment provider. Do not use a real purchase flow for local verification.
 
 The image tool does not upload a photo until the create request succeeds and the upload step begins. On port `4347`, any selected image used for a test is sent only to the local loopback runtime and held in its in-memory store. The static preview on port `4346` remains unchanged.
+
+## Remote staging sessions
+
+The staging backend runs only during temporary testing sessions. See [Temporary staging backend sessions](STAGING_SESSIONS.md) for starting/stopping it, the expiry watchdog, required staging-only credential, and Neon cost verification. Local tests continue using disposable Postgres.
