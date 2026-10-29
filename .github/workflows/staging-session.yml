@@ -1,0 +1,40 @@
+name: Staging backend session
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Start or stop staging backend
+        type: choice
+        options: [start, stop]
+        required: true
+        default: start
+      minutes:
+        description: Session length (10–120 minutes)
+        type: number
+        default: 60
+        required: true
+  schedule:
+    - cron: '*/15 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: staging-backend-session
+  cancel-in-progress: false
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Control only the fixed staging backend
+        env:
+          RAILWAY_STAGING_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+          SESSION_ACTION: ${{ github.event_name == 'schedule' && 'expire' || inputs.action }}
+          SESSION_MINUTES: ${{ inputs.minutes || 60 }}
+        run: node scripts/staging-session.mjs "$SESSION_ACTION" "$SESSION_MINUTES"

@@ -6,6 +6,7 @@ on:
       - staging
     paths:
       - ".github/workflows/staging-deploy.yml"
+      - ".github/workflows/staging-session.yml"
       - "wrangler.staging.jsonc"
       - "astro.config.ts"
       - "package.json"
@@ -25,6 +26,7 @@ on:
       - staging
     paths:
       - ".github/workflows/staging-deploy.yml"
+      - ".github/workflows/staging-session.yml"
       - "wrangler.staging.jsonc"
       - "astro.config.ts"
       - "package.json"
@@ -98,7 +100,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           node scripts/verify-staging-deploy.mjs
-          node --test tests/staging-deploy.test.mjs
+          node --test tests/staging-deploy.test.mjs tests/staging-session.test.mjs
       - name: Build and verify staging site output
         if: github.event_name == 'pull_request'
         run: pnpm build:ci
@@ -141,6 +143,10 @@ jobs:
           retention-days: 1
 
   deploy:
+    concurrency:
+      group: staging-backend-session
+      cancel-in-progress: false
+    timeout-minutes: 15
     name: Cloudflare staging deployment
     if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
     needs: verify
@@ -182,6 +188,12 @@ jobs:
             echo "::error::Downloaded staging assets do not match the verified build artifact."
             exit 1
           }
+      - name: Wake staging backend for deployment verification
+        env:
+          RAILWAY_STAGING_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+        run: node scripts/staging-session.mjs start 10
+      - name: Wait for staging backend readiness
+        run: node scripts/wait-staging-backend.mjs
       - name: Verify staging target and remote isolation
         id: preflight
         env:
