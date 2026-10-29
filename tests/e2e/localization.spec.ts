@@ -22,6 +22,7 @@ test("browser language suggests French without redirecting the English URL", asy
 
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/$/);
+  await page.locator("[data-secondary-navigation] > summary").click();
   await expect(page.locator('[data-language-suggestion]')).toBeVisible();
   await expect(page.locator("[data-suggested-link]")).toHaveAttribute("href", /\/fr$/);
   await expect(page.locator("[data-suggested-link]")).toContainText("Français");
@@ -36,4 +37,19 @@ test("localized tool routes preserve the locale in metadata and internal links",
   await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText("Redimensionner une image en ligne gratuitement");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
   expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
+});
+
+test("overflow navigation exposes secondary links beside the account controls", async ({ page }) => {
+  await page.goto("/");
+  const menu = page.locator("[data-secondary-navigation]");
+
+  await expect(menu).toBeVisible();
+  await menu.locator(":scope > summary").click();
+  await expect(menu.getByRole("link", { name: "FAQ", exact: true })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Guides", exact: true })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Contact", exact: true })).toBeVisible();
+  const language = menu.locator("[data-language-navigation]");
+  await expect(language).toBeVisible();
+  await language.locator("summary").click();
+  await expect(language.locator('[data-language-choice="fr"]')).toBeVisible();
 });

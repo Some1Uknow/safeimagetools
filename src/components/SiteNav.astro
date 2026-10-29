@@ -58,12 +58,37 @@ const active = (href: string, family?: string) => pathname === href || (family !
         </div>
       </details>
     </div>
-    <LanguageSwitcher />
     <div class="min-h-11 shrink-0"><NavAccount client:idle /></div>
+    <details data-secondary-navigation class="group relative shrink-0">
+      <summary aria-label={tx("More options")} class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-[var(--sit-line)] bg-[var(--sit-paper)] text-[var(--sit-ink)] transition-colors hover:border-[var(--sit-accent)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8] [&::-webkit-details-marker]:hidden">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5">
+          <circle cx="12" cy="5" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="12" cy="19" r="1.6" />
+        </svg>
+      </summary>
+      <div class="absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-[var(--sit-line)] bg-white p-2.5 shadow-[0_12px_32px_rgba(41,32,57,0.14)] sm:p-3">
+        <div class="space-y-1">
+          <LanguageSwitcher menu />
+          <a href={localizedHref("/faq")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("FAQ")}</a>
+          <a href={localizedHref("/guides")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("Guides")}</a>
+        </div>
+        <div class="mt-2 grid grid-cols-2 gap-1 border-t border-[var(--sit-line)] pt-2">
+          <a href={localizedHref("/about")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("About")}</a>
+          <a href={localizedHref("/contact")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("Contact")}</a>
+          <a href={localizedHref("/privacy")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("Privacy")}</a>
+          <a href={localizedHref("/terms")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("Terms")}</a>
+        </div>
+      </div>
+    </details>
   </div>
 </nav>
 <script>
   document.querySelectorAll<HTMLDetailsElement>('[data-tools-navigation]').forEach(details => {
+    document.addEventListener('pointerdown', event => {if(event.target instanceof Node && !details.contains(event.target)) details.open=false;});
+    document.addEventListener('keydown', event => {if(event.key === 'Escape' && details.open){details.open=false;details.querySelector('summary')?.focus();}});
+  });
+  document.querySelectorAll<HTMLDetailsElement>('[data-secondary-navigation]').forEach(details => {
     document.addEventListener('pointerdown', event => {if(event.target instanceof Node && !details.contains(event.target)) details.open=false;});
     document.addEventListener('keydown', event => {if(event.key === 'Escape' && details.open){details.open=false;details.querySelector('summary')?.focus();}});
   });

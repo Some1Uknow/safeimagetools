@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
+    "dev": "I18N_REVIEW_LOCALES=${I18N_REVIEW_LOCALES:-fr} astro dev",
     "build:fast": "node scripts/perf/build-fast.mjs",
     "build:ci": "astro build && node scripts/generate-markdown.mjs && node scripts/verify-static-output.mjs && node scripts/verify-i18n-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
     "build": "pnpm check && pnpm lint && pnpm test:logic && pnpm test:seo && pnpm build:ci",

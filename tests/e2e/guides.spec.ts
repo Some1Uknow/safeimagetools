@@ -1,7 +1,10 @@
 import { mkdir, copyFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 const articles: Array<{ slug: string; title: string; updated?: string; tool: { label: string; href: string } }> = JSON.parse(readFileSync("lib/guide-articles.json", "utf8"));
+import { guideCovers } from "../../lib/guide-covers";
 import { test, expect, openImage, activate } from "./helpers";
+
+const fileFormatGuideCount = Object.values(guideCovers).filter((cover) => cover.category === "File formats").length;
 
 test("guide grid loads thumbnails and filters topics at every screen size", async ({ page }) => {
   await page.goto("/guides");
@@ -17,7 +20,7 @@ test("guide grid loads thumbnails and filters topics at every screen size", asyn
     await expect.poll(() => img.evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
   }
   await page.getByRole("button", { name: "File formats", exact: true }).click();
-  await expect(page.locator("[data-guide-card]:visible")).toHaveCount(6);
+  await expect(page.locator("[data-guide-card]:visible")).toHaveCount(fileFormatGuideCount);
   await page.getByRole("button", { name: "All guides", exact: true }).click();
   await expect(page.locator("[data-guide-card]:visible")).toHaveCount(articles.length + 4);
 });

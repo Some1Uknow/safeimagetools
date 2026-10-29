@@ -329,7 +329,7 @@ assert.match(homepage, /"@type":"Organization"/, "homepage is missing Organizati
 assert.ok(homepage.includes('"@id":"' + expectedSiteOrigin + '/#logo","url":"' + expectedSiteOrigin + '/safeimagetools-logo.png"'), "Organization logo must use the master image mark");
 assert.match(homepage, /"name":"Sekora Studios"/, "homepage is missing the operator identity");
 assert.match(homepage, /"name":"SafeImageTools"/, "homepage is missing the SafeImageTools product identity");
-assert.match(homepage, /"email":"iloveimg@proton\.me"/, "homepage is missing the support email in Organization JSON-LD");
+assert.match(homepage, /"email":"safeimagetools@proton\.me"/, "homepage is missing the support email in Organization JSON-LD");
 assert.ok(homepage.includes('"publisher":{"@id":"' + expectedSiteOrigin + '/#organization"}'), "WebSite must reference the Organization entity");
 assert.doesNotMatch(homepage, /"@type":"FAQPage"/, "homepage must not emit unsupported FAQPage JSON-LD");
 assert.doesNotMatch(homepage, /"@type":"BreadcrumbList"/, "homepage should not emit a one-item breadcrumb schema");
@@ -897,7 +897,7 @@ for (const route of indexableToolRoutes) {
 for (const [route, h1, requiredCopy] of [
   ["/about", "About SafeImageTools", "Sekora Studios"],
   ["/privacy", "Privacy policy", "Effective date:"],
-  ["/contact", "Contact SafeImageTools", "iloveimg@proton.me"],
+  ["/contact", "Contact SafeImageTools", "safeimagetools@proton.me"],
   ["/brand", "Brand &amp; assets", "Available assets"],
   ["/terms", "Terms &amp; Conditions", "Effective date:"],
 ]) {

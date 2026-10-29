@@ -58,6 +58,7 @@ const textTranslations: Record<string, Record<string, string>> = {
     "Bulk convert multiple HEIC, JPG, PNG, or WebP images to one shared output format in your browser. Download converted files individually or as a ZIP.": "Convertissez plusieurs images HEIC, JPG, PNG ou WebP vers un même format de sortie dans votre navigateur. Téléchargez les fichiers convertis séparément ou dans un ZIP.",
     "Bulk image converter": "Convertisseur d’images en lot",
     "Choose language": "Choisir la langue",
+    "More options": "Plus d’options",
     Dismiss: "Ignorer",
     "Photo editor": "Éditeur photo",
     "Resize image": "Redimensionner l’image",
@@ -89,6 +90,7 @@ const textTranslations: Record<string, Record<string, string>> = {
   },
   de: {
     "Choose language": "Sprache auswählen",
+    "More options": "Weitere Optionen",
     Dismiss: "Ausblenden",
     "Photo editor": "Fotoeditor",
     "Resize image": "Bildgröße ändern",

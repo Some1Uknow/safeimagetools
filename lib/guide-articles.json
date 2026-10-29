@@ -2,7 +2,7 @@
   {
     "slug": "how-to-flip-an-image",
     "title": "How to flip an image horizontally or vertically",
-    "seoTitle": "How to flip an image horizontally or vertically | SafeImageTools",
+    "seoTitle": "Flip an image horizontally or vertically | SafeImageTools",
     "description": "Learn how to flip a photo horizontally or vertically, check mirrored text, and download a separate copy in JPG, PNG or WebP.",
     "summary": "Learn how to flip a photo horizontally or vertically, check mirrored text, and download a separate copy in JPG, PNG or WebP.",
     "tool": {
@@ -555,7 +555,7 @@
   {
     "slug": "grayscale-vs-sepia",
     "title": "Grayscale vs sepia: how to choose a photo effect",
-    "seoTitle": "Grayscale vs sepia: how to choose a photo effect | SafeImageTools",
+    "seoTitle": "Grayscale vs sepia photo effects | SafeImageTools",
     "description": "Compare grayscale and sepia photo effects, check which details survive, and learn why inversion produces a different result.",
     "summary": "Compare grayscale and sepia photo effects, check which details survive, and learn why inversion produces a different result.",
     "tool": {
@@ -993,5 +993,1194 @@
       }
     ],
     "exampleCaption": "JPG downloaded from a mixed HEIC/PNG batch. The source illustration was encoded as HEIC at 1200 × 800 pixels."
+  },
+  {
+    "slug": "how-to-convert-pdf-pages-to-jpg",
+    "updated": "2026-10-29",
+    "title": "How to convert PDF pages to JPG or PNG",
+    "seoTitle": "How to Convert PDF Pages to JPG | SafeImageTools",
+    "description": "Turn PDF pages into JPG or PNG images in your browser. Choose a render scale, review each page, and download files one by one or as a ZIP.",
+    "summary": "Render PDF pages as images, pick a scale, and save them individually or in a ZIP.",
+    "tool": {
+      "href": "/pdf-to-image",
+      "label": "Open PDF to image"
+    },
+    "answer": "Open PDF to Image, choose a PDF up to 30 MB and 30 pages, pick JPG or PNG and a render scale, then create the page images. Download a page on its own or save every completed page as a ZIP. The conversion runs in your browser. Text on a page becomes pixels in the download.",
+    "steps": [
+      "Open PDF to Image and choose a PDF from your device. Encrypted files and files over 30 MB or 30 pages are rejected.",
+      "In Settings, choose JPG for smaller files or PNG for lossless pages, then set the render scale. A higher scale produces larger, sharper images and uses more memory.",
+      "Create the page images and inspect each preview. Confirm page count, rotation, and whether text or thin lines look sharp enough.",
+      "Download a single page, or download a ZIP of every completed page. Keep the original PDF if you still need selectable text."
+    ],
+    "sections": [
+      {
+        "heading": "What render scale to choose",
+        "paragraphs": [
+          "Scale controls how many pixels each PDF page is drawn at. Use a lower scale for on-screen sharing and a higher scale when you will print or crop the page later. A higher scale also produces larger files.",
+          "This tool rasterizes each page. It does not extract embedded photos as original files, and it does not keep a text layer. Unusual fonts, very large pages, or complex vector art may look different from a desktop PDF reader."
+        ]
+      },
+      {
+        "heading": "JPG or PNG",
+        "paragraphs": [
+          "JPG usually makes a smaller file and is enough for photos and full-page screenshots. PNG keeps sharp text and diagrams without extra JPEG artifacts.",
+          "If you need every page in one archive, use the ZIP download after the pages finish rendering."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can I convert several PDFs at once?",
+        "answer": "This tool opens one PDF at a time. Convert each file, download its images or ZIP, then open the next PDF."
+      },
+      {
+        "question": "Does a higher scale match 300 or 600 DPI print?",
+        "answer": "Scale sets output pixels relative to the page size the renderer uses. It is not a print-shop DPI setting. Check the downloaded width and height if a printer or form asks for a specific pixel size."
+      },
+      {
+        "question": "Are the images uploaded?",
+        "answer": "No. The PDF is read and rendered in your browser. Image pixels are not sent to a SafeImageTools server."
+      }
+    ],
+    "relatedTools": [
+      "pdf-to-image",
+      "image-to-pdf",
+      "compress-image"
+    ]
+  },
+  {
+    "slug": "how-to-convert-images-to-pdf",
+    "updated": "2026-10-29",
+    "title": "How to convert images to a PDF",
+    "seoTitle": "How to Convert Images to PDF | SafeImageTools",
+    "description": "Combine JPG, PNG, WebP or AVIF images into one PDF. Set A4, Letter or image-sized pages and check order before you download.",
+    "summary": "Place photos in page order and download one PDF from your browser.",
+    "tool": {
+      "href": "/image-to-pdf",
+      "label": "Open image to PDF"
+    },
+    "answer": "Open Image to PDF, add up to 30 still images in the order you want the pages, choose A4, Letter, or image-sized pages, then create the PDF. Each image becomes one page. The file is built on your device and does not include OCR or a searchable text layer.",
+    "steps": [
+      "Open Image to PDF and choose still JPG, PNG, WebP or AVIF images in page order. You can add up to 30 files.",
+      "Select A4, Letter, or image-sized pages. Choose fit to keep the whole photo on the page, or fill if the page should be covered.",
+      "Create the PDF and check page count, order, rotation, and whether edges were cropped.",
+      "Download the PDF. Source photos stay on your device; animation and photo metadata are not copied into the PDF."
+    ],
+    "sections": [
+      {
+        "heading": "Page size and fit",
+        "paragraphs": [
+          "A4 and Letter are standard document sizes. Image-sized pages follow each photo so the PDF page matches the picture.",
+          "Fit keeps the whole image visible and may leave empty space. Fill covers the page and can crop edges. EXIF display orientation is applied so phone photos should appear upright."
+        ]
+      },
+      {
+        "heading": "What the PDF contains",
+        "paragraphs": [
+          "Each chosen still image becomes one page. The PDF is a visual document. Recipients cannot search or copy text from the photos.",
+          "Large collections can run into device memory limits. If creation fails, use fewer or smaller images."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can I use HEIC photos?",
+        "answer": "Convert HEIC to JPG first, then add those JPG files here."
+      },
+      {
+        "question": "Will the PDF include GPS or camera tags from the photos?",
+        "answer": "No. Image metadata is not retained in the PDF. Remove metadata from the photos first if you also keep the image files."
+      }
+    ],
+    "relatedTools": [
+      "image-to-pdf",
+      "pdf-to-image",
+      "heic-to-jpg",
+      "remove-image-metadata"
+    ]
+  },
+  {
+    "slug": "how-to-turn-phone-photos-into-a-pdf",
+    "updated": "2026-10-29",
+    "title": "How to turn phone photos into a PDF",
+    "seoTitle": "Turn Phone Photos into a PDF | SafeImageTools",
+    "description": "Photograph pages on your phone, open them in the browser, and combine them into one PDF without a watermark.",
+    "summary": "Use the phone camera, then build a PDF in the browser with no branded overlay.",
+    "tool": {
+      "href": "/image-to-pdf",
+      "label": "Open image to PDF"
+    },
+    "answer": "Photograph each page with your phone camera, then open Image to PDF in the phone browser, add the photos in reading order, and download the PDF. SafeImageTools does not stamp a watermark on the pages. This is a photo-to-PDF flow, not a live edge-detecting scanner app.",
+    "steps": [
+      "Photograph each page in even light. Hold the phone parallel to the paper so text stays readable.",
+      "Open Image to PDF in your mobile browser and choose the photos in page order.",
+      "Pick A4 or Letter for document pages. Use fit if you need the whole photo, including margins.",
+      "Create the PDF, check that pages are upright and in order, then save the download from the browser prompt."
+    ],
+    "sections": [
+      {
+        "heading": "Lighting and framing",
+        "paragraphs": [
+          "Stand over the page, avoid mixed indoor and window light, and fill the frame. Crooked photos stay crooked in the PDF; rotate a photo first if a page is sideways.",
+          "The PDF keeps the photo as an image. There is no automatic deskew, contrast preset, or OCR."
+        ]
+      },
+      {
+        "heading": "No watermark on the download",
+        "paragraphs": [
+          "The downloaded PDF is the pages you created. It does not add a SafeImageTools mark. Check your phone’s share sheet if another app adds its own overlay before you import the photos."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Do I need to install an app?",
+        "answer": "No. Use the camera you already have, then open the tool in a modern mobile browser."
+      },
+      {
+        "question": "Can I scan more than 30 pages?",
+        "answer": "One PDF accepts up to 30 images. Make a second PDF for the remaining pages, or compress photos first if memory is tight."
+      }
+    ],
+    "relatedTools": [
+      "image-to-pdf",
+      "rotate-image",
+      "compress-image"
+    ]
+  },
+  {
+    "slug": "how-to-combine-receipt-photos-into-a-pdf",
+    "updated": "2026-10-29",
+    "title": "How to combine receipt photos into one PDF",
+    "seoTitle": "Combine Receipt Photos into a PDF | SafeImageTools",
+    "description": "Put expense receipt photos in order, turn them into one PDF, and keep the file small enough to email.",
+    "summary": "Order receipt photos, build a PDF, then compress if an email limit gets in the way.",
+    "tool": {
+      "href": "/image-to-pdf",
+      "label": "Open image to PDF"
+    },
+    "answer": "Photograph or save each receipt, add the images to Image to PDF in date or trip order, and download one PDF. If the file is too large for email, compress the photos first, then build the PDF again. The PDF is image-based, so amounts on the receipt cannot be searched as text.",
+    "steps": [
+      "Collect JPG, PNG or WebP photos of the receipts. Convert HEIC shots to JPG if they came from an iPhone.",
+      "Open Image to PDF and add files in the order you want an accountant or portal to read them.",
+      "Use A4 or Letter pages and fit so the whole receipt stays visible, including totals at the bottom.",
+      "Create and download the PDF. If an email client rejects the attachment, compress the photos and repeat."
+    ],
+    "sections": [
+      {
+        "heading": "Keep totals readable",
+        "paragraphs": [
+          "Fit mode is usually better than fill for long till rolls, because fill can crop the total. Check the last line of each page in the preview.",
+          "Very long receipts may look small on an A4 page. Photograph them in sections and keep those photos in order."
+        ]
+      },
+      {
+        "heading": "Email size",
+        "paragraphs": [
+          "A handful of phone photos can exceed common 10 MB or 25 MB attachment limits. Compress each photo toward a few hundred KB before you build the PDF if you already know the mailbox limit."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Does this extract amounts from the receipt?",
+        "answer": "No. It places the photos on PDF pages. You still read totals from the picture."
+      },
+      {
+        "question": "Should I strip location data from the photos?",
+        "answer": "If the receipts stay as image files as well, run Remove metadata on those photos. The PDF itself does not keep image metadata."
+      }
+    ],
+    "relatedTools": [
+      "image-to-pdf",
+      "compress-image",
+      "heic-to-jpg",
+      "remove-image-metadata"
+    ]
+  },
+  {
+    "slug": "how-to-compress-an-image-for-email",
+    "updated": "2026-10-29",
+    "title": "How to compress an image for email",
+    "seoTitle": "How to Compress an Image for Email | SafeImageTools",
+    "description": "Shrink a photo so it fits Gmail, Outlook or other attachment limits. Pick a KB or MB target and check the downloaded size.",
+    "summary": "Match a mailbox limit, compress in the browser, and send the downloaded copy.",
+    "tool": {
+      "href": "/compress-image",
+      "label": "Open compress image"
+    },
+    "answer": "Open Compress Image, choose the photo, set a target at or under your mailbox limit, then download the result and attach that file. Common limits are 25 MB for Gmail and many Outlook accounts; some lists and tickets sit at 10 MB or less. The compressor keeps the original format unless you change it, and it never exceeds the target you set.",
+    "steps": [
+      "Check the limit shown by your mail app or the recipient’s instructions.",
+      "Open Compress Image and choose a JPG, PNG or WebP file.",
+      "Pick 500 KB, 1 MB, or a custom target that leaves room for the email body and other attachments.",
+      "Compress, read the achieved size, and attach the downloaded copy. Keep the original on your device."
+    ],
+    "sections": [
+      {
+        "heading": "Leave headroom",
+        "paragraphs": [
+          "An email also carries headers and sometimes several files. If the limit is 25 MB, a 20 MB photo can still fail. Aim well under the published cap when you send more than one image.",
+          "JPG and WebP usually reach a target by lowering quality. PNG may also shrink in pixel size. Check the preview if faces or text look too soft."
+        ]
+      },
+      {
+        "heading": "Several photos in one message",
+        "paragraphs": [
+          "Compress each photo, or use Batch Compress for a group of ordinary JPG, PNG and WebP files. Add the downloaded files to the draft and watch the combined size."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "What size should I pick for Gmail?",
+        "answer": "Gmail’s attachment limit is commonly 25 MB per message. Use 1 MB or a few MB per photo unless the recipient asked for a full-resolution file."
+      },
+      {
+        "question": "Does compression happen on a server?",
+        "answer": "No. Encoding runs in your browser."
+      }
+    ],
+    "relatedTools": [
+      "compress-image",
+      "compress-image-to-50kb",
+      "image-to-pdf"
+    ]
+  },
+  {
+    "slug": "how-to-compress-an-image-to-100kb",
+    "updated": "2026-10-29",
+    "title": "How to compress an image to 100 KB",
+    "seoTitle": "Compress an Image to 100 KB | SafeImageTools",
+    "description": "Reduce a JPG, PNG or WebP image to 100 KB or less. Review quality and any dimension change before you upload it.",
+    "summary": "Use the 100 KB preset, then check the real file size and dimensions.",
+    "tool": {
+      "href": "/compress-image",
+      "label": "Open compress image"
+    },
+    "answer": "Open Compress Image, choose your file, select the 100 KB preset, and compress. The download stays at or below 100 KB when that size is reachable. Very detailed photos may lose sharpness or pixel size to fit.",
+    "steps": [
+      "Open Compress Image and choose a still JPG, PNG or WebP image.",
+      "Select the 100 KB target. Keep JPG or WebP when you need a photographic file; PNG may need smaller dimensions.",
+      "Compress and read the reported size. Open the preview at full view if text or faces matter.",
+      "Download the result and upload that copy. Repeat with a slightly higher target if the image is too soft and the form allows it."
+    ],
+    "sections": [
+      {
+        "heading": "When 100 KB needs fewer pixels",
+        "paragraphs": [
+          "Quality reduction is tried first. If the photo still sits above 100 KB, the compressor can reduce dimensions while keeping the aspect ratio.",
+          "A form that also names exact pixels should be resized first, then compressed. Check the final width and height after a small KB target."
+        ]
+      },
+      {
+        "heading": "50 KB and other presets",
+        "paragraphs": [
+          "Use Compress Image to 50 KB when the form asks for 50 KB. Other presets include 20 KB, 200 KB, 500 KB and 1 MB, or a custom value of at least 5 KB."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Will a PNG stay a PNG at 100 KB?",
+        "answer": "You can keep PNG. Many PNG files only reach 100 KB after dimensions drop. Switch to JPG or WebP if the form allows it and you need more visual detail."
+      },
+      {
+        "question": "Can I do this on a phone?",
+        "answer": "Yes. Use a modern mobile browser and save the download from the browser prompt."
+      }
+    ],
+    "relatedTools": [
+      "compress-image",
+      "compress-image-to-50kb",
+      "resize-image"
+    ]
+  },
+  {
+    "slug": "how-to-compress-an-image-to-1mb",
+    "updated": "2026-10-29",
+    "title": "How to compress an image to 1 MB",
+    "seoTitle": "Compress an Image to 1 MB | SafeImageTools",
+    "description": "Bring a large photo down to 1 MB or less for portals, listings and email. Keep format, then confirm the downloaded size.",
+    "summary": "Use the 1 MB target and download a copy that stays within that limit.",
+    "tool": {
+      "href": "/compress-image",
+      "label": "Open compress image"
+    },
+    "answer": "Open Compress Image, choose the 1 MB target, and compress. The result never exceeds 1 MB. Many phone photos fit at this size with modest quality loss and no dimension change.",
+    "steps": [
+      "Open Compress Image and choose a JPG, PNG or WebP photo.",
+      "Select 1 MB, or type 1024 KB if you prefer a custom field.",
+      "Compress, check the achieved size, and look at the preview.",
+      "Download the file and use that copy in the upload or message."
+    ],
+    "sections": [
+      {
+        "heading": "1 MB is often enough for listings",
+        "paragraphs": [
+          "Property, marketplace and job portals frequently cap a single image at 1 MB or 2 MB. Start at 1 MB. If the site still rejects the file, drop to 500 KB.",
+          "Keep the original for print or archive. The compressed copy is for the upload."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Does 1 MB change the width and height?",
+        "answer": "Only if quality reduction alone cannot reach 1 MB. The aspect ratio is kept when dimensions change."
+      }
+    ],
+    "relatedTools": [
+      "compress-image",
+      "resize-image",
+      "batch-resize"
+    ]
+  },
+  {
+    "slug": "how-to-watermark-photos",
+    "updated": "2026-10-29",
+    "title": "How to watermark photos before you share them",
+    "seoTitle": "How to Watermark Photos | SafeImageTools",
+    "description": "Add the same text or logo to a batch of JPG, PNG or WebP images. Set position, opacity and scale, then download each result or a ZIP.",
+    "summary": "Place one mark on a set of photos and save the marked copies.",
+    "tool": {
+      "href": "/bulk-watermark",
+      "label": "Open bulk watermark"
+    },
+    "answer": "Open Bulk Watermark, choose JPG, PNG or WebP images, set a text or logo mark, then create the batch. The first five ordinary images are free; extra eligible successes use credits. A watermark is a visible reminder, not a lock on copying.",
+    "steps": [
+      "Open Bulk Watermark and choose still JPG, PNG or WebP files. Wait for the file checks to finish.",
+      "Select the images to mark. The first five eligible ordinary images are free under the batch policy.",
+      "Choose text or a logo, then set position, scale, opacity, color and tiling. Check the overlay on the reference image.",
+      "Create the batch, inspect each success or failure, and download individual files or a ZIP of successes."
+    ],
+    "sections": [
+      {
+        "heading": "One placement for the whole batch",
+        "paragraphs": [
+          "The same mark is applied to every selected image. Corner placement is easier to read on mixed portrait and landscape shots. Tiling covers more of the picture and is harder to crop out in a casual screenshot.",
+          "Each successful file keeps its source format. Failed files stay in the list so you can see what went wrong."
+        ]
+      },
+      {
+        "heading": "What a watermark does not do",
+        "paragraphs": [
+          "Someone can still screenshot, crop or edit the photo. Use redaction for private details and metadata removal for GPS and camera tags."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can I watermark one photo?",
+        "answer": "Yes. Add a single file to Bulk Watermark. The first five ordinary images in a batch are free."
+      },
+      {
+        "question": "Does the mark upload my photos?",
+        "answer": "Ordinary watermarking runs in the browser under the same local batch processing as other bulk tools."
+      }
+    ],
+    "relatedTools": [
+      "bulk-watermark",
+      "redact-image",
+      "remove-image-metadata"
+    ]
+  },
+  {
+    "slug": "how-to-redact-private-details-in-a-photo",
+    "updated": "2026-10-29",
+    "title": "How to redact private details in a photo",
+    "seoTitle": "How to Redact a Photo | SafeImageTools",
+    "description": "Cover names, faces, numbers and screenshots with solid black boxes. Download a flat JPG, PNG or WebP copy from your browser.",
+    "summary": "Draw boxes over private pixels and share the flattened download.",
+    "tool": {
+      "href": "/redact-image",
+      "label": "Open redact image"
+    },
+    "answer": "Open Redact Image, choose a still JPG, PNG or WebP file, drag a box over each private detail, then prepare the download. The boxes become solid black pixels in a new file at the original dimensions. You choose what to cover; the tool does not find faces or account numbers for you.",
+    "steps": [
+      "Choose one still JPG, PNG or WebP image up to 25 MB and 12 megapixels. HEIC, GIF, animated images and PDFs are not supported.",
+      "Drag over every name, face, badge, address, screen or number. Cover the edges of each detail.",
+      "Review the whole image, including reflections, taskbars and EXIF-unrelated text in the picture.",
+      "Select Prepare download, then download the redacted file. Share that copy. The original stays unchanged."
+    ],
+    "sections": [
+      {
+        "heading": "Boxes replace pixels",
+        "paragraphs": [
+          "The download is a flat image. The covered areas are black in the file you send, not a hideable layer. Browser rendering can change colour slightly; this is a new encoded image, not a lossless rewrite of the original bytes.",
+          "For a softer hide, Blur a Face applies blur or pixelation to a rectangle you place. Use solid redaction when you need the detail gone."
+        ]
+      },
+      {
+        "heading": "Metadata is a separate step",
+        "paragraphs": [
+          "Redaction changes visible pixels. GPS, camera and author tags can remain until you run Remove metadata on a still JPG, PNG or WebP copy."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can I redact a PDF?",
+        "answer": "This tool works on still images. Convert PDF pages to images first, redact each page, then build a PDF from the redacted images if you need a document again."
+      },
+      {
+        "question": "Does it detect faces automatically?",
+        "answer": "No. You place every box. Check the full-size result before sharing."
+      }
+    ],
+    "relatedTools": [
+      "redact-image",
+      "blur-face",
+      "remove-image-metadata",
+      "pdf-to-image"
+    ]
+  },
+  {
+    "slug": "how-to-mirror-an-image-for-iron-on-transfers",
+    "updated": "2026-10-29",
+    "title": "How to mirror an image for iron-on transfers",
+    "seoTitle": "Mirror an Image for Iron-On Transfers | SafeImageTools",
+    "description": "Flip a design horizontally so text and logos read correctly after you iron the transfer onto fabric.",
+    "summary": "Horizontal flip for heat-transfer paper, then check lettering in the preview.",
+    "tool": {
+      "href": "/flip-image",
+      "label": "Open flip image"
+    },
+    "answer": "Open Flip Image, choose your design, use Flip horizontal, and check that lettering is mirrored in the preview. Print that mirrored copy onto transfer paper according to the paper’s instructions. After ironing, the design reads the right way on the fabric.",
+    "steps": [
+      "Open Flip Image and choose a JPG, PNG or WebP design. Use PNG when you need a transparent background.",
+      "Select Flip horizontal. Confirm that text now reads backwards on screen.",
+      "Download the mirrored copy. Keep an unflipped original so you can reprint.",
+      "Load the mirrored file in your print dialog. Follow the transfer paper for heat, time and peeling."
+    ],
+    "sections": [
+      {
+        "heading": "Why the preview looks backwards",
+        "paragraphs": [
+          "Heat-transfer paper is printed on the side that will face the fabric, then flipped during ironing. A horizontal flip on the file matches that second flip.",
+          "A vertical flip is the wrong move for a standard shirt transfer. Use rotation if the design is merely sideways."
+        ]
+      },
+      {
+        "heading": "Light ink on dark fabric",
+        "paragraphs": [
+          "Some papers for dark shirts already include a white backing and tell you not to mirror. Read the pack. This tool only flips pixels; it does not add a white underbase or change print colour."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Should every transfer be mirrored?",
+        "answer": "Most light-fabric inkjet transfers need a horizontal flip. Dark-fabric and printable vinyl products vary. Follow the paper or vinyl instructions."
+      },
+      {
+        "question": "Will flipping change the size?",
+        "answer": "No. Width and height stay the same. Resize separately if the print area is smaller than the design."
+      }
+    ],
+    "relatedTools": [
+      "flip-image",
+      "rotate-image",
+      "resize-image"
+    ]
+  },
+  {
+    "slug": "are-online-image-tools-safe",
+    "updated": "2026-10-29",
+    "title": "Are online image tools safe?",
+    "seoTitle": "Are Online Image Tools Safe? | SafeImageTools",
+    "description": "How to tell whether an image tool processes files in your browser, what SafeImageTools uploads, and how to share a photo with less leftover data.",
+    "summary": "Check where the file is processed, then strip metadata and cover visible details.",
+    "tool": {
+      "href": "/remove-image-metadata",
+      "label": "Remove metadata from a photo"
+    },
+    "answer": "Treat an online image tool as safe for a sensitive photo when the file is processed on your device, the privacy page matches that claim, and you share a cleaned copy. On SafeImageTools, ordinary editors, compression, conversion, PDF tools, redaction and metadata removal run in the browser. Background removal and background blur upload a supported photo for processing and delete job files under a 24-hour policy.",
+    "steps": [
+      "Read the tool page for where processing happens. Prefer wording that the file stays in the browser.",
+      "Open the browser network panel while you run a test image if you need to confirm that pixels are not posted.",
+      "For a photo you will send on, remove metadata, then redact or blur anything still visible in the pixels.",
+      "Download a new file and share that copy. Leave originals in a folder you do not attach."
+    ],
+    "sections": [
+      {
+        "heading": "What “in your browser” means here",
+        "paragraphs": [
+          "Ordinary SafeImageTools editors read the file you choose, draw and encode it locally, and offer a download. Image pixels are not sent to our servers for those tools.",
+          "Background removal and background blur are the exception. Those jobs upload a supported photo. Free resized previews work without sign-in; original-size HD results need sign-in and a credit. Job files follow a 24-hour retention and deletion policy. The optional ChatGPT MCP connection also processes a temporary attachment on a server."
+        ]
+      },
+      {
+        "heading": "Uploading is a different risk",
+        "paragraphs": [
+          "A site that stores your photo can keep GPS tags, faces and document text until its retention window ends. Even a local tool cannot hide what is still in the picture. Metadata removal and redaction address those two leftover channels on a file you control."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Does compressing or converting an image upload it?",
+        "answer": "On Compress Image, convert, crop, rotate, flip, PDF conversion, redaction and metadata removal, processing stays in the browser."
+      },
+      {
+        "question": "Is HTTPS enough?",
+        "answer": "HTTPS protects the path to the site. It does not decide whether the site stores the file. Check the processing location as well."
+      }
+    ],
+    "relatedTools": [
+      "remove-image-metadata",
+      "redact-image",
+      "compress-image"
+    ],
+    "sources": [
+      {
+        "href": "/privacy",
+        "label": "SafeImageTools privacy policy"
+      },
+      {
+        "href": "/about",
+        "label": "How SafeImageTools processes files"
+      }
+    ]
+  },
+  {
+    "slug": "how-to-improve-a-soft-photo",
+    "updated": "2026-10-29",
+    "title": "How to improve a soft or dark photo",
+    "seoTitle": "Improve a Soft or Dark Photo | SafeImageTools",
+    "description": "Use brightness, contrast and sharpness by hand when a photo looks dull or slightly soft. This is not AI upscaling or blur repair.",
+    "summary": "Manual tone and edge controls, with honest limits on blurry shots.",
+    "tool": {
+      "href": "/image-enhancer",
+      "label": "Open image enhancer"
+    },
+    "answer": "Open Image Enhancer, raise brightness or contrast if the photo is dark or flat, and add a little sharpness if edges look soft. Inspect at full view. The tool does not invent missing detail, remove motion blur, or increase resolution.",
+    "steps": [
+      "Open Image Enhancer and choose a JPG, PNG or WebP photo.",
+      "Lift brightness for a dark frame, then contrast if the image still looks grey.",
+      "Add sharpness in small steps. Stop if you see halos or extra noise.",
+      "Download a new copy. Keep the original if you need to try again."
+    ],
+    "sections": [
+      {
+        "heading": "What sharpness can and cannot do",
+        "paragraphs": [
+          "Sharpness increases edge contrast. It can make a slightly soft JPEG look crisper. A photo that is out of focus or streaked from camera movement will still be out of focus.",
+          "Strong sharpness emphasizes noise. Compare the preview and reduce the control if edges look harsh."
+        ]
+      },
+      {
+        "heading": "When to use other tools",
+        "paragraphs": [
+          "Use Brighten Image for a single brightness job, or Adjust Image when you want more tonal controls. Compress after you like the look, because a later JPG export can soften edges again."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can this restore a blurry photo?",
+        "answer": "No. It does not reconstruct missing detail or upscale resolution."
+      },
+      {
+        "question": "Is enhancement uploaded?",
+        "answer": "No. Adjustments run in your browser."
+      }
+    ],
+    "relatedTools": [
+      "image-enhancer",
+      "brighten-image",
+      "adjust-image",
+      "compress-image"
+    ]
+  },
+  {
+    "slug": "how-to-combine-photos",
+    "updated": "2026-10-29",
+    "title": "How to put photos together",
+    "seoTitle": "How to Combine Photos | SafeImageTools",
+    "description": "Put two photos next to each other, make a small grid, or turn photos into a PDF. All of it runs in your browser.",
+    "summary": "Two photos, a small grid, or one PDF. Pick the one that matches what you need.",
+    "tool": {
+      "href": "/combine-images",
+      "label": "Put two photos together"
+    },
+    "answer": "If you have two pictures, open Combine images and place them side by side or one above the other. For a small grid, use Photo collage. If you want each photo on its own page, use Image to PDF. You do this in the browser. On a Mac you do not need Preview, and on Windows you do not need the Photos app.",
+    "steps": [
+      "Decide what you want at the end: two photos on one image, a grid, or a PDF.",
+      "For two photos, open Combine images, choose both files, and pick side by side or stacked.",
+      "For a grid of 2 to 9 photos, open Photo collage and set the layout.",
+      "For a document, open Image to PDF, add the photos in page order, and choose A4, Letter, or a page that matches the photo.",
+      "Look at the preview, then download. Your original files stay where they are."
+    ],
+    "sections": [
+      {
+        "heading": "Which one to open",
+        "paragraphs": [
+          "Combine images takes exactly two photos. Photo collage takes a small set and lays them in a grid. Image to PDF gives you one page per photo, up to 30.",
+          "None of these let you drag photos around a blank canvas. You pick a layout and the tool fills it."
+        ]
+      },
+      {
+        "heading": "On a Mac or a Windows PC",
+        "paragraphs": [
+          "Open the site in Safari, Chrome, or Edge and choose the photos from your computer. Preview on a Mac and the Photos app on Windows are not involved.",
+          "If the two photos are different types, such as a PNG and a JPG, you pick the download format. A JPG download fills transparent areas."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can I merge two PDF files here?",
+        "answer": "No. These tools work with photos. If you already have a PDF, turn the pages into images first, or start from the photos."
+      },
+      {
+        "question": "Do the photos get uploaded?",
+        "answer": "No. Combining, collage, and image-to-PDF run in your browser."
+      }
+    ],
+    "relatedTools": [
+      "combine-images",
+      "photo-collage",
+      "image-to-pdf"
+    ]
+  },
+  {
+    "slug": "how-to-combine-photos-on-iphone",
+    "updated": "2026-10-29",
+    "title": "How to put photos together on iPhone",
+    "seoTitle": "Combine Photos on iPhone | SafeImageTools",
+    "description": "Combine two iPhone photos, make a small grid, or save them as a PDF in Safari or Chrome.",
+    "summary": "Open the site on your iPhone, pick the photos, and save the download.",
+    "tool": {
+      "href": "/combine-images",
+      "label": "Put two photos together"
+    },
+    "answer": "Open Combine images in Safari or Chrome, pick two photos, and download the result. For a grid, use Photo collage. For one photo per page, use Image to PDF. iPhone photos are often HEIC. If the tool does not accept the file, run it through HEIC to JPG first.",
+    "steps": [
+      "If the photo is HEIC and the tool will not open it, convert it with HEIC to JPG.",
+      "Open Combine images in your phone browser and choose two photos from Photos or Files.",
+      "Pick side by side or stacked, check the preview, and download.",
+      "For more than two photos, use Photo collage or Image to PDF the same way.",
+      "Use the share sheet if you want the file in Photos, Mail, or Files."
+    ],
+    "sections": [
+      {
+        "heading": "Live Photos and HEIC",
+        "paragraphs": [
+          "The tools use the still picture. Motion from a Live Photo is left out.",
+          "A single HEIC conversion is free. If you have a pile of them, batch convert uses credits for each HEIC file."
+        ]
+      },
+      {
+        "heading": "Changing the size",
+        "paragraphs": [
+          "Combining does not change the size to a form's pixel count. If a form wants a specific width and height, resize the photo first. There is a separate guide for resizing on iPhone."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Do I need an app?",
+        "answer": "No. Safari or Chrome is enough."
+      },
+      {
+        "question": "Where does the file go?",
+        "answer": "iOS shows a download prompt. Save it to Files, or share it into Photos or Mail."
+      }
+    ],
+    "relatedTools": [
+      "combine-images",
+      "heic-to-jpg",
+      "image-to-pdf",
+      "photo-collage"
+    ]
+  },
+  {
+    "slug": "how-to-combine-photos-on-android",
+    "updated": "2026-10-29",
+    "title": "How to put photos together on Android",
+    "seoTitle": "Combine Photos on Android | SafeImageTools",
+    "description": "Combine two Android photos, make a small grid, or save them as a PDF in Chrome.",
+    "summary": "Open Chrome, pick photos from the gallery, and download the result.",
+    "tool": {
+      "href": "/combine-images",
+      "label": "Put two photos together"
+    },
+    "answer": "Open Combine images in Chrome, choose two photos from your gallery or Files, and download. For a grid, use Photo collage. For a PDF, use Image to PDF. Most Android camera photos are already JPG, so you can start there.",
+    "steps": [
+      "Open Chrome and go to Combine images.",
+      "Choose two photos from the gallery.",
+      "Pick side by side or stacked, check the preview, and download.",
+      "The file lands in Downloads. Open it before you send it.",
+      "For a grid or a PDF, switch to Photo collage or Image to PDF and pick the photos in order."
+    ],
+    "sections": [
+      {
+        "heading": "If the phone gets slow",
+        "paragraphs": [
+          "Large photos use a lot of memory in the browser tab. Stay on the page until the download starts. If it fails, compress the photos first, then try again with fewer files."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can I do this from the gallery share menu?",
+        "answer": "Open the tool in Chrome and pick the photos from there. The share menu on some phones only offers installed apps."
+      },
+      {
+        "question": "Does this upload the photos?",
+        "answer": "No. The work happens in Chrome on the phone."
+      }
+    ],
+    "relatedTools": [
+      "combine-images",
+      "photo-collage",
+      "image-to-pdf",
+      "compress-image"
+    ]
+  },
+  {
+    "slug": "safeimagetools-vs-tinypng-iloveimg-squoosh",
+    "updated": "2026-10-29",
+    "title": "SafeImageTools, TinyPNG, iloveimg.com, and Squoosh",
+    "seoTitle": "TinyPNG, Squoosh, and compress tools | SafeImageTools",
+    "description": "A plain look at compress, convert, and resize on SafeImageTools next to TinyPNG, iloveimg.com, and Squoosh.",
+    "summary": "Where the file goes, and which everyday photo jobs each site covers.",
+    "tool": {
+      "href": "/compress-image",
+      "label": "Compress an image"
+    },
+    "answer": "SafeImageTools compresses, converts, and resizes a photo in your browser. TinyPNG is a compress service that sends the file to their servers. iloveimg.com is a larger image-tool site, and many of its tools upload the file. Squoosh also compresses in the browser, one image at a time. Photoshop and Photoshop Express are full editors. Use them when you need layers and brushes. Use the browser tools when you need a smaller file, another format, or a new size.",
+    "steps": [
+      "If you only need a smaller file, open Compress image and set a size in KB or MB.",
+      "If you need JPG, PNG, or WebP, open Convert image.",
+      "If a form names pixels, open Resize image.",
+      "Read the other site's current privacy page before you upload a private photo there."
+    ],
+    "sections": [
+      {
+        "heading": "Where the photo goes",
+        "paragraphs": [
+          "On SafeImageTools, compress, convert, resize, crop, and metadata removal stay in the browser. Background removal and background blur are the exception: those upload the photo, and the job files are deleted within 24 hours.",
+          "TinyPNG's own site describes server-side compression. iloveimg.com's tools generally upload. Squoosh runs in the browser. Check their pages if the wording has changed, because product pages move."
+        ]
+      },
+      {
+        "heading": "What you can do for free",
+        "paragraphs": [
+          "Ordinary single-image edits on SafeImageTools do not ask you to sign in. Batch work past the free allowance uses credits. TinyPNG and iloveimg.com publish their own free limits. Squoosh does not add an account.",
+          "SafeImageTools does not stamp a watermark on these downloads. If another site's free plan adds one, that will be on their pricing page."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Is this a Photoshop replacement?",
+        "answer": "No. There are no layers, masks, or brushes. It covers compress, convert, resize, crop, and a few related jobs."
+      },
+      {
+        "question": "Can I remove location data?",
+        "answer": "Yes. Remove metadata strips GPS and camera details from a JPG, PNG, or WebP file on your device."
+      }
+    ],
+    "relatedTools": [
+      "compress-image",
+      "convert-image",
+      "remove-image-metadata",
+      "redact-image"
+    ],
+    "sources": [
+      {
+        "href": "https://tinypng.com/",
+        "label": "TinyPNG"
+      },
+      {
+        "href": "https://www.iloveimg.com/",
+        "label": "iloveimg.com"
+      },
+      {
+        "href": "https://squoosh.app/",
+        "label": "Squoosh"
+      },
+      {
+        "href": "/privacy",
+        "label": "SafeImageTools privacy policy"
+      }
+    ]
+  },
+  {
+    "slug": "tinypng-iloveimg-squoosh-alternative",
+    "updated": "2026-10-29",
+    "title": "A browser alternative for compress, convert, and resize",
+    "seoTitle": "TinyPNG and iloveimg.com Alternative | SafeImageTools",
+    "description": "Compress, convert, or resize a photo in the browser when you would otherwise open TinyPNG, iloveimg.com, or Squoosh.",
+    "summary": "Same everyday jobs, done in the browser, with a link for each one.",
+    "tool": {
+      "href": "/compress-image",
+      "label": "Compress an image"
+    },
+    "answer": "If you used TinyPNG to shrink a photo, open Compress image and pick a KB or MB target. If you used iloveimg.com to change JPG, PNG, or WebP, open Convert image. If you used it to change pixel size, open Resize image. Squoosh users can use Compress image the same way. Ordinary single-image work stays on your device.",
+    "steps": [
+      "Open Compress image, choose the photo, and set the size you need.",
+      "Open Convert image when the site or app wants a different format.",
+      "Open Resize image when the instructions name a width and height.",
+      "Download that file and upload it where you were going to upload the other site's result."
+    ],
+    "sections": [
+      {
+        "heading": "Batch and accounts",
+        "paragraphs": [
+          "You can compress, resize, or convert several ordinary JPG, PNG, and WebP files in the batch tools. The first few eligible files are free. Extra successful files use credits.",
+          "HEIC batch conversion is billed per file. One HEIC photo can still be converted free on the single-file HEIC page."
+        ]
+      },
+      {
+        "heading": "Jobs that leave the device",
+        "paragraphs": [
+          "Background removal and background blur upload the photo. Use those only when you want the subject cut out or the background softened. Compress, convert, and resize do not take that path."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Will the download have a watermark?",
+        "answer": "No. These downloads are the image you made."
+      },
+      {
+        "question": "What if I need Photoshop?",
+        "answer": "Keep Photoshop or Express for layers and brushes. Come back here for a smaller file, a format change, or a new size."
+      }
+    ],
+    "relatedTools": [
+      "compress-image",
+      "convert-image",
+      "resize-image"
+    ]
+  },
+  {
+    "slug": "image-tools-for-students",
+    "updated": "2026-10-29",
+    "title": "Photo jobs students keep running into",
+    "seoTitle": "Image Tools for Students | SafeImageTools",
+    "description": "ID photos, slide images, file-size limits, and iPhone HEIC files. Which tool to open for each one.",
+    "summary": "A short map for ID photos, slides, upload limits, and HEIC.",
+    "tool": {
+      "href": "/passport-size-photo",
+      "label": "Make a square ID photo"
+    },
+    "answer": "Match the sentence on the form to a tool. A square ID photo goes to the passport photo cropper, which exports 600 by 600 pixels. A slide image goes to the 16:9 crop. A \"file must be under X KB\" line goes to Compress image. An iPhone HEIC file goes to HEIC to JPG first. If the portal wants one PDF of scans, use Image to PDF after the photos look right.",
+    "steps": [
+      "Read the form. Write down pixels and the maximum file size.",
+      "For a square ID photo that accepts 600 by 600, open the passport photo cropper and frame your face.",
+      "For a widescreen slide, open the 16:9 crop.",
+      "If the file is still too big, open Compress image and set the KB limit.",
+      "Convert HEIC to JPG before any of those steps if the site rejects the iPhone file."
+    ],
+    "sections": [
+      {
+        "heading": "600 by 600 is a preset, not a rule",
+        "paragraphs": [
+          "Some schools want that size. Others want 2 by 2 inches, a different pixel count, or a plain JPG under 200 KB. If the form names something else, use Resize image or the form-photo guide and follow their numbers."
+        ]
+      },
+      {
+        "heading": "Handing in scans",
+        "paragraphs": [
+          "Photograph the pages, then add them in order in Image to PDF. The PDF is pictures of the pages. You cannot search the text inside it."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "The portal says 100 KB. What do I open?",
+        "answer": "Compress image, and pick the 100 KB target. There is a short guide for that size."
+      },
+      {
+        "question": "Can I do this on my phone?",
+        "answer": "Yes. The same pages work in a phone browser."
+      }
+    ],
+    "relatedTools": [
+      "passport-size-photo",
+      "crop-image-16x9",
+      "compress-image",
+      "heic-to-jpg",
+      "image-to-pdf"
+    ]
+  },
+  {
+    "slug": "image-tools-for-teachers",
+    "updated": "2026-10-29",
+    "title": "Photo jobs for teachers",
+    "seoTitle": "Image Tools for Teachers | SafeImageTools",
+    "description": "Crop a worksheet photo, make a small collage, or turn page photos into a PDF.",
+    "summary": "Crop a page, line up a few examples, or send scans as one PDF.",
+    "tool": {
+      "href": "/crop-image",
+      "label": "Crop an image"
+    },
+    "answer": "Photograph the worksheet, then open Crop image and cut away the desk. If you want several examples on one picture, use Photo collage. If parents or the office want one file, add the photos in order with Image to PDF. If the email bounces, compress the photos first.",
+    "steps": [
+      "Take the photo in even light, with the page as flat as you can get it.",
+      "Open Crop image and drag the frame to the page.",
+      "For a row of student examples, open Photo collage and add 2 to 9 photos.",
+      "For a packet, open Image to PDF, choose A4 or Letter, and use fit so the edges stay visible.",
+      "Download and attach that file."
+    ],
+    "sections": [
+      {
+        "heading": "Email size",
+        "paragraphs": [
+          "A few phone photos can be larger than a school mailbox allows. Compress image can bring each photo under a size you pick before you build the PDF."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Will the PDF let me copy the worksheet text?",
+        "answer": "No. The pages are photos. Text on them is not selectable."
+      },
+      {
+        "question": "Can I rotate a sideways page?",
+        "answer": "Yes. Open Rotate image, turn it upright, then crop or add it to the PDF."
+      }
+    ],
+    "relatedTools": [
+      "crop-image",
+      "photo-collage",
+      "image-to-pdf",
+      "compress-image"
+    ]
+  },
+  {
+    "slug": "image-tools-for-hr",
+    "updated": "2026-10-29",
+    "title": "Photo jobs for HR",
+    "seoTitle": "Image Tools for HR | SafeImageTools",
+    "description": "Make a square staff photo, cover private details, and strip location data before you share a file.",
+    "summary": "Square photo, black boxes on private details, then strip the hidden data.",
+    "tool": {
+      "href": "/remove-image-metadata",
+      "label": "Remove photo metadata"
+    },
+    "answer": "A staff photo that should be 600 by 600 goes through the passport photo cropper, after you check the badge vendor's size. A screenshot with a salary, address, or ID number goes through Redact image: you draw the black boxes. Before you forward a personal photo, open Remove metadata so GPS and camera details are gone. Do those in that order if you need more than one.",
+    "steps": [
+      "Check the size the badge or form actually wants.",
+      "For a square 600 by 600 photo, open the passport photo cropper and frame the face.",
+      "For a screenshot, open Redact image and cover every private detail, including the edges.",
+      "Open Remove metadata on the file you plan to send, then download the cleaned copy.",
+      "Send the download. Keep the original in a folder you do not attach."
+    ],
+    "sections": [
+      {
+        "heading": "Boxes and blur",
+        "paragraphs": [
+          "Redact image paints solid black over the boxes you draw. Blur a face softens a rectangle instead. Black is the safer choice for account numbers and addresses.",
+          "You place every box. The tool does not find names for you."
+        ]
+      },
+      {
+        "heading": "What metadata removal changes",
+        "paragraphs": [
+          "It removes hidden tags such as GPS, camera, and dates from a still JPG, PNG, or WebP file. The picture itself stays. Cover anything you can still see."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Does redaction upload the screenshot?",
+        "answer": "No. Redaction and metadata removal run in the browser."
+      },
+      {
+        "question": "Is 600 by 600 always right for a badge?",
+        "answer": "Only when the vendor asked for that. Otherwise resize to their width and height."
+      }
+    ],
+    "relatedTools": [
+      "passport-size-photo",
+      "redact-image",
+      "remove-image-metadata",
+      "blur-face"
+    ]
+  },
+  {
+    "slug": "image-tools-for-real-estate",
+    "updated": "2026-10-29",
+    "title": "Listing photo jobs",
+    "seoTitle": "Image Tools for Listing Photos | SafeImageTools",
+    "description": "Crop a listing photo to 16:9, bring it under about 1 MB, and put a mark on preview copies.",
+    "summary": "16:9 crop, a smaller file, then a watermark if you are sending previews.",
+    "tool": {
+      "href": "/crop-image-16x9",
+      "label": "Crop to 16:9"
+    },
+    "answer": "Open the 16:9 crop, frame the room, and download. If the portal complains about size, open Compress image and pick 1 MB. If you are sending previews and want your name on them, open Bulk watermark and place the same text or logo on the set. A watermark is something people can see. It does not stop a screenshot.",
+    "steps": [
+      "Open the 16:9 crop and move the frame so the room still reads.",
+      "Download that crop.",
+      "If the upload limit is about 1 MB, open Compress image, set 1 MB, and download again.",
+      "For a marked set, open Bulk watermark, choose the photos, and set position and opacity.",
+      "Download the marked files or the ZIP and upload those."
+    ],
+    "sections": [
+      {
+        "heading": "Order",
+        "paragraphs": [
+          "Crop first, then compress. Compressing and then cropping can leave you with a file that is small in the wrong shape.",
+          "Watermark the copy you send out. Keep an unmarked original for print or for the owner."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Does 1 MB change the photo's width?",
+        "answer": "Only if lowering quality is not enough. When the size changes, the shape stays the same."
+      },
+      {
+        "question": "Can I watermark one photo?",
+        "answer": "Yes. Add a single file on Bulk watermark."
+      }
+    ],
+    "relatedTools": [
+      "crop-image-16x9",
+      "compress-image",
+      "bulk-watermark"
+    ]
+  },
+  {
+    "slug": "image-tools-for-freelancers",
+    "updated": "2026-10-29",
+    "title": "Photo jobs for freelance and small-business work",
+    "seoTitle": "Image Tools for Freelancers | SafeImageTools",
+    "description": "Shrink portfolio photos, strip camera data, watermark proofs, and make a 1200 by 630 social image.",
+    "summary": "Smaller files, cleaner photos, a mark on proofs, and a social preview.",
+    "tool": {
+      "href": "/compress-image",
+      "label": "Compress an image"
+    },
+    "answer": "Open Compress image when a portfolio or shop page is heavy. Open Remove metadata before you post a photo that still has location data. Open Bulk watermark when a client should see a mark on the proof. Open the Open Graph image generator when you need a 1200 by 630 preview for a link. Product photos for a small shop use the same four pages.",
+    "steps": [
+      "Compress the photos you will put on a page or in a proposal.",
+      "Run Remove metadata on anything shot on a phone.",
+      "Watermark the proof set, and keep an unmarked copy for delivery.",
+      "For a link preview, open the Open Graph image generator, type the title, and download the PNG."
+    ],
+    "sections": [
+      {
+        "heading": "Proofs and finals",
+        "paragraphs": [
+          "Put the mark on the file the client reviews. Send the clean file after you are paid, from the original you kept.",
+          "The mark is visible text or a logo. Someone can still crop it or screenshot the page."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "What size is the social image?",
+        "answer": "1200 by 630 pixels, PNG."
+      },
+      {
+        "question": "Do these upload my files?",
+        "answer": "Compress, metadata removal, watermarking, and the social-image generator run in the browser."
+      }
+    ],
+    "relatedTools": [
+      "compress-image",
+      "remove-image-metadata",
+      "bulk-watermark",
+      "og-image-generator"
+    ]
+  },
+  {
+    "slug": "how-to-resize-a-signature-image",
+    "updated": "2026-10-29",
+    "title": "How to shrink a signature image",
+    "seoTitle": "Resize a Signature Image | SafeImageTools",
+    "description": "Make a signature PNG or JPG smaller in file size without changing its width and height.",
+    "summary": "Keep the same pixels, aim for a smaller file, and check that the strokes are still readable.",
+    "tool": {
+      "href": "/signature-resizer",
+      "label": "Resize a signature image"
+    },
+    "answer": "Sign on white paper, photograph it, and crop away the extra paper. Then open Resize signature image, pick a maximum file size, and download. The width, height, and format stay the same. You attach that image wherever the form asks for a signature file. This page does not sign a PDF for you.",
+    "steps": [
+      "Photograph or scan the signature on a plain background.",
+      "Crop the image so the frame is mostly the signature.",
+      "Open Resize signature image and choose the maximum file size.",
+      "Create the file and read the size it actually reached.",
+      "Zoom in. If the strokes broke up, try a larger limit or a PNG."
+    ],
+    "sections": [
+      {
+        "heading": "PNG and small limits",
+        "paragraphs": [
+          "JPG can get smaller by lowering quality. PNG often cannot hit a tiny limit because it is not compressed the same way. If the tool says the limit was missed, raise the target or switch to JPG when the form allows it."
+        ]
+      },
+      {
+        "heading": "Where the file goes next",
+        "paragraphs": [
+          "Download the image and upload it in the form, Word file, or signing service you already use. SafeImageTools does not place the signature on a contract."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Will this sign my PDF?",
+        "answer": "No. You get an image file. You add it to the document yourself."
+      },
+      {
+        "question": "Can I change the pixel size?",
+        "answer": "Not in this tool. It keeps the width and height. Crop or resize first if the image is too large on the page."
+      }
+    ],
+    "relatedTools": [
+      "signature-resizer",
+      "compress-image-to-50kb",
+      "crop-image"
+    ]
+  },
+  {
+    "slug": "how-to-prepare-a-cv-headshot",
+    "updated": "2026-10-29",
+    "title": "How to prepare a headshot for a CV",
+    "seoTitle": "Prepare a CV Headshot | SafeImageTools",
+    "description": "Crop a headshot to the size a form asks for, shrink the file if needed, and optionally save it as a one-page PDF.",
+    "summary": "Match their pixel size, check the file size, and leave the CV writing to you.",
+    "tool": {
+      "href": "/passport-size-photo",
+      "label": "Crop a square headshot"
+    },
+    "answer": "Read the employer's photo rules first. If they want a square around 600 by 600 pixels, open the passport photo cropper, frame your head and shoulders, and download. If they want a different size, use Resize image. If they also cap the file size, run Compress image after the crop. If they want the photo as a one-page PDF, add that image in Image to PDF. This does not write or design the CV.",
+    "steps": [
+      "Note the pixels and the maximum file size on the application.",
+      "Use a plain background and even light. Face the camera.",
+      "If 600 by 600 matches the form, open the passport photo cropper and place the square.",
+      "If the file is over their limit, open Compress image and set that limit.",
+      "Download and upload that copy. For a one-page PDF, open Image to PDF and add the single photo."
+    ],
+    "sections": [
+      {
+        "heading": "When 600 by 600 is wrong",
+        "paragraphs": [
+          "Plenty of applications want a small JPG, a rectangle, or no photo at all. Follow their line. The passport cropper is only for a square 600 by 600 export. There is a longer guide on passport photos if the authority has its own rules."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Can you build the CV PDF with my text?",
+        "answer": "No. You can turn the headshot into a one-page PDF of the photo. The resume text stays in your own document."
+      },
+      {
+        "question": "Should I remove location data?",
+        "answer": "If you also send the photo as an image file, run Remove metadata on it. A PDF made here does not keep the photo's metadata."
+      }
+    ],
+    "relatedTools": [
+      "passport-size-photo",
+      "resize-image",
+      "compress-image",
+      "image-to-pdf"
+    ]
   }
 ]
