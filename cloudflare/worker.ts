@@ -5,7 +5,7 @@ interface Env {
   RAILWAY_API_ORIGIN?: string;
 }
 
-const contentSignal = "ai-train=no, search=yes, ai-input=no";
+const contentSignal = "ai-train=no, search=yes, ai-input=yes";
 const privatePage = /^\/(?:api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
 
 function acceptsMarkdown(accept: string | null): boolean {
@@ -24,6 +24,15 @@ function varyByAccept(response: Response): Response {
   if (!vary?.split(",").some((value) => value.trim().toLowerCase() === "accept")) {
     outgoing.headers.set("Vary", vary ? `${vary}, Accept` : "Accept");
   }
+  return outgoing;
+}
+
+function addPublicContentSignal(response: Response, pathname: string): Response {
+  if (response.status >= 400 || privatePage.test(pathname)) return response;
+  const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
+  if (!contentType.includes("text/html") && !contentType.includes("text/markdown")) return response;
+  const outgoing = new Response(response.body, response);
+  outgoing.headers.set("Content-Signal", contentSignal);
   return outgoing;
 }
 
@@ -53,7 +62,7 @@ export default {
           return outgoing;
         }
       }
-      return varyByAccept(await env.ASSETS.fetch(request));
+      return addPublicContentSignal(varyByAccept(await env.ASSETS.fetch(request)), incoming.pathname);
     }
 
     const unavailable = () => Response.json(

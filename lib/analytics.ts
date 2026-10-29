@@ -95,6 +95,7 @@ export interface ToolAnalyticsContext {
 }
 
 export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Partial<HeicDiagnosticProperties> {
+  product_id?: "safeimagetools";
   site_id?: string;
   hostname?: string;
   page_path?: string;
@@ -183,7 +184,9 @@ let scheduledAnalyticsStart: (() => void) | null = null;
 let scheduledAnalyticsCancel: (() => void) | null = null;
 let analyticsAccountId: string | null = null;
 let analyticsIdentityGeneration = 0;
-const ANALYTICS_SCHEMA_VERSION = 6;
+// Version 7 adds a domain-independent product identity while retaining site_id
+// for compatibility with historical iloveimg.fun and safeimagetools.com reports.
+const ANALYTICS_SCHEMA_VERSION = 7;
 const ANALYTICS_SESSION_KEY = "iloveimg.analytics.session.v1";
 const ANALYTICS_INTERNAL_KEY = "iloveimg.analytics.internal.v1";
 const PENDING_NAVIGATION_EVENTS_KEY = "iloveimg.analytics.pending-navigation.v1";
@@ -465,6 +468,8 @@ function getCommonAnalyticsProperties(): Partial<AnalyticsProperties> {
   }
 
   return {
+    // Stable across future domain or brand changes; never derived from user input.
+    product_id: "safeimagetools",
     // The site_id denotes the production product domain; hostname remains the actual request host.
     site_id: "safeimagetools.com",
     hostname,

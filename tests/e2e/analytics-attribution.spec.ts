@@ -146,6 +146,7 @@ test("utility lifecycle emits privacy-safe events in order and tracks client nav
   for (const event of lifecycleEvents) {
     expect(event.properties.tool_id).toBe("blur-face");
     expect(event.properties.tool_category).toBe("privacy");
+    expect(event.properties.product_id).toBe("safeimagetools");
     expect(event.properties).not.toHaveProperty("filename");
     expect(event.properties).not.toHaveProperty("file_name");
     expect(event.properties).not.toHaveProperty("image_data");
