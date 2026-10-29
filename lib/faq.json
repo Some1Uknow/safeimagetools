@@ -13,14 +13,14 @@
       {
         "id": "getting-started-2",
         "question": "Is SafeImageTools free to use?",
-        "answer": "The image tools on this website are free to use. You can choose an image, edit it, and download the result without creating an account.",
+        "answer": "Ordinary image edits, single-image HEIC conversion, and AI previews are free without an account. Billable batch items and original-size AI downloads use credits and require an account.",
         "href": "/",
         "label": "Browse all tools"
       },
       {
         "id": "getting-started-3",
         "question": "Do I need to install anything?",
-        "answer": "No. Open the website in a modern browser and choose an image from your device. Processing happens in the browser.",
+        "answer": "No. Open the website in a modern browser and choose an image from your device. Most edits run in the browser; background removal and blur use server-side AI processing.",
         "href": "/",
         "label": "Choose a tool"
       },

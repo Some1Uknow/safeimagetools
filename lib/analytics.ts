@@ -129,14 +129,14 @@ export interface AnalyticsProperties extends Partial<ToolAnalyticsContext>, Part
   output_width?: number;
   output_height?: number;
   input_format?: string;
-  output_format?: ExportFormat | "zip";
+  output_format?: ExportFormat | "zip" | "avif" | "gif" | "pdf" | "ico" | "text";
   image_tier?: "preview" | "hd";
   plan?: "monthly" | "yearly" | "starter" | "max";
   paywall_source?: "pricing" | "portrait_hd" | "batch_heic" | "batch_limit";
   paywall_surface?: "page" | "dialog" | "popup";
   auth_state?: "signed_out" | "signed_in";
   flow_id?: string;
-  batch_task?: "resize" | "compress" | "convert";
+  batch_task?: "resize" | "compress" | "convert" | "crop" | "watermark";
   batch_file_count?: number;
   batch_paid_item_count?: number;
   batch_completed_count?: number;
@@ -173,8 +173,68 @@ let analyticsInitialization: Promise<MixpanelClient | null> | null = null;
 const ANALYTICS_SCHEMA_VERSION = 5;
 const ANALYTICS_SESSION_KEY = "iloveimg.analytics.session.v1";
 const ANALYTICS_INTERNAL_KEY = "iloveimg.analytics.internal.v1";
+const PENDING_NAVIGATION_EVENTS_KEY = "iloveimg.analytics.pending-navigation.v1";
+const MAX_PENDING_NAVIGATION_EVENTS = 20;
 let volatileInternal = false;
 let volatileSessionContext: SessionAnalyticsContext | null = null;
+
+interface PendingNavigationEvent {
+  id: string;
+  properties: AnalyticsProperties;
+}
+
+function readPendingNavigationEvents(): PendingNavigationEvent[] {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(PENDING_NAVIGATION_EVENTS_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((event): event is PendingNavigationEvent =>
+      typeof event === "object" && event !== null &&
+      typeof (event as PendingNavigationEvent).id === "string" &&
+      typeof (event as PendingNavigationEvent).properties === "object" &&
+      (event as PendingNavigationEvent).properties !== null,
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writePendingNavigationEvents(events: PendingNavigationEvent[]): boolean {
+  try {
+    if (events.length) {
+      sessionStorage.setItem(PENDING_NAVIGATION_EVENTS_KEY, JSON.stringify(events));
+    } else {
+      sessionStorage.removeItem(PENDING_NAVIGATION_EVENTS_KEY);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function persistPendingNavigationEvent(properties: AnalyticsProperties): string | null {
+  const id = createAnalyticsId();
+  const events = readPendingNavigationEvents();
+  events.push({ id, properties });
+  return writePendingNavigationEvents(events.slice(-MAX_PENDING_NAVIGATION_EVENTS)) ? id : null;
+}
+
+function removePendingNavigationEvent(id: string): boolean {
+  const events = readPendingNavigationEvents();
+  const remaining = events.filter((event) => event.id !== id);
+  if (remaining.length === events.length) return false;
+  return writePendingNavigationEvents(remaining);
+}
+
+function flushPendingNavigationEvents(mixpanel: MixpanelClient): void {
+  const events = readPendingNavigationEvents();
+  if (!events.length || !writePendingNavigationEvents([])) return;
+  for (const event of events) {
+    mixpanel.track("related_tool_clicked", event.properties, {
+      send_immediately: true,
+      transport: "sendBeacon",
+    });
+  }
+}
 const FAST_LIFECYCLE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
   "page_viewed",
   "tool_viewed",
@@ -187,6 +247,7 @@ const FAST_LIFECYCLE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
   "result_viewed",
   "download_clicked",
   "download_failed",
+  "related_tool_clicked",
   "batch_started",
   "batch_completed",
   "batch_failed",
@@ -422,6 +483,7 @@ export function initializeAnalytics(): Promise<MixpanelClient | null> {
       mixpanel.init(token, config);
 
       analyticsClient = mixpanel;
+      flushPendingNavigationEvents(mixpanel);
       return mixpanel;
     })
     .catch(() => {
@@ -450,9 +512,14 @@ export function captureAnalyticsEvent(
   };
 
   const sendImmediately = immediate || FAST_LIFECYCLE_EVENTS.has(event);
+  const pendingNavigationId = event === "related_tool_clicked"
+    ? persistPendingNavigationEvent(safeProperties)
+    : null;
 
   return initializeAnalytics().then((mixpanel) => {
-    mixpanel?.track(event, safeProperties, sendImmediately
+    if (!mixpanel) return;
+    if (pendingNavigationId && !removePendingNavigationEvent(pendingNavigationId)) return;
+    mixpanel.track(event, safeProperties, sendImmediately
       ? { send_immediately: true, transport: "sendBeacon" }
       : {});
   });

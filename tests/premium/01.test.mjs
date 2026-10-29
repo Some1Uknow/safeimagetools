@@ -231,6 +231,7 @@ test("Premium specification 01 integration gate", async (t) => {
         ["008-credit-ledger.sql", "applied"],
         ["009-batch-credit-wallet.sql", "applied"],
         ["010-pricing-compatibility.sql", "applied"],
+        ["011-batch-credit-tasks.sql", "applied"],
       ]);
       const snapshot = await pool.query(`
         SELECT count(*)::int AS count
@@ -252,6 +253,7 @@ test("Premium specification 01 integration gate", async (t) => {
         ["008-credit-ledger.sql", "unchanged"],
         ["009-batch-credit-wallet.sql", "unchanged"],
         ["010-pricing-compatibility.sql", "unchanged"],
+        ["011-batch-credit-tasks.sql", "unchanged"],
       ]);
       const afterSecond = await pool.query(`
         SELECT count(*)::int AS count

@@ -2,28 +2,30 @@
 import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
 import { bulkTools } from "../../lib/bulk-tools";
 import BulkToolCard from "./BulkToolCard.astro";
-import TrackedLink from "./TrackedLink.astro";
-import ToolDemo from "./ToolDemo.astro";
+import ToolCatalogueCard from "./ToolCatalogueCard.astro";
 import ToolIcon from "./ToolIcon.astro";
 
-const catalogueTools = getCatalogueToolDefinitions();
+const allCatalogueTools = getCatalogueToolDefinitions();
+let catalogueOrder = 0;
 const families = getToolFamilyDefinitions()
   .map((family) => ({
     ...family,
-    tools: catalogueTools.filter((tool) => tool.family === family.id),
+    entries: allCatalogueTools
+      .filter((tool) => tool.family === family.id)
+      .map((tool) => ({
+        tool,
+        primary: tool.isBulk || tool.utilityId === "watermark-image" || (!tool.utilityId && (!family.parentSlug || tool.slug === family.parentSlug)),
+        order: catalogueOrder++,
+      })),
   }))
-  .filter((family) => family.tools.length > 0);
-const catalogueEntries = families.flatMap((family) =>
-  family.tools.map((tool) => ({
-    tool,
-    primary: !family.parentSlug || tool.slug === family.parentSlug,
-  })),
-);
-const formatCardDescription = (description: string) =>
-  description.replace(
-    /\b(PNG|JPG|JPEG|WEBP|GIFs?|SVG|BMP|AVIF|TIF|PSD|HEIC|RAW)\b/gi,
-    "<strong>$1</strong>",
-  );
+  .filter((family) => family.entries.length > 0);
+const catalogueEntries = families.flatMap((family) => family.entries);
+const bulkDirectoryTools = bulkTools.filter((tool) => !catalogueEntries.some((entry) => entry.tool.slug === tool.slug));
+const totalToolCount = catalogueEntries.length + bulkDirectoryTools.length;
+const popularSlugs = ["editor", "resize-image", "compress-image", "crop-image", "convert-image"];
+const popularEntries = popularSlugs
+  .map((slug) => catalogueEntries.find((entry) => entry.tool.slug === slug))
+  .filter((entry): entry is (typeof catalogueEntries)[number] => Boolean(entry));
 ---
 
 <section class="sit-catalogue sit-page-width">
@@ -58,72 +60,190 @@ const formatCardDescription = (description: string) =>
     <p id="batch-tools" class="mb-7 text-sm leading-6 text-[var(--sit-muted)]">
       Working with multiple images? <a href="/bulk-tools" class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
     </p>
-    <div class="sit-catalogue-grid">
-      {catalogueEntries.map(({ tool, primary }, index) => (
-        <TrackedLink
-          href={`/${tool.slug}`}
-          tool={tool}
-          catalogueSlug={`/${tool.slug}`}
-          hidden={!primary}
-          cataloguePrimary={primary}
-          class="sit-tool-entry group"
-        >
-          <div class="sit-tool-thumbnail">
-            <ToolDemo
-              operation={tool.operation}
-              slug={tool.slug}
-              transformMode={tool.focus?.transformMode}
-              portraitAiAction={tool.portraitAiAction}
-              compact
-              aspectRatio={tool.focus?.lockedAspectRatio}
-              filterId={tool.defaultState?.filterId}
-              brightness={tool.defaultState?.adjustments?.brightness}
-              compressionTargetKb={tool.focus?.compressionTargetKb}
-              resizeDimensions={tool.focus?.resizeDimensions}
-              conversion={tool.conversion}
-              priority={index === 0}
-              fill
-            />
-          </div>
-          <div class="sit-tool-caption">
-            <ToolIcon tool={tool} class="mt-1 h-6 w-6 shrink-0" color="currentColor" />
-            <div>
-            <h3 class="text-xl font-medium leading-7 tracking-[-0.02em] text-[var(--sit-ink)]">{tool.cardTitle}</h3>
-            <p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]" set:html={formatCardDescription(tool.cardDescription)}></p>
-            </div>
-          </div>
-        </TrackedLink>
-      ))}
-      {bulkTools.map(tool => <BulkToolCard tool={tool} />)}
+
+    <div class="sit-catalogue-search">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="10.8" cy="10.8" r="6.3"></circle>
+        <path d="m15.5 15.5 4.2 4.2" stroke-linecap="round"></path>
+      </svg>
+      <label class="sr-only" for="tool-catalogue-search">Search image tools</label>
+      <input
+        id="tool-catalogue-search"
+        type="search"
+        data-tool-search
+        placeholder={`Search across ${totalToolCount} tools`}
+        autocomplete="off"
+        aria-controls="tool-catalogue-results"
+      />
     </div>
+
+    <section class="sit-catalogue-group" data-popular-section aria-labelledby="popular-tools-heading">
+      <div class="sit-catalogue-group-heading">
+        <div>
+          <h2 class="sit-catalogue-group-title" id="popular-tools-heading">Popular tools</h2>
+          <p class="sit-catalogue-group-note">Quick links to common image tasks.</p>
+        </div>
+      </div>
+      <div class="sit-catalogue-grid" data-popular-grid>
+        {popularEntries.map(({ tool, primary, order }) => (
+          <ToolCatalogueCard tool={tool} cataloguePrimary={primary} catalogueGroup={tool.family} catalogueOrder={order} />
+        ))}
+      </div>
+    </section>
+
+    <div data-all-categories>
+      {families.map((family) => (
+        <section class="sit-catalogue-group" data-catalogue-category-section={family.id} aria-labelledby={`catalogue-${family.id}-heading`}>
+          <h2 class="sit-catalogue-group-title" id={`catalogue-${family.id}-heading`}>{family.label}</h2>
+          <div class="sit-catalogue-grid" data-catalogue-grid={family.id}>
+            {family.entries.filter(({ tool }) => !popularSlugs.includes(tool.slug)).map(({ tool, primary, order }) => (
+              <ToolCatalogueCard tool={tool} cataloguePrimary={primary} catalogueGroup={family.id} catalogueOrder={order} />
+            ))}
+          </div>
+        </section>
+      ))}
+      {bulkDirectoryTools.length > 0 && (
+        <section class="sit-catalogue-group" data-catalogue-category-section="bulk" aria-labelledby="catalogue-bulk-heading">
+          <h2 class="sit-catalogue-group-title" id="catalogue-bulk-heading">Bulk</h2>
+          <div class="sit-catalogue-grid" data-catalogue-grid="bulk">
+            {bulkDirectoryTools.map((tool, index) => <BulkToolCard tool={tool} order={catalogueEntries.length + index} />)}
+          </div>
+        </section>
+      )}
+    </div>
+
+    <section class="sit-catalogue-group" data-filter-results-section aria-labelledby="filter-results-heading" hidden>
+      <h2 class="sit-catalogue-group-title" id="filter-results-heading" data-filter-results-title></h2>
+      <p class="sit-catalogue-group-note" data-filter-results-count aria-live="polite"></p>
+      <div class="sit-catalogue-grid" data-filter-results-grid id="tool-catalogue-results"></div>
+    </section>
   </div>
 </section>
 
 <script>
-  const catalogues = document.querySelectorAll("[data-tool-catalogue]");
+  const POPULAR_TOOL_SLUGS = ["editor", "resize-image", "compress-image", "crop-image", "convert-image"];
 
-  catalogues.forEach((catalogue) => {
-    const buttons = catalogue.querySelectorAll("[data-tool-filter]");
-    const cards = catalogue.querySelectorAll("[data-catalogue-tool]");
+  document.querySelectorAll<HTMLElement>("[data-tool-catalogue]").forEach((catalogue) => {
+    const buttons = Array.from(catalogue.querySelectorAll<HTMLButtonElement>("[data-tool-filter]"));
+    const cards = Array.from(catalogue.querySelectorAll<HTMLAnchorElement>("[data-catalogue-tool]"));
+    const cardsByPath = new Map(cards.map((card) => [card.dataset.catalogueTool ?? "", card]));
+    const grids = new Map(Array.from(catalogue.querySelectorAll<HTMLElement>("[data-catalogue-grid]"))
+      .map((grid) => [grid.dataset.catalogueGrid ?? "", grid]));
+    const popularGrid = catalogue.querySelector<HTMLElement>("[data-popular-grid]");
+    const popularSection = catalogue.querySelector<HTMLElement>("[data-popular-section]");
+    const categorySections = Array.from(catalogue.querySelectorAll<HTMLElement>("[data-catalogue-category-section]"));
+    const resultsSection = catalogue.querySelector<HTMLElement>("[data-filter-results-section]");
+    const resultsGrid = catalogue.querySelector<HTMLElement>("[data-filter-results-grid]");
+    const resultsTitle = catalogue.querySelector<HTMLElement>("[data-filter-results-title]");
+    const resultsCount = catalogue.querySelector<HTMLElement>("[data-filter-results-count]");
+    const searchInput = catalogue.querySelector<HTMLInputElement>("[data-tool-search]");
+
+    if (!popularGrid || !popularSection || !resultsSection || !resultsGrid || !resultsTitle || !resultsCount || !searchInput) return;
+
+    const popularGridElement = popularGrid!;
+    const popularSectionElement = popularSection!;
+    const resultsSectionElement = resultsSection!;
+    const resultsGridElement = resultsGrid!;
+    const resultsTitleElement = resultsTitle!;
+    const resultsCountElement = resultsCount!;
+    const searchInputElement = searchInput!;
+
+    let currentFilter = "all";
+    let currentFilterLabel = "All";
+
+    function sortGrid(grid: HTMLElement) {
+      const gridCards = Array.from(grid.children).filter((child): child is HTMLAnchorElement => child instanceof HTMLAnchorElement);
+      gridCards.sort((left, right) => Number(left.dataset.catalogueOrder ?? 0) - Number(right.dataset.catalogueOrder ?? 0));
+      gridCards.forEach((card) => grid.append(card));
+    }
+
+    function restoreCardsToCategories() {
+      cards.forEach((card) => {
+        const grid = grids.get(card.dataset.catalogueGroup ?? "");
+        if (grid) grid.append(card);
+      });
+      grids.forEach(sortGrid);
+    }
+
+    function updateCategorySectionVisibility() {
+      categorySections.forEach((section) => {
+        const grid = section.querySelector<HTMLElement>("[data-catalogue-grid]");
+        section.hidden = !grid || !Array.from(grid.children).some((card) => card instanceof HTMLAnchorElement && !card.hidden);
+      });
+    }
+
+    function renderAll() {
+      currentFilter = "all";
+      currentFilterLabel = "All";
+      restoreCardsToCategories();
+      resultsSectionElement.hidden = true;
+      resultsCountElement.textContent = "";
+      popularSectionElement.hidden = false;
+      categorySections.forEach((section) => { section.hidden = false; });
+      cards.forEach((card) => { card.hidden = false; });
+      buttons.forEach((button) => {
+        const isAll = button.dataset.toolFilter === "all";
+        button.setAttribute("aria-pressed", String(isAll));
+        button.dataset.active = String(isAll);
+      });
+
+      POPULAR_TOOL_SLUGS.forEach((slug) => {
+        const path = `/${slug}`;
+        const card = cardsByPath.get(path);
+        if (card) popularGridElement.append(card);
+      });
+      updateCategorySectionVisibility();
+    }
+
+    function renderFilter(filter: string, label: string) {
+      restoreCardsToCategories();
+      popularSectionElement.hidden = true;
+      categorySections.forEach((section) => { section.hidden = true; });
+      resultsSectionElement.hidden = false;
+      const query = searchInputElement.value.trim();
+      const searchTerms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      resultsTitleElement.textContent = query ? "Search results" : label === "Bulk" ? "Bulk tools" : `${label} tools`;
+      let matchCount = 0;
+
+      cards.forEach((card) => {
+        const family = card.dataset.catalogueFamily ?? card.dataset.family;
+        const alternateFamily = card.dataset.catalogueAlternateFamily;
+        const matchesFamily = filter === "all" || family === filter || alternateFamily === filter;
+        const searchText = `${card.textContent ?? ""} ${card.getAttribute("href") ?? ""} ${card.dataset.catalogueGroup ?? ""} ${family ?? ""} ${alternateFamily ?? ""}`.toLocaleLowerCase();
+        const matchesSearch = searchTerms.every((term) => searchText.includes(term));
+        const matches = matchesFamily && matchesSearch;
+        card.hidden = !matches;
+        if (matches) {
+          matchCount++;
+          resultsGridElement.append(card);
+        }
+      });
+      sortGrid(resultsGridElement);
+      resultsCountElement.textContent = `${matchCount} ${matchCount === 1 ? "tool" : "tools"} found${query ? ` for “${query}”` : ""}.`;
+    }
+
+    function renderCurrentView() {
+      if (currentFilter === "all" && !searchInputElement.value.trim()) renderAll();
+      else renderFilter(currentFilter, currentFilterLabel);
+    }
 
     buttons.forEach((button) => {
       button.addEventListener("click", () => {
-        const filter = button.getAttribute("data-tool-filter");
-
+        const filter = button.dataset.toolFilter;
         if (!filter) return;
-
+        currentFilter = filter;
+        currentFilterLabel = button.textContent?.trim() ?? filter;
         buttons.forEach((candidate) => {
           const isActive = candidate === button;
           candidate.setAttribute("aria-pressed", String(isActive));
-          candidate.setAttribute("data-active", String(isActive));
+          candidate.dataset.active = String(isActive);
         });
-
-        cards.forEach((card) => {
-          const matchesFamily = filter === "all" || (card.getAttribute("data-catalogue-family") ?? card.getAttribute("data-family")) === filter;
-          const isPrimary = card.getAttribute("data-catalogue-primary") === "true";
-          card.toggleAttribute("hidden", !matchesFamily || (filter === "all" && !isPrimary));
-        });
+        renderCurrentView();
       });
     });
+
+    searchInputElement.addEventListener("input", renderCurrentView);
+
+    renderCurrentView();
   });
 </script>

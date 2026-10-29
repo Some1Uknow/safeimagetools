@@ -3,7 +3,7 @@ import type { PoolClient } from "pg";
 import { getAccessSnapshot } from "./entitlements.ts";
 import { BillingError } from "./billing.ts";
 
-export type PaidBatchTask = "resize" | "compress" | "convert";
+export type PaidBatchTask = "resize" | "compress" | "convert" | "crop" | "watermark";
 export type BatchCreditState = "reserved" | "consumed" | "released" | "settled" | "expired";
 
 const RESERVATION_TTL_HOURS = 6;

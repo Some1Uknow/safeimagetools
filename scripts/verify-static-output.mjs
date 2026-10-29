@@ -400,9 +400,14 @@ for (const [file, parentPath, familyLabel] of [
 }
 
 const catalogue = homepage;
-assert.doesNotMatch(catalogue, /Popular tools/i, "catalogue must not contain a popularity section");
+assert.match(catalogue, /data-popular-section/, "catalogue must provide a popular tools section");
+assert.match(catalogue, /data-filter-results-section/, "catalogue must provide an accessible filtered-results section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
 assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
+const popularSectionStart = catalogue.indexOf("data-popular-section");
+const categorySectionStart = catalogue.indexOf("data-all-categories", popularSectionStart);
+const popularSectionHtml = catalogue.slice(popularSectionStart, categorySectionStart);
+assert.equal((popularSectionHtml.match(/data-catalogue-tool=/g) ?? []).length, 5, "the popular tools section must show five tools");
 const indexableToolRoutes = sitemapToolRoutes;
 assert.ok(indexableToolRoutes.length > 0, "the sitemap must expose at least one indexable tool");
 assert.equal(
@@ -420,6 +425,9 @@ for (const slug of catalogueSlugs) {
 }
 const primaryCatalogueRoutes = new Set([
   ...batchRoutes,
+  "/bulk-crop",
+  "/bulk-watermark",
+  "/watermark-image",
   "/gemini-watermark-remover",
   "/redact-image",
   "/remove-image-metadata",
@@ -448,12 +456,20 @@ for (const route of [...indexableToolRoutes, ...batchRoutes]) {
   const card = homepage.slice(cardStart, cardEnd);
   const cardTag = homepage.slice(cardStart, homepage.indexOf(">", cardStart) + 1);
   if (primaryCatalogueRoutes.has(route)) {
-    assert.match(card, /data-catalogue-primary="true"/, route + " must be visible in the default catalogue");
-    assert.doesNotMatch(cardTag, /\shidden(?:=|\s|>)/, route + " must not be hidden in the default catalogue");
+    assert.match(card, /data-catalogue-primary="true"/, route + " must remain a primary catalogue tool");
   } else {
     assert.match(card, /data-catalogue-primary="false"/, route + " must be marked as a category variant");
-    assert.match(cardTag, /\shidden(?:=|\s|>)/, route + " must be hidden until its category is selected");
   }
+  assert.doesNotMatch(cardTag, /\shidden(?:=|\s|>)/, route + " must remain available in the All catalogue");
+  assert.match(cardTag, /data-catalogue-group="[^"]+"/, route + " must belong to a category group");
+}
+assert.match(homepage, /data-tool-filter="bulk"/, "the catalogue must expose the Bulk filter");
+for (const route of ["/bulk-crop", "/bulk-watermark"]) {
+  const markerIndex = homepage.indexOf(`data-catalogue-tool="${route}"`);
+  const cardStart = homepage.lastIndexOf("<a", markerIndex);
+  const cardTag = homepage.slice(cardStart, homepage.indexOf(">", cardStart) + 1);
+  assert.match(cardTag, /data-catalogue-family="bulk"/, `${route} must appear in the Bulk filter`);
+  assert.match(cardTag, /data-catalogue-primary="true"/, `${route} must remain a primary tool card`);
 }
 for (const [slug, variant, effect] of [
   ["/crop-image-4x5", "4:5", "aspect-\\[4/5\\]"],
@@ -496,6 +512,33 @@ for (const asset of new Set([...homepage.matchAll(/src="(\/tools\/thumbnails\/[^
   assert.ok(exists(relative), `missing catalogue thumbnail: ${asset}`);
   assert.deepEqual(fs.readFileSync(path.join(dist, relative)), fs.readFileSync(path.join("public", relative)), `stale catalogue thumbnail: ${asset}`);
 }
+
+const newUtilityThumbnailSlugs = [
+  "bulk-crop", "image-to-avif", "blur-face", "resize-pixels-kb", "signature-resizer",
+  "combine-images", "resize-cm-mm", "circle-crop", "photo-collage", "watermark-image",
+  "bulk-watermark", "image-to-pdf", "pdf-to-image", "favicon-generator", "og-image-generator",
+  "image-to-base64", "gif-maker", "video-to-gif", "compress-gif",
+];
+let totalUtilityThumbnailBytes = 0;
+for (const slug of newUtilityThumbnailSlugs) {
+  const asset = `/tools/thumbnails/${slug}.webp`;
+  const cardStart = homepage.indexOf(`data-catalogue-tool="/${slug}"`);
+  assert.notEqual(cardStart, -1, `${slug} must have a homepage catalogue card`);
+  const cardEnd = homepage.indexOf("</a>", cardStart);
+  const imageTag = homepage.slice(cardStart, cardEnd).match(/<img\b[^>]*>/)?.[0];
+  assert.ok(imageTag, `${slug} must render its illustration as a real image`);
+  for (const attribute of [`src="${asset}"`, 'width="720"', 'height="405"', 'loading="lazy"', 'decoding="async"']) {
+    assert.ok(imageTag.includes(attribute), `${slug} thumbnail must retain ${attribute}`);
+  }
+  const file = path.join(dist, asset.slice(1));
+  const stat = fs.statSync(file);
+  const metadata = await sharp(file).metadata();
+  assert.equal(metadata.format, "webp", `${slug} thumbnail must be WebP`);
+  assert.deepEqual([metadata.width, metadata.height], [720, 405], `${slug} thumbnail must match catalogue dimensions`);
+  assert.ok(stat.size <= 40 * 1024, `${slug} thumbnail must stay at or below 40 KiB`);
+  totalUtilityThumbnailBytes += stat.size;
+}
+assert.ok(totalUtilityThumbnailBytes <= 512_000, "new utility thumbnails must stay under the combined 512 KB budget");
 
 const expectedTitles = new Map([
   ["/gemini-watermark-remover", "Gemini Watermark Remover Online | SafeImageTools"],
@@ -832,7 +875,7 @@ for (const route of indexableToolRoutes) {
   const uploadHeading = uploadHeadingMarkup?.replace(/<[^>]*>/g, "");
   const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
   assert.ok(uploadHeading, route + " is missing a rendered upload heading");
-  assert.match(uploadHeading, /^Choose (?:an image|a (?:JPG|PNG|WebP|HEIC)|a (?:portrait )?photo)\b/, route + " upload heading must be a task-focused instruction");
+  assert.match(uploadHeading, /^(?:Choose (?:an image|images|two images|a PDF|a video|an animated GIF|a (?:JPG|PNG|WebP|HEIC)|a (?:portrait )?photo)\b|Create an Open Graph image$)/, route + " upload heading must be a task-focused instruction");
   assert.notEqual(uploadHeading, h1, route + " upload heading must not repeat the page H1");
   assert.ok(
     !seenUploadHeadings.has(uploadHeading),
@@ -1060,7 +1103,7 @@ for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]
 assert.doesNotMatch(llms, /iLoveIMG|iLuvImage/);
 assert.doesNotMatch(llms, /raghav\.codes/i);
 assert.match(llms, /Most tools process images on your device/);
-assert.match(llms, /Background removal and blur upload supported photos securely for processing/);
+assert.match(llms, /Background removal and blur upload supported photos securely for processing on the server under a 24-hour retention and deletion policy/);
 assert.doesNotMatch(llms, /\b(?:ranking|optimization|GEO|AEO)\b/i);
 
 const astroAssets = fs.readdirSync(path.join(dist, "_astro"));

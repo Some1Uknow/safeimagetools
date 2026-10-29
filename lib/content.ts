@@ -20,17 +20,17 @@ export const homepageFaqs: ToolFaq[] = [
   {
     question: "Are these image tools free?",
     answer:
-      "Ordinary image edits and AI previews are free. You can start without an account. Original-size AI downloads require Premium.",
+      "Ordinary image edits and resized AI previews are free, and you can start without an account. Original-size AI downloads require sign-in and one available credit from a pack or Premium subscription.",
   },
   {
     question: "Do I need to create an account?",
     answer:
-      "You can edit images and download AI previews without signing in. Original-size AI downloads require an account with Premium.",
+      "You can use ordinary edits, single-image HEIC conversion, and AI preview downloads without signing in. Credit-based batch items and original-size AI downloads require an account and available credits.",
   },
   {
     question: "Are my images uploaded to a server for editing?",
     answer:
-      "Most edits run in your browser without uploading your image. Background removal and blur upload your photo securely for processing, then remove it within 24 hours.",
+      "Most edits run in your browser without uploading your image. Background removal and blur upload your photo for server-side AI processing. Their job files have a 24-hour retention policy.",
   },
   {
     question: "Which image formats can I download?",

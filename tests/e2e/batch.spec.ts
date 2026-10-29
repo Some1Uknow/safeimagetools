@@ -55,10 +55,16 @@ async function downloadFrom(page: Page, button: Locator) {
   return { download, buffer: await readFile(path), path };
 }
 
-async function openBatch(page: Page, task: "resize" | "compress" | "convert") {
-  await page.goto(`/batch-${task}`);
+async function openBatch(page: Page, task: "resize" | "compress" | "convert" | "crop" | "watermark") {
+  const route = task === "crop" ? "bulk-crop" : task === "watermark" ? "bulk-watermark" : `batch-${task}`;
+  await page.goto(`/${route}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose images", exact: true })).toBeVisible();
+}
+
+function batchInput(task: "resize" | "compress" | "convert" | "crop" | "watermark") {
+  const label = task === "crop" ? "crop" : task === "watermark" ? "watermark" : task;
+  return `input[aria-label="Choose images to ${label}"]`;
 }
 
 test("batch resize keeps mixed proportions, isolates a corrupt image, and exports individual files and ZIP", async ({ page }) => {
@@ -66,9 +72,9 @@ test("batch resize keeps mixed proportions, isolates a corrupt image, and export
   const wide = await imageFile("wide.png", 240, 160);
   const portrait = await imageFile("portrait.png", 160, 240);
   const corrupt = { name: "damaged.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]) };
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles([wide, portrait, corrupt]);
   await page.getByLabel("Maximum width").fill("100");
   await page.getByLabel("Maximum height").fill("100");
-  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles([wide, portrait, corrupt]);
   await expect(page.getByText("2 ready · 1 invalid · 2 selected")).toBeVisible();
   await expect(page.locator("[data-batch-item]").filter({ hasText: "damaged.png" })).toContainText("dimensions could not be read from a valid header");
   await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
@@ -90,6 +96,7 @@ test("batch resize keeps mixed proportions, isolates a corrupt image, and export
   expect(Object.keys(entries).sort()).toEqual(["portrait-67x100.png", "wide-100x67.png"]);
   expect((await sharp(Buffer.from(entries["wide-100x67.png"])).metadata()).width).toBe(100);
 
+  await page.getByRole("button", { name: "Back to settings", exact: true }).click();
   await page.getByLabel("Maximum width").fill("50");
   await expect(results.getByText("Previous results used earlier settings.")).toBeVisible();
   await expect(outputRows.nth(0)).toContainText("100 × 67");
@@ -117,9 +124,9 @@ test("ZIP keeps only successful outputs when one image fails", async ({ page }) 
     imageFile("fails.png", 1200, 800),
     imageFile("succeeds.png", 1200, 800),
   ]);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
   await page.getByLabel("Maximum width").fill("900");
   await page.getByLabel("Maximum height").fill("900");
-  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
   await expect(page.getByText("2 ready · 0 invalid · 2 selected")).toBeVisible();
   await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
   const results = page.locator('section[aria-labelledby="batch-results-heading"]');
@@ -146,9 +153,9 @@ test("files dropped or selected during ZIP creation are ignored and old archives
   });
   await openBatch(page, "resize");
   const source = await imageFile("source.png", 64, 48);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles([source, { ...source, name: "source-copy.png" }]);
   await page.getByLabel("Maximum width").fill("20");
   await page.getByLabel("Maximum height").fill("20");
-  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles([source, { ...source, name: "source-copy.png" }]);
   await expect(page.getByText("2 ready · 0 invalid · 2 selected")).toBeVisible();
   await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
   const results = page.locator('section[aria-labelledby="batch-results-heading"]');
@@ -208,9 +215,9 @@ test("unmount stops queued work after the active image's encode finishes", async
     imageFile("two.png", 1200, 800),
     imageFile("three.png", 1200, 800),
   ]);
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
   await page.getByLabel("Maximum width").fill("900");
   await page.getByLabel("Maximum height").fill("900");
-  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
   await expect(page.getByText("3 ready · 0 invalid · 3 selected")).toBeVisible();
   await page.getByRole("button", { name: "Resize 3 images", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Processing 1 of 3");
@@ -223,6 +230,104 @@ test("unmount stops queued work after the active image's encode finishes", async
   await page.waitForTimeout(700);
   expect(encodeEvents).toEqual(["started", "finished"]);
   await expect(page.locator('[aria-labelledby="batch-tool-heading"]')).toHaveCount(0);
+});
+
+for (const task of ["crop", "watermark"] as const) {
+  test(`bulk ${task} reports an encoding failure per file and ZIP contains successful outputs only`, async ({ page }) => {
+    const targetWidth = task === "crop" ? 192 : 240;
+    await page.addInitScript((width) => {
+      const original = HTMLCanvasElement.prototype.toBlob;
+      let failed = false;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+        if (!failed && this.width === width) { failed = true; callback(null); return; }
+        original.call(this, callback, type, quality);
+      };
+    }, targetWidth);
+    await openBatch(page, task);
+    const first = await imageFile(`first-${task}.png`, 240, 160);
+    const second = await imageFile(`second-${task}.png`, 240, 160);
+    await page.locator(batchInput(task)).setInputFiles([first, second]);
+    const action = `${task === "crop" ? "Crop" : "Watermark"} 2 images`;
+    await expect(page.getByRole("button", { name: action, exact: true })).toBeEnabled({ timeout: 15_000 });
+    await page.getByRole("button", { name: action, exact: true }).click();
+    const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+    await expect(results.getByText("1 ready · 1 failed", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(results.locator('[aria-label="Failed files"]')).toContainText(`first-${task}.png`);
+    await expect(results.getByText(/could not create|could not encode|browser could not/i)).toBeVisible();
+    const archive = await downloadFrom(page, results.getByRole("button", { name: "Download ZIP (1 image)" }));
+    const entries = unzipSync(archive.buffer);
+    expect(Object.keys(entries)).toEqual([`second-${task}-${task === "crop" ? "cropped" : "watermarked"}.png`]);
+    expect((await sharp(Buffer.from(Object.values(entries)[0])).metadata()).format).toBe("png");
+  });
+}
+
+test("bulk watermark shows the selected image and updates its live preview with the settings", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await openBatch(page, "watermark");
+  const image = await imageFile("watermark-preview.png", 480, 320);
+  await page.locator(batchInput("watermark")).setInputFiles(image);
+
+  const preview = page.locator("[data-watermark-preview]");
+  const canvas = preview.locator('canvas[aria-label="Watermark preview on the first ready image"]');
+  await expect(preview).toBeVisible({ timeout: 15_000 });
+  await expect(canvas).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Live watermark preview" })).toBeVisible();
+  await expect(page.getByText("1 image added", { exact: true })).toBeVisible();
+
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.width).toBeGreaterThan(350);
+  expect(bounds!.height).toBeGreaterThan(220);
+  await testInfo.attach("bulk-watermark-live-preview.png", { body: await page.screenshot({ fullPage: false }), contentType: "image/png" });
+
+  const originalPreview = await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
+  await page.getByLabel("Watermark text").fill("SafeImageTools");
+  await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())).not.toBe(originalPreview);
+
+  const textPreview = await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
+  await page.getByRole("button", { name: "Place watermark top left" }).click();
+  await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())).not.toBe(textPreview);
+});
+
+test("bulk batch cancellation finishes the active file, marks queued files, and preserves the result", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.toBlob;
+    let delayed = false;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      if (!delayed && this.width === 192) {
+        delayed = true;
+        window.setTimeout(() => original.call(this, callback, type, quality), 500);
+        return;
+      }
+      original.call(this, callback, type, quality);
+    };
+  });
+  await openBatch(page, "crop");
+  const images = await Promise.all([
+    imageFile("first.png", 240, 160),
+    imageFile("second.png", 240, 160),
+    imageFile("third.png", 240, 160),
+  ]);
+  await page.locator(batchInput("crop")).setInputFiles(images);
+  await expect(page.getByRole("button", { name: "Crop 3 images", exact: true })).toBeEnabled({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Crop 3 images", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Processing 1 of 3");
+  await page.getByRole("button", { name: "Cancel this batch after the current image finishes" }).click();
+  const results = page.locator('section[aria-labelledby="batch-results-heading"]');
+  await expect(results.getByText("1 ready · 0 failed · 2 not processed", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("status")).toContainText("Completed results are preserved");
+  const archive = await downloadFrom(page, results.getByRole("button", { name: "Download ZIP (1 image)" }));
+  const entries = unzipSync(archive.buffer);
+  expect(Object.keys(entries)).toEqual(["first-cropped.png"]);
+});
+
+test("bulk crop enforces the existing five-image free selection limit", async ({ page }) => {
+  await openBatch(page, "crop");
+  const source = await imageFile("batch.png", 24, 16);
+  await page.locator(batchInput("crop")).setInputFiles(Array.from({ length: 6 }, (_, index) => ({ ...source, name: `batch-${index + 1}.png` })));
+  await expect(page.getByText("6 ready · 0 invalid · 5 selected")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("[data-upload-limits]")).toContainText(/first 5 ordinary images are free/i);
+  await expect(page.getByRole("button", { name: "Crop 5 images", exact: true })).toBeEnabled();
 });
 
 test("the retained file list rejects additions above 100 and removal frees a slot", async ({ page }, testInfo) => {
@@ -255,10 +360,10 @@ test("the retained file list rejects additions above 100 and removal frees a slo
 test("outputs over the ZIP budget stay available as individual downloads", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "The large real-image fixture is run once to keep browser memory bounded.");
   await openBatch(page, "convert");
-  await page.getByLabel("Convert all selected images to").selectOption("png");
   const source = await imageFile("high-entropy.jpg", 3000, 2000, "jpeg", { random: true });
   expect(source.buffer.byteLength).toBeLessThan(32 * 1024 * 1024);
   await page.locator('input[aria-label="Choose images to convert"]').setInputFiles(source);
+  await page.getByLabel("Convert all selected images to").selectOption("png");
   await expect(page.getByText("1 ready · 0 invalid · 1 selected")).toBeVisible();
   await page.getByRole("button", { name: "Convert 1 image", exact: true }).click();
   const results = page.locator('section[aria-labelledby="batch-results-heading"]');
@@ -285,10 +390,10 @@ test("batch compression preserves already-under-target JPEGs without re-encoding
 
 test("free batches select at most five eligible images and can continue with the remaining files", async ({ page }) => {
   await openBatch(page, "resize");
-  await page.getByLabel("Maximum width").fill("20");
-  await page.getByLabel("Maximum height").fill("20");
   const images = await Promise.all(Array.from({ length: 7 }, (_, index) => imageFile(`free-${index + 1}.png`, 24, 16)));
   await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  await page.getByLabel("Maximum width").fill("20");
+  await page.getByLabel("Maximum height").fill("20");
   await expect(page.getByText("7 ready · 0 invalid · 5 selected")).toBeVisible();
   for (let index = 1; index <= 7; index += 1) {
     const checkbox = page.getByLabel(`Include free-${index}.png in this batch`);
@@ -317,10 +422,10 @@ test("six free images show credit options and the free choice still processes on
     if (new URL(request.url()).hostname.endsWith("dodopayments.com")) dodoRequests.push(request.url());
   });
   await openBatch(page, "resize");
-  await page.getByLabel("Maximum width").fill("20");
-  await page.getByLabel("Maximum height").fill("20");
   const images = await Promise.all(Array.from({ length: 6 }, (_, index) => imageFile(`gated-${index + 1}.png`, 24, 16)));
   await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+  await page.getByLabel("Maximum width").fill("20");
+  await page.getByLabel("Maximum height").fill("20");
   const premiumOptions = page.getByRole("region", { name: "Bulk credit options" });
   await expect(premiumOptions).toContainText(
     "6 images ready. The first 5 ordinary images are free; additional ordinary images and every HEIC conversion use 1 credit each.",
@@ -365,8 +470,8 @@ test("batch convert keeps same-format originals out of the conversion ZIP and pr
   await openBatch(page, "convert");
   const transparent = await imageFile("transparent.webp", 64, 48, "webp", { transparent: true });
   const existingPng = await imageFile("already.png", 64, 48, "png", { transparent: true });
-  await page.getByLabel("Convert all selected images to").selectOption("png");
   await page.locator('input[aria-label="Choose images to convert"]').setInputFiles([transparent, existingPng]);
+  await page.getByLabel("Convert all selected images to").selectOption("png");
   await expect(page.getByText("2 ready · 0 invalid · 1 selected")).toBeVisible();
   await expect(page.locator("[data-batch-item]").filter({ hasText: "already.png" })).toContainText("Already PNG. No conversion needed.");
   await expect(page.getByLabel("Include already.png in this batch")).toHaveCount(0);
@@ -528,8 +633,8 @@ test("batch layout works on a narrow mobile viewport without horizontal overflow
   await page.setViewportSize({ width: 320, height: 568 });
   await openBatch(page, "convert");
   const source = await imageFile("mobile.jpg", 240, 160, "jpeg");
-  await page.getByLabel("Convert all selected images to").selectOption("png");
   await page.locator('input[aria-label="Choose images to convert"]').setInputFiles(source);
+  await page.getByLabel("Convert all selected images to").selectOption("png");
   await expect(page.getByText("1 ready · 0 invalid · 1 selected")).toBeVisible();
   await page.getByRole("button", { name: "Convert 1 image", exact: true }).click();
   const results = page.locator('section[aria-labelledby="batch-results-heading"]');
@@ -547,10 +652,10 @@ for (const entitlement of ["free", "wallet", "premium"] as const) test(`signed-i
  await page.route('**/api/batch/credits',async route=>{const body=route.request().postDataJSON() as {action:string;operationId:string;billableItemIds?:string[];success?:boolean};if(body.action==='reserve')return route.fulfill({json:{data:{operationId:body.operationId,state:'reserved',maxCredits:body.billableItemIds!.length,reservedCredits:body.billableItemIds!.length,consumedCredits:0,reused:false}}});if(body.action==='settle-item'){if(body.success)consumed++;return route.fulfill({json:{data:{operationId:body.operationId,itemId:'settled',state:body.success?'consumed':'released',consumed:body.success,reused:false}}});}return route.fulfill({json:{data:{operationId:body.operationId,state:'settled',releasedCredits:0,reused:false}}});});
  await openBatch(page,'resize');
  if(premiumActive||wallet)await expect(page.getByText(/Up to 100 images per paid batch/)).toBeVisible();
- await page.getByLabel('Maximum width').fill('20');
- await page.getByLabel('Maximum height').fill('20');
  const images=await Promise.all(Array.from({length:6},(_,i)=>imageFile(`signed-${i}.png`,40,30)));
  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+ await page.getByLabel('Maximum width').fill('20');
+ await page.getByLabel('Maximum height').fill('20');
  if(premiumActive||wallet){
   await page.getByRole('button',{name:'Resize 6 images',exact:true}).click();
   await expect(page.getByRole('alertdialog',{name:'Confirm credit use'})).toContainText('up to 1 credit');
@@ -573,10 +678,10 @@ test("a Premium account with zero Credits sees the maximum cost and reserves not
  await page.route('**/api/billing/status',r=>r.fulfill({json:{data:{userId:user.id,purchasedCredits:0,aiCreditsRemaining:0,premiumActive:true,plan:'monthly',checkoutBlocked:true,checkoutEnabled:true,usage:{total:100,used:100,reserved:0,remaining:0}}}}));
  await page.route('**/api/batch/credits',async route=>{reservations++;return route.fulfill({status:500,json:{error:{message:'unexpected reservation'}}});});
  await openBatch(page,'resize');
- await page.getByLabel('Maximum width').fill('20');
- await page.getByLabel('Maximum height').fill('20');
  const images=await Promise.all(Array.from({length:6},(_,i)=>imageFile(`zero-${i}.png`,40,30)));
  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
+ await page.getByLabel('Maximum width').fill('20');
+ await page.getByLabel('Maximum height').fill('20');
  await expect(page.getByText('6 ready · 0 invalid · 6 selected')).toBeVisible();
  await expect(page.getByText(/Maximum cost for this selection: 1 credit/)).toBeVisible();
  await page.getByRole('button',{name:'Resize 6 images',exact:true}).click();

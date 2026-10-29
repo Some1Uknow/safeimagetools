@@ -1,0 +1,765 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createBatchArchive } from "@/lib/batch/archive";
+import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
+import { processUtility } from "@/lib/utilities/process";
+import type { UtilityImageFormat, UtilityOutput, UtilitySettings, UtilityToolId } from "@/lib/utilities/types";
+import { utilityWorkspaceConfig } from "@/lib/utilities/workspace-config";
+import { decodeImage, requireSourceImageFormat } from "@/lib/utilities/canvas";
+import { drawBatchWatermark } from "@/lib/batch/watermark";
+import { toBatchWatermarkSettings } from "@/lib/utilities/watermark-settings";
+import type { ToolDefinition } from "@/lib/tools";
+import { UtilitySettingsPanel } from "./utilities/UtilitySettingsPanel";
+import { UploadZone } from "./editor/UploadZone";
+import { TaskToolbar } from "./editor/TaskToolbar";
+
+interface Props { task: ToolDefinition }
+type WorkspaceStage = "upload" | "edit" | "result";
+
+const COLLAGE_TEMPLATES = [
+  { id: "grid", label: "Balanced grid", description: "An even 2 or 3 column layout" },
+  { id: "row", label: "Photo strip", description: "Place photos side by side" },
+  { id: "column", label: "Portrait stack", description: "Stack photos from top to bottom" },
+  { id: "three-across", label: "Three across", description: "Three columns for a wider collage" },
+];
+
+function fileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function analyticsFormat(mimeType?: string): "jpeg" | "png" | "webp" | "avif" | "gif" | "pdf" | "zip" | "ico" | "text" | undefined {
+  if (mimeType === "image/jpeg") return "jpeg";
+  if (mimeType === "image/png") return "png";
+  if (mimeType === "image/webp") return "webp";
+  if (mimeType === "image/avif") return "avif";
+  if (mimeType === "image/gif") return "gif";
+  if (mimeType === "application/pdf") return "pdf";
+  if (mimeType === "application/zip") return "zip";
+  if (mimeType === "image/x-icon") return "ico";
+  if (mimeType?.startsWith("text/")) return "text";
+}
+
+
+export function UtilityWorkspace({ task }: Props) {
+  const id = task.utilityId as UtilityToolId;
+  const workspaceConfig = utilityWorkspaceConfig[id];
+  const inputRef = useRef<HTMLInputElement>(null);
+  const previewImageRef = useRef<HTMLImageElement>(null);
+  const faceEffectCanvasRef = useRef<HTMLCanvasElement>(null);
+  const watermarkPreviewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const previewFrameRef = useRef<HTMLDivElement>(null);
+  const activeControllerRef = useRef<AbortController | null>(null);
+  const zipControllerRef = useRef<AbortController | null>(null);
+  const activeJobRef = useRef(0);
+  const zipJobRef = useRef(0);
+  const mountedRef = useRef(true);
+  const [previewBounds, setPreviewBounds] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [files, setFilesState] = useState<File[]>([]);
+  const [pairFiles, setPairFiles] = useState<(File | null)[]>([null, null]);
+  const [settings, setSettingsState] = useState<UtilitySettings>(() => workspaceConfig.defaults);
+  const [results, setResults] = useState<UtilityOutput[]>([]);
+  const [resultUrls, setResultUrls] = useState<string[]>([]);
+  const [zipUrl, setZipUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [zipBusy, setZipBusy] = useState(false);
+  const [progress, setProgress] = useState({ completed: 0, total: 0 });
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [stage, setStage] = useState<WorkspaceStage>(() => id === "og-image-generator" ? "edit" : "upload");
+  const filePickerModeRef = useRef<"replace" | "append">("replace");
+  const [previewResource, setPreviewResource] = useState<{ file: File; url: string } | null>(null);
+  const [previewUnavailableFor, setPreviewUnavailableFor] = useState<File | null>(null);
+  const [watermarkLogo, setWatermarkLogo] = useState<File | null>(null);
+  const [watermarkPreviewError, setWatermarkPreviewError] = useState<string | null>(null);
+  const [collageCount, setCollageCount] = useState(2);
+  const [collageSlots, setCollageSlots] = useState<(File | null)[]>([null, null]);
+  const [collageSourceFormatResult, setCollageSourceFormatResult] = useState<{ files: File[]; formats: UtilityImageFormat[] } | null>(null);
+  const [collageSlotUrls, setCollageSlotUrls] = useState<(string | null)[]>([]);
+  const [pairSlotUrls, setPairSlotUrls] = useState<(string | null)[]>([]);
+  const pointerGestureRef = useRef<{ pointerId: number; mode: "draw" | "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
+  const context = useMemo(() => getToolAnalyticsContext(task), [task]);
+  const previewFile = files[0];
+  const previewUrl = previewResource && previewResource.file === previewFile ? previewResource.url : null;
+  const isMultiple = workspaceConfig.multiple;
+  const maxAllowed = workspaceConfig.maxFiles;
+  const minRequired = workspaceConfig.minFiles ?? 1;
+  const titleId = `${id}-workspace-title`;
+  const collageSourceFormats = collageSourceFormatResult?.files === files ? collageSourceFormatResult.formats : null;
+  const collageFormatsReady = collageSourceFormats !== null && collageSourceFormats.length === files.length;
+  const collageDefaultFormat = collageFormatsReady && files.length > 0 && collageSourceFormats!.every((format) => format === collageSourceFormats![0])
+    ? collageSourceFormats![0]
+    : null;
+  const collageNeedsFormatChoice = id === "photo-collage" && collageFormatsReady && files.length > 1 && !collageDefaultFormat && String(settings.outputFormat ?? "auto") === "auto";
+  const collageOutputFormat = String(settings.outputFormat ?? "auto") === "auto" ? collageDefaultFormat : String(settings.outputFormat);
+  const collagePreviewTransparent = settings.backgroundMode === "transparent" && collageOutputFormat !== "jpeg";
+  const ready = id === "og-image-generator" || (id === "combine-images"
+    ? pairFiles.every(Boolean)
+    : id === "photo-collage"
+      ? collageSlots.length === collageCount && collageSlots.length >= 2 && collageSlots.every(Boolean) && collageFormatsReady && !collageNeedsFormatChoice
+      : id === "watermark-image"
+        ? files.length >= minRequired && (String(settings.text ?? "").trim().length > 0 || Boolean(watermarkLogo))
+      : files.length >= minRequired);
+
+  useEffect(() => {
+    if (!previewFile) { setPreviewResource(null); return; }
+    const url = URL.createObjectURL(previewFile);
+    setPreviewResource({ file: previewFile, url });
+    return () => URL.revokeObjectURL(url);
+  }, [previewFile]);
+
+  useEffect(() => {
+    const urls = collageSlots.map((file) => file ? URL.createObjectURL(file) : null);
+    setCollageSlotUrls(urls);
+    return () => urls.forEach((url) => { if (url) URL.revokeObjectURL(url); });
+  }, [collageSlots]);
+
+  useEffect(() => {
+    if (id !== "photo-collage") {
+      setCollageSourceFormatResult(null);
+      return;
+    }
+    if (!files.length) {
+      setCollageSourceFormatResult({ files, formats: [] });
+      return;
+    }
+    let current = true;
+    setCollageSourceFormatResult(null);
+    void Promise.all(files.map(requireSourceImageFormat)).then((formats) => {
+      if (current) setCollageSourceFormatResult({ files, formats });
+    }).catch(() => {
+      if (current) setCollageSourceFormatResult({ files, formats: [] });
+    });
+    return () => { current = false; };
+  }, [files, id]);
+
+  useEffect(() => {
+    const urls = pairFiles.map((file) => file ? URL.createObjectURL(file) : null);
+    setPairSlotUrls(urls);
+    return () => urls.forEach((url) => { if (url) URL.revokeObjectURL(url); });
+  }, [pairFiles]);
+
+  useEffect(() => {
+    if (context) captureAnalyticsEvent("tool_viewed", context);
+  }, [context]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      activeControllerRef.current?.abort();
+      zipControllerRef.current?.abort();
+      activeJobRef.current += 1;
+      zipJobRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (stage === "upload") return;
+    const scrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+    const previousHtmlOverflow = html.style.overflow;
+    const previousBodyOverflow = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = previousHtmlOverflow;
+      body.style.overflow = previousBodyOverflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, [stage]);
+
+  useEffect(() => {
+    const urls = results.map((item) => URL.createObjectURL(item.blob));
+    setResultUrls(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [results]);
+
+  useEffect(() => () => { if (zipUrl) URL.revokeObjectURL(zipUrl); }, [zipUrl]);
+
+  useEffect(() => {
+    const image = previewImageRef.current;
+    const frame = previewFrameRef.current;
+    if (!image || !frame) { setPreviewBounds(null); return; }
+    const update = () => {
+      const imageBox = image.getBoundingClientRect();
+      const frameBox = frame.getBoundingClientRect();
+      setPreviewBounds({ left: imageBox.left - frameBox.left, top: imageBox.top - frameBox.top, width: imageBox.width, height: imageBox.height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(image);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [previewUrl, id, results.length, stage]);
+
+  useEffect(() => {
+    if (id !== "blur-face") return;
+    const image = previewImageRef.current;
+    const canvas = faceEffectCanvasRef.current;
+    if (!image || !canvas || !image.complete || !image.naturalWidth || !image.naturalHeight) return;
+
+    const x = Math.max(0, Math.min(100, Number(settings.x ?? 25)));
+    const y = Math.max(0, Math.min(100, Number(settings.y ?? 20)));
+    const width = Math.max(1, Math.min(100 - x, Number(settings.width ?? 30)));
+    const height = Math.max(1, Math.min(100 - y, Number(settings.height ?? 35)));
+    const sx = image.naturalWidth * x / 100;
+    const sy = image.naturalHeight * y / 100;
+    const sw = image.naturalWidth * width / 100;
+    const sh = image.naturalHeight * height / 100;
+    const mode = String(settings.mode ?? "pixelate");
+    const strength = Math.max(1, Number(settings.strength ?? 12));
+    const context = canvas.getContext("2d");
+    if (!context) return;
+
+    if (mode === "blur") {
+      // Keep preview memory bounded while scaling blur to match the source-pixel radius.
+      const scale = Math.min(1, 900 / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.ceil(sw * scale));
+      canvas.height = Math.max(1, Math.ceil(sh * scale));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.filter = `blur(${Math.max(0.5, strength * scale)}px)`;
+      context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      context.filter = "none";
+      canvas.style.imageRendering = "auto";
+    } else {
+      canvas.width = Math.max(1, Math.ceil(sw / strength));
+      canvas.height = Math.max(1, Math.ceil(sh / strength));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingEnabled = false;
+      context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      canvas.style.imageRendering = "pixelated";
+    }
+  }, [id, previewUrl, stage, settings.x, settings.y, settings.width, settings.height, settings.mode, settings.strength, previewBounds?.width, previewBounds?.height]);
+
+  useEffect(() => {
+    if (id !== "watermark-image") return;
+    const canvas = watermarkPreviewCanvasRef.current;
+    const text = String(settings.text ?? "").trim();
+    if (!canvas || !previewFile || !previewBounds?.width || !previewBounds.height || (!text && !watermarkLogo)) {
+      if (canvas) canvas.width = canvas.height = 0;
+      setWatermarkPreviewError(null);
+      return;
+    }
+    let cancelled = false;
+    let source: ImageBitmap | null = null;
+    let logo: ImageBitmap | null = null;
+    const render = async () => {
+      try {
+        source = await decodeImage(previewFile);
+        if (cancelled) return;
+        if (watermarkLogo) {
+          logo = await decodeImage(watermarkLogo);
+          if (cancelled) return;
+        }
+        const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        const width = Math.max(1, Math.round(previewBounds.width * ratio));
+        const height = Math.max(1, Math.round(previewBounds.height * ratio));
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("This browser could not prepare the watermark preview.");
+        context.drawImage(source, 0, 0, width, height);
+        drawBatchWatermark(context, width, height, toBatchWatermarkSettings(settings, Boolean(watermarkLogo)), logo);
+        if (!cancelled) setWatermarkPreviewError(null);
+      } catch (failure) {
+        if (!cancelled) setWatermarkPreviewError(failure instanceof Error ? failure.message : "The watermark preview could not be created.");
+      } finally {
+        source?.close();
+        logo?.close();
+      }
+    };
+    void render();
+    return () => {
+      cancelled = true;
+      source?.close();
+      logo?.close();
+      canvas.width = canvas.height = 0;
+    };
+  }, [id, previewFile, previewBounds?.left, previewBounds?.top, previewBounds?.width, previewBounds?.height, watermarkLogo, settings.text, settings.position, settings.color, settings.opacity, settings.scale, settings.tiled]);
+
+  const setSettings = useCallback((patch: UtilitySettings) => setSettingsState((current) => ({ ...current, ...patch })), []);
+
+  const chooseFiles = useCallback((incoming: File[], options: { append?: boolean; stage?: WorkspaceStage } = {}) => {
+    zipControllerRef.current?.abort();
+    zipControllerRef.current = null;
+    zipJobRef.current += 1;
+    setZipBusy(false);
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort();
+      activeControllerRef.current = null;
+      activeJobRef.current += 1;
+      setBusy(false);
+    }
+    setError(null);
+    setNotice(null);
+    setResults([]);
+    setZipUrl(null);
+    if (options.append) incoming = [...files, ...incoming];
+    if (incoming.length > maxAllowed) {
+      setError(`Choose up to ${maxAllowed} ${maxAllowed === 1 ? "file" : "files"} for this tool.`);
+      incoming = incoming.slice(0, maxAllowed);
+    }
+    if (id === "combine-images" && incoming.length > 2) incoming = incoming.slice(0, 2);
+    setFilesState(incoming);
+    setStage(options.stage ?? (incoming.length || id === "og-image-generator" ? "edit" : stage));
+    return incoming;
+  }, [files, id, maxAllowed, stage]);
+
+  const selectIncomingFiles = useCallback((incoming: File[], append = false) => {
+    if (incoming.length === 0) return;
+    if (id === "combine-images") {
+      const selected = incoming.slice(0, 2);
+      setPairFiles([selected[0] ?? null, selected[1] ?? null]);
+      chooseFiles(selected, { stage: "edit" });
+      return;
+    }
+    if (id === "photo-collage") {
+      const selected = append ? [...files, ...incoming].slice(0, maxAllowed) : incoming.slice(0, maxAllowed);
+      const count = Math.max(2, Math.min(9, selected.length));
+      const slots = append ? [...collageSlots] : [] as (File | null)[];
+      for (const file of append ? incoming : selected) {
+        const emptyIndex = slots.findIndex((slot, index) => index < count && slot === null);
+        if (emptyIndex >= 0) slots[emptyIndex] = file;
+        else if (slots.length < count) slots.push(file);
+      }
+      setCollageCount(count);
+      setCollageSlots([...slots.slice(0, count), ...Array.from({ length: Math.max(0, count - slots.length) }, () => null)]);
+      chooseFiles(selected, { stage: "edit" });
+      return;
+    }
+    chooseFiles(incoming, { append, stage: "edit" });
+  }, [chooseFiles, collageSlots, files, id, maxAllowed]);
+
+  const onFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const incoming = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    const append = filePickerModeRef.current === "append" && isMultiple;
+    selectIncomingFiles(incoming, append);
+    filePickerModeRef.current = "replace";
+  };
+
+  const openFilePicker = (mode: "replace" | "append" = "replace") => {
+    filePickerModeRef.current = mode;
+    if (inputRef.current) inputRef.current.value = "";
+    inputRef.current?.click();
+  };
+
+  const process = async () => {
+    if (!ready || busy) return;
+    zipControllerRef.current?.abort();
+    zipControllerRef.current = null;
+    zipJobRef.current += 1;
+    setZipBusy(false);
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    setResults([]);
+    setZipUrl(null);
+    const jobId = ++activeJobRef.current;
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
+    const selected = id === "combine-images" ? pairFiles as File[] : id === "photo-collage" ? collageSlots as File[] : files;
+    setProgress({ completed: 0, total: selected.length });
+    const attemptId = createAnalyticsId();
+    const exportId = createAnalyticsId();
+    const inputFormat = selected[0]?.type.split("/")[1] ?? (selected[0]?.name.split(".").pop()?.toLowerCase() || "unknown");
+    if (context) captureAnalyticsEvent("export_started", { ...context, task_attempt_id: attemptId, export_id: exportId, input_format: inputFormat });
+    try {
+      const outputs = await processUtility(id, {
+        files: selected,
+        asset: id === "watermark-image" ? watermarkLogo : null,
+        settings,
+        signal: controller.signal,
+        onProgress: (completed, total) => { if (mountedRef.current && activeJobRef.current === jobId) setProgress({ completed, total }); },
+      });
+      if (!mountedRef.current || activeJobRef.current !== jobId || controller.signal.aborted) return;
+      setResults(outputs);
+      setStage("result");
+      setNotice(outputs.map((item) => item.notice).filter(Boolean).join(" ") || null);
+      if (context) captureAnalyticsEvent("export_completed", { ...context, task_attempt_id: attemptId, export_id: exportId, output_format: analyticsFormat(outputs[0]?.mimeType), output_bytes: outputs.reduce((sum, item) => sum + item.blob.size, 0), result: "success" });
+    } catch (failure) {
+      if (controller.signal.aborted || !mountedRef.current || activeJobRef.current !== jobId) return;
+      const message = failure instanceof Error ? failure.message : "The tool could not create this result. Try another file or settings.";
+      setError(message);
+      if (context) captureAnalyticsEvent("export_failed", { ...context, task_attempt_id: attemptId, export_id: exportId, input_format: inputFormat, failure_category: "unknown", result: "failure" });
+    } finally {
+      if (activeControllerRef.current === controller) activeControllerRef.current = null;
+      if (mountedRef.current && activeJobRef.current === jobId) setBusy(false);
+    }
+  };
+
+  const makeZip = async () => {
+    if (zipBusy || results.length < 2) return;
+    const jobId = ++zipJobRef.current;
+    const controller = new AbortController();
+    zipControllerRef.current = controller;
+    setZipBusy(true);
+    setError(null);
+    try {
+      const archive = await createBatchArchive(
+        results.map((item) => ({ name: item.filename, blob: item.blob })),
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted || !mountedRef.current || zipJobRef.current !== jobId) return;
+      setZipUrl(URL.createObjectURL(archive));
+    } catch (failure) {
+      if (controller.signal.aborted || !mountedRef.current || zipJobRef.current !== jobId) return;
+      setError(failure instanceof Error ? failure.message : "The ZIP could not be created. Download files individually.");
+    } finally {
+      if (zipControllerRef.current === controller) zipControllerRef.current = null;
+      if (mountedRef.current && zipJobRef.current === jobId) setZipBusy(false);
+    }
+  };
+
+  const reset = () => {
+    activeControllerRef.current?.abort();
+    activeControllerRef.current = null;
+    zipControllerRef.current?.abort();
+    zipControllerRef.current = null;
+    zipJobRef.current += 1;
+    activeJobRef.current += 1;
+    setBusy(false);
+    setZipBusy(false);
+    chooseFiles([]);
+    setPairFiles([null, null]);
+    setResults([]);
+    setZipUrl(null);
+    setError(null);
+    setNotice(null);
+    setProgress({ completed: 0, total: 0 });
+    setSettingsState(workspaceConfig.defaults);
+    setWatermarkLogo(null);
+    setWatermarkPreviewError(null);
+    setStage(id === "og-image-generator" ? "edit" : "upload");
+    setCollageCount(2);
+    setCollageSlots([null, null]);
+    setPairFiles([null, null]);
+    filePickerModeRef.current = "replace";
+    pointerGestureRef.current = null;
+  };
+
+  const chooseCollageSlot = (index: number, file: File | null) => {
+    const next = collageSlots.slice(0, collageCount);
+    next[index] = file;
+    setCollageSlots(next);
+    chooseFiles(next.filter((item): item is File => item !== null), { stage: "edit" });
+  };
+
+  const changeCollageCount = (count: number) => {
+    const nextCount = Math.max(2, Math.min(9, count));
+    setCollageCount(nextCount);
+    const nextSlots = [...collageSlots.slice(0, nextCount), ...Array.from({ length: Math.max(0, nextCount - collageSlots.length) }, () => null)];
+    setCollageSlots(nextSlots);
+    chooseFiles(nextSlots.filter((item): item is File => item !== null), { stage: "edit" });
+    setResults([]);
+    setError(null);
+  };
+
+  const setFaceRectangle = (x: number, y: number, width: number, height: number) => {
+    const safeWidth = Math.max(4, Math.min(100, width));
+    const safeHeight = Math.max(4, Math.min(100, height));
+    setSettings({ x: Math.max(0, Math.min(100 - safeWidth, x)), y: Math.max(0, Math.min(100 - safeHeight, y)), width: safeWidth, height: safeHeight });
+  };
+
+  const facePoint = (event: React.PointerEvent<HTMLElement>, clampToImage = false, allowOutsideImage = false) => {
+    const image = previewImageRef.current;
+    if (!image) return null;
+    const bounds = image.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width * 100;
+    const y = (event.clientY - bounds.top) / bounds.height * 100;
+    if (!clampToImage && !allowOutsideImage && (x < 0 || x > 100 || y < 0 || y > 100)) return null;
+    if (allowOutsideImage) return { x, y };
+    return { x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) };
+  };
+
+  const beginFaceGesture = (event: React.PointerEvent<HTMLElement>, mode: "draw" | "move" | "resize") => {
+    if (id !== "blur-face" || busy || !event.isPrimary || event.button !== 0) return;
+    // The resize target can sit beyond the image edge on a narrow preview.
+    // Preserve its raw pointer delta; setFaceRectangle clamps the final region.
+    const point = facePoint(event, mode !== "resize", mode === "resize");
+    if (!point) return;
+    event.preventDefault();
+    const x = Number(settings.x ?? 25), y = Number(settings.y ?? 20), width = Number(settings.width ?? 30), height = Number(settings.height ?? 35);
+    pointerGestureRef.current = { pointerId: event.pointerId, mode, startX: point.x, startY: point.y, x, y, width, height };
+    // Capture on the stable preview frame, not the resize button. The handle
+    // moves as the rectangle grows, which can otherwise cancel capture on
+    // narrow images mid-drag.
+    previewFrameRef.current?.setPointerCapture(event.pointerId);
+    if (mode === "draw") setFaceRectangle(point.x, point.y, 4, 4);
+  };
+
+  const moveFaceGesture = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = pointerGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const point = facePoint(event, gesture.mode !== "resize", gesture.mode === "resize");
+    if (!point) return;
+    const dx = point.x - gesture.startX, dy = point.y - gesture.startY;
+    if (gesture.mode === "draw") {
+      const left = Math.min(gesture.startX, point.x), top = Math.min(gesture.startY, point.y);
+      setSettings({ x: left, y: top, width: Math.max(4, Math.abs(dx)), height: Math.max(4, Math.abs(dy)) });
+    } else if (gesture.mode === "move") {
+      setFaceRectangle(gesture.x + dx, gesture.y + dy, gesture.width, gesture.height);
+    } else {
+      setFaceRectangle(gesture.x, gesture.y, gesture.width + dx, gesture.height + dy);
+    }
+  };
+
+  const endFaceGesture = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = pointerGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const point = facePoint(event, gesture.mode !== "resize", gesture.mode === "resize");
+    if (point && gesture.mode === "draw") {
+      const dx = point.x - gesture.startX, dy = point.y - gesture.startY;
+      const left = Math.min(gesture.startX, point.x), top = Math.min(gesture.startY, point.y);
+      setFaceRectangle(left, top, Math.max(4, Math.abs(dx)), Math.max(4, Math.abs(dy)));
+    }
+    pointerGestureRef.current = null;
+    const captureTarget = previewFrameRef.current;
+    if (captureTarget?.hasPointerCapture(event.pointerId)) captureTarget.releasePointerCapture(event.pointerId);
+  };
+
+  const copyResult = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("Clipboard access was blocked. Select the text and copy it manually.");
+    }
+  };
+
+  const reorder = (index: number, direction: -1 | 1) => {
+    const next = [...files];
+    const other = index + direction;
+    if (other < 0 || other >= next.length) return;
+    [next[index], next[other]] = [next[other], next[index]];
+    chooseFiles(next);
+  };
+
+  const actionClass = "inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2";
+  const secondaryActionClass = `${actionClass} border border-[var(--sit-line)] text-[var(--sit-ink)] hover:bg-[var(--sit-paper)]`;
+  const primaryActionClass = `${actionClass} bg-[var(--sit-accent)] text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50`;
+  const replaceLabel = id === "photo-collage" ? "Replace photos" : id === "combine-images" ? "Choose images" : isMultiple ? "Replace selection" : id === "og-image-generator" ? "Add background" : "Open another";
+  const appendLabel = id === "gif-maker" ? "Add frames" : "Add pages";
+  const hasAppendAction = id === "gif-maker" || id === "image-to-pdf";
+  const uploadButtonLabel = id === "pdf-to-image" ? "Select PDF" : id === "video-to-gif" ? "Select video" : id === "compress-gif" ? "Select GIF" : id === "combine-images" ? "Select two images" : isMultiple ? "Select images" : "Select image";
+  const uploadDropText = id === "pdf-to-image" ? "Drop a PDF here, or choose one from your device." : id === "video-to-gif" ? "Drop a video here, or choose one from your device." : id === "compress-gif" ? "Drop an animated GIF here, or choose one from your device." : id === "combine-images" ? "Drop two images here, or choose them from your device." : isMultiple ? "Drop images here, or choose them from your device." : "Drop an image here, or choose one from your device.";
+  const mobileReplaceLabel = id === "og-image-generator" ? "Background" : id === "photo-collage" || isMultiple ? "Replace" : id === "combine-images" ? "Choose" : "Open";
+  const resultHeading = results.length > 1 ? "Results ready" : results[0]?.mimeType.startsWith("image/") ? "Image ready" : results[0]?.mimeType === "application/pdf" ? "PDF ready" : results[0]?.mimeType === "application/zip" ? "Files ready" : "Output ready";
+  const collageTemplate = String(settings.template ?? "grid");
+  const collageLayout = COLLAGE_TEMPLATES.find((template) => template.id === collageTemplate) ?? COLLAGE_TEMPLATES[0];
+  const collageColumns = collageLayout.id === "row" ? collageCount : collageLayout.id === "column" ? 1 : collageLayout.id === "three-across" ? 3 : collageCount <= 4 ? 2 : 3;
+  const collageRows = Math.ceil(collageCount / collageColumns);
+  const rootClass = stage === "upload"
+    ? "flex min-h-[480px] w-full flex-col bg-[var(--sit-surface)]"
+    : "fixed inset-x-0 bottom-0 top-[64px] z-30 flex min-h-0 flex-col overflow-hidden bg-[var(--sit-surface)] sm:top-[72px]";
+
+  return <div className={rootClass} data-workflow-stage={stage} aria-labelledby={titleId}>
+    {stage !== "upload" && <h2 id={titleId} data-upload-heading className="sr-only">{task.uploadHeading ?? task.h1}</h2>}
+    <input
+      ref={inputRef}
+      aria-label={workspaceConfig.uploadLabel}
+      type="file"
+      accept={workspaceConfig.acceptedFiles}
+      multiple={isMultiple || id === "combine-images"}
+      tabIndex={-1}
+      className="sr-only"
+      onChange={onFileInput}
+    />
+
+    {stage === "upload" && <div className="flex min-h-[480px] flex-1 flex-col">
+      <UploadZone
+        onFileSelect={(file) => selectIncomingFiles([file])}
+        onFilesSelect={(incoming) => selectIncomingFiles(incoming)}
+        onOpenFile={() => openFilePicker()}
+        isLoading={busy}
+        taskTitle={task.uploadHeading ?? "Select an image"}
+        headingId={titleId}
+        buttonLabel={uploadButtonLabel}
+        dropText={uploadDropText}
+        limitsText={workspaceConfig.uploadHint}
+        detailText="Your original files stay unchanged. Processing happens in this browser where supported."
+        errorMessage={error}
+      />
+    </div>}
+
+    {stage === "edit" && <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <TaskToolbar
+        title={task.title}
+        fileInputRef={inputRef}
+        returnHref={`/${task.slug}`}
+        openingDisabled={busy}
+        backDisabled={false}
+        openLabel={replaceLabel}
+        mobileOpenLabel={mobileReplaceLabel}
+        extraActions={hasAppendAction ? <button type="button" disabled={busy || files.length >= maxAllowed} onClick={() => openFilePicker("append")} className="border border-[var(--sit-line)] px-2.5 py-1.5 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{appendLabel}</button> : undefined}
+        onComplete={() => void process()}
+        completeLabel={busy ? "Creating…" : "Create result"}
+        completeDisabled={!ready || busy}
+      />
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-5">
+          <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col">
+            {files.length > 1 && <p className="mb-2 text-xs text-[var(--sit-muted)]">{files.length} files selected</p>}
+            {id === "blur-face" && <p id="face-select-help" className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">Drag on the photo to mark what to hide. Drag inside the blue box to move it; use the handle just outside its lower-right corner to resize.</p>}
+            {id === "circle-crop" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">The circle shows exactly what will remain. The shaded corners will be cropped away.</p>}
+            {id === "photo-collage" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">Choose a layout and fill each photo slot. The preview updates as you work.</p>}
+            {id === "watermark-image" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">Enter text or choose a logo. The watermark appears directly on the photo preview.</p>}
+            <div
+              ref={previewFrameRef}
+              data-utility-preview
+              className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-[var(--sit-line)] bg-white p-3 ${id === "blur-face" ? "touch-none" : ""}`}
+              onPointerDown={(event) => {
+                const target = event.target as HTMLElement;
+                const mode = target.closest("[data-face-selection]") ? "move" : "draw";
+                beginFaceGesture(event, mode);
+              }}
+              onPointerMove={moveFaceGesture}
+              onPointerUp={endFaceGesture}
+              onPointerCancel={() => { pointerGestureRef.current = null; }}
+              onLostPointerCapture={() => { pointerGestureRef.current = null; }}
+            >
+              {id === "photo-collage" ? <div className="grid h-full min-h-0 w-full max-w-5xl gap-2 p-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${collageColumns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${collageRows}, minmax(0, 1fr))`, backgroundColor: collagePreviewTransparent ? "transparent" : String(settings.background ?? "#ffffff") }}>
+                {collageSlots.slice(0, collageCount).map((file, index) => <div key={`preview-slot-${index}`} className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-sm" style={{ backgroundColor: collagePreviewTransparent ? "transparent" : String(settings.background ?? "#ffffff") }}>
+                  {file && collageSlotUrls[index] ? <img src={collageSlotUrls[index]!} alt={`Photo ${index + 1} in collage`} className="h-full w-full" style={{ objectFit: settings.fit === "fit" ? "contain" : "cover" }} /> : <span className="text-xs font-semibold text-[var(--sit-muted)]">Photo {index + 1}</span>}
+                </div>)}
+              </div> : id === "combine-images" ? <div className={`grid h-full min-h-0 w-full max-w-5xl gap-2 sm:gap-3 ${settings.layout === "stacked" ? "grid-cols-1 grid-rows-2" : "grid-cols-2 grid-rows-1"}`}>
+                {pairFiles.map((file, index) => <div key={`pair-preview-${index}`} className="flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-sm bg-[var(--sit-paper)]">
+                  {file && pairSlotUrls[index] ? <img src={pairSlotUrls[index]!} alt={`Image ${index + 1} in combined result`} className="max-h-full max-w-full object-contain" /> : <span className="text-xs font-semibold text-[var(--sit-muted)]">Choose image {index + 1}</span>}
+                </div>)}
+              </div> : id === "og-image-generator" && !previewFile ? <div className="flex aspect-[1200/630] max-h-full w-full max-w-5xl items-center justify-center overflow-hidden rounded-lg px-8 py-6 text-center text-white sm:px-16" style={{ backgroundColor: String(settings.background ?? "#253746") }}>
+                <div className="max-w-3xl"><p className="text-2xl font-bold leading-tight sm:text-5xl">{String(settings.title ?? "A clear title for your page")}</p>{String(settings.subtitle ?? "") && <p className="mt-4 text-sm leading-6 text-white/85 sm:text-xl">{String(settings.subtitle)}</p>}</div>
+              </div> : id === "og-image-generator" && previewUrl ? <div className="relative flex aspect-[1200/630] max-h-full w-full max-w-5xl items-center justify-center overflow-hidden rounded-lg px-8 py-6 text-center text-white sm:px-16">
+                <img src={previewUrl} alt="Open Graph background image preview" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-black/35" />
+                <div className="relative max-w-3xl"><p className="text-2xl font-bold leading-tight sm:text-5xl">{String(settings.title ?? "A clear title for your page")}</p>{String(settings.subtitle ?? "") && <p className="mt-4 text-sm leading-6 text-white/85 sm:text-xl">{String(settings.subtitle)}</p>}</div>
+              </div> : id === "pdf-to-image" && files[0] ? <div className="max-w-sm text-center">
+                <span aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--sit-wash)] text-sm font-bold text-[var(--sit-accent)]">PDF</span>
+                <p className="mt-4 break-all text-sm font-semibold text-[var(--sit-ink)]">{files[0].name}</p>
+                <p className="mt-1 text-xs text-[var(--sit-muted)]">{fileSize(files[0].size)} · preview pages after conversion</p>
+              </div> : id === "video-to-gif" && previewUrl ? <video src={previewUrl} controls className="max-h-full max-w-full rounded-lg bg-black" aria-label="Selected video preview" /> : id === "compress-gif" && previewUrl ? previewUnavailableFor !== previewFile ? <img src={previewUrl} alt="Selected animated GIF preview" onError={() => previewFile && setPreviewUnavailableFor(previewFile)} className="max-h-full max-w-full rounded-lg object-contain" /> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]" role="status">This browser can’t preview this GIF, but you can still try to compress it.</p> : previewFile?.type.startsWith("image/") ? previewUrl && previewUnavailableFor !== previewFile ? <img ref={previewImageRef} onLoad={() => setPreviewBounds((current) => current ? { ...current } : current)} onError={() => setPreviewUnavailableFor(previewFile)} src={previewUrl} alt="Selected image preview" className="h-full max-h-full max-w-full object-contain" /> : <p className="p-8 text-center text-sm text-[var(--sit-muted)]" role="status">{previewUrl ? "This browser can’t preview this image. You can still try creating the result." : "Preparing your image preview…"}</p> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]">Preview will be available after processing.</p>}
+
+              {id === "watermark-image" && previewBounds && (String(settings.text ?? "").trim() || watermarkLogo) && <canvas
+                ref={watermarkPreviewCanvasRef}
+                data-watermark-image-preview
+                role="img"
+                aria-label={watermarkLogo ? "Logo watermark preview on the selected image" : "Text watermark preview on the selected image"}
+                className="pointer-events-none absolute"
+                style={{ left: previewBounds.left, top: previewBounds.top, width: previewBounds.width, height: previewBounds.height }}
+              />}
+
+              {id === "blur-face" && previewBounds && (() => {
+                const x = Number(settings.x ?? 25), y = Number(settings.y ?? 20), width = Number(settings.width ?? 30), height = Number(settings.height ?? 35);
+                return <div data-face-selection data-selection-x={x} data-selection-y={y} data-selection-width={Math.min(width, 100 - x)} data-selection-height={Math.min(height, 100 - y)} role="group" tabIndex={0} aria-label="Selected area to blur or pixelate" aria-describedby="face-select-help" onKeyDown={(event) => {
+                  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+                  event.preventDefault(); const step = event.shiftKey ? 5 : 1;
+                  setFaceRectangle(x + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), y + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0), width, height);
+                }} className="absolute cursor-move border-2 border-[#4264d8] bg-[#4264d8]/10 outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#4264d8]" style={{ left: previewBounds.left + previewBounds.width * x / 100, top: previewBounds.top + previewBounds.height * y / 100, width: previewBounds.width * Math.min(width, 100 - x) / 100, height: previewBounds.height * Math.min(height, 100 - y) / 100 }}>
+                  <canvas ref={faceEffectCanvasRef} data-face-effect-preview aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+                  <span aria-hidden="true" className="absolute left-1 top-1 rounded bg-[#4264d8] px-1.5 py-0.5 text-[10px] font-semibold text-white"><span className="hidden sm:inline">Hide this area</span><span className="sm:hidden">Hide</span></span>
+                  <button type="button" data-face-resize aria-label="Resize selected area" onPointerDown={(event) => {
+                    event.stopPropagation();
+                    beginFaceGesture(event, "resize");
+                  }} onKeyDown={(event) => {
+                    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+                    event.preventDefault(); event.stopPropagation(); const step = event.shiftKey ? 5 : 1;
+                    setFaceRectangle(x, y, width + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), height + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0));
+                  }} style={{ right: -52, bottom: -52 }} className="absolute z-10 inline-flex h-11 w-11 cursor-nwse-resize items-center justify-center rounded-full bg-white/90 p-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"><span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white bg-[#4264d8] shadow" /></button>
+                </div>;
+              })()}
+              {id === "circle-crop" && previewBounds && (() => {
+                const side = Math.min(previewBounds.width, previewBounds.height);
+                const left = previewBounds.left + (previewBounds.width - side) / 2;
+                const top = previewBounds.top + (previewBounds.height - side) / 2;
+                return <>
+                  <div aria-hidden="true" className="pointer-events-none absolute" style={{ left: previewBounds.left, top: previewBounds.top, width: previewBounds.width, height: previewBounds.height, backgroundImage: `radial-gradient(circle at center, transparent ${side / 2}px, rgb(15 23 42 / 55%) ${side / 2 + 1}px)` }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute rounded-full border-2 border-[#4264d8]" style={{ left, top, width: side, height: side }} />
+                </>;
+              })()}
+            </div>
+            {id === "watermark-image" && watermarkPreviewError && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">{watermarkPreviewError}</p>}
+            {id === "pdf-to-image" && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">The pages and image previews appear here after conversion. The original PDF stays unchanged.</p>}
+          </div>
+        </main>
+
+        <aside className="flex h-auto max-h-[min(34dvh,260px)] min-h-0 w-full shrink-0 flex-col border-t border-[var(--sit-line)] bg-[#fafaf8] md:h-full md:max-h-none md:w-[300px] md:border-l md:border-t-0" aria-label={`${task.title} controls`}>
+          <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-5">
+          {id === "og-image-generator" && <p data-upload-limits className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{workspaceConfig.uploadHint}</p>}
+          {id === "photo-collage" && <div className="mt-4 space-y-4">
+            <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Layout</legend><div className="grid grid-cols-2 gap-2">{COLLAGE_TEMPLATES.map((template) => {
+              const columns = template.id === "row" ? collageCount : template.id === "column" ? 1 : template.id === "three-across" ? 3 : collageCount <= 4 ? 2 : 3;
+              const rows = Math.ceil(collageCount / columns);
+              return <button key={template.id} type="button" aria-pressed={collageTemplate === template.id} onClick={() => setSettings({ template: template.id })} className={`flex min-h-20 items-center gap-2 rounded-lg border px-2 py-2 text-left text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${collageTemplate === template.id ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[var(--sit-line)] bg-white hover:bg-[var(--sit-paper)]"}`}>
+                <span aria-hidden="true" data-collage-template-preview={template.id} className="grid h-12 w-12 shrink-0 gap-0.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>{Array.from({ length: collageCount }, (_, cell) => <span key={cell} className="min-h-0 min-w-0 rounded-[2px] bg-[#c9d4ce]" />)}</span>
+                <span>{template.label}</span>
+              </button>;
+            })}</div></fieldset>
+            <div><p className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Number of photos</p><div className="flex items-center gap-2"><button type="button" aria-label="Remove one photo from collage" disabled={collageCount <= 2} onClick={() => changeCollageCount(collageCount - 1)} className="min-h-11 min-w-11 rounded-lg border border-[var(--sit-line)] bg-white text-lg disabled:opacity-40">−</button><span aria-live="polite" className="min-w-20 text-center text-sm font-semibold">{collageCount} photos</span><button type="button" aria-label="Add one photo to collage" disabled={collageCount >= 9} onClick={() => changeCollageCount(collageCount + 1)} className="min-h-11 min-w-11 rounded-lg border border-[var(--sit-line)] bg-white text-lg disabled:opacity-40">+</button></div></div>
+            <section aria-label="Collage photo slots"><p className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Photos</p><div className="grid grid-cols-2 gap-2">{collageSlots.slice(0, collageCount).map((file, index) => <label key={`collage-slot-${index}`} className="flex min-h-20 cursor-pointer flex-col justify-center rounded-lg border border-[var(--sit-line)] bg-white p-2 focus-within:ring-2 focus-within:ring-[#4264d8]"><span className="truncate text-[11px] font-semibold text-[var(--sit-ink)]">Photo {index + 1}</span><span className="mt-1 truncate text-[10px] text-[var(--sit-muted)]">{file?.name ?? "Choose photo"}</span><input className="sr-only" type="file" accept={workspaceConfig.acceptedFiles} aria-label={`${file ? "Replace" : "Choose"} photo ${index + 1}`} onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (chosen) chooseCollageSlot(index, chosen); }} /></label>)}</div></section>
+          </div>}
+          {id === "combine-images" && <section className="mt-4 grid grid-cols-2 gap-2" aria-label="Images to combine">{pairFiles.map((file, index) => <label key={`pair-slot-${index}`} className="flex min-h-24 cursor-pointer flex-col justify-center rounded-lg border border-[var(--sit-line)] bg-white p-2 focus-within:ring-2 focus-within:ring-[#4264d8]"><span className="text-xs font-semibold">Image {index + 1}</span><span className="mt-1 truncate text-[10px] text-[var(--sit-muted)]">{file?.name ?? "Choose image"}</span><input className="sr-only" type="file" accept={workspaceConfig.acceptedFiles} aria-label={`Choose image ${index + 1}`} onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (!chosen) return; const next = [...pairFiles]; next[index] = chosen; setPairFiles(next); chooseFiles(next.filter((item): item is File => item !== null), { stage: "edit" }); }} /></label>)}</section>}
+          {((id === "gif-maker" || id === "image-to-pdf") && <section className="mt-4" aria-label={id === "gif-maker" ? "GIF frames" : "PDF pages"}>
+            <h3 className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{id === "gif-maker" ? "Frame order" : "Page order"}</h3>
+            <ul className="space-y-2">{files.map((file, index) => <li key={`${file.name}-${file.size}-${index}`} className="flex min-h-10 items-center gap-1 rounded-lg border border-[var(--sit-line)] bg-white p-1.5"><span className="min-w-0 flex-1 truncate text-[10px] text-[var(--sit-ink)]">{index + 1}. {file.name}</span><button type="button" disabled={index === 0} aria-label={`Move ${file.name} up`} onClick={() => reorder(index, -1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↑</button><button type="button" disabled={index === files.length - 1} aria-label={`Move ${file.name} down`} onClick={() => reorder(index, 1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↓</button><button type="button" aria-label={`Remove ${file.name}`} onClick={() => chooseFiles(files.filter((_, fileIndex) => fileIndex !== index), { stage: "edit" })} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs">×</button></li>)}</ul>
+            {(files.length < minRequired) && <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">Add at least {minRequired} {id === "gif-maker" ? "images for the animation" : "image page"} to continue.</p>}
+          </section>)}
+          <div className="mt-5"><UtilitySettingsPanel id={id} settings={settings} setSettings={setSettings} asset={watermarkLogo} setAsset={setWatermarkLogo} sourceFormats={collageSourceFormats} sourceCount={files.length} /></div>
+          {files.length < minRequired && id !== "gif-maker" && id !== "photo-collage" && id !== "combine-images" && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Select at least {minRequired} {minRequired === 1 ? "file" : "files"} to create a result.</p>}
+          {id === "photo-collage" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Choose a photo for every slot to create the collage.</p>}
+          {id === "combine-images" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Choose both images to continue.</p>}
+          {id === "watermark-image" && files.length > 0 && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Enter watermark text or choose a logo to create the image.</p>}
+          {error && <p className="mt-4 rounded border border-[#edc8c4] bg-[#fff7f5] p-3 text-sm leading-5 text-[#9b332b]" role="alert">{error}</p>}
+          {busy && <div className="mt-4" role="status" aria-live="polite"><div className="flex items-center justify-between text-xs text-[var(--sit-muted)]"><span>Working in your browser…</span>{progress.total > 1 && <span>{progress.completed} / {progress.total}</span>}</div><div className="mt-2 h-1.5 overflow-hidden rounded bg-[#dfe2db]"><div className="h-full bg-[var(--sit-accent)] transition-[width]" style={{ width: `${progress.total ? Math.max(4, (progress.completed / progress.total) * 100) : 24}%` }} /></div><button type="button" onClick={() => activeControllerRef.current?.abort()} className={`mt-3 ${secondaryActionClass}`}>Cancel processing</button></div>}
+          {notice && <p className="mt-4 rounded-lg border border-[#d8dfd5] bg-[#f5f8f3] p-3 text-sm leading-6 text-[var(--sit-ink)]" role="status">{notice}</p>}
+          </div>
+        </aside>
+      </div>
+    </div>}
+
+    {stage === "result" && <div className="fixed inset-x-0 bottom-0 top-[64px] z-30 flex min-h-0 flex-col overflow-hidden bg-[var(--sit-surface)] sm:top-[72px]">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--sit-line)] bg-white px-4 sm:px-6">
+        <h1 className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">{resultHeading}</h1>
+        <button type="button" onClick={reset} className="border border-[var(--sit-line)] px-3 py-2 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Choose another file</button>
+      </header>
+      <main className="flex min-h-0 flex-1 flex-col overflow-auto" aria-label="Created results">
+        {error && <p className="mx-auto mb-4 max-w-5xl rounded border border-[#edc8c4] bg-[#fff7f5] p-3 text-sm leading-5 text-[#9b332b]" role="alert">{error}</p>}
+        {notice && <p className="mx-auto mb-4 max-w-5xl rounded-lg border border-[#d8dfd5] bg-[#f5f8f3] p-3 text-sm leading-6 text-[var(--sit-ink)]" role="status">{notice}</p>}
+        {results.length === 1 && (() => {
+          const result = results[0]!;
+          const downloadLabel = result.mimeType.startsWith("image/") ? "Download image" : result.mimeType === "application/pdf" ? "Download PDF" : result.mimeType === "application/zip" ? "Download ZIP" : "Download file";
+          return <section className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-auto bg-[var(--sit-surface)] px-4 py-3 md:gap-6 md:px-8 md:py-8" aria-label="Created output">
+            <div className="flex min-h-[120px] w-full max-w-[min(82vw,980px)] flex-1 items-center justify-center overflow-hidden" data-clarity-mask="true">
+              {result.mimeType.startsWith("image/") && resultUrls[0] ? <img src={resultUrls[0]} alt={`Preview of ${result.filename}`} className="max-h-full max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" /> : result.mimeType.startsWith("image/") ? <div className="h-48 w-72 animate-pulse bg-[#dedfd9]" aria-label="Preparing preview" /> : result.text ? <div className="w-full max-w-xl"><textarea readOnly aria-label="Generated Base64 data URI" value={result.text} className="h-40 w-full resize-y rounded border border-[var(--sit-control-line)] bg-white p-3 font-mono text-[10px] leading-4 text-[var(--sit-ink)]" /><button type="button" onClick={() => void copyResult(result.text!)} className="mt-2 min-h-10 w-full border border-[var(--sit-line)] bg-white text-xs font-semibold text-[var(--sit-ink)]">{copied ? "Copied" : "Copy data URI"}</button></div> : <div className="flex h-48 w-72 flex-col items-center justify-center gap-3 border border-[var(--sit-line)] bg-white text-[var(--sit-muted)]"><span className="flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--sit-wash)] text-sm font-bold text-[var(--sit-accent)]">{result.mimeType === "application/pdf" ? "PDF" : result.mimeType === "application/zip" ? "ZIP" : "FILE"}</span><span className="max-w-[90%] truncate text-xs">{result.filename}</span></div>}
+            </div>
+            <div className="w-full max-w-[420px] space-y-2 text-center text-xs tabular-nums text-[var(--sit-muted)]">
+              <p className="text-sm font-semibold text-[var(--sit-ink)]" title={result.filename}>{result.filename}</p>
+              <p>{result.width && result.height ? `${result.width} × ${result.height}px · ` : ""}{fileSize(result.blob.size)} · {result.mimeType}</p>
+            </div>
+            <div className="mx-auto flex w-full max-w-[452px] shrink-0 flex-col gap-3 px-0 pb-1">
+              {resultUrls[0] ? <a href={resultUrls[0]} download={result.filename} className="inline-flex items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{downloadLabel}</a> : <button type="button" disabled className="bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white opacity-50">Preparing download…</button>}
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm"><button type="button" onClick={() => setStage("edit")} className="font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button></div>
+            </div>
+          </section>;
+        })()}
+        {results.length > 1 && <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+          {results.map((result, index) => <article key={`${result.filename}-${index}`} className="min-w-0 rounded-xl border border-[var(--sit-line)] bg-white p-3 sm:p-4">
+            {result.mimeType.startsWith("image/") && resultUrls[index] && <div className="mb-3 flex max-h-[min(62vh,680px)] min-h-40 items-center justify-center overflow-hidden rounded-lg bg-[var(--sit-paper)]"><img src={resultUrls[index]!} alt={`Preview of ${result.filename}`} className="max-h-[min(62vh,680px)] max-w-full object-contain" /></div>}
+            {result.mimeType.startsWith("image/") && !resultUrls[index] && <div className="mb-3 flex h-48 items-center justify-center rounded-lg bg-[var(--sit-paper)] text-xs text-[var(--sit-muted)]" role="status">Preparing preview…</div>}
+            {result.text && <div className="mb-3"><textarea readOnly aria-label="Generated Base64 data URI" value={result.text} className="h-40 w-full resize-y rounded border border-[var(--sit-control-line)] p-2 font-mono text-[10px] leading-4 text-[var(--sit-ink)]" /><button type="button" onClick={() => void copyResult(result.text!)} className="mt-2 min-h-10 w-full rounded border border-[var(--sit-line)] text-xs font-semibold text-[var(--sit-ink)]">{copied ? "Copied" : "Copy data URI"}</button></div>}
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="min-w-0 truncate text-sm font-semibold text-[var(--sit-ink)]" title={result.filename}>{result.filename}</p><p className="text-xs text-[var(--sit-muted)]">{result.width && result.height ? `${result.width} × ${result.height} px · ` : ""}{fileSize(result.blob.size)} · {result.mimeType}</p></div>
+            {resultUrls[index] ? <a href={resultUrls[index]!} download={result.filename} className={`mt-3 w-full ${primaryActionClass}`}>Download</a> : <button type="button" disabled className={`mt-3 w-full ${primaryActionClass}`}>Preparing download…</button>}
+          </article>)}
+        </div>}
+        {results.length > 1 && <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-3">{zipUrl ? <a href={zipUrl} download={`${id}-results.zip`} className={primaryActionClass}>Download all as ZIP</a> : <button type="button" onClick={() => void makeZip()} disabled={zipBusy} className={`${primaryActionClass} disabled:opacity-60`}>{zipBusy ? "Preparing ZIP…" : "Download all as ZIP"}</button>}<span className="text-xs text-[var(--sit-muted)]">Only successful outputs are included.</span></div>}
+        {results.length > 1 && <div className="mx-auto mt-4 pb-4"><button type="button" onClick={() => setStage("edit")} className="text-sm font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button></div>}
+        {results.length === 0 && <p className="mx-auto max-w-xl py-16 text-center text-sm text-[var(--sit-muted)]">No output was created. Choose another file or adjust the settings and try again.</p>}
+      </main>
+    </div>}
+  </div>;
+}

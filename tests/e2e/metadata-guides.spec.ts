@@ -7,7 +7,7 @@ const guides = [
 for (const [slug, title] of guides) test(`${slug}: readable guide with tool access and factual dates`, async ({ page }) => {
   await page.goto(`/guides/${slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-  await expect(page.locator("time")).toHaveAttribute("datetime", "2026-10-17");
+  await expect(page.locator("time")).toHaveAttribute("datetime", "2026-10-28");
   await expect(page.locator(`[data-guide-tool="${slug}"]`)).toHaveAttribute("href", "/remove-image-metadata");
   await expect(page.getByRole("heading", { name: "Sources", exact: true })).toBeVisible();
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toBe(`https://safeimagetools.com/guides/${slug}`);

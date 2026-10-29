@@ -1,7 +1,7 @@
 import type { CompressionFormat, ResizeFormat } from "../types.ts";
 import type { ConversionFormat } from "../conversion.ts";
 
-export type BatchTask = "resize" | "compress" | "convert";
+export type BatchTask = "resize" | "compress" | "convert" | "crop" | "watermark";
 
 export type BatchItemStatus =
   | "checking"
@@ -50,10 +50,31 @@ export type BatchConvertSettings = {
   background: string;
 };
 
+export type BatchCropSettings = {
+  task: "crop";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type BatchWatermarkSettings = {
+  task: "watermark";
+  text: string;
+  color: string;
+  opacity: number;
+  scale: number;
+  position: "top-left" | "top-right" | "center" | "bottom-left" | "bottom-right";
+  tiled: boolean;
+  logoSelected: boolean;
+};
+
 export type BatchSettings =
   | BatchResizeSettings
   | BatchCompressSettings
-  | BatchConvertSettings;
+  | BatchConvertSettings
+  | BatchCropSettings
+  | BatchWatermarkSettings;
 
 export type BatchImageFormat = ConversionFormat;
 export type BatchInputFormat = BatchImageFormat | "heic";

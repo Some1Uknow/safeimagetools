@@ -6,11 +6,16 @@ import type { Tool } from "@/lib/types";
 interface TaskToolbarProps {
   title: string;
   openingDisabled?: boolean;
+  backDisabled?: boolean;
   onBack?: () => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   returnHref: string;
   onComplete?: () => void;
   completeLabel?: string;
+  completeDisabled?: boolean;
+  openLabel?: string;
+  mobileOpenLabel?: string;
+  extraActions?: React.ReactNode;
   activeTool?: Tool;
   allowedTools?: Tool[];
   onToolChange?: (tool: Tool) => void;
@@ -22,11 +27,16 @@ interface TaskToolbarProps {
 export function TaskToolbar({
   title,
   openingDisabled = false,
+  backDisabled,
   onBack,
   fileInputRef,
   returnHref,
   onComplete,
   completeLabel = "Create result",
+  completeDisabled = false,
+  openLabel = "Open another",
+  mobileOpenLabel = "Open",
+  extraActions,
   activeTool,
   allowedTools,
   onToolChange,
@@ -37,15 +47,16 @@ export function TaskToolbar({
   const workflowTools = (allowedTools ?? []).filter(
     (tool): tool is "crop" | "resize" => tool === "crop" || tool === "resize",
   );
+  const isBackDisabled = backDisabled ?? openingDisabled;
 
   return (
     <div className="relative mx-3 my-3 z-10 flex shrink-0 flex-wrap items-center gap-2 border border-[#d7d8d2] bg-white/95 px-2 py-2 shadow-[0_8px_20px_rgba(25,28,24,0.08)] backdrop-blur-sm sm:mx-4 sm:gap-3 sm:px-3">
       <div className="flex min-w-0 shrink-0 items-center gap-1.5">
         <a
           href={returnHref}
-          aria-disabled={openingDisabled || undefined}
+          aria-disabled={isBackDisabled || undefined}
           onClick={(event) => {
-            if (openingDisabled) { event.preventDefault(); return; }
+            if (isBackDisabled) { event.preventDefault(); return; }
             if (onBack) { event.preventDefault(); onBack(); }
           }}
           className="border border-[var(--sit-line)] px-2.5 py-1.5 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
@@ -55,11 +66,14 @@ export function TaskToolbar({
         <button
           type="button"
           disabled={openingDisabled}
+          aria-label={openLabel}
           onClick={() => fileInputRef.current?.click()}
           className="border border-[var(--sit-line)] px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          Open another
+          <span className="hidden sm:inline">{openLabel}</span>
+          <span aria-hidden="true" className="sm:hidden">{mobileOpenLabel}</span>
         </button>
+        {extraActions}
       </div>
 
       {workflowTools.length > 1 && onToolChange && (
@@ -95,10 +109,13 @@ export function TaskToolbar({
       {onComplete ? (
         <button
           type="button"
+          disabled={completeDisabled}
+          aria-label={completeLabel}
           onClick={onComplete}
-          className="shrink-0 bg-[var(--sit-accent)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
+          className="shrink-0 bg-[var(--sit-accent)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          {completeLabel}
+          <span className="hidden sm:inline">{completeLabel}</span>
+          <span aria-hidden="true" className="sm:hidden">Create</span>
         </button>
       ) : (
         <span aria-hidden="true" className="hidden w-[74px] lg:block" />

@@ -12,6 +12,7 @@ import type {
   Tool,
 } from "./types";
 import type { TransformMode } from "./transform";
+import type { UtilityToolId } from "./utilities/types";
 
 export type ToolKind = "editor" | "directory" | "parent" | "task";
 export type ToolOperation =
@@ -26,7 +27,8 @@ export type ToolOperation =
   | "metadata"
   | "gemini-watermark"
   | "redaction"
-  | "portrait-ai";
+  | "portrait-ai"
+  | "utility";
 
 export type PortraitAIAction = "remove-background" | "blur-background";
 export type PortraitBackgroundMode = "transparent" | "color" | "image";
@@ -44,6 +46,8 @@ export interface ToolFamilyDefinition {
 
 export interface ToolDefinition {
   slug: string;
+  utilityId?: UtilityToolId;
+  isBulk?: boolean;
   aliases?: string[];
   kind: ToolKind;
   family: string;
@@ -109,6 +113,10 @@ const toolFamilyDefinitions = [
   { id: "transform", label: "Transform" },
   { id: "privacy", label: "Privacy" },
   { id: "ai-image", label: "AI image tools" },
+  { id: "documents", label: "Documents" },
+  { id: "developer", label: "Developer" },
+  { id: "animation", label: "GIF & animation" },
+  { id: "watermark", label: "Watermark" },
 ] satisfies readonly ToolFamilyDefinition[];
 
 function makeBackgroundOutputTool(config: {
@@ -134,18 +142,18 @@ function makeBackgroundOutputTool(config: {
     title: config.title,
     cardTitle: config.cardTitle,
     cardDescription: config.cardDescription,
-    description: `${config.intro} Free resized preview; eligible original-size HD uses one credit.`,
+    description: `${config.intro} Free preview; sign in for HD with one credit.`,
     h1: config.h1,
     intro: config.intro,
     uploadHeading: config.uploadHeading,
     content: {
       whatItDoes: `${config.whatItDoes} Downloads keep the input format; JPG cutouts use PNG to preserve transparency.`,
       bestFor: config.bestFor,
-      privacy: "The selected subject photo is uploaded securely for AI background removal and automatically removed within 24 hours. Background color and photo compositing run locally in your browser. The original file is unchanged.",
+      privacy: "The selected subject photo is uploaded securely for AI background removal under a 24-hour retention and deletion policy. Background color and photo compositing run locally in your browser. The original file is unchanged.",
       steps: [
         "Choose a static JPG, PNG, or WebP photo with a clear main subject.",
         "Select Proceed, check the cutout edges, and choose a transparent, white, color, or photo background.",
-        "Download the free resized preview or request an original-size HD image with one credit.",
+        "Download the free resized preview or request an original-size HD image with one available credit after signing in.",
       ],
       limitations: [
         "Static JPG, PNG, and WebP photos up to 10 MB and 8 megapixels are supported. Animated files are not supported.",
@@ -156,7 +164,7 @@ function makeBackgroundOutputTool(config: {
       faqs: [
         { question: `How do I ${config.slug === "transparent-background-maker" ? "make a transparent background" : config.slug === "white-background-maker" ? "make a white background" : config.slug === "change-image-background-color" ? "change an image background color" : "add a background to a photo"}?`, answer: config.resultFaq },
         { question: "Can I change the background without running AI again?", answer: "Yes. After the subject cutout is ready, changing between transparent, white, a color, or a background photo is composed locally from that result. It does not repeat AI processing." },
-        { question: "Is the result free?", answer: "You can download a resized preview for free. An eligible original-size HD result uses one credit after successful processing." },
+        { question: "Is the result free?", answer: "You can download a resized preview for free without signing in. An original-size HD result requires sign-in and one available credit from a pack or Premium subscription." },
         { question: "Which images work best?", answer: "Use a static JPG, PNG, or WebP image with one clear subject. Crowded scenes, fine hair, glass, and similar colors around the subject can produce uneven edges." },
         { question: "Does a background photo upload to the server?", answer: "No. The background photo is read and composited in your browser. Only the subject photo is uploaded for AI background removal." },
       ],
@@ -869,7 +877,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Are these image tools free?",
           answer:
-            "You can use ordinary editing tools and download AI previews for free without an account. Original-size AI downloads require Premium.",
+            "Ordinary edits and resized AI previews are free without an account. Original-size AI downloads require sign-in and one available credit from a pack or Premium subscription.",
         },
       ],
     },
@@ -2125,7 +2133,7 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "Background Remover",
     cardDescription: "Cut out people, pets, and objects and download a transparent cutout.",
     description:
-      "Remove a photo background and download a free transparent cutout preview. Choose Premium for an original-size download.",
+      "Remove a photo background and download a free transparent preview. Sign in and use one available credit from a pack or Premium subscription for an original-size download.",
     h1: "Remove background from an image",
     intro:
       "Cut out the subject and download a transparent cutout.",
@@ -2136,7 +2144,7 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Photos with a clear subject. Check the edges of hair and glass before downloading.",
       privacy:
-        "The selected photo is uploaded securely for processing and automatically removed within 24 hours. The free result is a resized preview; HD is rendered only when an eligible Premium account requests it.",
+        "The selected photo is uploaded for server-side AI processing. A resized preview is free; an original-size HD result requires sign-in and one available credit from a pack or Premium subscription.",
       steps: [
         "Choose a JPG, PNG, or WebP photo.",
         "Select Proceed and check the subject edges.",
@@ -2146,7 +2154,7 @@ const toolDefinitions: ToolDefinition[] = [
         "The subject needs to stand out from the background. Glass, wispy hair, overlapping subjects, and busy scenes can have uneven edges or lose detail.",
         "Hair and blurred edges may keep parts of the background. Check the preview before downloading.",
         "The tool accepts static JPG, PNG, and WebP files and preserves the original format (JPG cutouts use PNG for transparency). Animated GIFs and batch processing are not supported.",
-        "Static JPG, PNG, and WebP images up to 10 MB and 8 megapixels are supported. The free preview is resized to a maximum 900-pixel edge; Premium HD preserves the accepted source dimensions.",
+        "Static JPG, PNG, and WebP images up to 10 MB and 8 megapixels are supported. The free preview is resized to a maximum 900-pixel edge; an eligible HD result preserves the accepted source dimensions and uses one credit.",
       ],
       faqs: [
         {
@@ -2159,11 +2167,11 @@ const toolDefinitions: ToolDefinition[] = [
         },
         {
           question: "Is this background remover free?",
-          answer: "You can create and download a resized preview for free. An account with Premium access is required for the original-size HD result.",
+          answer: "You can create and download a resized preview for free without signing in. An original-size HD result requires sign-in and one available credit from a pack or Premium subscription.",
         },
         {
           question: "Does SafeImageTools upload my photo to remove the background?",
-          answer: "Yes. It is uploaded securely for processing and automatically removed within 24 hours. Only a resized preview is available without Premium; full-size output is generated after an authorized HD request.",
+          answer: "Yes. The photo is uploaded for server-side AI processing. A resized preview is free; an original-size result requires sign-in and one available credit from a pack or Premium subscription.",
         },
         {
           question: "Can I remove the background from a GIF?",
@@ -2188,7 +2196,7 @@ const toolDefinitions: ToolDefinition[] = [
     cardTitle: "Blur Photo Background",
     cardDescription: "Blur the background behind a person in a portrait photo, then download an image in the original format.",
       description:
-      "Blur a photo background and adjust the free preview. Choose Premium for an original-size image.",
+      "Blur a photo background and adjust the free preview. Sign in and use one available credit from a pack or Premium subscription for an original-size image.",
     h1: "Blur a photo background online",
       intro:
       "Keep a clear subject in focus and blur the background. Adjust the preview before downloading.",
@@ -2199,17 +2207,17 @@ const toolDefinitions: ToolDefinition[] = [
       bestFor:
         "Portraits and selfies with a distracting background. This tool works with still photos, not video or calls.",
       privacy:
-        "Your photo is uploaded securely for processing and automatically removed within 24 hours. Blur slider changes run locally on the resized preview.",
+        "Your photo is uploaded securely for processing under a 24-hour retention and deletion policy. Blur slider changes run locally on the resized preview.",
       steps: [
         "Choose a static JPG, PNG, or WebP photo up to 10 MB and 8 megapixels.",
         "Select Proceed, then adjust the blur with the slider.",
-        "Download the resized preview or use Premium for an original-size image.",
+        "Download the resized preview, or sign in and use one available AI credit for an original-size image.",
       ],
       limitations: [
         "This tool is for people. Pets and objects may be blurred along with the background.",
         "Hair and blurred edges can be missed. Check the preview before downloading.",
         "This tool edits one static JPG, PNG, or WebP image at a time and preserves the original format (JPG cutouts use PNG for transparency); it does not process video or video-call backgrounds.",
-        "The free preview is resized to a maximum 900-pixel edge. Premium HD preserves the accepted source dimensions.",
+        "The free preview is resized to a maximum 900-pixel edge. An eligible HD result preserves the accepted source dimensions and uses one credit.",
       ],
       faqs: [
         {
@@ -2234,7 +2242,7 @@ const toolDefinitions: ToolDefinition[] = [
         },
         {
           question: "Is my photo uploaded for background blur?",
-          answer: "Yes. The image is uploaded securely for processing and automatically removed within 24 hours. Slider changes stay local to the resized preview.",
+          answer: "Yes. The image is uploaded securely for processing under a 24-hour retention and deletion policy. Slider changes stay local to the resized preview.",
         },
         {
           question: "Which image formats can I use and download?",
@@ -2245,6 +2253,101 @@ const toolDefinitions: ToolDefinition[] = [
     indexable: true,
   },
 ];
+
+const utilityToolSpecs: Array<{
+  id: UtilityToolId; family: string; title: string; description: string; intro: string; uploadHeading?: string;
+  what: string; best: string; steps: [string, string, string]; limitations: string[];
+}> = [
+  { id: "bulk-crop", family: "crop", title: "Bulk Crop Images", description: "Crop JPG, PNG, or WebP images with one shared crop and download each successful result.", intro: "Apply one crop area to a batch, then review successful results and any files that need attention.", uploadHeading: "Choose images to crop in bulk", what: "Position a crop rectangle on a reference image and apply the same relative crop to the selected files while retaining each actual source format.", best: "Image sets that share a common layout or need the same edge trim.", steps: ["Choose JPG, PNG, or WebP images. The first 5 ordinary images are free; the existing batch credit rules apply to additional images.", "Drag on the reference image to mark the crop, then move or resize the blue frame. The same relative area is used for every image.", "Crop the batch, inspect each success or failure, and download individual files or a ZIP of successful outputs."], limitations: ["One crop rectangle is applied to each image; subjects are not detected or aligned automatically.", "Failed files do not remove successful results. Charges follow the existing batch policy and are limited to completed eligible results.", "Very large images are limited to 24 megapixels each to protect browser memory."] },
+  { id: "image-to-avif", family: "convert", title: "Convert Image to AVIF", description: "Convert JPG, PNG, WebP, or AVIF images to AVIF when browser encoding is supported.", intro: "Create an AVIF copy in your browser and check that the downloaded bytes use the requested format.", uploadHeading: "Choose an image to convert to AVIF", what: "Draw a still image to a browser canvas and verify the browser returned an AVIF file, not a fallback PNG.", best: "Preparing modern web images for services that accept AVIF.", steps: ["Choose one JPG, PNG, WebP, or AVIF image.", "Create the AVIF copy in this browser.", "Check the downloaded file and confirm your destination supports AVIF."], limitations: ["AVIF encoding support varies by browser and device; unsupported encoders return an actionable error.", "Animation and source metadata are not retained.", "Images above 24 megapixels are not accepted."] },
+  { id: "blur-face", family: "privacy", title: "Blur a Face in an Image", description: "Blur or pixelate a movable selection while keeping the JPG, PNG, or WebP format.", intro: "Manually mark faces, screens, or other private details and obscure the selected area.", uploadHeading: "Choose an image to blur or pixelate", what: "Drag a selection over the detail, move it or resize its separate handle, then apply blur or pixelation. The output keeps the source format; PNG and WebP transparency is preserved.", best: "Photos where you need to hide a face, badge, screen, address, or other visible detail before sharing.", steps: ["Choose one JPG, PNG, or WebP image and locate the detail in the preview.", "Drag to mark the area, move it from inside the selection, or resize it with the separate handle. Choose blur or pixelation strength.", "Create the result in the source format and inspect the full-size output before sharing it."], limitations: ["The tool does not detect faces or track moving subjects; you must position the selection yourself.", "A rectangular region is processed, so nearby image content may also be obscured.", "AVIF is rejected with a conversion suggestion; unsupported browser encoders return an actionable error. Inspect sensitive details at full size before sharing."] },
+  { id: "resize-pixels-kb", family: "resize", title: "Resize Image to Exact Pixels and KB", description: "Set exact image dimensions and a target file-size range while keeping the source format.", intro: "Resize to exact pixels and check whether your image can meet the chosen size range.", uploadHeading: "Choose an image for exact pixels and KB", what: "Keep required dimensions and JPG, PNG, or WebP output. Report the actual size when a byte target cannot be reached.", best: "Image uploads, listings, profile pictures, and forms with specific dimension or size limits.", steps: ["Choose a JPG, PNG, or WebP image and enter the required width, height, and size range.", "Create a file at those exact dimensions in the source format.", "Review the actual file size; the tool does not change dimensions or pad bytes to force a target."], limitations: ["PNG size cannot be tuned through a lossy quality setting; unattainable limits are reported.", "The tool does not validate a specific site's current requirements.", "AVIF is rejected with an actionable conversion suggestion."] },
+  { id: "signature-resizer", family: "compression", title: "Resize Signature Image by File Size", description: "Adjust a signature image toward a file-size limit without changing its dimensions or format.", intro: "Create a compact copy of a drawn or scanned signature for digital documents and uploads.", uploadHeading: "Choose an image to resize a signature", what: "Keep the source width, height, and JPG, PNG, or WebP format while adjusting quality where supported.", best: "Digital documents, email attachments, and uploads with a file-size limit.", steps: ["Choose a clear JPG, PNG, or WebP signature image.", "Select the maximum file size.", "Create the file and review its actual size and legibility."], limitations: ["The tool does not change dimensions or inflate the file to reach a minimum size.", "PNG size cannot be tuned through a lossy quality setting; limits may be unattainable.", "A result that misses the requested byte limit is reported honestly."] },
+  { id: "combine-images", family: "editor", title: "Combine Two Images", description: "Place two images side by side or stack them with a deliberate output format choice.", intro: "Put two images together in a side-by-side or vertical layout and select the format when the sources differ.", uploadHeading: "Choose two images to combine", what: "Fit two source images on a canvas; matching source formats are kept automatically, while mixed formats require an output selection.", best: "Before-and-after comparisons, simple collages, visual references, and documents that need two images in one file.", steps: ["Choose the first and second image.", "Select a layout, then keep the matching source format or choose an output format for mixed inputs.", "Set a transparent or solid background and inspect the combined result."], limitations: ["Images are fitted into fixed regions; you cannot move or crop them individually.", "JPG cannot preserve transparency; choose PNG or WebP when transparent areas matter.", "The canvas has fixed dimensions and does not validate a destination service's requirements."] },
+  { id: "resize-cm-mm", family: "resize", title: "Resize Image to cm or mm", description: "Set physical print dimensions and DPI while retaining JPG, PNG, or WebP output.", intro: "Convert centimeters or millimeters and a selected DPI into pixel dimensions, then fit or crop the image.", what: "Create the exact pixel dimensions for the selected physical size and embed resolution metadata in JPG or PNG.", best: "Prints, forms, and image uploads that specify physical dimensions and resolution.", steps: ["Choose a JPG, PNG, or WebP image and enter width, height, units, and DPI.", "Choose whether to fit the whole image or crop it to fill the target.", "Create the image and verify its pixel dimensions and print settings in your destination app."], limitations: ["Changing DPI metadata does not add detail to a low-resolution source.", "Fit mode adds transparent space for PNG/WebP and white for JPG; cover mode crops edges.", "JPG and PNG carry resolution metadata. WebP keeps its format but receiving apps may not read its DPI metadata."] },
+  { id: "circle-crop", family: "crop", title: "Circle Crop Image", description: "Create a centered circle crop while preserving PNG or WebP, with transparent PNG output for JPG.", intro: "Preview a centered circular crop from a square area of your image before creating it.", what: "Crop the centered square region into a circle with transparent corners; PNG and WebP keep their formats, while JPG becomes PNG.", best: "Profile photos, avatars, and circular image placements.", steps: ["Choose a JPG, PNG, or WebP image and review the centered circle mask.", "Create the circle crop.", "Inspect the transparent corners and download the result."], limitations: ["The crop is centered and has no draggable positioning control.", "JPEG input downloads as PNG because transparency is required; PNG and WebP stay in their formats.", "Check that the subject is centered before using the output."] },
+  { id: "photo-collage", family: "crop", title: "Make a Photo Collage", description: "Arrange 2 to 9 JPG, PNG, or WebP photos and choose an output that fits your images.", intro: "Pick a collage layout, choose the number of photos, and fill each visible slot.", what: "Arrange photos in a balanced grid, photo strip, portrait stack, or three-column layout. Matching input formats default to that format; mixed formats need an explicit JPG, PNG, or WebP choice.", best: "Simple contact sheets, comparison grids, and shareable photo arrangements.", steps: ["Choose a layout and the number of photos.", "Place each photo in a visible slot and choose whether to fill or fit its frame.", "Keep the source format for matching photos, or choose JPG, PNG, or WebP for mixed photos. Select a solid background for JPG or transparency for PNG/WebP."], limitations: ["This is a fixed grid, not a freeform collage editor with movable layers or text.", "Each source is cropped or contained inside an equal-sized cell.", "JPG fills spacing and transparent photo areas with the selected solid background. PNG and WebP can keep transparent areas."] },
+  { id: "watermark-image", family: "watermark", title: "Add Watermark to Image", description: "Add a live-previewed text or logo watermark to one JPG, PNG, or WebP image.", intro: "Place your name, brand, or logo on one photo and adjust it in the preview before downloading.", uploadHeading: "Choose an image to watermark", what: "Add text or a transparent logo with visual position, size, opacity, color, and tiling controls while preserving the source format and dimensions.", best: "Marking an individual photo, product image, or portfolio preview with a name or brand.", steps: ["Choose one JPG, PNG, or WebP image.", "Enter watermark text or choose a logo, then adjust its appearance while watching the preview.", "Create the watermarked copy and download it in the original format."], limitations: ["The file stays on this device; the tool does not upload or change the original.", "A watermark does not prevent an image from being copied or edited.", "The selected browser must support encoding the original JPG, PNG, or WebP format."] },
+  { id: "bulk-watermark", family: "watermark", title: "Bulk Watermark Images", description: "Watermark JPG, PNG, or WebP images with shared placement controls and per-file results.", intro: "Place the same text or logo on a batch and review each successful output before sharing.", what: "Overlay a positioned text or logo mark with adjustable opacity, scale, and tiling while retaining each source format.", best: "Creators preparing a consistent batch of preview or portfolio images.", steps: ["Choose JPG, PNG, or WebP images; the first 5 ordinary images are free under the existing batch policy.", "Choose text or logo, then set position, scale, opacity, color, and tiling.", "Create the batch, inspect each success or failure, and download individual files or a ZIP of successes."], limitations: ["The same watermark placement and style is applied to each image.", "Failed or cancelled items do not discard completed results; existing credit rules apply only to eligible successful results.", "A watermark is not a guarantee that an image cannot be copied or edited."] },
+  { id: "image-to-pdf", family: "documents", title: "Convert Images to PDF", description: "Combine images in page order into an A4, Letter, or image-sized PDF.", intro: "Place supported still images into a PDF with page sizing and fit controls.", what: "Create one PDF page per still image, honoring EXIF display orientation and selected page fit.", best: "Scans, receipts, and image-based documents that need to be sent as a PDF.", steps: ["Choose up to 30 JPG, PNG, WebP, or AVIF images in page order.", "Select A4, Letter, or image-sized pages and choose fit or fill.", "Create and render-check the PDF for page count, order, orientation, and cropping."], limitations: ["Each chosen image becomes a page; the PDF does not perform OCR or create searchable text.", "Animation and image metadata are not retained in the PDF.", "Large image collections are limited by device memory."] },
+  { id: "pdf-to-image", family: "documents", title: "Convert PDF Pages to Images", description: "Render PDF pages as JPG or PNG files in your browser.", intro: "Turn pages from a PDF into downloadable image files at a selected output scale.", what: "Render each page of a PDF to an image and provide individual downloads or one ZIP archive.", best: "Sharing PDF pages as images or importing page artwork into an image-based workflow.", steps: ["Choose a PDF file.", "Set the render scale and select JPG or PNG.", "Create the page images, review them, and download individually or as a ZIP."], limitations: ["The renderer supports up to 30 MB and 30 pages per file.", "PDF text is rendered into pixels and is no longer selectable in the image output.", "Encrypted PDFs, unusual embedded fonts, and very large pages may not render as expected."] },
+  { id: "favicon-generator", family: "developer", title: "Favicon Generator", description: "Create common favicon and app-icon sizes, a web manifest, and HTML snippet.", intro: "Generate a small bundle of website icon files from one source image.", what: "Create PNG icon sizes, a multi-size ICO, an Apple touch icon, a web manifest, and HTML references in one ZIP.", best: "Developers adding a basic favicon and installable icon assets to a website.", steps: ["Choose a square or nearly square source image.", "Generate the icon size bundle and inspect the included files.", "Download the ZIP and add the icons, manifest, and HTML snippet to your project."], limitations: ["This creates raster icons from one image; it does not draw or optimize a vector logo.", "Review small-size legibility because detailed artwork can disappear at 16 pixels.", "Check your framework's paths and manifest setup before publishing."] },
+  { id: "og-image-generator", family: "developer", title: "Open Graph Image Generator", description: "Create a 1200 × 630 social preview graphic from a title and optional background.", intro: "Build a simple Open Graph image with a title, supporting line, and optional background image.", what: "Render a fixed 1200 × 630 PNG with editable text over a chosen color or background image.", best: "Developers and site owners preparing a basic link preview image for a page.", steps: ["Enter a title and optional supporting line.", "Choose a background color or add a background image.", "Create and download the PNG, then add it to your page's Open Graph metadata."], limitations: ["This is a simple text layout with no drag-and-drop layer editor.", "Review title wrapping and contrast before using the image.", "Creating the file does not add metadata to your website automatically."] },
+  { id: "image-to-base64", family: "developer", title: "Convert Image to Base64", description: "Create a Base64 data URI with the MIME type of the actual source bytes.", intro: "Encode the original image bytes as a data URI for HTML, CSS, or a test fixture.", what: "Read the selected image locally without converting it and expose its Base64 data URI as selectable text.", best: "Small icons, prototypes, and code examples where embedding a short image string is useful.", steps: ["Choose one JPG, PNG, WebP, AVIF, or GIF up to 10 MB.", "Create the data URI and review its MIME type and text.", "Copy it into your code only where inline image data is appropriate."], limitations: ["Base64 increases payload size and can make HTML or CSS harder to cache and maintain.", "The MIME type describes the detected source bytes; no image conversion is performed.", "Avoid embedding sensitive images in public source code."] },
+  { id: "gif-maker", family: "animation", title: "Make a GIF from Images", description: "Turn ordered images into an animated GIF with selectable playback behavior.", intro: "Combine image frames into an animated GIF with adjustable timing, palette size, and loop behavior.", what: "Encode a sequence of still images as a GIF and let you choose one play, three plays, or continuous looping.", best: "Short frame sequences, simple animated demos, and lightweight motion previews.", steps: ["Choose 2 to 60 images and reorder them.", "Set frame delay, output dimensions, palette size, and playback behavior.", "Create the GIF and check its timing, colors, transparency, and file size."], limitations: ["GIF has a limited color palette and does not support smooth photographic gradients well.", "Each frame is fit to a shared canvas; this is not a video editor.", "The animation is limited to 24 megapixels across all output frames."] },
+  { id: "video-to-gif", family: "animation", title: "Convert Video to GIF", description: "Extract a short clip from a local video and encode it as a GIF.", intro: "Choose a brief time range and create a reduced-size animated GIF in your browser.", what: "Decode a supported local video, sample frames across the chosen interval, and encode those frames as a GIF.", best: "Short silent loops or reactions that need to work in places where GIF is accepted.", steps: ["Choose a video and enter a start and end time within the 10-second limit.", "Set frame rate and output width to balance smoothness and file size.", "Create the GIF and review the loop before downloading."], limitations: ["Browser video codecs vary; some formats may not decode on your device.", "Conversion is capped at 10 seconds and 60 frames to protect memory.", "GIF has no audio and a limited palette, so video detail and color are reduced."] },
+  { id: "compress-gif", family: "animation", title: "Compress an Animated GIF", description: "Reduce GIF scale or colors and compare the real output size.", intro: "Re-encode an animated GIF while preserving its frame delays, transparency, and loop behavior.", what: "Decode and composite one source frame at a time, then encode it with the selected scale and palette limit.", best: "Animated GIFs that need smaller dimensions or a reduced color palette for sharing or embedding.", steps: ["Choose a GIF animation up to 8 MB, 120 frames, and 4 megapixels per canvas.", "Keep the original dimensions or explicitly choose a smaller scale and color count.", "Create the result and compare its actual size; a larger output is reported honestly."], limitations: ["Re-encoding changes palette colors and can increase the file size.", "The tool preserves source frame timing, transparency, and finite, infinite, or absent loop behavior.", "Aggregate decoded and rendered work is limited to protect browser memory."] },
+];
+
+const utilityUploadHeadings: Record<UtilityToolId, string> = {
+  "bulk-crop": "Choose images to crop in bulk",
+  "image-to-avif": "Choose an image to convert to AVIF",
+  "blur-face": "Choose an image to blur or pixelate",
+  "resize-pixels-kb": "Choose an image for exact pixels and KB",
+  "signature-resizer": "Choose an image to resize a signature",
+  "combine-images": "Choose two images to combine",
+  "resize-cm-mm": "Choose an image for physical print dimensions",
+  "circle-crop": "Choose an image to crop into a circle",
+  "photo-collage": "Choose images for a collage",
+  "watermark-image": "Choose an image to watermark",
+  "bulk-watermark": "Choose images to watermark in bulk",
+  "image-to-pdf": "Choose images to arrange into a PDF",
+  "pdf-to-image": "Choose a PDF to convert into images",
+  "favicon-generator": "Choose an image for favicon icons",
+  "og-image-generator": "Create an Open Graph image",
+  "image-to-base64": "Choose an image to encode as Base64",
+  "gif-maker": "Choose images to make an animated GIF",
+  "video-to-gif": "Choose a video to convert to GIF",
+  "compress-gif": "Choose an animated GIF to compress",
+};
+
+function utilityOutputFormatAnswer(id: UtilityToolId) {
+  if (id === "image-to-avif") return "The download is AVIF only when the browser returns valid AVIF bytes. If encoding is unsupported, the tool stops with an error instead of labeling fallback bytes as AVIF.";
+  if (id === "image-to-pdf") return "The output is a PDF with one page per selected still image.";
+  if (id === "pdf-to-image") return "The output uses the JPG or PNG format selected in Settings.";
+  if (id === "favicon-generator") return "The ZIP contains PNG icon sizes, a multi-size ICO file, a web manifest, and an HTML snippet.";
+  if (id === "og-image-generator") return "The output is a 1200 × 630 PNG social preview image.";
+  if (id === "image-to-base64") return "The data URI MIME type is detected from the original bytes. This tool does not convert the source image.";
+  if (id === "gif-maker" || id === "video-to-gif" || id === "compress-gif") return "The output is a GIF animation. GIF compression retains the source timing, transparency, and loop behavior.";
+  if (id === "circle-crop") return "PNG and WebP sources keep their formats. JPG becomes PNG because the circular corners need transparency.";
+  if (id === "blur-face") return "The downloaded JPG, PNG, or WebP keeps the detected source format. PNG and WebP preserve transparent pixels. If this browser cannot encode the detected source format, the tool reports an error instead of relabeling another format.";
+  if (id === "photo-collage") return "Matching JPG, PNG, or WebP inputs default to their source format. Mixed formats require an explicit output choice. JPG uses the selected solid background; PNG and WebP can preserve transparent areas.";
+  if (id === "combine-images") return "Matching JPG, PNG, or WebP inputs keep their format. Mixed inputs require an output-format choice. JPG fills transparent areas with the selected background.";
+  return "Editing keeps the source JPG, PNG, or WebP format in the downloaded bytes, MIME type, and filename extension. AVIF input is rejected with an actionable conversion message.";
+}
+
+toolDefinitions.push(...utilityToolSpecs.map((spec): ToolDefinition => ({
+  slug: spec.id,
+  utilityId: spec.id,
+  isBulk: spec.id === "bulk-crop" || spec.id === "bulk-watermark",
+  kind: "task",
+  family: spec.family,
+  operation: "utility",
+  title: spec.title,
+  cardTitle: spec.title,
+  cardDescription: spec.description,
+  description: `${spec.intro} Runs in your browser; your original file remains unchanged.`,
+  h1: spec.title,
+  intro: spec.intro,
+  uploadHeading: spec.uploadHeading ?? utilityUploadHeadings[spec.id],
+  content: {
+    whatItDoes: spec.what,
+    bestFor: spec.best,
+    privacy: "Files are processed locally in this browser for this tool. The original files stay unchanged, and file names or image contents are not included in tool analytics.",
+    steps: spec.steps,
+    limitations: spec.limitations,
+    faqs: [
+      { question: `How do I use ${spec.title.toLowerCase()}?`, answer: spec.steps.join(" ") },
+      { question: "What format will I download?", answer: utilityOutputFormatAnswer(spec.id) },
+      ...(spec.id === "blur-face" ? [{ question: "Does this tool find faces automatically?", answer: "No. Drag a rectangle over each detail you want to hide. Drag inside it to move it, use the separate corner handle to resize it, then download in the source format. PNG and WebP keep transparency." }] : []),
+      ...(spec.id === "photo-collage" ? [{ question: "Can I use different image formats in one collage?", answer: "Yes. Matching formats default to that format; for mixed JPG, PNG, and WebP photos, choose an output format in Settings. JPG uses a selected solid background, while PNG and WebP can preserve transparent space." }] : []),
+      { question: "Are my files uploaded?", answer: "No. This tool processes the selected files locally in your browser. Processing speed and format support depend on your device and browser." },
+      { question: "Can I change the original file?", answer: "No. The tool creates a separate downloadable result; your source file remains unchanged." },
+      { question: "Can I use this tool on my phone?", answer: "Yes, in a current mobile browser. Large images or batches may take longer and use more memory on a phone, so reduce the batch or image size if processing stops." },
+    ],
+  },
+  indexable: true,
+})));
 
 const supportedTools: Tool[] = [
   "select",
@@ -2355,9 +2458,11 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
+    if (tool.operation === "utility" && !tool.utilityId) errors.push(`${tool.slug}: utility pages must declare a utilityId`);
+    if (tool.operation !== "utility" && tool.utilityId) errors.push(`${tool.slug}: utilityId requires the utility operation`);
     if (tool.operation === "portrait-ai" && !tool.portraitAiAction) {
       errors.push(`${tool.slug}: portrait-ai pages must declare a portraitAiAction`);
     }
@@ -2545,7 +2650,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

@@ -13,6 +13,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     path="/guides/how-to-resize-photo-for-a-form"
     parentBreadcrumb={{ label: "Guides", href: "/guides" }}
   >
+    <p>Match the form’s stated file type, dimensions, and byte ceiling separately. Use <a href="/resize-image" class="underline underline-offset-4">Resize Image</a> for pixel dimensions, <a href="/compress-image-to-50kb" class="underline underline-offset-4">Compress Image to 50 KB</a> for a 50,000-byte ceiling, or <a href="/convert-image" class="underline underline-offset-4">Convert Image</a> for a required format. This can prepare a file to match the listed limits; only the form can confirm that it accepts the photo.</p>
     <p>If a form rejects your photo, first read the exact message beside the upload field. It may be asking for dimensions, a file type, a maximum file size, or a particular shape. Those are different fixes.</p>
 
     <section>
@@ -22,6 +23,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
           <thead class="bg-[#f1f1ed] text-[#343934]"><tr><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">If the form asks for</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Use</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">What changes</th></tr></thead>
           <tbody>
             <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Exact width × height</th><td class="px-3 py-2"><a href="/resize-image" class="underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a></td><td class="px-3 py-2">The output pixel dimensions</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A supported format such as JPG, PNG, or WebP</th><td class="px-3 py-2"><a href="/convert-image" class="underline decoration-[#b9bcb6] underline-offset-4">Convert Image</a></td><td class="px-3 py-2">The encoded file format</td></tr>
             <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A different shape</th><td class="px-3 py-2"><a href="/crop-image" class="underline decoration-[#b9bcb6] underline-offset-4">Crop Image</a> or <a href="/square-image" class="underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a></td><td class="px-3 py-2">The visible frame or padding</td></tr>
             <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A maximum KB or MB</th><td class="px-3 py-2"><a href="/compress-image" class="underline decoration-[#b9bcb6] underline-offset-4">Compress Image</a></td><td class="px-3 py-2">The downloaded file size</td></tr>
             <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">The full photo must remain visible</th><td class="px-3 py-2"><a href="/resize-image" class="underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a> with Fit without cropping</td><td class="px-3 py-2">A padded canvas without cutting edges</td></tr>
@@ -37,8 +39,8 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
         <li>Resize it to the exact width and height if those are specified.</li>
         <li>Compress the finished image if the form also gives a maximum KB or MB.</li>
       </ol>
-      <p class="mt-3">Resizing and cropping change the image itself. Compression changes the file size, so it is usually easier to check the final file-size limit after the dimensions are correct. A very small compression target can reduce dimensions again: check both requirements on the final download before submitting it.</p>
-      <p class="mt-3">For a 50 KB limit, use the <a href="/compress-image-to-50kb" class="underline underline-offset-4">50 KB compressor</a>. Its target is 51,200 bytes. If the form specifies 50,000 bytes, choose 48 KB in the <a href="/compress-image" class="underline underline-offset-4">general compressor</a> for a result below that ceiling.</p>
+      <p class="mt-3">Crop to remove unwanted edges, or choose Fit when the whole photo must remain visible on a fixed canvas. Then set any required pixel dimensions. Compress after framing and resizing so you can check the byte limit last. A small compression target can also reduce pixel dimensions, so recheck both dimensions after compression.</p>
+      <p class="mt-3">The <a href="/compress-image-to-50kb" class="underline underline-offset-4">50 KB compressor</a> targets 50,000 bytes or less. If the form gives a different byte ceiling, use the general compressor and review its achieved size. Illustrative example: if a form lists JPG, 600 × 800 pixels, and at most 50,000 bytes, satisfy all three and inspect the downloaded file’s dimensions and size before uploading it.</p>
     </section>
 
     <section>
@@ -47,6 +49,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
         <li>Do not type a KB limit into a pixel-dimension field.</li>
         <li>Do not stretch a rectangular photo into a different shape.</li>
         <li>Check the output format if the form accepts only JPG, PNG, or another named type.</li>
+        <li>After compression, inspect the final dimensions and byte count again.</li>
         <li>Open the exported file once before uploading it again.</li>
       </ul>
     </section>
