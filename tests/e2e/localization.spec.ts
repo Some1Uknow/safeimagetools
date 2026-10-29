@@ -1,0 +1,37 @@
+import { test, expect } from "./helpers";
+
+test.use({ locale: "fr-FR" });
+
+test("French review homepage is localized, protected, and linked to English", async ({ page }) => {
+  const response = await page.goto("/fr");
+
+  expect(response?.status()).toBe(200);
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://safeimagetools.com/fr");
+  await expect(page).toHaveTitle("Éditeur d’images en ligne gratuit sans filigrane | SafeImageTools");
+  await expect(page.locator("[data-i18n-review-only]")).toBeVisible();
+  await expect(page.locator('[data-language-choice="en"]')).toHaveAttribute("href", "/");
+  expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
+});
+
+test("browser language suggests French without redirecting the English URL", async ({ page }) => {
+  const response = await page.goto("/");
+
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('[data-language-suggestion]')).toBeVisible();
+  await expect(page.locator("[data-suggested-link]")).toHaveAttribute("href", /\/fr$/);
+  await expect(page.locator("[data-suggested-link]")).toContainText("Français");
+});
+
+test("localized tool routes preserve the locale in metadata and internal links", async ({ page }) => {
+  const response = await page.goto("/fr/resize-image");
+
+  expect(response?.status()).toBe(200);
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://safeimagetools.com/fr/resize-image");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText("Redimensionner une image en ligne gratuitement");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
+  expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
+});

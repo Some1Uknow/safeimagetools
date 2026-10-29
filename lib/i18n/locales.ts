@@ -59,6 +59,7 @@ function cleanPath(pathname: string): string {
   const withoutQuery = pathname.split(/[?#]/, 1)[0] || "/";
   const withoutHtml = withoutQuery.replace(/\.html$/, "");
   const withoutTrailingSlash = withoutHtml.replace(/\/$/, "");
+  if (withoutTrailingSlash === "/index") return "/";
   return withoutTrailingSlash || "/";
 }
 
