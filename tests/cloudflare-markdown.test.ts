@@ -24,6 +24,7 @@ test("explicit Markdown requests receive generated text while browsers receive H
   const markdown = await worker.fetch(new Request("https://safeimagetools.com/", { headers: { Accept: "text/html, text/markdown;q=0.9" } }), env);
   assert.equal(markdown.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.equal(markdown.headers.get("Content-Signal"), "ai-train=no, search=yes, ai-input=yes");
+  assert.match(markdown.headers.get("Link") ?? "", /rel="describedby"/);
   assert.equal(markdown.headers.get("Vary"), "Accept");
   assert.equal(markdown.headers.get("Cache-Control"), "private, no-store");
   assert.equal(markdown.headers.get("ETag"), null);
@@ -33,6 +34,9 @@ test("explicit Markdown requests receive generated text while browsers receive H
   const html = await worker.fetch(new Request("https://safeimagetools.com/", { headers: { Accept: "text/html" } }), env);
   assert.equal(await html.text(), "<main>Browser HTML</main>");
   assert.equal(html.headers.get("Content-Signal"), "ai-train=no, search=yes, ai-input=yes");
+  assert.match(html.headers.get("Link") ?? "", /<\/llms.txt>; rel="describedby"/);
+  assert.match(html.headers.get("Link") ?? "", /<\/openapi.json>; rel="service-desc"/);
+  assert.match(html.headers.get("Link") ?? "", /<\/developers>; rel="service-doc"/);
   assert.equal(html.headers.get("Vary"), "Accept-Language, Accept");
 });
 
@@ -44,8 +48,36 @@ test("private routes, assets, rejected media types, and unknown pages remain unc
   }
   await worker.fetch(new Request("https://safeimagetools.com/", { headers: { Accept: "text/markdown;q=0" } }), env);
   await worker.fetch(new Request("https://safeimagetools.com/missing", { headers: { Accept: "text/markdown" } }), env);
-  assert.deepEqual(paths, ["/account", "/billing/success", "/sign-in", "/style.css", "/", "/agent-markdown/missing.md", "/missing"]);
+  assert.deepEqual(paths, ["/account", "/billing/success", "/sign-in", "/style.css", "/", "/agent-markdown/missing.md"]);
+  const missing = await worker.fetch(new Request("https://safeimagetools.com/missing", { headers: { Accept: "text/markdown" } }), env);
+  assert.equal(missing.status, 404);
+  assert.match(missing.headers.get("Content-Type") ?? "", /text\/markdown/);
   assert.equal((await worker.fetch(new Request("https://safeimagetools.com/api/billing/plans", { headers: { Accept: "text/markdown" } }), env)).status, 503);
+});
+
+test("a missing page returns Markdown or the HTML 404 screen", async () => {
+  const paths: string[] = [];
+  const env = {
+    ASSETS: {
+      async fetch(request: Request) {
+        const path = new URL(request.url).pathname;
+        paths.push(path);
+        if (path === "/404.html") return new Response("<main><h1>Page not found</h1></main>", { headers: { "Content-Type": "text/html" } });
+        return new Response("missing", { status: 404, headers: { "Content-Type": "text/plain" } });
+      },
+    },
+  };
+  const markdown = await worker.fetch(new Request("https://safeimagetools.com/missing-tool", { headers: { Accept: "text/markdown" } }), env);
+  assert.equal(markdown.status, 404);
+  assert.equal(markdown.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await markdown.text(), /Do not retry it/);
+  assert.match(paths.join(","), /\/agent-markdown\/missing-tool\.md/);
+
+  const html = await worker.fetch(new Request("https://safeimagetools.com/missing-tool", { headers: { Accept: "text/html" } }), env);
+  assert.equal(html.status, 404);
+  assert.match(html.headers.get("Content-Type") ?? "", /text\/html/);
+  assert.match(html.headers.get("X-Robots-Tag") ?? "", /noindex/);
+  assert.match(await html.text(), /Page not found/);
 });
 
 test("HEAD requests return Markdown headers without a body", async () => {
@@ -66,7 +98,7 @@ test("empty backend API 404 becomes JSON without changing other backend errors",
     assert.equal(empty.status, 404);
     assert.equal(empty.headers.get("Content-Type"), "application/json; charset=utf-8");
     assert.equal(empty.headers.get("X-Robots-Tag"), "noindex, nofollow");
-    assert.deepEqual((await empty.json()).error, { code: "not_found", message: "API endpoint not found.", hint: "Check the request path and method." });
+    assert.deepEqual((await empty.json()).error, { code: "not_found", message: "API endpoint not found.", hint: "Public pages are described at /openapi.json, /llms.txt, and /developers. This site has no public image-processing API." });
 
     backendResponse = Response.json({ error: { code: "job_not_found" } }, { status: 404 });
     const existing = await worker.fetch(new Request("https://safeimagetools-staging.example/api/images/status"), env);

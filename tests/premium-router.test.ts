@@ -23,7 +23,7 @@ test("unknown API routes return a structured JSON 404", async () => {
   assert.equal(response.statusCode, 404);
   assert.match(headers.get("content-type") ?? "", /^application\/json/);
   assert.deepEqual(JSON.parse(body), {
-    error: { code: "not_found", message: "API endpoint not found.", hint: "Check the request path and method." },
+    error: { code: "not_found", message: "API endpoint not found.", hint: "Public pages are described at /openapi.json, /llms.txt, and /developers. This site has no public image-processing API." },
   });
 });
 

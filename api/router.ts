@@ -34,7 +34,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (!load) {
     res.statusCode = 404;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify({ error: { code: "not_found", message: "API endpoint not found.", hint: "Check the request path and method." } }));
+    res.end(JSON.stringify({ error: { code: "not_found", message: "API endpoint not found.", hint: "Public pages are described at /openapi.json, /llms.txt, and /developers. This site has no public image-processing API." } }));
     return;
   }
   await (await load()).default(req, res);
