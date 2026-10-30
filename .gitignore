@@ -68,3 +68,23 @@ yarn-error.log*
 # Cloudflare local credentials and generated state
 .dev.vars*
 .wrangler/
+
+# Machine-local agent configuration and downloaded skill copies.
+# Keep skills-lock.json so the selected skills can be restored when needed.
+/.codex/
+/.agents/skills/
+
+# Unused local test image; not referenced by the app or test suite.
+/public/test_girl-removebg-preview.png
+
+# Regenerable visual and test evidence. Keep written status/research documents tracked.
+/reports/monetization-2026-10-19/*.log
+/reports/monetization-2026-10-19/*.png
+/reports/paywall-2026-10-19/*.png
+/reports/paywall-2026-10-19/layout-checks.json
+/reports/preview-policy-2026-10-11/*.png
+/reports/pricing-design-research-2026-10-20/*.png
+/reports/redesign-ready-2026-10-20/*.log
+/reports/redesign-ready-2026-10-20/*.png
+/reports/redesign-ready-2026-10-20/*.json
+/reports/redesign-ready-2026-10-20/native-previews/
