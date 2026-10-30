@@ -11,6 +11,7 @@ test("public OpenAPI describes discovery pages and no image API", () => {
   for (const id of ids) assert.match(id, /^[A-Za-z][A-Za-z0-9]*$/);
   for (const path of Object.keys(spec.paths)) assert.equal(path.startsWith("/api"), false);
   assert.match(spec.paths["/"].get.description, /text\/markdown/);
+  assert.equal(spec.paths["/sitemap.xml"].get.description, "Indexable canonical URLs.");
   assert.match(spec.info.description, /no public file-processing REST API/);
   assert.equal(spec.info.contact.email, "safeimagetools@proton.me");
 });

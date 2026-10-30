@@ -37,6 +37,13 @@ test("staging Wrangler config targets only the new staging Worker", () => {
   assert.equal(config.name, "safeimagetools-staging");
 });
 
+test("staging asset 404 handling accepts only the reviewed 404 page", () => {
+  assert.deepEqual(validateStagingConfig({ ...config, assets: { ...config.assets, not_found_handling: "404-page" } }), []);
+  for (const value of ["single-page-app", "not-found", "", null]) {
+    assert.ok(validateStagingConfig({ ...config, assets: { ...config.assets, not_found_handling: value } }).length > 0, `not_found_handling=${String(value)} must be rejected`);
+  }
+});
+
 test("staging and production workflows run when database migrations change", async () => {
   for (const workflow of ["staging-deploy.yml", "production-checks.yml"]) {
     const source = await readFile(new URL(`../.github/workflows/${workflow}`, import.meta.url), "utf8");

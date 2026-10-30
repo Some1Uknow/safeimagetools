@@ -60,7 +60,7 @@ export function publicOpenApiDocument(origin: string) {
         get: {
           operationId: "getSitemap",
           summary: "XML sitemap",
-          description: "Indexable URLs with lastmod dates.",
+          description: "Indexable canonical URLs.",
           responses: {
             "200": {
               description: "Canonical URL inventory",
