@@ -1,41 +1,35 @@
-# Staging push workflow
+# Staging pull request workflow
 
-Use this checklist every time a reviewed change is ready for staging. The repository's staging deployment is triggered by a push to `staging`; do not run a direct production or staging deploy command as a substitute.
+Use this checklist when a reviewed change is ready for staging. A push to `staging` is what starts the staging deployment. That push comes from merging a pull request, not from a direct push. Do not run a production or staging deploy command as a substitute.
 
-## 1. Preserve the starting state
+## 1. Start from a fresh feature branch
 
-Run these read-only checks before changing branches or creating commits:
+Before editing, run:
 
 ```sh
-git status --short
-git branch --show-current
-git log -1 --oneline
+node scripts/git-preflight.mjs --start
 ```
 
-Record the existing dirty files. They belong to the user unless explicitly included in the release. Do not reset, checkout, stash, clean, or delete them as part of a staging push.
+The command fetches `origin/staging` and exits non-zero when the checkout is dirty, detached, stale, diverged, or already on `main` or `staging`, and when the fetch fails. Do not start the task in a failed checkout.
 
-## 2. Check the remote before integrating
+Preserve a dirty or divergent tree. Create a new worktree from the fetched staging tip and a feature branch:
 
 ```sh
 git fetch origin staging
-git rev-list --left-right --count HEAD...origin/staging
-git log --oneline --decorate -8 origin/staging
+git worktree add -b feat/<short-name> /private/tmp/iluvimg-<short-name> origin/staging
 ```
 
-Interpret the counts before pushing:
+Do not reset, stash, clean, or delete the original checkout. Do not commit on `main` or `staging`.
 
-- `0 0`: the local tip and staging are equal.
-- `N 0`: the local branch is ahead; a fast-forward push may be possible after checks.
-- `0 N`: staging moved; do not push the local branch directly. Rebase or port only the reviewed release changes onto `origin/staging` in an isolated worktree.
-- `N M`: the histories diverged; use an isolated integration worktree based on `origin/staging`, resolve only the reviewed release changes, and review the resulting diff.
+## 2. Keep the branch current
 
-When the current worktree is dirty or contains unrelated reports, use a temporary worktree based on the remote staging tip. This keeps branch switching from carrying unrelated files into the release:
+Before committing, run:
 
 ```sh
-git worktree add --detach /private/tmp/iluvimg-staging-release origin/staging
+node scripts/git-preflight.mjs
 ```
 
-Apply or cherry-pick only the intended changes there. Do not overwrite the original worktree.
+A dirty tree is allowed at this point. The command still fails if `origin/staging` is no longer an ancestor of `HEAD`, if the branch is `main` or `staging`, or if the fetch fails. If staging moved, leave this branch as it is and port the reviewed changes onto a new worktree from the updated `origin/staging`. Do not force-push.
 
 ## 3. Required validation
 
@@ -63,27 +57,20 @@ git diff --check
 git status --short
 ```
 
-## 4. Commit and push safely
+## 4. Commit and open a pull request
 
-Review the staged file list and commit only the intended release files. Then push the integration tip explicitly:
+Review the staged file list and commit only the intended files on the feature branch. Push that branch and open a pull request into `staging`.
 
 ```sh
 git add <reviewed-files>
-git commit -m "<reviewed release message>"
-git push origin HEAD:staging
+git commit -m "<reviewed change message>"
+git push -u origin HEAD
+gh pr create --base staging --head <feature-branch>
 ```
 
-The push must be a normal fast-forward push. Never use `--force`, `--force-with-lease`, `git reset --hard`, or broad cleanup commands for staging. If the push is rejected because staging moved again, fetch again, create a fresh integration worktree, and repeat the review.
+Do not run `git push origin HEAD:staging`. Do not use `--force` or `--force-with-lease`. If the pull request is behind `staging`, update the feature branch from the current `origin/staging` in a clean worktree and push the feature branch again.
 
-After a successful push:
-
-```sh
-git fetch origin staging
-git log -1 --oneline origin/staging
-git status --short
-```
-
-Report the pushed commit, checks run, any known unrelated test failures, and confirm that the original worktree's unrelated files were left untouched. Do not claim deployment success until the repository's staging workflow reports it.
+After the pull request merges, confirm the staging workflow. Do not claim deployment success until that workflow reports it. Report the merge commit, the checks that ran, and any unrelated test failures. Confirm the original worktree was left untouched.
 
 ## 5. Privacy and analytics guardrails
 
