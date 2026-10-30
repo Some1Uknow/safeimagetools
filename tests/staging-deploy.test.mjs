@@ -37,12 +37,13 @@ test("staging Wrangler config targets only the new staging Worker", () => {
   assert.equal(config.name, "safeimagetools-staging");
 });
 
-test("staging and production workflows run when database migrations change", async () => {
-  for (const workflow of ["staging-deploy.yml", "production-checks.yml"]) {
-    const source = await readFile(new URL(`../.github/workflows/${workflow}`, import.meta.url), "utf8");
-    const migrationFilters = source.match(/^\s+- "database\/\*\*"$/gm) ?? [];
-    assert.equal(migrationFilters.length, 2, `${workflow} must include migrations in its PR and push path filters`);
-  }
+test("staging runs on every change and production runs when database migrations change", async () => {
+  const staging = await readFile(new URL("../.github/workflows/staging-deploy.yml", import.meta.url), "utf8");
+  assert.doesNotMatch(staging, /^\s+paths:$/m, "staging-deploy.yml must not filter paths");
+
+  const production = await readFile(new URL("../.github/workflows/production-checks.yml", import.meta.url), "utf8");
+  const migrationFilters = production.match(/^\s+- "database\/\*\*"$/gm) ?? [];
+  assert.equal(migrationFilters.length, 2, "production-checks.yml must include migrations in its PR and push path filters");
 });
 
 test("staging public site URL is fixed to the new Worker", () => {
