@@ -1,0 +1,30 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  updated?: string;
+}
+const { title, description, path, updated } = Astro.props;
+const url = new URL(path, Astro.site).href;
+const organizationId = new URL('/#organization', Astro.site).href;
+const updatedLabel = updated ? new Intl.DateTimeFormat('en-US', {
+  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+}).format(new Date(`${updated}T00:00:00Z`)) : undefined;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  '@id': `${url}#article`,
+  headline: title,
+  description,
+  ...(updated ? { dateModified: updated } : {}),
+  inLanguage: 'en',
+  mainEntityOfPage: { '@id': `${url}#webpage` },
+  author: { '@type': 'Organization', '@id': organizationId, name: 'Sekora Studios', url: new URL('/about', Astro.site).href },
+  publisher: { '@id': organizationId },
+};
+---
+<p class="text-xs" data-guide-attribution>
+  By <a href="/about" class="underline underline-offset-4">Sekora Studios</a>{updated && <> · Updated <time datetime={updated}>{updatedLabel}</time></>}
+</p>
+<script is:inline type="application/ld+json" set:html={JSON.stringify(schema)}></script>

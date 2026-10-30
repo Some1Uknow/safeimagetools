@@ -1,4 +1,6 @@
 ---
+import GuideAttribution from "../../components/GuideAttribution.astro";
+import GuideWorkedExample from "../../components/GuideWorkedExample.astro";
 import articles from "../../../lib/guide-articles.json";
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
@@ -7,11 +9,8 @@ export function getStaticPaths() {
   return articles.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
 }
 const { guide } = Astro.props;
-const updated = "updated" in guide ? guide.updated : "2026-10-10";
-const updatedLabel = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${updated}T00:00:00Z`));
+const updated = "updated" in guide ? guide.updated : undefined;
 const path = `/guides/${guide.slug}`;
-const url = new URL(path, Astro.site).href;
-const organizationId = new URL("/#organization", Astro.site).href;
 const example = [
   { slug: "how-to-flip-an-image", image: "flip-image.jpg", label: "Flipped horizontally" },
   { slug: "how-to-invert-image-colors-on-iphone", image: "invert-image.webp", label: "Inverted colors" },
@@ -19,29 +18,18 @@ const example = [
 ].find((item) => item.slug === guide.slug);
 const relatedGuides = articles.filter((other) => other.slug !== guide.slug && other.relatedTools.some((tool) => guide.relatedTools.includes(tool))).slice(0, 3);
 const linksToFramingGuide = guide.relatedTools.some((tool) => tool === "resize-image" || tool === "crop-image" || tool === "square-image");
-const schema = {
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "@id": `${url}#article`,
-  headline: guide.title,
-  description: guide.description,
-  dateModified: updated,
-  inLanguage: "en",
-  mainEntityOfPage: { "@id": `${url}#webpage` },
-  author: { "@type": "Organization", "@id": organizationId, name: "Sekora Studios", url: new URL("/about", Astro.site).href },
-  publisher: { "@id": organizationId },
-};
+
 ---
 <SiteLayout title={guide.seoTitle} description={guide.description} canonicalPath={path}>
   <InfoPage title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)}></script>
-    <p class="text-xs">By <a href="/about" class="underline underline-offset-4">Sekora Studios</a> · Updated <time datetime={updated}>{updatedLabel}</time></p>
+    <GuideAttribution title={guide.title} description={guide.description} path={path} updated={updated} />
     <p class="text-base leading-7 text-[#343934]">{guide.answer}</p>
     <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={guide.tool.href}>{guide.tool.label}</a></p>
     <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">Steps</h2>
       <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{step}</li>)}</ol>
     </section>
+    {guide.slug === "how-to-compress-an-image-to-100kb" && <GuideWorkedExample kind="compression" />}
     {"commands" in guide && guide.commands?.map((command) => <figure>
       <figcaption class="mb-2 text-sm">{command.label}</figcaption>
       <pre class="overflow-x-auto bg-[#f6f6f3] p-4 text-sm"><code>{command.code}</code></pre>
