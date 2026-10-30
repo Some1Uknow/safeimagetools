@@ -1,0 +1,114 @@
+{
+  "capturedAt": "2026-10-29T19:25:50.969Z",
+  "baseURL": "https://safeimagetools.com",
+  "browser": "134.0.6998.35",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "method": "Real browser uploads, controls and downloaded exports. Preview WebP files are display derivatives; downloadable JPEGs are untouched exports.",
+  "files": [
+    {
+      "name": "source.jpg",
+      "width": 1200,
+      "height": 800,
+      "format": "jpeg",
+      "bytes": 293780,
+      "sha256": "cca1344c4438978fef49aa9fff61fc83b6d42a8147775def8c51dc10f74b24fb",
+      "settings": {
+        "source": "Existing landscape comparison sample",
+        "attribution": "Unsplash",
+        "sourceURL": "https://images.unsplash.com/photo-1470770841072-f978cf4d019e"
+      },
+      "route": null
+    },
+    {
+      "name": "compressed-100kb.jpg",
+      "width": 1200,
+      "height": 800,
+      "format": "jpeg",
+      "bytes": 99984,
+      "sha256": "e2f269fab2f8010477829539ed60da4039090f7035097777c9da689409f7e173",
+      "settings": {
+        "targetKB": 100,
+        "format": "original"
+      },
+      "route": "compress-image"
+    },
+    {
+      "name": "form-fit.jpg",
+      "width": 600,
+      "height": 800,
+      "format": "jpeg",
+      "bytes": 87874,
+      "sha256": "621dd4239d75751d156a0f974b9c28a8acc484410e17deb3461f741685544379",
+      "settings": {
+        "width": 600,
+        "height": 800,
+        "mode": "fit",
+        "format": "jpeg",
+        "background": "white"
+      },
+      "route": "resize-image"
+    },
+    {
+      "name": "form-final.jpg",
+      "width": 600,
+      "height": 800,
+      "format": "jpeg",
+      "bytes": 49776,
+      "sha256": "d1f335ff84fc23ca1346eae1cf1d165de6f42f46e95e14dade021388b97769ed",
+      "settings": {
+        "targetBytes": 50000,
+        "format": "original",
+        "input": "form-fit.jpg"
+      },
+      "route": "compress-image-to-50kb"
+    },
+    {
+      "name": "cropped.jpg",
+      "width": 672,
+      "height": 672,
+      "format": "jpeg",
+      "bytes": 117449,
+      "sha256": "c1f4aa8221e8bb4c713b10f42c226de1b8026306b21494bf586e5b792553f475",
+      "settings": {
+        "frame": "Default centered square crop; no frame adjustment",
+        "format": "original"
+      },
+      "route": "square-image-cropper"
+    },
+    {
+      "name": "resized.jpg",
+      "width": 600,
+      "height": 400,
+      "format": "jpeg",
+      "bytes": 83417,
+      "sha256": "d4646351a5d67f86870dfeefaa656305b3d75b4194b73349a65dda941e944e16",
+      "settings": {
+        "width": 600,
+        "height": 400,
+        "mode": "fit",
+        "format": "jpeg",
+        "background": "white"
+      },
+      "route": "resize-image"
+    },
+    {
+      "name": "stretched.jpg",
+      "width": 600,
+      "height": 800,
+      "format": "jpeg",
+      "bytes": 139597,
+      "sha256": "76de2148b603c8ba5ef9aeca5d7b53cfaa85a460467328e6e49a0d2afc15a436",
+      "settings": {
+        "width": 600,
+        "height": 800,
+        "mode": "stretch",
+        "format": "jpeg",
+        "background": "white"
+      },
+      "route": "resize-image"
+    }
+  ]
+}

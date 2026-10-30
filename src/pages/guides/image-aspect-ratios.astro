@@ -1,4 +1,5 @@
 ---
+import GuideAttribution from "../../components/GuideAttribution.astro";
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 ---
@@ -13,6 +14,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     path="/guides/image-aspect-ratios"
     parentBreadcrumb={{ label: "Guides", href: "/guides" }}
   >
+    <GuideAttribution title="Image aspect ratios explained" description="Learn how width-to-height ratios work, compare common portrait and landscape formats, and see pixel dimensions that preserve each image ratio." path="/guides/image-aspect-ratios" />
     <p>An aspect ratio is width : height. A ratio below 1 is taller than it is wide, a ratio above 1 is wider than it is tall, and 1:1 is square. The same ratio can describe many pixel sizes.</p>
 
     <section>
