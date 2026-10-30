@@ -1,4 +1,6 @@
 ---
+import GuideAttribution from "../../components/GuideAttribution.astro";
+import GuideWorkedExample from "../../components/GuideWorkedExample.astro";
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 ---
@@ -13,7 +15,9 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     path="/guides/how-to-resize-photo-for-a-form"
     parentBreadcrumb={{ label: "Guides", href: "/guides" }}
   >
+    <GuideAttribution title="How to resize a photo for an online form" description="Find the right image tool for an online form: resize exact dimensions, crop or fit a different shape, compress a KB limit, or combine those steps in the right order." path="/guides/how-to-resize-photo-for-a-form" updated="2026-10-30" />
     <p>Match the form’s stated file type, dimensions, and byte ceiling separately. Use <a href="/resize-image" class="underline underline-offset-4">Resize Image</a> for pixel dimensions, <a href="/compress-image-to-50kb" class="underline underline-offset-4">Compress Image to 50 KB</a> for a 50,000-byte ceiling, or <a href="/convert-image" class="underline underline-offset-4">Convert Image</a> for a required format. This can prepare a file to match the listed limits; only the form can confirm that it accepts the photo.</p>
+    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" href="/resize-image">Resize a photo</a></p>
     <p>If a form rejects your photo, first read the exact message beside the upload field. It may be asking for dimensions, a file type, a maximum file size, or a particular shape. Those are different fixes.</p>
 
     <section>
@@ -42,6 +46,8 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
       <p class="mt-3">Crop to remove unwanted edges, or choose Fit when the whole photo must remain visible on a fixed canvas. Then set any required pixel dimensions. Compress after framing and resizing so you can check the byte limit last. A small compression target can also reduce pixel dimensions, so recheck both dimensions after compression.</p>
       <p class="mt-3">The <a href="/compress-image-to-50kb" class="underline underline-offset-4">50 KB compressor</a> targets 50,000 bytes or less. If the form gives a different byte ceiling, use the general compressor and review its achieved size. Illustrative example: if a form lists JPG, 600 × 800 pixels, and at most 50,000 bytes, satisfy all three and inspect the downloaded file’s dimensions and size before uploading it.</p>
     </section>
+
+    <GuideWorkedExample kind="form" />
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Avoid the common rejection mistakes</h2>

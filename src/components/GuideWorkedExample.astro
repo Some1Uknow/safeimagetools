@@ -1,0 +1,62 @@
+---
+import results from '../../public/examples/worked/results.json';
+interface Props { kind: 'compression' | 'form' | 'framing' }
+const { kind } = Astro.props;
+const configurations = {
+  compression: {
+    title: 'Worked example: a photo under 100 KB',
+    introduction: 'We uploaded the landscape photo below to Compress Image, entered a 100 KB target, and downloaded the JPG result. Here are the measured files, not an estimated saving.',
+    files: ['source.jpg', 'compressed-100kb.jpg'],
+    labels: ['Original photograph', '100 KB target'],
+    notes: ['Unedited input, 1200 × 800 pixels.', 'The target is 100,000 bytes. Inspect small details at full size; this example retained its dimensions.'],
+    conclusion: 'This photograph kept its pixel dimensions, but its JPG encoding changed. More detailed photographs may need lower quality or smaller dimensions to reach the same limit. Keep your original.',
+    href: '/compress-image', action: 'Compress your image',
+  },
+  form: {
+    title: 'Worked example: dimensions and a byte limit',
+    introduction: 'Suppose a form asks for JPG, exactly 600 × 800 pixels, and no more than 50,000 bytes. These are example requirements, not a standard for every application. We used a landscape photo to make the padding easy to see.',
+    files: ['source.jpg', 'form-fit.jpg', 'form-final.jpg'],
+    labels: ['Original photograph', 'Fit to 600 × 800', 'Final 50 KB download'],
+    notes: ['Start with the original JPG.', 'In Resize Image, uncheck Keep aspect ratio, enter 600 × 800, and choose Fit without cropping with white padding. The photograph itself stays proportional.', 'Upload the resized file to Compress Image to 50 KB, compress, and download. Recheck both dimensions and bytes.'],
+    conclusion: 'In this example the final file meets all three stated limits. White padding keeps the full landscape photograph visible. A real form may prohibit padding or require a particular subject and composition; follow its instructions and confirm acceptance there.',
+    href: '/resize-image', action: 'Resize your photo',
+  },
+  framing: {
+    title: 'Worked example: one photo, four different outcomes',
+    introduction: 'Compare real downloads from the same landscape photograph. The square crop uses the cropper’s initial centered frame. The other results use Resize Image with the dimensions and mode shown below.',
+    files: ['source.jpg', 'cropped.jpg', 'resized.jpg', 'form-fit.jpg', 'stretched.jpg'],
+    labels: ['Original photograph', 'Square crop', 'Proportional resize', 'Fit with padding', 'Stretch for comparison'],
+    notes: ['The complete 3:2 photograph.', 'Open Square Image Cropper and keep its initial centered frame. The outer parts are removed; the remaining subject is not stretched.', 'Set 600 × 400 with Fit without cropping. The proportions match, so no padding is needed.', 'Set 600 × 800 with Fit without cropping and white padding. All of the photograph remains visible.', 'Set 600 × 800 with Stretch image. The canvas fills, but the scene becomes distorted. This illustrates why stretching is usually unsuitable for photos.'],
+    conclusion: 'Choose crop when you want to remove edges, proportional resize when the shape already matches, or fit when you must keep the whole photo on a different-shaped canvas. These downloads also re-encode the JPG, so file size does not measure the framing change alone.',
+    href: '/crop-image', action: 'Choose a crop',
+  },
+};
+const example = configurations[kind];
+const files = example.files.map((name, index) => {
+  const file = results.files.find(file => file.name === name);
+  if (!file) throw new Error(`Missing worked-example evidence: ${name}`);
+  const preview = `/examples/worked/${name.replace(/\.[^.]+$/, '')}-preview.webp`;
+  return { ...file, label: example.labels[index], note: example.notes[index], preview };
+});
+const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
+---
+<section data-guide-worked-example={kind} aria-labelledby={`worked-${kind}`}>
+  <h2 id={`worked-${kind}`} class="text-xl font-semibold tracking-[-0.03em]">{example.title}</h2>
+  <p class="mt-3">{example.introduction}</p>
+  <div class="mt-5 grid items-start gap-5 sm:grid-cols-2">
+    {files.map(file => <figure class="min-w-0">
+      <img src={file.preview} width={Math.min(file.width, 480)} height={Math.round(file.height * Math.min(file.width, 480) / file.width)} alt={`${file.label}: ${file.note}`} loading="lazy" decoding="async" class="block h-auto w-full border border-[#dedfd9]" />
+      <figcaption class="mt-2 text-sm leading-6"><strong>{file.label}.</strong> {file.note} <a href={`/examples/worked/${file.name}`} download class="underline underline-offset-4">Download {file.label.toLowerCase()} (JPG)</a></figcaption>
+    </figure>)}
+  </div>
+  <div class="mt-5 overflow-x-auto border border-[#dedfd9]" role="region" aria-label="Measured example results" tabindex="0">
+    <table class="w-full border-collapse text-left text-sm">
+      <caption class="sr-only">Measured dimensions and file sizes of the downloadable JPG examples</caption>
+      <thead class="bg-[#f1f1ed]"><tr><th scope="col" class="px-3 py-2">File</th><th scope="col" class="px-3 py-2">Pixels</th><th scope="col" class="px-3 py-2">Bytes</th></tr></thead>
+      <tbody>{files.map(file => <tr class="border-t border-[#dedfd9]"><th scope="row" class="px-3 py-2 font-medium">{file.label}</th><td class="whitespace-nowrap px-3 py-2 tabular-nums">{file.width} × {file.height}</td><td class="whitespace-nowrap px-3 py-2 tabular-nums">{number(file.bytes)}</td></tr>)}</tbody>
+    </table>
+  </div>
+  <p class="mt-3">{example.conclusion}</p>
+  <p class="mt-3 text-xs leading-5">Measured from production downloads on {results.capturedAt.slice(0, 10)} using Chromium {results.browser.split('.')[0]}. Previews are smaller WebP display copies; the linked JPGs are the original downloads. Encoding and results may vary by browser and source image. Source photograph: <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline underline-offset-4">Unsplash</a>.</p>
+  <p class="mt-3"><a href={example.href} class="font-medium underline underline-offset-4">{example.action}</a></p>
+</section>

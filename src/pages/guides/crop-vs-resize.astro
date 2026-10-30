@@ -1,4 +1,6 @@
 ---
+import GuideAttribution from "../../components/GuideAttribution.astro";
+import GuideWorkedExample from "../../components/GuideWorkedExample.astro";
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 ---
@@ -13,7 +15,9 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     path="/guides/crop-vs-resize"
     parentBreadcrumb={{ label: "Guides", href: "/guides" }}
   >
+    <GuideAttribution title="Cropping vs resizing an image" description="Understand how cropping changes the visible frame and resizing changes pixel dimensions, then choose the right order for exact image sizes." path="/guides/crop-vs-resize" updated="2026-10-30" />
     <p>Cropping changes what stays visible. Resizing changes the pixel width and height. Crop first, then resize when you need both.</p>
+    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" href="/crop-image">Crop an image</a></p>
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What each action changes</h2>
@@ -39,6 +43,8 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
         <li>Keep the full image when its proportions already match the destination: resize with the aspect ratio linked and skip cropping.</li>
       </ul>
     </section>
+
+    <GuideWorkedExample kind="framing" />
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Choose the tool for the job</h2>
