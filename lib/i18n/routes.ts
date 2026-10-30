@@ -11,7 +11,7 @@ export interface PageRecord {
   kind: PageKind;
 }
 
-const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"] as const;
+const trustPaths = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq", "/developers"] as const;
 
 function uniquePages(pages: PageRecord[]): PageRecord[] {
   const byPath = new Map<string, PageRecord>();

@@ -13,7 +13,7 @@ const isStagingBuild = process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 function assertNoAdSense(html) {
   assert.doesNotMatch(html, /<script\b[^>]*(?:pagead2\.googlesyndication\.com|adsbygoogle\.js)/i, "AdSense scripts must not be injected");
 }
-const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"];
+const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq", "/developers"];
 const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
 const guideRoutes = [
   "/guides",
@@ -1068,6 +1068,7 @@ assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must
 assert.match(robotsSitemap, /sitemap\.xml$/);
 assert.doesNotMatch(robots, /sitemap-index\.xml|sitemap-0\.xml/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
+assert.match(robots, /Content-Signal: search=yes, ai-input=yes, ai-train=no/, "production robots.txt must publish the public content signal");
 }
 
 const manifest = JSON.parse(read("site.webmanifest"));

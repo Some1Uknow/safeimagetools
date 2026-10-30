@@ -67,7 +67,7 @@ const localizedHref = (href: string) => localizeHref(href, locale);
     </div>}
 
     <div class:list={["flex flex-col gap-5 text-xs sm:flex-row sm:items-center sm:justify-between", !compact && "mt-14 border-t border-[var(--sit-line)] pt-6"]}>
-      {compact ? <div class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Site information"><a href={localizedHref("/privacy")} class="hover:text-[var(--sit-ink)]">{tx("Privacy")}</a><a href={localizedHref("/terms")} class="hover:text-[var(--sit-ink)]">{tx("Terms")}</a><a href={localizedHref("/contact")} class="hover:text-[var(--sit-ink)]">{tx("Contact")}</a></div> : <div class="flex flex-wrap gap-x-4 gap-y-2" aria-label="Site information">
+      {compact ? <div class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Site information"><a href={localizedHref("/privacy")} class="hover:text-[var(--sit-ink)]">{tx("Privacy")}</a><a href={localizedHref("/terms")} class="hover:text-[var(--sit-ink)]">{tx("Terms")}</a><a href={localizedHref("/contact")} class="hover:text-[var(--sit-ink)]">{tx("Contact")}</a><a href={localizedHref("/developers")} class="hover:text-[var(--sit-ink)]">{tx("Developers")}</a></div> : <div class="flex flex-wrap gap-x-4 gap-y-2" aria-label="Site information">
         <a href={localizedHref("/account")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Your account")}</a>
         <a href={localizedHref("/about")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("About")}</a>
         <a href={localizedHref("/brand")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Brand & assets")}</a>
@@ -77,7 +77,9 @@ const localizedHref = (href: string) => localizeHref(href, locale);
         <a href={localizedHref("/faq")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("FAQ")}</a>
         <a href={localizedHref("/guides")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Guides")}</a>
         <a href="https://x.com/iloveimgdotfun" rel="me noopener noreferrer" class="transition-colors hover:text-[var(--sit-ink)]">X</a>
+        <a href={localizedHref("/developers")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Developers")}</a>
         <a href="/llms.txt" class="transition-colors hover:text-[var(--sit-ink)]">llms.txt</a>
+        <a href="/openapi.json" class="transition-colors hover:text-[var(--sit-ink)]">openapi.json</a>
       </div>}
       <div class="flex flex-col gap-1 sm:items-end">
         {compact ? <span>SafeImageTools · Sekora Studios</span> : <><span>SafeImageTools, free online image tools.</span><span>Built by Sekora Studios · Most image edits stay on your device.</span></>}

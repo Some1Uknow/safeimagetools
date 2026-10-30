@@ -11,6 +11,8 @@ const policyLinks = [
   ["Privacy policy", "/privacy"],
   ["Terms & conditions", "/terms"],
   ["Contact SafeImageTools", "/contact"],
+  ["Developers and agent resources", "/developers"],
+  ["OpenAPI discovery document", "/openapi.json"],
 ] as const;
 
 export const GET: APIRoute = ({ site }) => {
