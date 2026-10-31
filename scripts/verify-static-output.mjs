@@ -30,6 +30,7 @@ const expectedToolRoutes = [
   "/editor",
   "/compress-image",
   "/compress-image-to-50kb",
+  "/compress-image-to-100kb",
   "/resize-image",
   "/square-image",
   "/square-image-cropper",
@@ -269,6 +270,7 @@ assert.ok(sitemapTextUrls.includes(`${expectedSiteOrigin}/`), "sitemap.txt must 
 for (const route of [
   "/crop-image-4x5",
   "/compress-image-to-50kb",
+  "/compress-image-to-100kb",
   "/guides/image-aspect-ratios",
   "/guides/crop-vs-resize",
   "/guides/how-to-make-passport-size-photo",
@@ -482,6 +484,7 @@ for (const [slug, variant, effect] of [
   ["/invert-image", "invert", "invert\\(1\\)"],
   ["/compress-image", "compression", "Smaller file"],
   ["/compress-image-to-50kb", "compression-50kb", "50 KB"],
+  ["/compress-image-to-100kb", "compression-100kb", "100 KB"],
   ["/resize-image", "resize", "resize-image\\.webp"],
   ["/resize-image-1080x1920", "resize-1080x1920", "1080 × 1920"],
   ["/resize-image-1920x1080", "resize-1920x1080", "1920 × 1080"],
@@ -547,6 +550,7 @@ const expectedTitles = new Map([
   ["/editor", "Online Image Editor - Edit Images for Free | SafeImageTools"],
   ["/compress-image", "Compress Image Online – Free KB Compressor | SafeImageTools"],
   ["/compress-image-to-50kb", "Compress Image to 50KB Online | SafeImageTools"],
+  ["/compress-image-to-100kb", "Compress Image to 100KB Online | SafeImageTools"],
   ["/resize-image", "Resize Image Online for Free | SafeImageTools"],
   ["/square-image", "Square Image Maker – Make Any Image Square Online"],
   ["/square-image-cropper", "Square Image Cropper – Crop Images to 1:1 Online"],
@@ -595,6 +599,7 @@ const expectedApplicationNames = new Map([
   ["/editor", "Image Editor | SafeImageTools"],
   ["/compress-image", "Compress Image | SafeImageTools"],
   ["/compress-image-to-50kb", "Compress Image to 50KB | SafeImageTools"],
+  ["/compress-image-to-100kb", "Compress Image to 100KB | SafeImageTools"],
   ["/resize-image", "Resize Image | SafeImageTools"],
   ["/square-image", "Make an Image Square | SafeImageTools"],
   ["/square-image-cropper", "Square Image Cropper | SafeImageTools"],
@@ -653,6 +658,16 @@ const focusedStateExpectations = new Map([
       "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
       "&quot;compressionTargetKb&quot;:[0,50]",
       "&quot;compressionTargetBytes&quot;:[0,50000]",
+    ],
+  ],
+  [
+    "/compress-image-to-100kb",
+    [
+      "&quot;activeTool&quot;:[0,&quot;compress&quot;]",
+      "&quot;operation&quot;:[0,&quot;compression&quot;]",
+      "&quot;allowedTools&quot;:[1,[[0,&quot;compress&quot;]]]",
+      "&quot;compressionTargetKb&quot;:[0,100]",
+      "&quot;compressionTargetBytes&quot;:[0,100000]",
     ],
   ],
   [
@@ -1009,7 +1024,9 @@ for (const route of [
   assert.match(cropParent, new RegExp(`href="${route}"`), `/crop-image is missing ${route}`);
 }
 assert.match(read("compress-image.html"), /href="\/compress-image-to-50kb"/);
+assert.match(read("compress-image.html"), /href="\/compress-image-to-100kb"/);
 assert.match(read("compress-image-to-50kb.html"), /href="\/compress-image"/);
+assert.match(read("compress-image-to-100kb.html"), /href="\/compress-image"/);
 assert.match(read("resize-image.html"), /href="\/guides\/crop-vs-resize"/);
 assert.match(read("square-image.html"), /Make an Image Square/);
 assert.match(read("passport-size-photo.html"), /Crop a passport photo to 600 × 600 pixels/);

@@ -866,6 +866,10 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB preset, or enter a custom limit of at least 5 KB.",
         ],
+        links: [
+          { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
+          { href: "/compress-image-to-100kb", label: "Use the fixed 100 KB compression target" },
+        ],
       },
       {
         heading: "Why a very small KB limit can reduce image dimensions",
@@ -950,6 +954,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         ],
         links: [
           { href: "/compress-image", label: "Choose another target in the general image compressor" },
+          { href: "/compress-image-to-100kb", label: "Use the fixed 100 KB compression target" },
         ],
       },
     ],
@@ -976,6 +981,65 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Is my image uploaded to compress it to 50 KB?",
+        answer: "No. The image is decoded, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
+      },
+    ],
+  },
+
+  "compress-image-to-100kb": {
+    sections: [
+      {
+        heading: "Check a 100 KB upload before submitting it",
+        paragraphs: [
+          "The limit on this page is 100,000 bytes. Check the downloaded file's size and the destination's requirements before submitting it.",
+          "A form may also require exact pixel dimensions or JPG output. Resize to those dimensions first, choose an accepted output format, then inspect the compressed download. If compression changed the dimensions, the file may fit the size limit but still fail the form's dimension check.",
+        ],
+        links: [
+          { href: "/resize-image", label: "Resize to the form's required dimensions" },
+          { href: "/guides/how-to-resize-photo-for-a-form", label: "Resolve dimensions, format, and size requirements together" },
+        ],
+      },
+      {
+        heading: "What the 100 KB target means for your image",
+        paragraphs: [
+          "A successful compression result is at or below the target. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
+          "If a supported JPEG or WebP file is already under the target and you keep its existing format, it can be returned without recompression. Choosing another output format still requires encoding a new file.",
+        ],
+      },
+      {
+        heading: "JPEG and WebP output behavior",
+        paragraphs: [
+          "The compressor keeps the original format by default, or exports JPG, PNG or WebP. PNG may need smaller dimensions to reach 100 KB. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
+        ],
+        links: [
+          { href: "/compress-image", label: "Choose another target in the general image compressor" },
+          { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Will a successful result be 100 KB or less?",
+        answer: "Yes. The compressor only returns a successful result when its output is at or below the 100 KB target. If it cannot reach the limit, it reports that the target could not be met.",
+      },
+      {
+        question: "Why can a target-size compressor reduce image quality?",
+        answer: "JPEG and WebP use lossy compression. When a small file limit is required, visual quality may need to decrease to remove image data.",
+      },
+      {
+        question: "Can the 100 KB target change image dimensions?",
+        answer: "The compressor keeps dimensions when quality reduction is enough. If the encoded file is still too large, it may reduce width and height while preserving their proportions.",
+      },
+      {
+        question: "Can I create a 100 KB PNG?",
+        answer: "Yes. Keep the original PNG format, or select PNG output. To meet 100 KB, the image may need smaller pixel dimensions.",
+      },
+      {
+        question: "What if my image is already below 100 KB?",
+        answer: "If it is a supported JPEG or WebP file and you keep the same output format, the source can be returned without recompression. Selecting the other format still creates a newly encoded image.",
+      },
+      {
+        question: "Is my image uploaded to compress it to 100 KB?",
         answer: "No. The image is decoded, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
       },
     ],

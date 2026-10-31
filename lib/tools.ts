@@ -484,6 +484,49 @@ const toolDefinitions: ToolDefinition[] = [
     indexable: true,
   },
   {
+    slug: "compress-image-to-100kb",
+    kind: "task",
+    family: "compression",
+    operation: "compression",
+    title: "Compress Image to 100KB Online",
+    seoTitle: "Compress Image to 100KB Online | SafeImageTools",
+    cardTitle: "Compress Image to 100KB",
+    cardDescription: "Compress an image to 100 KB or less while keeping its original format.",
+    description:
+      "Reduce your image to 100 KB or less online. Compress JPG, PNG and WebP images with adjustable quality and download the result.",
+    h1: "Compress Image to 100 KB Online",
+    intro:
+      "Compress to 100,000 bytes or less, then check the file size and output dimensions.",
+    uploadHeading: "Choose an image to compress to 100KB",
+    activeTool: "compress",
+    focus: { allowedTools: ["compress"], compressionTargetKb: 100, compressionTargetBytes: 100_000 },
+    content: {
+      whatItDoes:
+        "Compresses the selected image toward a 100 KB maximum while keeping its format by default, then shows the result before download.",
+      bestFor:
+        "Preparing an image for a form or destination with a small file-size limit when 100 KB or less is suitable.",
+      privacy:
+        "The image is read, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
+      steps: [
+        "Choose an image from your device.",
+        "Keep the 100 KB target and the original format, or choose JPG, PNG or WebP.",
+        "Compress the image, review its achieved size and dimensions, then download it.",
+      ],
+      limitations: [
+        "Keep the original format, or choose JPG, PNG or WebP. PNG may need smaller dimensions to meet the target.",
+        "A small target can reduce visual quality and, when needed, pixel dimensions. Some images may not fit the limit at the compressor's minimum dimensions.",
+      ],
+      faqs: [
+        {
+          question: "Can I choose a different target size?",
+          answer:
+            "Yes. Open the general image compressor to choose another preset or enter a custom target.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
     slug: "resize-image",
     kind: "parent",
     family: "resize",
