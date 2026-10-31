@@ -1063,7 +1063,7 @@ if (isStagingBuild) {
     assertNoAdSense(read("subscribe.html"));
   }
 } else {
-assert.match(robots, /^User-agent: \*\nAllow: \/\n/);
+assert.match(robots, /^User-agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: \/\n/);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
 assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must use the configured site origin");
