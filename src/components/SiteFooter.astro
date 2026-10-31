@@ -26,6 +26,18 @@ const localizedHref = (href: string) => localizeHref(href, locale);
         <a href={localizedHref("/")} class="inline-flex items-center" aria-label="SafeImageTools home">
           <BrandWordmark />
         </a>
+        <script is:inline async type="text/javascript" src="https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js"></script>
+        <div
+          class="trustpilot-widget relative mt-4 min-h-[52px] w-full max-w-fit"
+          style="left: min(0px, calc((min(100%, 300px) - 182px) / -2))"
+          data-locale="en-US"
+          data-template-id="56278e9abfbbba0bdcd568bc"
+          data-businessunit-id="6ae485486be2cea2d39e9e78"
+          data-style-height="52px"
+          data-style-width="100%"
+        >
+          <a href="https://www.trustpilot.com/review/safeimagetools.com" target="_blank" rel="noopener">Trustpilot</a>
+        </div>
         <p class="mt-5 max-w-xs text-sm leading-6 text-[var(--sit-muted)]">
           {tx("Convert, crop, resize, and edit photos online. Try free previews for background removal and blur.")}
         </p>
@@ -36,6 +48,32 @@ const localizedHref = (href: string) => localizeHref(href, locale);
           {tx("Open image editor")}
           <span aria-hidden="true">→</span>
         </a>
+        <p class="mt-6 text-xs font-medium text-[var(--sit-muted)]">{tx("Featured on launch directories")}</p>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <a href="https://nicklaunches.com/products/safeimagetools/" target="_blank" rel="noopener noreferrer" class="block w-fit max-w-full">
+            <img src="https://nicklaunches.com/badges/featured.png" alt="SafeImageTools on Nick Launches" width="244" height="56" loading="lazy" decoding="async" class="aspect-[244/56] h-7 w-auto max-w-full object-contain" />
+          </a>
+          <a href="https://startupfa.me/s/safeimagetools?utm_source=safeimagetools.com" target="_blank" rel="noopener noreferrer" class="block w-fit max-w-full">
+            <img src="https://startupfa.me/badge?t=offset&theme=gold" alt="SafeImageTools - Featured on Startup Fame" width="216" height="78" loading="lazy" decoding="async" class="aspect-[216/78] h-7 w-auto max-w-full object-contain" />
+          </a>
+          <details class="group open:contents">
+            <summary class="inline-flex h-7 w-fit cursor-pointer list-none items-center gap-1.5 rounded-full border border-[var(--sit-line)] px-2.5 text-xs font-medium text-[var(--sit-ink)] transition-colors group-open:order-last hover:bg-[var(--sit-wash)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sit-wash)] [&::-webkit-details-marker]:hidden">
+              <span class="group-open:hidden">{tx("Show more")}</span>
+              <span class="hidden group-open:inline">{tx("Show less")}</span>
+              <svg class="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="https://smollaunch.com" target="_blank" rel="noopener noreferrer" class="block w-fit max-w-full">
+                <img src="https://smollaunch.com/badges/featured.svg" alt="SafeImageTools — Featured on Smol Launch" width="250" height="60" loading="lazy" decoding="async" class="aspect-[250/60] h-7 w-auto max-w-full object-contain" />
+              </a>
+              <a href="https://huzzler.so/products/jDYhs6uVcc/raghav-sharma?utm_source=huzzler_product_website&utm_medium=badge&utm_campaign=free_listing" target="_blank" rel="noopener noreferrer" class="block w-fit max-w-full">
+                <img src="https://huzzler.so/assets/images/embeddable-badges/featured.png" alt="Huzzler Embed Badge" width="159" height="55" loading="lazy" decoding="async" class="aspect-[159/55] h-7 w-auto max-w-full object-contain" />
+              </a>
+            </div>
+          </details>
+        </div>
       </section>
 
       <nav aria-label="All image tools">
