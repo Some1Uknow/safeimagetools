@@ -4,43 +4,9 @@ on:
   pull_request:
     branches:
       - staging
-    paths:
-      - ".github/workflows/staging-deploy.yml"
-      - ".github/workflows/staging-session.yml"
-      - "wrangler.staging.jsonc"
-      - "astro.config.ts"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "components/**"
-      - "lib/**"
-      - "src/**"
-      - "public/**"
-      - "api/**"
-      - "database/**"
-      - "background-service/**"
-      - "cloudflare/**"
-      - "scripts/**"
-      - "tests/**"
   push:
     branches:
       - staging
-    paths:
-      - ".github/workflows/staging-deploy.yml"
-      - ".github/workflows/staging-session.yml"
-      - "wrangler.staging.jsonc"
-      - "astro.config.ts"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "components/**"
-      - "lib/**"
-      - "src/**"
-      - "public/**"
-      - "api/**"
-      - "database/**"
-      - "background-service/**"
-      - "cloudflare/**"
-      - "scripts/**"
-      - "tests/**"
 
 permissions:
   contents: read
@@ -97,7 +63,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Run browser-independent logic tests
-        run: pnpm test:logic
+        run: |
+          pnpm test:logic
+          node --test tests/git-preflight.test.mjs
       - name: Verify staging target rules
         if: github.event_name == 'pull_request'
         run: |

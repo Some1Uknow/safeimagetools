@@ -6,6 +6,7 @@ interface Env {
 }
 
 const contentSignal = "ai-train=no, search=yes, ai-input=yes";
+const discoveryLink = '</llms.txt>; rel="describedby", </openapi.json>; rel="service-desc", </developers>; rel="service-doc"';
 const privatePage = /^\/(?:api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
 
 function acceptsMarkdown(accept: string | null): boolean {
@@ -25,6 +26,35 @@ function varyByAccept(response: Response): Response {
     outgoing.headers.set("Vary", vary ? `${vary}, Accept` : "Accept");
   }
   return outgoing;
+}
+
+function notFoundMarkdown(origin: string): string {
+  return [
+    "# Page not found",
+    "",
+    "This SafeImageTools URL does not exist. Do not retry it. There is no public image-processing API at this address.",
+    "",
+    `- [Homepage](${origin}/)`,
+    `- [Sitemap](${origin}/sitemap.xml)`,
+    `- [llms.txt](${origin}/llms.txt)`,
+    `- [Developers](${origin}/developers)`,
+    `- [openapi.json](${origin}/openapi.json)`,
+    "",
+  ].join("\n");
+}
+
+function markdownNotFound(request: Request): Response {
+  const body = notFoundMarkdown(new URL(request.url).origin);
+  return new Response(request.method === "HEAD" ? null : body, {
+    status: 404,
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "Vary": "Accept",
+      "X-Robots-Tag": "noindex, nofollow",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 function addPublicContentSignal(response: Response, pathname: string): Response {
@@ -51,18 +81,43 @@ export default {
         const page = incoming.pathname.replace(/\/?$/, "").replace(/\.html$/, "") || "/index";
         markdownUrl.pathname = `/agent-markdown${page}.md`;
         const asset = await env.ASSETS.fetch(new Request(markdownUrl, { method: request.method }));
+        if (asset.status === 404) return markdownNotFound(request);
         if (asset.ok && asset.headers.get("Content-Type")?.toLowerCase().includes("text/markdown")) {
           const outgoing = new Response(request.method === "HEAD" ? null : asset.body, asset);
           outgoing.headers.set("Content-Type", "text/markdown; charset=utf-8");
           outgoing.headers.set("Content-Signal", contentSignal);
           outgoing.headers.set("Cache-Control", "private, no-store");
           outgoing.headers.set("Vary", "Accept");
+          if (incoming.pathname === "/" || incoming.pathname === "/index.html") outgoing.headers.set("Link", discoveryLink);
           outgoing.headers.set("X-Content-Type-Options", "nosniff");
           for (const name of ["Content-Length", "Content-Encoding", "Content-Range", "ETag", "Last-Modified"]) outgoing.headers.delete(name);
           return outgoing;
         }
       }
-      return addPublicContentSignal(varyByAccept(await env.ASSETS.fetch(request)), incoming.pathname);
+      const assetResponse = addPublicContentSignal(varyByAccept(await env.ASSETS.fetch(request)), incoming.pathname);
+      if ((request.method === "GET" || request.method === "HEAD") && (incoming.pathname === "/" || incoming.pathname === "/index.html") && assetResponse.ok) {
+        assetResponse.headers.set("Link", discoveryLink);
+      }
+      const pagePath = !/\.[^/]+$/.test(incoming.pathname) || incoming.pathname.endsWith(".html");
+      if (
+        assetResponse.status === 404 &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        pagePath &&
+        incoming.pathname !== "/404" &&
+        incoming.pathname !== "/404.html"
+      ) {
+        const pageUrl = new URL(request.url);
+        pageUrl.pathname = "/404.html";
+        pageUrl.search = "";
+        const page = await env.ASSETS.fetch(new Request(pageUrl, { method: request.method }));
+        if (page.ok) {
+          const headers = new Headers(page.headers);
+          headers.set("X-Robots-Tag", "noindex, nofollow");
+          headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+          return new Response(request.method === "HEAD" ? null : page.body, { status: 404, headers });
+        }
+      }
+      return assetResponse;
     }
 
     const unavailable = () => Response.json(
@@ -141,7 +196,7 @@ export default {
         errorHeaders.set("Content-Type", "application/json; charset=utf-8");
         errorHeaders.set("Cache-Control", "private, no-store");
         errorHeaders.set("X-Content-Type-Options", "nosniff");
-        return new Response(JSON.stringify({ error: { code: "not_found", message: "API endpoint not found.", hint: "Check the request path and method." } }), { status: 404, headers: errorHeaders });
+        return new Response(JSON.stringify({ error: { code: "not_found", message: "API endpoint not found.", hint: "Public pages are described at /openapi.json, /llms.txt, and /developers. This site has no public image-processing API." } }), { status: 404, headers: errorHeaders });
       }
       const outgoing = new Response(response.body, response);
       outgoing.headers.set("Cache-Control", "private, no-store");

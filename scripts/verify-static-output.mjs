@@ -13,7 +13,7 @@ const isStagingBuild = process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 function assertNoAdSense(html) {
   assert.doesNotMatch(html, /<script\b[^>]*(?:pagead2\.googlesyndication\.com|adsbygoogle\.js)/i, "AdSense scripts must not be injected");
 }
-const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq"];
+const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq", "/developers"];
 const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
 const guideRoutes = [
   "/guides",
@@ -918,7 +918,9 @@ for (const guide of guideArticles) {
   guidePageExpectations.set(`/guides/${guide.slug}`, [guide.seoTitle, guide.title]);
   const html = read(`guides/${guide.slug}.html`);
   assert.match(html, /"@type":"Article"/, `${guide.slug} needs Article schema`);
-  assert.ok(html.includes(`datetime="${guide.updated ?? "2026-10-10"}"`), `${guide.slug} needs its visible update date`);
+  if (guide.updated) assert.ok(html.includes(`datetime="${guide.updated}"`), `${guide.slug} needs its recorded update date`);
+  else assert.doesNotMatch(html, /dateModified|<time\b/, `${guide.slug} must not invent an update date`);
+  assert.ok(html.includes("data-guide-attribution"), `${guide.slug} needs visible attribution`);
   assert.ok(read("llms.txt").includes(`/guides/${guide.slug}`), `${guide.slug} is absent from llms.txt`);
   for (const [, href] of html.matchAll(/href="(\/[a-z0-9/-]+)"/g)) {
     assert.ok(href === "/" || exists(`${href.slice(1)}.html`), `${guide.slug} links to missing route ${href}`);
@@ -1061,13 +1063,14 @@ if (isStagingBuild) {
     assertNoAdSense(read("subscribe.html"));
   }
 } else {
-assert.match(robots, /^User-agent: \*\nAllow: \/\n/);
+assert.match(robots, /^User-agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: \/\n/);
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
 assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must use the configured site origin");
 assert.match(robotsSitemap, /sitemap\.xml$/);
 assert.doesNotMatch(robots, /sitemap-index\.xml|sitemap-0\.xml/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
+assert.match(robots, /Content-Signal: search=yes, ai-input=yes, ai-train=no/, "production robots.txt must publish the public content signal");
 }
 
 const manifest = JSON.parse(read("site.webmanifest"));

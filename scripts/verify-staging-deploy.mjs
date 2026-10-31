@@ -67,8 +67,11 @@ export function validateStagingConfig(config) {
   if (config.keep_vars !== true) errors.push("Staging dashboard variables must be preserved.");
   if (config.upload_source_maps !== true) errors.push("Source map upload must remain enabled for the staging build.");
   if (config.route !== undefined || config.routes !== undefined) errors.push("Staging must not define Worker routes.");
-  if (config.assets && Object.keys(config.assets).some((key) => !["directory", "binding", "run_worker_first"].includes(key))) {
+  if (config.assets && Object.keys(config.assets).some((key) => !["directory", "binding", "not_found_handling", "run_worker_first"].includes(key))) {
     errors.push("Unexpected static asset routing configuration.");
+  }
+  if (config.assets && "not_found_handling" in config.assets && config.assets.not_found_handling !== "404-page") {
+    errors.push("Staging static asset 404 handling must be exactly 404-page.");
   }
   if (config.secrets && Object.keys(config.secrets).some((key) => key !== "required")) {
     errors.push("Unexpected secret configuration.");
