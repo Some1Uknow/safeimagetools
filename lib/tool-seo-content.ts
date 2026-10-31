@@ -2015,6 +2015,90 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       { question: "Is there a file size limit for HEIC conversion?", answer: "The tool supports HEIC photos up to 20 MB and 24 megapixels." },
     ],
   },
+  "jpg-to-pdf": {
+    sections: [
+      {
+        heading: "Convert JPG to PDF Online",
+        paragraphs: ["Turn JPG photos into a PDF document in your browser. Upload up to 30 JPG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result. Every image becomes one PDF page."],
+      },
+      {
+        heading: "JPG Only",
+        paragraphs: ["This tool accepts JPG input only. If you have PNG, WebP, or other formats, convert them to JPG first or use the general image-to-PDF converter."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your JPG images are processed entirely on your device. The PDF is built locally, so your photos are never sent to a server."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert multiple JPG images to one PDF?", answer: "Yes. Select up to 30 JPG images. Each image becomes one page in the PDF, in the order you arranged them." },
+      { question: "What page sizes are available?", answer: "Choose A4, Letter, or image-sized pages. With image-sized pages, each page matches the image dimensions." },
+      { question: "Is the JPG to PDF conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+    ],
+  },
+  "png-to-pdf": {
+    sections: [
+      {
+        heading: "Convert PNG to PDF Online",
+        paragraphs: ["Turn PNG images into a PDF document in your browser. Upload up to 30 PNG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result. Every image becomes one PDF page."],
+      },
+      {
+        heading: "PNG Only",
+        paragraphs: ["This tool accepts PNG input only. If you have JPG, WebP, or other formats, convert them to PNG first or use the general image-to-PDF converter."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your PNG images are processed entirely on your device. The PDF is built locally, so your photos are never sent to a server."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert multiple PNG images to one PDF?", answer: "Yes. Select up to 30 PNG images. Each image becomes one page in the PDF, in the order you arranged them." },
+      { question: "What page sizes are available?", answer: "Choose A4, Letter, or image-sized pages. With image-sized pages, each page matches the image dimensions." },
+      { question: "Is the PNG to PDF conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+    ],
+  },
+  "pdf-to-jpg": {
+    sections: [
+      {
+        heading: "Convert PDF to JPG Online",
+        paragraphs: ["Turn PDF pages into JPG images in your browser. Choose a PDF, set the render scale, and download each page as a JPG image or all pages as a ZIP archive."],
+      },
+      {
+        heading: "JPG Output",
+        paragraphs: ["Every PDF page is rendered as a JPG image. PDF text becomes pixels and is no longer selectable. Choose PNG output instead if you need lossless results."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your PDF is processed entirely on your device. It is never uploaded to a server, so your documents remain private."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert all PDF pages to JPG?", answer: "Yes. Up to 30 pages per file are supported. Each page downloads as a separate JPG image, or you can download all pages as a ZIP." },
+      { question: "What render scale should I choose?", answer: "Choose a scale from 0.75 to 3. Higher scales produce larger, more detailed images but take longer to render." },
+      { question: "Is the PDF to JPG conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+    ],
+  },
+  "pdf-to-png": {
+    sections: [
+      {
+        heading: "Convert PDF to PNG Online",
+        paragraphs: ["Turn PDF pages into PNG images in your browser. Choose a PDF, set the render scale, and download each page as a PNG image or all pages as a ZIP archive."],
+      },
+      {
+        heading: "PNG Output",
+        paragraphs: ["Every PDF page is rendered as a PNG image. PNG preserves transparency and sharp edges, making it suitable for documents with text, line art, or screenshots."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your PDF is processed entirely on your device. It is never uploaded to a server, so your documents remain private."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert all PDF pages to PNG?", answer: "Yes. Up to 30 pages per file are supported. Each page downloads as a separate PNG image, or you can download all pages as a ZIP." },
+      { question: "What render scale should I choose?", answer: "Choose a scale from 0.75 to 3. Higher scales produce larger, more detailed images but take longer to render." },
+      { question: "Is the PDF to PNG conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+    ],
+  },
 };
 
 export function getToolSeoContent(slug: string): ToolSeoContent | undefined {

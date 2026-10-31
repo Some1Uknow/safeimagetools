@@ -690,8 +690,8 @@ export function UtilityWorkspace({ task }: Props) {
   const replaceLabel = id === "photo-collage" ? "Replace photos" : id === "combine-images" ? "Choose images" : isMultiple ? "Replace selection" : id === "og-image-generator" ? "Add background" : "Open another";
   const appendLabel = id === "gif-maker" ? "Add frames" : "Add pages";
   const hasAppendAction = id === "gif-maker" || id === "image-to-pdf";
-  const uploadButtonLabel = id === "pdf-to-image" ? "Select PDF" : id === "video-to-gif" ? "Select video" : id === "compress-gif" ? "Select GIF" : id === "combine-images" ? "Select two images" : isMultiple ? "Select images" : "Select image";
-  const uploadDropText = id === "pdf-to-image" ? "Drop a PDF here, or choose one from your device." : id === "video-to-gif" ? "Drop a video here, or choose one from your device." : id === "compress-gif" ? "Drop an animated GIF here, or choose one from your device." : id === "combine-images" ? "Drop two images here, or choose them from your device." : isMultiple ? "Drop images here, or choose them from your device." : "Drop an image here, or choose one from your device.";
+  const uploadButtonLabel = id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png" ? "Select PDF" : id === "video-to-gif" ? "Select video" : id === "compress-gif" ? "Select GIF" : id === "combine-images" ? "Select two images" : isMultiple ? "Select images" : "Select image";
+  const uploadDropText = id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png" ? "Drop a PDF here, or choose one from your device." : id === "video-to-gif" ? "Drop a video here, or choose one from your device." : id === "compress-gif" ? "Drop an animated GIF here, or choose one from your device." : id === "combine-images" ? "Drop two images here, or choose them from your device." : isMultiple ? "Drop images here, or choose them from your device." : "Drop an image here, or choose one from your device.";
   const mobileReplaceLabel = id === "og-image-generator" ? "Background" : id === "photo-collage" || isMultiple ? "Replace" : id === "combine-images" ? "Choose" : "Open";
   const resultHeading = results.length > 1 ? "Results ready" : results[0]?.mimeType.startsWith("image/") ? "Image ready" : results[0]?.mimeType === "application/pdf" ? "PDF ready" : results[0]?.mimeType === "application/zip" ? "Files ready" : "Output ready";
   const collageTemplate = String(settings.template ?? "grid");
@@ -782,7 +782,7 @@ export function UtilityWorkspace({ task }: Props) {
                 <img src={previewUrl} alt="Open Graph background image preview" onLoad={() => markImageLoaded(previewFile)} className="absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-black/35" />
                 <div className="relative max-w-3xl"><p className="text-2xl font-bold leading-tight sm:text-5xl">{String(settings.title ?? "A clear title for your page")}</p>{String(settings.subtitle ?? "") && <p className="mt-4 text-sm leading-6 text-white/85 sm:text-xl">{String(settings.subtitle)}</p>}</div>
-              </div> : id === "pdf-to-image" && files[0] ? <div className="max-w-sm text-center">
+              </div> : (id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") && files[0] ? <div className="max-w-sm text-center">
                 <span aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--sit-wash)] text-sm font-bold text-[var(--sit-accent)]">PDF</span>
                 <p className="mt-4 break-all text-sm font-semibold text-[var(--sit-ink)]">{files[0].name}</p>
                 <p className="mt-1 text-xs text-[var(--sit-muted)]">{fileSize(files[0].size)} · preview pages after conversion</p>
@@ -827,7 +827,7 @@ export function UtilityWorkspace({ task }: Props) {
               })()}
             </div>
             {id === "watermark-image" && watermarkPreviewError && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">{watermarkPreviewError}</p>}
-            {id === "pdf-to-image" && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">The pages and image previews appear here after conversion. The original PDF stays unchanged.</p>}
+            {(id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">The pages and image previews appear here after conversion. The original PDF stays unchanged.</p>}
           </div>
         </main>
 
