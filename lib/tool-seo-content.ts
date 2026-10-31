@@ -30,7 +30,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "remove-image-metadata": {
     sections: [
       {
-        heading: "What photo information is removed?",
+        heading: "Remove EXIF Data, GPS and Photo Metadata",
         paragraphs: ["Remove GPS coordinates, camera and lens details, serial numbers, dates, author names, captions and comments from JPG, PNG and WebP photos. The tool removes whole EXIF, XMP and IPTC blocks rather than just a list of known tags, while keeping a minimal orientation tag when needed. Embedded previews, PNG text and appended file data are removed too."],
       },
       {
@@ -1947,6 +1947,72 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           "Moving the blur slider updates the preview on your device without repeating the AI processing.",
         ],
       },
+    ],
+  },
+  "image-to-pdf": {
+    sections: [
+      {
+        heading: "How to Convert Images to PDF",
+        paragraphs: ["Upload up to 30 JPG, PNG, WebP, or AVIF images in page order. Choose A4, Letter, or image-sized pages, select fit or fill, and download the PDF. Every image becomes one page, and EXIF display orientation is honored automatically."],
+      },
+      {
+        heading: "Combine Multiple Photos Into One PDF",
+        paragraphs: ["Select all your images at once — the tool arranges them in the order you chose and creates a single PDF document. Reorder images before creating the PDF if you need a different sequence."],
+      },
+      {
+        heading: "No Upload Required",
+        paragraphs: ["Your images are processed entirely in your browser. The PDF is built locally on your device, so your photos are never sent to a server."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert multiple images to one PDF?", answer: "Yes. Select up to 30 JPG, PNG, WebP, or AVIF images. Each image becomes one page in the PDF, in the order you arranged them." },
+      { question: "What image formats does the PDF converter support?", answer: "JPG, PNG, WebP, and AVIF still images are supported. Animated images are not included." },
+      { question: "Is the PDF conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+      { question: "Can I choose the PDF page size?", answer: "Yes. Choose A4, Letter, or image-sized pages. With image-sized pages, each page matches the image dimensions." },
+    ],
+  },
+  "watermark-image": {
+    sections: [
+      {
+        heading: "How to Add a Watermark to a Photo",
+        paragraphs: ["Upload one JPG, PNG, or WebP image. Type your watermark text or upload a logo PNG. Adjust the position, size, opacity, and color in the live preview, then download the watermarked copy."],
+      },
+      {
+        heading: "Text Watermarks and Logo Watermarks",
+        paragraphs: ["Add a simple text watermark with your name, brand, or copyright notice, or upload a transparent PNG logo to overlay on the photo. Both options support adjustable opacity and positioning."],
+      },
+      {
+        heading: "Adjust Position and Opacity",
+        paragraphs: ["Choose from preset corner and center positions, or tile the watermark across the entire image. Use the opacity slider to make the mark subtle or bold while watching the preview update."],
+      },
+    ],
+    faqs: [
+      { question: "Can I add a logo watermark to a photo?", answer: "Yes. Upload a transparent PNG as your logo watermark, then adjust its size, position, and opacity using the preview controls." },
+      { question: "Does adding a watermark change the original photo?", answer: "No. The tool creates a separate download. Your original file stays unchanged on your device." },
+      { question: "What image formats can I watermark?", answer: "JPG, PNG, and WebP images are supported. The watermarked copy downloads in the same format as the original." },
+      { question: "Can I tile the watermark across the whole image?", answer: "Yes. Enable tiling to repeat the watermark across the photo in a grid pattern." },
+    ],
+  },
+  "heic-to-jpg": {
+    sections: [
+      {
+        heading: "Convert iPhone Photos to JPG Online",
+        paragraphs: ["iPhone and iPad photos saved in HEIC format are not always compatible with Windows software, websites, or older apps. This converter turns HEIC files into standard JPG images in your browser, with no upload required."],
+      },
+      {
+        heading: "HEIC on Windows and Mac",
+        paragraphs: ["Windows does not natively open HEIC files without additional codecs. Mac opens HEIC but many apps and websites expect JPG. Converting to JPG makes your photos universally compatible."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your HEIC photo is processed entirely on your device. It is never uploaded to a server, so your photos remain private."],
+      },
+    ],
+    faqs: [
+      { question: "How do I convert HEIC to JPG?", answer: "Upload your HEIC or HEIF photo, then click Convert. The JPG downloads to your device. No account or upload is needed." },
+      { question: "Can I convert HEIC to JPG on Windows?", answer: "Yes. This browser-based converter works on Windows, Mac, and other platforms without installing software or codecs." },
+      { question: "Will the image quality change when converting HEIC to JPG?", answer: "The conversion produces a high-quality JPG. Some detail may be lost because JPG uses lossy compression, but the result is suitable for sharing and most common uses." },
+      { question: "Is there a file size limit for HEIC conversion?", answer: "The tool supports HEIC photos up to 20 MB and 24 megapixels." },
     ],
   },
 };

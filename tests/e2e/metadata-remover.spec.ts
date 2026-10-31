@@ -215,11 +215,11 @@ test("serves the complete SEO page without JavaScript and is discoverable from h
   const staticPage = await context.newPage();
   await staticPage.route("**/*", request => request.request().url().startsWith(baseURL!) ? request.continue() : request.abort());
   await staticPage.goto(`${baseURL}${route}`);
-  await expect(staticPage).toHaveTitle("Remove Metadata from Photos Online | SafeImageTools");
-  await expect(staticPage.locator("h1")).toHaveText("Remove metadata from photos");
+  await expect(staticPage).toHaveTitle("Remove EXIF Data & Photo Metadata Online | SafeImageTools");
+  await expect(staticPage.locator("h1")).toHaveText("Remove EXIF Data & GPS Metadata from Photos");
   await expect(staticPage.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://safeimagetools.com${route}`);
   await expect(staticPage.locator('meta[property="og:url"]')).toHaveAttribute("content", `https://safeimagetools.com${route}`);
-  await expect(staticPage.getByRole("heading", { name: "What photo information is removed?" })).toBeVisible();
+  await expect(staticPage.getByRole("heading", { name: "Remove EXIF Data, GPS and Photo Metadata" })).toBeVisible();
   await expect(staticPage.locator("noscript p")).toHaveText("Enable JavaScript to remove photo metadata in your browser.");
   await expect(staticPage.locator("noscript p")).toBeVisible();
   const schema = await staticPage.locator('script[type="application/ld+json"]').allTextContents();

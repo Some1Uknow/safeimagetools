@@ -295,11 +295,12 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "task",
     family: "privacy",
     operation: "metadata",
-    title: "Remove Metadata from Photos Online",
+    title: "Remove EXIF Data & Photo Metadata Online",
+    seoTitle: "Remove EXIF Data & Photo Metadata Online | SafeImageTools",
     cardTitle: "Remove Metadata",
     cardDescription: "Remove GPS, camera details and hidden photo information. Keep the image quality.",
-    description: "Remove metadata from JPG, PNG and WebP photos for free. Strip GPS, camera details and comments in your browser while keeping photo quality and orientation.",
-    h1: "Remove metadata from photos",
+    description: "Remove EXIF data, GPS location and hidden photo metadata from JPG, PNG and WebP images. Free, private, and processed in your browser.",
+    h1: "Remove EXIF Data & GPS Metadata from Photos",
     intro: "Remove GPS location, camera details and other embedded information from your photo. Everything runs on your device.",
     uploadHeading: "Choose a photo to remove metadata",
     content: {
@@ -377,12 +378,13 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "parent",
     family: "compression",
     operation: "compression",
-    title: "Compress Image Online for Free",
+    title: "Compress Image Online – Free KB Compressor",
+    seoTitle: "Compress Image Online – Free KB Compressor | SafeImageTools",
     cardTitle: "Compress Image",
     cardDescription: "Compress PNG, JPG, and WebP images, compare file sizes, or target a smaller file in KB.",
     description:
       "Compress an image online or reduce it to a specific file size in KB. Keep the highest practical quality while processing the image in your browser.",
-    h1: "Compress an image online",
+    h1: "Compress Images Online to a Target KB Size",
     intro:
       "Reduce an image to a smaller file size or choose a specific KB limit.",
     uploadHeading: "Choose an image to compress",
@@ -487,11 +489,12 @@ const toolDefinitions: ToolDefinition[] = [
     family: "resize",
     operation: "resize",
     title: "Resize Image Online for Free",
+    seoTitle: "Resize Image Online for Free | SafeImageTools",
     cardTitle: "Resize Image",
     cardDescription: "Resize JPG, PNG, and WebP images to exact dimensions. Choose crop, fit, or stretch.",
     description:
       "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or choose to stretch the image, then download PNG, JPG, or WebP.",
-    h1: "Resize an image online for free",
+    h1: "Resize Images Online – Exact Pixels & Dimensions",
     intro:
       "Set the exact width and height you need, or keep the original proportions.",
     uploadHeading: "Choose an image to resize",
@@ -1625,12 +1628,12 @@ const toolDefinitions: ToolDefinition[] = [
     family: "convert",
     operation: "conversion",
     conversion: { inputFormat: "heic", outputFormat: "jpeg" },
-    title: "HEIC to JPG Converter",
-    seoTitle: "HEIC to JPG Converter | SafeImageTools",
+    title: "HEIC to JPG Converter – Free & Private",
+    seoTitle: "HEIC to JPG Converter – Free & Private | SafeImageTools",
     cardTitle: "HEIC to JPG",
     cardDescription: "Turn a HEIC photo into a JPG without uploading it.",
-    description: "Convert a HEIC or HEIF photo to JPG in your browser. No upload or account needed. Convert one still photo at a time, up to 20 MB and 24 megapixels.",
-    h1: "HEIC to JPG",
+    description: "Convert Apple HEIC photos to JPG online for free. Private browser conversion with no file uploads, keeping your original resolution and photo quality.",
+    h1: "Convert HEIC to JPG Online",
     intro: "Convert a HEIC photo to JPG. Your photo stays on your device.",
     uploadHeading: "Choose a HEIC photo",
     content: {
@@ -1942,12 +1945,13 @@ const toolDefinitions: ToolDefinition[] = [
     family: "convert",
     operation: "conversion",
     conversion: { inputFormat: "webp", outputFormat: "png" },
-    title: "WebP to PNG Converter - Convert Images Online",
+    title: "WebP to PNG Converter – Free Online",
+    seoTitle: "WebP to PNG Converter – Free Online | SafeImageTools",
     cardTitle: "WebP to PNG",
     cardDescription: "Convert WebP images to PNG while keeping transparency and pixel dimensions.",
     description:
-      "Convert WebP to PNG online for free. Preserve transparent pixels where available, keep the original dimensions, and download the PNG in your browser.",
-    h1: "Convert WebP to PNG online",
+      "Convert WebP images to PNG online for free. Preserve transparent pixels, retain exact dimensions, and download lossless PNG files in your browser.",
+    h1: "Convert WebP to PNG Online",
     intro: "Create a PNG version of a WebP without changing its pixel dimensions.",
     uploadHeading: "Choose a WebP to convert to PNG",
     content: {
@@ -2129,12 +2133,13 @@ const toolDefinitions: ToolDefinition[] = [
     family: "ai-image",
     operation: "portrait-ai",
     portraitAiAction: "remove-background",
-    title: "Free AI Background Remover for Photos",
+    title: "Remove Image Background – Free AI Preview",
+    seoTitle: "Remove Image Background – Free AI Preview | SafeImageTools",
     cardTitle: "Background Remover",
     cardDescription: "Cut out people, pets, and objects and download a transparent cutout.",
     description:
       "Remove a photo background and download a free transparent preview. Sign in and use one available credit from a pack or Premium subscription for an original-size download.",
-    h1: "Remove background from an image",
+    h1: "Remove Image Background Online",
     intro:
       "Cut out the subject and download a transparent cutout.",
     uploadHeading: "Choose a photo to remove its background",
@@ -2255,7 +2260,7 @@ const toolDefinitions: ToolDefinition[] = [
 ];
 
 const utilityToolSpecs: Array<{
-  id: UtilityToolId; family: string; title: string; description: string; intro: string; uploadHeading?: string;
+  id: UtilityToolId; family: string; title: string; seoTitle?: string; description: string; intro: string; uploadHeading?: string;
   what: string; best: string; steps: [string, string, string]; limitations: string[];
 }> = [
   { id: "bulk-crop", family: "crop", title: "Bulk Crop Images", description: "Crop JPG, PNG, or WebP images with one shared crop and download each successful result.", intro: "Apply one crop area to a batch, then review successful results and any files that need attention.", uploadHeading: "Choose images to crop in bulk", what: "Position a crop rectangle on a reference image and apply the same relative crop to the selected files while retaining each actual source format.", best: "Image sets that share a common layout or need the same edge trim.", steps: ["Choose JPG, PNG, or WebP images. The first 5 ordinary images are free; the existing batch credit rules apply to additional images.", "Drag on the reference image to mark the crop, then move or resize the blue frame. The same relative area is used for every image.", "Crop the batch, inspect each success or failure, and download individual files or a ZIP of successful outputs."], limitations: ["One crop rectangle is applied to each image; subjects are not detected or aligned automatically.", "Failed files do not remove successful results. Charges follow the existing batch policy and are limited to completed eligible results.", "Very large images are limited to 24 megapixels each to protect browser memory."] },
@@ -2267,9 +2272,9 @@ const utilityToolSpecs: Array<{
   { id: "resize-cm-mm", family: "resize", title: "Resize Image to cm or mm", description: "Set physical print dimensions and DPI while retaining JPG, PNG, or WebP output.", intro: "Convert centimeters or millimeters and a selected DPI into pixel dimensions, then fit or crop the image.", what: "Create the exact pixel dimensions for the selected physical size and embed resolution metadata in JPG or PNG.", best: "Prints, forms, and image uploads that specify physical dimensions and resolution.", steps: ["Choose a JPG, PNG, or WebP image and enter width, height, units, and DPI.", "Choose whether to fit the whole image or crop it to fill the target.", "Create the image and verify its pixel dimensions and print settings in your destination app."], limitations: ["Changing DPI metadata does not add detail to a low-resolution source.", "Fit mode adds transparent space for PNG/WebP and white for JPG; cover mode crops edges.", "JPG and PNG carry resolution metadata. WebP keeps its format but receiving apps may not read its DPI metadata."] },
   { id: "circle-crop", family: "crop", title: "Circle Crop Image", description: "Create a centered circle crop while preserving PNG or WebP, with transparent PNG output for JPG.", intro: "Preview a centered circular crop from a square area of your image before creating it.", what: "Crop the centered square region into a circle with transparent corners; PNG and WebP keep their formats, while JPG becomes PNG.", best: "Profile photos, avatars, and circular image placements.", steps: ["Choose a JPG, PNG, or WebP image and review the centered circle mask.", "Create the circle crop.", "Inspect the transparent corners and download the result."], limitations: ["The crop is centered and has no draggable positioning control.", "JPEG input downloads as PNG because transparency is required; PNG and WebP stay in their formats.", "Check that the subject is centered before using the output."] },
   { id: "photo-collage", family: "crop", title: "Make a Photo Collage", description: "Arrange 2 to 9 JPG, PNG, or WebP photos and choose an output that fits your images.", intro: "Pick a collage layout, choose the number of photos, and fill each visible slot.", what: "Arrange photos in a balanced grid, photo strip, portrait stack, or three-column layout. Matching input formats default to that format; mixed formats need an explicit JPG, PNG, or WebP choice.", best: "Simple contact sheets, comparison grids, and shareable photo arrangements.", steps: ["Choose a layout and the number of photos.", "Place each photo in a visible slot and choose whether to fill or fit its frame.", "Keep the source format for matching photos, or choose JPG, PNG, or WebP for mixed photos. Select a solid background for JPG or transparency for PNG/WebP."], limitations: ["This is a fixed grid, not a freeform collage editor with movable layers or text.", "Each source is cropped or contained inside an equal-sized cell.", "JPG fills spacing and transparent photo areas with the selected solid background. PNG and WebP can keep transparent areas."] },
-  { id: "watermark-image", family: "watermark", title: "Add Watermark to Image", description: "Add a live-previewed text or logo watermark to one JPG, PNG, or WebP image.", intro: "Place your name, brand, or logo on one photo and adjust it in the preview before downloading.", uploadHeading: "Choose an image to watermark", what: "Add text or a transparent logo with visual position, size, opacity, color, and tiling controls while preserving the source format and dimensions.", best: "Marking an individual photo, product image, or portfolio preview with a name or brand.", steps: ["Choose one JPG, PNG, or WebP image.", "Enter watermark text or choose a logo, then adjust its appearance while watching the preview.", "Create the watermarked copy and download it in the original format."], limitations: ["The file stays on this device; the tool does not upload or change the original.", "A watermark does not prevent an image from being copied or edited.", "The selected browser must support encoding the original JPG, PNG, or WebP format."] },
+  { id: "watermark-image", family: "watermark", title: "Add a Watermark to Photos Online", seoTitle: "Add Watermark to Photo – Text & Logo | SafeImageTools", description: "Add a live-previewed text or logo watermark to one JPG, PNG, or WebP image.", intro: "Place your name, brand, or logo on one photo and adjust it in the preview before downloading.", uploadHeading: "Choose an image to watermark", what: "Add text or a transparent logo with visual position, size, opacity, color, and tiling controls while preserving the source format and dimensions.", best: "Marking an individual photo, product image, or portfolio preview with a name or brand.", steps: ["Choose one JPG, PNG, or WebP image.", "Enter watermark text or choose a logo, then adjust its appearance while watching the preview.", "Create the watermarked copy and download it in the original format."], limitations: ["The file stays on this device; the tool does not upload or change the original.", "A watermark does not prevent an image from being copied or edited.", "The selected browser must support encoding the original JPG, PNG, or WebP format."] },
   { id: "bulk-watermark", family: "watermark", title: "Bulk Watermark Images", description: "Watermark JPG, PNG, or WebP images with shared placement controls and per-file results.", intro: "Place the same text or logo on a batch and review each successful output before sharing.", what: "Overlay a positioned text or logo mark with adjustable opacity, scale, and tiling while retaining each source format.", best: "Creators preparing a consistent batch of preview or portfolio images.", steps: ["Choose JPG, PNG, or WebP images; the first 5 ordinary images are free under the existing batch policy.", "Choose text or logo, then set position, scale, opacity, color, and tiling.", "Create the batch, inspect each success or failure, and download individual files or a ZIP of successes."], limitations: ["The same watermark placement and style is applied to each image.", "Failed or cancelled items do not discard completed results; existing credit rules apply only to eligible successful results.", "A watermark is not a guarantee that an image cannot be copied or edited."] },
-  { id: "image-to-pdf", family: "documents", title: "Convert Images to PDF", description: "Combine images in page order into an A4, Letter, or image-sized PDF.", intro: "Place supported still images into a PDF with page sizing and fit controls.", what: "Create one PDF page per still image, honoring EXIF display orientation and selected page fit.", best: "Scans, receipts, and image-based documents that need to be sent as a PDF.", steps: ["Choose up to 30 JPG, PNG, WebP, or AVIF images in page order.", "Select A4, Letter, or image-sized pages and choose fit or fill.", "Create and render-check the PDF for page count, order, orientation, and cropping."], limitations: ["Each chosen image becomes a page; the PDF does not perform OCR or create searchable text.", "Animation and image metadata are not retained in the PDF.", "Large image collections are limited by device memory."] },
+  { id: "image-to-pdf", family: "documents", title: "Convert Images to PDF Online", seoTitle: "Image to PDF Converter – Free Online | SafeImageTools", description: "Combine images in page order into an A4, Letter, or image-sized PDF.", intro: "Place supported still images into a PDF with page sizing and fit controls.", what: "Create one PDF page per still image, honoring EXIF display orientation and selected page fit.", best: "Scans, receipts, and image-based documents that need to be sent as a PDF.", steps: ["Choose up to 30 JPG, PNG, WebP, or AVIF images in page order.", "Select A4, Letter, or image-sized pages and choose fit or fill.", "Create and render-check the PDF for page count, order, orientation, and cropping."], limitations: ["Each chosen image becomes a page; the PDF does not perform OCR or create searchable text.", "Animation and image metadata are not retained in the PDF.", "Large image collections are limited by device memory."] },
   { id: "pdf-to-image", family: "documents", title: "Convert PDF Pages to Images", description: "Render PDF pages as JPG or PNG files in your browser.", intro: "Turn pages from a PDF into downloadable image files at a selected output scale.", what: "Render each page of a PDF to an image and provide individual downloads or one ZIP archive.", best: "Sharing PDF pages as images or importing page artwork into an image-based workflow.", steps: ["Choose a PDF file.", "Set the render scale and select JPG or PNG.", "Create the page images, review them, and download individually or as a ZIP."], limitations: ["The renderer supports up to 30 MB and 30 pages per file.", "PDF text is rendered into pixels and is no longer selectable in the image output.", "Encrypted PDFs, unusual embedded fonts, and very large pages may not render as expected."] },
   { id: "favicon-generator", family: "developer", title: "Favicon Generator", description: "Create common favicon and app-icon sizes, a web manifest, and HTML snippet.", intro: "Generate a small bundle of website icon files from one source image.", what: "Create PNG icon sizes, a multi-size ICO, an Apple touch icon, a web manifest, and HTML references in one ZIP.", best: "Developers adding a basic favicon and installable icon assets to a website.", steps: ["Choose a square or nearly square source image.", "Generate the icon size bundle and inspect the included files.", "Download the ZIP and add the icons, manifest, and HTML snippet to your project."], limitations: ["This creates raster icons from one image; it does not draw or optimize a vector logo.", "Review small-size legibility because detailed artwork can disappear at 16 pixels.", "Check your framework's paths and manifest setup before publishing."] },
   { id: "og-image-generator", family: "developer", title: "Open Graph Image Generator", description: "Create a 1200 × 630 social preview graphic from a title and optional background.", intro: "Build a simple Open Graph image with a title, supporting line, and optional background image.", what: "Render a fixed 1200 × 630 PNG with editable text over a chosen color or background image.", best: "Developers and site owners preparing a basic link preview image for a page.", steps: ["Enter a title and optional supporting line.", "Choose a background color or add a background image.", "Create and download the PNG, then add it to your page's Open Graph metadata."], limitations: ["This is a simple text layout with no drag-and-drop layer editor.", "Review title wrapping and contrast before using the image.", "Creating the file does not add metadata to your website automatically."] },
@@ -2324,6 +2329,7 @@ toolDefinitions.push(...utilityToolSpecs.map((spec): ToolDefinition => ({
   family: spec.family,
   operation: "utility",
   title: spec.title,
+  ...(spec.seoTitle ? { seoTitle: spec.seoTitle } : {}),
   cardTitle: spec.title,
   cardDescription: spec.description,
   description: `${spec.intro} Runs in your browser; your original file remains unchanged.`,
