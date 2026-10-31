@@ -48,7 +48,7 @@ test("single-image watermark is discoverable from the homepage", async ({ page }
   await page.goto("/");
   const single = page.locator('[data-catalogue-tool="/watermark-image"]');
   await expect(single).toBeVisible();
-  await expect(single).toContainText("Add Watermark to Image");
+  await expect(single).toContainText("Add a Watermark to Photos Online");
 
   await page.getByRole("button", { name: "Watermark", exact: true }).click();
   await expect(single).toBeVisible();
@@ -56,7 +56,7 @@ test("single-image watermark is discoverable from the homepage", async ({ page }
 
   await single.click();
   await expect(page).toHaveURL(/\/watermark-image$/);
-  await expect(page.getByRole("heading", { name: "Add Watermark to Image", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add a Watermark to Photos Online", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Select image", exact: true })).toBeVisible();
 });
 

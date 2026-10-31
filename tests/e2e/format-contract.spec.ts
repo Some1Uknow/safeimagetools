@@ -324,6 +324,52 @@ async function checkUtilityContract(page: Page, id: NonNullable<ToolDefinition["
       expect((await sharp(bytes, { animated: true }).metadata()).format).toBe("gif");
       return;
     }
+    case "jpg-to-pdf": {
+      const jpgFile = await fixture("jpeg");
+      await page.locator('input[type="file"]').first().setInputFiles([jpgFile, { ...jpgFile, name: "second.jpg", mimeType: "image/jpeg" }]);
+      await create();
+      const link = page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first();
+      const href = await link.getAttribute("href");
+      expect(href).toMatch(/^blob:/);
+      expect(await page.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), href!)).toBe("application/pdf");
+      const pending = page.waitForEvent("download"); await link.click();
+      const download = await pending; const pdf = await PDFDocument.load(await readFile((await download.path())!));
+      expect(pdf.getPageCount()).toBe(2);
+      return;
+    }
+    case "png-to-pdf": {
+      const pngFile = await fixture("png");
+      await page.locator('input[type="file"]').first().setInputFiles([pngFile, { ...pngFile, name: "second.png", mimeType: "image/png" }]);
+      await create();
+      const link = page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first();
+      const href = await link.getAttribute("href");
+      expect(href).toMatch(/^blob:/);
+      expect(await page.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), href!)).toBe("application/pdf");
+      const pending = page.waitForEvent("download"); await link.click();
+      const download = await pending; const pdf = await PDFDocument.load(await readFile((await download.path())!));
+      expect(pdf.getPageCount()).toBe(2);
+      return;
+    }
+    case "pdf-to-jpg": {
+      const sourcePdf = await PDFDocument.create(); sourcePdf.addPage([200, 100]); sourcePdf.addPage([150, 150]);
+      const pdf = Buffer.from(await sourcePdf.save());
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "two-pages.pdf", mimeType: "application/pdf", buffer: pdf });
+      await continueToSettings();
+      await create();
+      await expect(page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ })).toHaveCount(2);
+      await downloaded(page, page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first(), "jpeg");
+      return;
+    }
+    case "pdf-to-png": {
+      const sourcePdf = await PDFDocument.create(); sourcePdf.addPage([200, 100]); sourcePdf.addPage([150, 150]);
+      const pdf = Buffer.from(await sourcePdf.save());
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "two-pages.pdf", mimeType: "application/pdf", buffer: pdf });
+      await continueToSettings();
+      await create();
+      await expect(page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ })).toHaveCount(2);
+      await downloaded(page, page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first(), "png");
+      return;
+    }
     default:
       throw new Error(`${id}: utility operation has no explicit format-contract runner.`);
   }
