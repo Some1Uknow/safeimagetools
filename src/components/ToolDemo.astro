@@ -165,6 +165,13 @@ const conversionHint = conversion?.outputFormat === "jpeg"
   </div>
 )}
 
+{!toolThumbnail && operation === "metadata-viewer" && (
+  <div class={`flex items-center gap-3 overflow-hidden rounded-lg bg-[#eef4f1] p-3 ${heightClass}`} data-demo-variant="metadata-viewer" aria-hidden="true">
+    <Image src={editorPreview} alt="" widths={[240, 480]} sizes="120px" class="h-full w-1/2 min-w-0 rounded object-cover" />
+    <div class="min-w-0 text-xs leading-5 text-[#0f645a]"><p class="font-semibold">Photo kept</p><p class="mt-1">EXIF · GPS · Camera</p><p>Details shown</p></div>
+  </div>
+)}
+
 {!toolThumbnail && operation === "crop" && (
   <div class={`relative overflow-hidden rounded-lg bg-[#d9dad4] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
     <Image

@@ -27,6 +27,7 @@ const expectedToolRoutes = [
   "/gemini-watermark-remover",
   "/redact-image",
   "/remove-image-metadata",
+  "/exif-viewer",
   "/editor",
   "/compress-image",
   "/compress-image-to-50kb",
@@ -433,6 +434,7 @@ const primaryCatalogueRoutes = new Set([
   "/gemini-watermark-remover",
   "/redact-image",
   "/remove-image-metadata",
+  "/exif-viewer",
   "/editor",
   "/compress-image",
   "/resize-image",
@@ -474,6 +476,7 @@ for (const route of ["/bulk-crop", "/bulk-watermark"]) {
   assert.match(cardTag, /data-catalogue-primary="true"/, `${route} must remain a primary tool card`);
 }
 for (const [slug, variant, effect] of [
+  ["/exif-viewer", "metadata-viewer", "Details shown"],
   ["/crop-image-4x5", "4:5", "aspect-\\[4/5\\]"],
   ["/crop-image-3x4", "3:4", "aspect-\\[3/4\\]"],
   ["/crop-image-4x3", "4:3", "aspect-\\[4/3\\]"],
@@ -547,6 +550,7 @@ const expectedTitles = new Map([
   ["/gemini-watermark-remover", "Gemini Watermark Remover Online | SafeImageTools"],
   ["/redact-image", "Redact Images Online for Free | SafeImageTools"],
   ["/remove-image-metadata", "Remove EXIF Data &amp; Photo Metadata Online | SafeImageTools"],
+  ["/exif-viewer", "Free EXIF Viewer - View Photo Metadata Online | SafeImageTools"],
   ["/editor", "Online Image Editor - Edit Images for Free | SafeImageTools"],
   ["/compress-image", "Compress Image Online – Free KB Compressor | SafeImageTools"],
   ["/compress-image-to-50kb", "Compress Image to 50KB Online | SafeImageTools"],
@@ -596,6 +600,7 @@ const expectedApplicationNames = new Map([
   ["/gemini-watermark-remover", "Gemini watermark remover | SafeImageTools"],
   ["/redact-image", "Redact Image | SafeImageTools"],
   ["/remove-image-metadata", "Remove Metadata | SafeImageTools"],
+  ["/exif-viewer", "EXIF Viewer | SafeImageTools"],
   ["/editor", "Image Editor | SafeImageTools"],
   ["/compress-image", "Compress Image | SafeImageTools"],
   ["/compress-image-to-50kb", "Compress Image to 50KB | SafeImageTools"],

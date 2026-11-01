@@ -25,6 +25,7 @@ export type ToolOperation =
   | "conversion"
   | "transform"
   | "metadata"
+  | "metadata-viewer"
   | "gemini-watermark"
   | "redaction"
   | "portrait-ai"
@@ -324,6 +325,44 @@ const toolDefinitions: ToolDefinition[] = [
         { question: "Can I remove photo metadata on my phone?", answer: "Yes. Open this page in a modern mobile browser, select a supported photo and download the cleaned copy. iPhone HEIC files need to be converted to JPG first." },
         { question: "Does this remove visible watermarks or SynthID?", answer: "No. Visible watermarks and invisible signals embedded in image pixels are separate from file metadata. This tool leaves the picture data unchanged." },
         { question: "Is the photo uploaded, and what happens to the original?", answer: "The photo is read and cleaned on your device. Downloading creates a new file called photo-clean. Your original is not changed, and closing the page clears the working copy from the tool." },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "exif-viewer",
+    kind: "task",
+    family: "privacy",
+    operation: "metadata-viewer",
+    title: "EXIF Data Viewer - Inspect Photo Metadata Online",
+    seoTitle: "Free EXIF Viewer - View Photo Metadata Online | SafeImageTools",
+    cardTitle: "EXIF Viewer",
+    cardDescription: "View the EXIF, GPS, camera and editing details stored inside a photo. Read-only and processed in your browser.",
+    description: "View the EXIF, GPS, camera, lens and editing metadata stored in a JPG, PNG or WebP photo. Free, read-only, and processed entirely in your browser.",
+    h1: "View Photo EXIF and Metadata Online",
+    intro: "Inspect the details hidden inside a photo, including camera settings, dates, GPS coordinates and editing history. Everything runs on your device and the file is never changed.",
+    uploadHeading: "Choose a photo to view metadata",
+    content: {
+      whatItDoes: "Read the camera, lens, date, location and editing information stored inside a photo and list every supported field by category. The image is opened for reading only, so nothing is rewritten or re-encoded.",
+      bestFor: "Checking what a photo reveals before you share it, or confirming the camera settings and location recorded by a phone or camera.",
+      privacy: "Your photo and its metadata stay in your browser and are never uploaded. GPS coordinates and other values appear only on this page and are not sent to analytics.",
+      steps: [
+        "Choose one JPG, PNG or WebP photo from your device.",
+        "Read the grouped details, including camera, date, GPS and editing fields.",
+        "Open the metadata remover if you want to share a copy without these details.",
+      ],
+      limitations: [
+        "Supports still JPG, PNG and WebP images up to 25 MB and 24 megapixels, with a maximum of 12,000 pixels on either side. HEIC, GIF and animated images are not supported.",
+        "Only metadata stored in the file is listed. Details that apps add to a shared copy, or that were already stripped before the photo was saved, cannot be displayed.",
+        "Very large or unusual metadata blocks are summarized rather than listed field by field.",
+      ],
+      faqs: [
+        { question: "How do I view the EXIF data in a photo?", answer: "Choose a JPG, PNG or WebP photo and the viewer lists the supported EXIF, GPS, XMP and IPTC fields it finds, grouped by category. No account is needed." },
+        { question: "Is my photo uploaded to read its metadata?", answer: "No. The file is read on your device in a browser worker and is never sent to a server. GPS coordinates and other values stay on this page and are not included in analytics." },
+        { question: "Does the EXIF viewer change my photo?", answer: "No. This page is read-only, so it never edits or re-saves the image. To remove the details, open the metadata remover to create a separate cleaned copy." },
+        { question: "Why does a photo show no metadata?", answer: "Many apps strip metadata when you share, screenshot or export an image, and messaging services often remove it automatically. A photo can also be saved without any embedded details." },
+        { question: "Which metadata can I see?", answer: "Supported fields include camera make and model, lens, exposure, aperture, ISO, dates, orientation, GPS coordinates and altitude, author, captions, comments and editing software when they are present." },
+        { question: "Can I see the GPS location of a photo?", answer: "If the file contains GPS tags, the viewer shows the latitude, longitude and altitude under the location group. You can then remove that location from a shared copy with the metadata remover." },
       ],
     },
     indexable: true,
@@ -2519,7 +2558,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.operation === "utility" && !tool.utilityId) errors.push(`${tool.slug}: utility pages must declare a utilityId`);
@@ -2711,7 +2750,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

@@ -80,16 +80,22 @@ async function checkTool(page: Page, tool: ToolDefinition, format: Format, origi
   const component = operation === "gemini-watermark" ? "GeminiWatermarkRemover"
     : operation === "redaction" ? "ImageRedactor"
       : operation === "metadata" ? "MetadataRemover"
-        : tool.conversion?.inputFormat === "heic" ? "HeicConverter"
-          : operation === "conversion" ? "FormatConverter"
-            : operation === "transform" ? "TransformTool"
-              : operation === "portrait-ai" ? "PortraitAIImageTool"
-                : "UtilityWorkspace";
+        : operation === "metadata-viewer" ? "ExifViewer"
+          : tool.conversion?.inputFormat === "heic" ? "HeicConverter"
+            : operation === "conversion" ? "FormatConverter"
+              : operation === "transform" ? "TransformTool"
+                : operation === "portrait-ai" ? "PortraitAIImageTool"
+                  : "UtilityWorkspace";
   await waitForIsland(page, component);
   await page.locator('input[type="file"]').first().setInputFiles(file);
   if (operation === "metadata") {
     await page.getByRole("button", { name: /^(Remove metadata|Prepare a clean copy)$/ }).click();
     await downloaded(page, page.getByRole("link", { name: "Download clean photo" }), format);
+  } else if (operation === "metadata-viewer") {
+    // Read-only viewer: it reports what it finds and never offers an edited copy.
+    await expect(page.getByRole("heading", { name: /^(Photo details found|No metadata found in this photo)$/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download clean photo" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Remove metadata|Prepare a clean copy)$/ })).toHaveCount(0);
   } else if (operation === "redaction") {
     const canvas = page.getByLabel("Image to redact", { exact: true });
     await canvas.focus(); await canvas.press("Enter"); await canvas.press("ArrowRight"); await canvas.press("ArrowDown"); await canvas.press("Enter");

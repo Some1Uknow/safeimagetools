@@ -7,6 +7,22 @@ const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const visibleText = (html) => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "");
 
 const expectations = {
+  "/exif-viewer": {
+    headings: [
+      "The metadata groups this viewer reads",
+      "View the metadata or remove it?",
+      "Why a photo may show no metadata",
+    ],
+    markers: ["EXIF", "GPS", "XMP", "IPTC", "latitude"],
+    faqs: [
+      "How do I view the EXIF data in a photo?",
+      "Is my photo uploaded to read its metadata?",
+      "Does the EXIF viewer change my photo?",
+      "Why does a photo show no metadata?",
+      "Which metadata can I see?",
+      "Can I see the GPS location of a photo?",
+    ],
+  },
   "/compress-image": {
     headings: [
       "How target-size image compression works",

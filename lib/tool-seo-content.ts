@@ -50,6 +50,24 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
     ],
   },
+  "exif-viewer": {
+    sections: [
+      {
+        heading: "The metadata groups this viewer reads",
+        paragraphs: ["Camera, lens and exposure settings come from the EXIF block. GPS tags hold latitude, longitude and altitude. XMP carries editing history and ratings, IPTC holds captions and credits, and PNG or JPEG text chunks store comments. The viewer lists whichever of these blocks the file contains, grouped by category, and reports dimensions and display orientation separately."],
+      },
+      {
+        heading: "View the metadata or remove it?",
+        paragraphs: ["Viewing is read-only and leaves your file untouched, which is useful when you want to confirm what a photo reveals. To share a copy without those details, remove the metadata from a duplicate instead. Removing embedded text from the picture itself is a separate job."],
+        links: [{ href: "/remove-image-metadata", label: "Remove EXIF and GPS details from a copy" }, { href: "/redact-image", label: "Cover details visible in the picture" }],
+      },
+      {
+        heading: "Why a photo may show no metadata",
+        paragraphs: ["Messaging apps, social networks and screenshot tools commonly strip metadata on export, and some cameras and scanners never record it. A file can also arrive with the blocks present but unreadable. The viewer explains the empty result rather than guessing at details it cannot see, and you can try the metadata remover on any photo to strip whatever remains."],
+        links: [{ href: "/guides/how-to-check-photo-metadata-after-removal", label: "Check which details remain after cleaning" }],
+      },
+    ],
+  },
   editor: {
     sections: [
       {
