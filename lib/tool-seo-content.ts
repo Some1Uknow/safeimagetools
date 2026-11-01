@@ -2083,11 +2083,11 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     sections: [
       {
         heading: "Convert JPG to PDF Online",
-        paragraphs: ["Turn JPG photos into a PDF document in your browser. Upload up to 30 JPG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result. Every image becomes one PDF page."],
+        paragraphs: ["Turn JPG photos into a PDF document in your browser. Upload up to 30 JPG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result."],
       },
       {
         heading: "JPG Only",
-        paragraphs: ["This tool accepts JPG input only. If you have PNG, WebP, or other formats, convert them to JPG first or use the general image-to-PDF converter."],
+        paragraphs: ["PNG, WebP, and other formats are not accepted. Convert them to JPG first, or use the general image-to-PDF converter."],
       },
       {
         heading: "Private Browser Conversion",
@@ -2104,11 +2104,11 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     sections: [
       {
         heading: "Convert PNG to PDF Online",
-        paragraphs: ["Turn PNG images into a PDF document in your browser. Upload up to 30 PNG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result. Every image becomes one PDF page."],
+        paragraphs: ["Turn PNG images into a PDF document in your browser. Upload up to 30 PNG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result."],
       },
       {
         heading: "PNG Only",
-        paragraphs: ["This tool accepts PNG input only. If you have JPG, WebP, or other formats, convert them to PNG first or use the general image-to-PDF converter."],
+        paragraphs: ["JPG, WebP, and other formats are not accepted. Convert them to PNG first, or use the general image-to-PDF converter."],
       },
       {
         heading: "Private Browser Conversion",
@@ -2129,7 +2129,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         heading: "JPG Output",
-        paragraphs: ["Every PDF page is rendered as a JPG image. PDF text becomes pixels and is no longer selectable. Choose PNG output instead if you need lossless results."],
+        paragraphs: ["PDF text becomes pixels and is no longer selectable. Choose PNG output instead if you need lossless results."],
       },
       {
         heading: "Private Browser Conversion",
@@ -2150,7 +2150,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         heading: "PNG Output",
-        paragraphs: ["Every PDF page is rendered as a PNG image. PNG preserves transparency and sharp edges, making it suitable for documents with text, line art, or screenshots."],
+        paragraphs: ["PNG preserves transparency and sharp edges, which suits documents with text, line art, or screenshots."],
       },
       {
         heading: "Private Browser Conversion",
