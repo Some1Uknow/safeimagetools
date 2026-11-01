@@ -292,7 +292,7 @@ const toolDefinitions: ToolDefinition[] = [
         { question: "Is the image uploaded?", answer: "No. The selected image stays in the browser. Only the separately hosted detector model is downloaded, and image contents are not sent to analytics or an image-processing API." },
         { question: "What does the percentage mean?", answer: "It is the model's estimated likelihood that the pixels resemble AI-generated imagery. It is not a measured probability of authorship and is not proof." },
         { question: "Why is the result inconclusive?", answer: "The score is in the middle band where the model's evidence is weak. Editing, compression, screenshots, unusual artwork and unfamiliar generators can all make classification uncertain." },
-        { question: "Which model does the detector use?", answer: "The page uses TensorFold's Detectra v3 ViT-S/16 ONNX model, pinned to a published revision and run with ONNX Runtime Web. The model version and runtime are shown in the page disclosure and result." },
+        { question: "Which model does the detector use?", answer: "The page uses the published Detectra v3 ViT-S/16 ONNX model, pinned to a published revision and run with ONNX Runtime Web. The model version and runtime are shown in the page disclosure and result." },
         { question: "Can I use this as evidence?", answer: "No. Treat it as one review signal only. For important decisions, compare the original file, verified provenance, source context and human assessment." },
       ],
     },

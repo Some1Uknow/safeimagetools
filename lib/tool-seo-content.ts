@@ -89,7 +89,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Model, browser runtime and privacy",
         paragraphs: [
-          "The detector uses the published TensorFold Detectra v3 ViT-S/16 ONNX model, pinned to a specific revision and loaded only after you choose an image. The model card and linked Detectra project declare MIT licensing; retain that attribution when redistributing the model. ONNX Runtime Web tries WebGPU first and falls back to single-threaded WebAssembly. The model is cached by your browser; your image stays on the device and is not sent to analytics or an image API.",
+          "The detector uses the published Detectra v3 ViT-S/16 ONNX model, pinned to a specific revision and loaded only after you choose an image. The model card and linked Detectra project declare MIT licensing; retain that attribution when redistributing the model. ONNX Runtime Web tries WebGPU first and falls back to single-threaded WebAssembly. The model is cached by your browser; your image stays on the device and is not sent to analytics or an image API.",
         ],
       },
       {

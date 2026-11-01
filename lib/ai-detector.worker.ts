@@ -1,6 +1,7 @@
 import type * as ort from "onnxruntime-web";
 import {
   AI_DETECTOR_INPUT_SIZE,
+  calibrateProbability,
   AI_DETECTOR_MODEL_BYTES,
   AI_DETECTOR_MODEL_SHA256,
   AI_DETECTOR_MODEL_SOURCE,
@@ -20,7 +21,7 @@ type Request =
 
 type Reply =
   | { type: "progress"; requestId: string; phase: "model" | "decode" | "inference"; progress: number; provider?: DetectorProvider }
-  | { type: "result"; requestId: string; result: { probabilityAi: number; assessment: ReturnType<typeof assessProbability>; provider: DetectorProvider; inferenceMs: number; width: number; height: number; format: "jpeg" | "png" | "webp" } }
+  | { type: "result"; requestId: string; result: { rawLogit: number; probabilityRaw: number; probabilityCalibrated: number; probabilityAi: number; assessment: ReturnType<typeof assessProbability>; provider: DetectorProvider; inferenceMs: number; width: number; height: number; format: "jpeg" | "png" | "webp" } }
   | { type: "error"; requestId: string; message: string }
   | { type: "cancelled"; requestId: string };
 
@@ -115,6 +116,13 @@ async function loadModel(requestId: string, signal: AbortSignal): Promise<{ sess
     provider = "wasm";
   }
   if (!session || !provider) throw new Error("The detector runtime could not be initialized.");
+  const warmupInput = new runtime!.Tensor(
+    "float32",
+    new Float32Array(3 * AI_DETECTOR_INPUT_SIZE * AI_DETECTOR_INPUT_SIZE),
+    [1, 3, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE],
+  );
+  await session.run({ [session.inputNames[0]]: warmupInput });
+  throwIfAborted(signal);
   return { session, provider };
 }
 
@@ -126,36 +134,40 @@ async function analyze(requestId: string, file: File, signal: AbortSignal) {
 
   const loaded = await loadModel(requestId, signal);
   reply({ type: "progress", requestId, phase: "decode", progress: 65, provider: loaded.provider });
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const bitmap = await createImageBitmap(file, { colorSpaceConversion: "none", imageOrientation: "none" });
   const plan = getDetectorCropPlan(bitmap.width, bitmap.height);
   const resizeCanvas = new OffscreenCanvas(plan.width, plan.height);
-  const resizeContext = resizeCanvas.getContext("2d", { alpha: false });
-  if (!resizeContext) throw new Error("Your browser could not prepare this image for detection.");
+  const resizeContext = resizeCanvas.getContext("2d", { willReadFrequently: true });
+  if (!resizeContext) {
+    bitmap.close();
+    throw new Error("Your browser could not prepare this image for detection.");
+  }
+  resizeContext.imageSmoothingEnabled = true;
+  resizeContext.imageSmoothingQuality = "high";
   resizeContext.drawImage(bitmap, 0, 0, plan.width, plan.height);
+  const pixels = resizeContext.getImageData(plan.left, plan.top, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE).data;
   bitmap.close();
-  const cropCanvas = new OffscreenCanvas(AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE);
-  const cropContext = cropCanvas.getContext("2d", { alpha: false });
-  if (!cropContext) throw new Error("Your browser could not prepare this image for detection.");
-  cropContext.drawImage(resizeCanvas, plan.left, plan.top, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE, 0, 0, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE);
-  const pixels = cropContext.getImageData(0, 0, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE).data;
   resizeCanvas.width = 0;
-  cropCanvas.width = 0;
   throwIfAborted(signal);
 
   if (!runtime) throw new Error("The detector runtime could not be initialized.");
   const input = new runtime.Tensor("float32", rgbPixelsToTensorData(pixels, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE), [1, 3, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE]);
   reply({ type: "progress", requestId, phase: "inference", progress: 75, provider: loaded.provider });
   const started = performance.now();
-  const output = await loaded.session.run({ pixel_values: input });
+  const output = await loaded.session.run({ [loaded.session.inputNames[0]]: input });
   const inferenceMs = Math.round(performance.now() - started);
-  const logit = Number(output.logit.data[0]);
-  const probabilityAi = sigmoid(logit);
+  const rawLogit = Number(output[loaded.session.outputNames[0]].data[0]);
+  const probabilityRaw = sigmoid(rawLogit);
+  const probabilityCalibrated = calibrateProbability(rawLogit);
   reply({
     type: "result",
     requestId,
     result: {
-      probabilityAi,
-      assessment: assessProbability(probabilityAi),
+      rawLogit,
+      probabilityRaw,
+      probabilityCalibrated,
+      probabilityAi: probabilityCalibrated,
+      assessment: assessProbability(probabilityCalibrated),
       provider: loaded.provider,
       inferenceMs,
       width: inspection.width,

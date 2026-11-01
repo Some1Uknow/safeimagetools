@@ -3,7 +3,7 @@ import sharp from "sharp";
 import type { Page } from "@playwright/test";
 
 const route = "/ai-image-detector";
-const modelUrl = "/models/detectra-v1-2bbc31161daa46932e05ee6f96e7016ee817bbde.onnx";
+const modelUrl = "/models/detectra-v3-vits16-384-d8709d3c39aa69ab862748badce0d4a06e90bf4c.onnx";
 
 async function open(page: Page) {
   await page.goto(route);
@@ -88,6 +88,9 @@ test("keeps the worker alive across progress renders", async ({ page }) => {
               requestId: message.requestId,
               result: {
                 probabilityAi: 0.42,
+                  rawLogit: 0,
+                  probabilityRaw: 0.5,
+                  probabilityCalibrated: 0.42,
                 assessment: "inconclusive",
                 provider: "wasm",
                 inferenceMs: 12,

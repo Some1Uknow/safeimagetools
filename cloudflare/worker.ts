@@ -8,8 +8,8 @@ interface Env {
 const contentSignal = "ai-train=no, search=yes, ai-input=yes";
 const discoveryLink = '</llms.txt>; rel="describedby", </openapi.json>; rel="service-desc", </developers>; rel="service-doc"';
 const privatePage = /^\/(?:api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
-const detectorModelPath = "/models/detectra-v1-2bbc31161daa46932e05ee6f96e7016ee817bbde.onnx";
-const detectorModelSource = "https://huggingface.co/TensorFold/detectra-v1/resolve/2bbc31161daa46932e05ee6f96e7016ee817bbde/model.onnx";
+const detectorModelPath = "/models/detectra-v3-vits16-384-d8709d3c39aa69ab862748badce0d4a06e90bf4c.onnx";
+const detectorModelSource = "https://huggingface.co/Vontra/detectra-v1/resolve/d8709d3c39aa69ab862748badce0d4a06e90bf4c/model.onnx";
 
 function acceptsMarkdown(accept: string | null): boolean {
   return accept?.split(",").some((entry) => {

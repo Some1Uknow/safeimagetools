@@ -146,12 +146,13 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
           <div className="min-w-0">
             <h2 className={`border px-4 py-3 text-lg font-semibold ${assessment.tone}`}>{assessment.title}</h2>
             <p className="mt-4 text-4xl font-semibold tracking-[-0.04em]">{Math.round(result.probabilityAi * 100)}%</p>
-            <p className="mt-1 text-sm text-[var(--sit-muted)]">Model-estimated AI-generated likelihood</p>
+            <p className="mt-1 text-sm text-[var(--sit-muted)]">Calibrated model-estimated AI-generated likelihood</p>
             <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--sit-line)] pt-4 text-sm">
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Inference</dt><dd>{result.inferenceMs} ms</dd></div>
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Runtime</dt><dd>{result.provider === "webgpu" ? "WebGPU" : "WASM fallback"}</dd></div>
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Image</dt><dd>{result.width} × {result.height} px</dd></div>
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Format</dt><dd>{result.format === "jpeg" ? "JPG" : result.format.toUpperCase()}</dd></div>
+              <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Raw model output</dt><dd>{Math.round(result.probabilityRaw * 100)}% · logit {result.rawLogit.toFixed(2)}</dd></div>
             </dl>
             <p className="mt-5 text-sm leading-6 text-[var(--sit-muted)]">This is a probabilistic pixel signal, not proof of who created an image. Cropping, resizing, compression, editing, new generators and human artwork can change the result. Do not use it as the sole basis for a consequential decision.</p>
             <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Model: {AI_DETECTOR_MODEL_VERSION}. Missing provenance is not evidence of AI generation.</p>
