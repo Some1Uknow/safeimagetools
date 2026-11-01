@@ -36,6 +36,7 @@ const expectedToolRoutes = [
   "/square-image",
   "/square-image-cropper",
   "/passport-size-photo",
+  "/passport-photo-maker",
   "/resize-image-1080x1920",
   "/resize-image-1920x1080",
   "/crop-image",
@@ -477,6 +478,7 @@ for (const route of ["/bulk-crop", "/bulk-watermark"]) {
 }
 for (const [slug, variant, effect] of [
   ["/exif-viewer", "metadata-viewer", "Details shown"],
+  ["/passport-photo-maker", "passport", "300 PPI"],
   ["/crop-image-4x5", "4:5", "aspect-\\[4/5\\]"],
   ["/crop-image-3x4", "3:4", "aspect-\\[3/4\\]"],
   ["/crop-image-4x3", "4:3", "aspect-\\[4/3\\]"],
@@ -559,6 +561,7 @@ const expectedTitles = new Map([
   ["/square-image", "Square Image Maker – Make Any Image Square Online"],
   ["/square-image-cropper", "Square Image Cropper – Crop Images to 1:1 Online"],
   ["/passport-size-photo", "Passport Photo Cropper: 600 × 600 pixels | SafeImageTools"],
+  ["/passport-photo-maker", "Passport Photo Maker: Print Sheets at 300 PPI | SafeImageTools"],
   ["/resize-image-1080x1920", "Resize Image to 1080x1920 Online | SafeImageTools"],
   ["/resize-image-1920x1080", "Resize Image to 1920x1080 Online | SafeImageTools"],
   ["/crop-image", "Crop Image Online for Free | SafeImageTools"],
@@ -609,6 +612,7 @@ const expectedApplicationNames = new Map([
   ["/square-image", "Make an Image Square | SafeImageTools"],
   ["/square-image-cropper", "Square Image Cropper | SafeImageTools"],
   ["/passport-size-photo", "Passport Photo Cropper | SafeImageTools"],
+  ["/passport-photo-maker", "Passport Photo Maker | SafeImageTools"],
   ["/resize-image-1080x1920", "Resize to 1080 × 1920 | SafeImageTools"],
   ["/resize-image-1920x1080", "Resize to 1920 × 1080 | SafeImageTools"],
   ["/crop-image", "Crop Image | SafeImageTools"],

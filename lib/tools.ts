@@ -26,6 +26,7 @@ export type ToolOperation =
   | "transform"
   | "metadata"
   | "metadata-viewer"
+  | "passport"
   | "gemini-watermark"
   | "redaction"
   | "portrait-ai"
@@ -753,6 +754,72 @@ const toolDefinitions: ToolDefinition[] = [
           question: "Is my passport photo uploaded?",
           answer:
             "No. The image stays in your browser while the crop and resize are processed locally.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "passport-photo-maker",
+    kind: "task",
+    family: "resize",
+    operation: "passport",
+    title: "Passport Photo Maker: Print Sheets at 300 PPI",
+    cardTitle: "Passport Photo Maker",
+    cardDescription: "Crop a photo to a print size and lay out a 4 × 6 in or A4 sheet at 300 PPI.",
+    description:
+      "Crop a photo to a passport print size and lay out a 4 × 6 in or A4 sheet at 300 PPI. Set the copies, margins and spacing, then download.",
+    h1: "Make a passport photo print sheet",
+    intro:
+      "Choose a print size, position the crop, and fill a sheet with as many copies as genuinely fit. Print at 100% and cut along the guides.",
+    uploadHeading: "Choose a photo for your print sheet",
+    content: {
+      whatItDoes:
+        "Crops a photo to a chosen print size at 300 PPI and arranges as many copies as the selected sheet can hold, with optional cut guides.",
+      bestFor:
+        "Preparing a photo at a set physical size, such as 35 × 45 mm or 2 × 2 in, on 4 × 6 in photo paper or A4.",
+      privacy:
+        "Your photo is decoded, cropped and combined into a sheet inside your browser. Nothing is uploaded, and no file name or image data is sent to analytics.",
+      steps: [
+        "Choose a photo, then pick a print size or enter your own width and height in millimetres.",
+        "Move and zoom the crop frame until the part you want sits inside it.",
+        "Pick the sheet, copy count, margins and spacing, then download the single photo or the full sheet.",
+      ],
+      limitations: [
+        "The file is produced at the size you choose, but the printer still decides the final result. Print at 100% with fit-to-page turned off, then measure the first copy.",
+        "The presets are physical print sizes only. This tool does not check any government's passport rules and does not assess head position, background or expression.",
+        "The 300 PPI value is stored in the file as print metadata. Many printers and print services ignore it, so also check the pixel dimensions of the export.",
+      ],
+      faqs: [
+        {
+          question: "How do I make a passport photo print sheet?",
+          answer:
+            "Choose a photo, pick a print size such as 35 × 45 mm or 2 × 2 in, position the crop, then choose the sheet and copy count before downloading.",
+        },
+        {
+          question: "Which sheet sizes can I use?",
+          answer:
+            "4 × 6 in photo paper and A4. Both are produced at 300 PPI, which is 1200 × 1800 pixels and 2480 × 3508 pixels.",
+        },
+        {
+          question: "What happens if the copies I ask for do not fit?",
+          answer:
+            "The sheet is filled with as many copies as it holds and the real number is reported. Copies are never stretched, cropped or overlapped to reach a requested count.",
+        },
+        {
+          question: "Does this tool check passport requirements?",
+          answer:
+            "No. The presets are physical print sizes only. Check the receiving authority's current rules for head position, background and expression.",
+        },
+        {
+          question: "Why is my print not the size I chose?",
+          answer:
+            "Most printers and print dialogs scale to fit the page. Turn off fit-to-page, print at 100%, then measure the first copy with a ruler.",
+        },
+        {
+          question: "Is my photo uploaded?",
+          answer:
+            "No. The crop, the sheet layout and both exports are built locally in your browser.",
         },
       ],
     },
@@ -2558,7 +2625,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "passport", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.operation === "utility" && !tool.utilityId) errors.push(`${tool.slug}: utility pages must declare a utilityId`);
@@ -2750,7 +2817,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "passport", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

@@ -23,6 +23,22 @@ const expectations = {
       "Can I see the GPS location of a photo?",
     ],
   },
+  "/passport-photo-maker": {
+    headings: [
+      "Crop the photo, then lay out the sheet",
+      "How 300 PPI print sizes are calculated",
+      "How many copies actually fit",
+    ],
+    markers: ["413 × 531", "591 × 827", "600 × 600", "1200 × 1800", "2480 × 3508", "300 PPI"],
+    faqs: [
+      "How do I make a print sheet of one photo?",
+      "Which print sizes and sheets can I choose?",
+      "How many copies fit on a 4 × 6 in sheet?",
+      "What happens if I ask for more copies than fit?",
+      "Is my photo uploaded to a server?",
+      "Why is my print not the size I chose?",
+    ],
+  },
   "/compress-image": {
     headings: [
       "How target-size image compression works",

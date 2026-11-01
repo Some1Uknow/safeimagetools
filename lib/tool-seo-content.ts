@@ -1260,6 +1260,66 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     ],
   },
 
+  "passport-photo-maker": {
+    sections: [
+      {
+        heading: "Crop the photo, then lay out the sheet",
+        paragraphs: [
+          "Choose a JPG, PNG or WebP photo, then move and zoom the frame until the part you want fills the print size you selected. Those same cropped pixels are used for the single photo download and for every copy on the sheet, so nothing is stretched or re-cropped between the two files.",
+        ],
+        links: [
+          { href: "/passport-size-photo", label: "Crop a photo to a 600 × 600 square" },
+          { href: "/crop-image", label: "Crop a photo to a custom frame" },
+        ],
+      },
+      {
+        heading: "How 300 PPI print sizes are calculated",
+        paragraphs: [
+          "A print size is converted to pixels with (millimetres ÷ 25.4) × 300, rounded to the nearest whole pixel. That gives 413 × 531 px for 35 × 45 mm, 591 × 827 px for 50 × 70 mm and 600 × 600 px for 2 × 2 in. A 4 × 6 in sheet is 1200 × 1800 px and A4 is 2480 × 3508 px, both at the same 300 PPI.",
+        ],
+      },
+      {
+        heading: "How many copies actually fit",
+        paragraphs: [
+          "The printable area is divided by the photo size, so the sheet shows the real capacity for the margin and spacing you chose. If you ask for more copies than fit, only the number that fits is placed and the count is reported. Copies are never shrunk, clipped or overlapped to reach the number you typed, and each row is centred with equal gaps.",
+        ],
+        links: [{ href: "/resize-image", label: "Resize an image to exact pixel dimensions" }],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I make a print sheet of one photo?",
+        answer:
+          "Choose a photo, pick a print size such as 35 × 45 mm or 2 × 2 in, position the crop, then choose the sheet, copy count, margins and spacing before downloading the sheet.",
+      },
+      {
+        question: "Which print sizes and sheets can I choose?",
+        answer:
+          "Print sizes are 2 × 2 in, 35 × 45 mm and 50 × 70 mm, and you can also type your own width and height in millimetres. Sheets are 4 × 6 in photo paper and A4, both produced at 300 PPI.",
+      },
+      {
+        question: "How many copies fit on a 4 × 6 in sheet?",
+        answer:
+          "It depends on the photo size and the margin and spacing you set. A 35 × 45 mm photo fits several rows, while a 2 × 2 in photo fits fewer. The tool reports the exact capacity before you download.",
+      },
+      {
+        question: "What happens if I ask for more copies than fit?",
+        answer:
+          "The sheet is filled with as many copies as it holds and the real number is reported. Nothing is squeezed in: copies are never stretched, cropped or overlapped to reach a requested count.",
+      },
+      {
+        question: "Is my photo uploaded to a server?",
+        answer:
+          "No. The crop, the sheet layout and both exports are built inside your browser, and no image data or file name is sent to analytics.",
+      },
+      {
+        question: "Why is my print not the size I chose?",
+        answer:
+          "Most printers and print dialogs scale to fit the page. Turn off fit-to-page, print at 100% and measure the first copy. The 300 PPI value is stored in the file, but many printers ignore it.",
+      },
+    ],
+  },
+
   "resize-image-1080x1080": {
     sections: [
       {

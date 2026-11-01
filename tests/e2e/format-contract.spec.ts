@@ -81,6 +81,7 @@ async function checkTool(page: Page, tool: ToolDefinition, format: Format, origi
     : operation === "redaction" ? "ImageRedactor"
       : operation === "metadata" ? "MetadataRemover"
         : operation === "metadata-viewer" ? "ExifViewer"
+          : operation === "passport" ? "PassportPhotoMaker"
           : tool.conversion?.inputFormat === "heic" ? "HeicConverter"
             : operation === "conversion" ? "FormatConverter"
               : operation === "transform" ? "TransformTool"
@@ -112,6 +113,9 @@ async function checkTool(page: Page, tool: ToolDefinition, format: Format, origi
     const expected = transparent && format === "jpeg" ? "png" : format;
     await downloaded(page, page.getByRole("button", { name: /Download preview/ }), expected);
     await downloaded(page, page.getByRole("button", { name: /Download HD/ }), expected);
+  } else if (operation === "passport") {
+    await expect(page.getByTestId("passport-summary")).toContainText("413 × 531 px");
+    await downloaded(page, page.getByRole("button", { name: "Download single photo", exact: true }), "jpeg");
   } else throw new Error(`New tool operation ${operation} needs an explicit format-contract runner; do not skip it.`);
 }
 
