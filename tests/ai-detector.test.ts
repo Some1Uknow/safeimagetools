@@ -8,6 +8,7 @@ import {
   AI_DETECTOR_MAX_SIDE,
   AI_DETECTOR_MODEL_BYTES,
   AI_DETECTOR_MODEL_SHA256,
+  AI_DETECTOR_MODEL_SOURCE,
   AI_DETECTOR_MODEL_URL,
   assessProbability,
   getDetectorCropPlan,
@@ -17,7 +18,8 @@ import {
 } from "../lib/ai-detector.ts";
 
 test("keeps Detectra model identity pinned and the input contract explicit", () => {
-  assert.match(AI_DETECTOR_MODEL_URL, /\/TensorFold\/detectra-v1\/resolve\/[0-9a-f]{40}\/model\.onnx$/);
+  assert.match(AI_DETECTOR_MODEL_URL, /^\/models\/detectra-v1-[0-9a-f]{40}\.onnx$/);
+  assert.match(AI_DETECTOR_MODEL_SOURCE, /\/TensorFold\/detectra-v1\/resolve\/[0-9a-f]{40}\/model\.onnx$/);
   assert.equal(AI_DETECTOR_MODEL_SHA256.length, 64);
   assert.equal(AI_DETECTOR_MODEL_BYTES, 43_684_258);
   assert.equal(AI_DETECTOR_INPUT_SIZE, 384);

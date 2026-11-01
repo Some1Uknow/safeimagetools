@@ -1,5 +1,6 @@
 export const AI_DETECTOR_MODEL_VERSION = "TensorFold/detectra-v1@2bbc31161daa46932e05ee6f96e7016ee817bbde";
-export const AI_DETECTOR_MODEL_URL = "https://huggingface.co/TensorFold/detectra-v1/resolve/2bbc31161daa46932e05ee6f96e7016ee817bbde/model.onnx";
+export const AI_DETECTOR_MODEL_URL = "/models/detectra-v1-2bbc31161daa46932e05ee6f96e7016ee817bbde.onnx";
+export const AI_DETECTOR_MODEL_SOURCE = "https://huggingface.co/TensorFold/detectra-v1/resolve/2bbc31161daa46932e05ee6f96e7016ee817bbde/model.onnx";
 export const AI_DETECTOR_MODEL_SHA256 = "1414b9aafaa01a644ed706224973f09b53a1388282104409862df9893b1b962b";
 export const AI_DETECTOR_MODEL_BYTES = 43_684_258;
 export const AI_DETECTOR_MAX_BYTES = 25 * 1024 * 1024;

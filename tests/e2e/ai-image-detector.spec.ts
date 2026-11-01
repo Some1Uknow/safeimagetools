@@ -3,7 +3,7 @@ import sharp from "sharp";
 import type { Page } from "@playwright/test";
 
 const route = "/ai-image-detector";
-const modelUrl = "https://huggingface.co/TensorFold/detectra-v1/resolve/2bbc31161daa46932e05ee6f96e7016ee817bbde/model.onnx";
+const modelUrl = "/models/detectra-v1-2bbc31161daa46932e05ee6f96e7016ee817bbde.onnx";
 
 async function open(page: Page) {
   await page.goto(route);

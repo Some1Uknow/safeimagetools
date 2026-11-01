@@ -8,6 +8,8 @@ interface Env {
 const contentSignal = "ai-train=no, search=yes, ai-input=yes";
 const discoveryLink = '</llms.txt>; rel="describedby", </openapi.json>; rel="service-desc", </developers>; rel="service-doc"';
 const privatePage = /^\/(?:api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
+const detectorModelPath = "/models/detectra-v1-2bbc31161daa46932e05ee6f96e7016ee817bbde.onnx";
+const detectorModelSource = "https://huggingface.co/TensorFold/detectra-v1/resolve/2bbc31161daa46932e05ee6f96e7016ee817bbde/model.onnx";
 
 function acceptsMarkdown(accept: string | null): boolean {
   return accept?.split(",").some((entry) => {
@@ -69,6 +71,17 @@ function addPublicContentSignal(response: Response, pathname: string): Response 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const incoming = new URL(request.url);
+    if (incoming.pathname === detectorModelPath) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+      }
+      const model = await fetch(detectorModelSource, { redirect: "follow" });
+      const headers = new Headers(model.headers);
+      headers.set("Content-Type", "application/octet-stream");
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      headers.set("X-Content-Type-Options", "nosniff");
+      return new Response(request.method === "HEAD" ? null : model.body, { status: model.status, headers });
+    }
     if (!incoming.pathname.startsWith("/api/")) {
       if (
         (request.method === "GET" || request.method === "HEAD") &&

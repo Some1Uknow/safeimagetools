@@ -16,7 +16,7 @@ const input = join(wasmDirectory, files[0]);
 const output = `${input}.optimized`;
 
 await new Promise((resolve, reject) => {
-  const command = process.platform === "win32" ? "wasm-opt.exe" : "wasm-opt";
+  const command = join(root, "..", "node_modules", ".bin", process.platform === "win32" ? "wasm-opt.cmd" : "wasm-opt");
   const child = spawn(command, [input, "-Oz", "--all-features", "-o", output], { stdio: "inherit" });
   child.once("error", reject);
   child.once("exit", code => {

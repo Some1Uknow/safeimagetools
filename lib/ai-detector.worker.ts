@@ -3,6 +3,7 @@ import {
   AI_DETECTOR_INPUT_SIZE,
   AI_DETECTOR_MODEL_BYTES,
   AI_DETECTOR_MODEL_SHA256,
+  AI_DETECTOR_MODEL_SOURCE,
   AI_DETECTOR_MODEL_URL,
   assessProbability,
   getDetectorCropPlan,
@@ -76,6 +77,9 @@ async function loadModel(requestId: string, signal: AbortSignal): Promise<{ sess
     modelBytes = await readBytes(response, requestId, signal);
   } else {
     response = await fetch(AI_DETECTOR_MODEL_URL, { mode: "cors", credentials: "omit", cache: "no-store", signal });
+    if (response.status === 404 && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+      response = await fetch(AI_DETECTOR_MODEL_SOURCE, { mode: "cors", credentials: "omit", cache: "no-store", signal });
+    }
     modelBytes = await readBytes(response, requestId, signal);
     if (cache) await cache.put(AI_DETECTOR_MODEL_URL, new Response(modelBytes.slice(0), { headers: { "content-type": "application/octet-stream" } }));
   }
