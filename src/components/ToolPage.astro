@@ -10,6 +10,7 @@ import { HeicConverter } from "../../components/HeicConverter";
 import { MetadataRemover } from "../../components/MetadataRemover";
 import { ExifViewer } from "../../components/ExifViewer";
 import { PassportPhotoMaker } from "../../components/PassportPhotoMaker";
+import { AIImageDetector } from "../../components/AIImageDetector";
 import { GeminiWatermarkRemover } from "../../components/GeminiWatermarkRemover";
 import { ImageRedactor } from "../../components/ImageRedactor";
 import { TransformTool } from "../../components/TransformTool";
@@ -176,6 +177,8 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
           <ExifViewer task={tool} removeHref={localizeHref("/remove-image-metadata", locale)} client:load />
         ) : tool.operation === "passport" ? (
           <PassportPhotoMaker task={tool} passportHref={localizeHref("/passport-size-photo", locale)} client:load />
+        ) : tool.operation === "ai-detector" ? (
+          <AIImageDetector task={tool} client:load />
         ) : tool.conversion?.inputFormat === "heic" ? (
           <HeicConverter task={tool} client:load />
         ) : tool.operation === "conversion" ? (

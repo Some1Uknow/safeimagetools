@@ -11,6 +11,7 @@ const relatedSlugs: Record<string, readonly string[]> = {
   "brighten-image": ["image-enhancer", "adjust-image", "darken-image"],
   "resize-image": ["square-image", "crop-image", "compress-image"],
   "gemini-watermark-remover": ["convert-image", "remove-image-metadata", "resize-image"],
+  "ai-image-detector": ["exif-viewer", "remove-image-metadata", "redact-image", "editor"],
   "remove-image-metadata": ["exif-viewer", "redact-image", "crop-image", "heic-to-jpg"],
   "exif-viewer": ["remove-image-metadata", "redact-image", "crop-image"],
   "redact-image": ["remove-image-metadata", "crop-image", "resize-image"],

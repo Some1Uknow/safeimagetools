@@ -27,6 +27,7 @@ export type ToolOperation =
   | "metadata"
   | "metadata-viewer"
   | "passport"
+  | "ai-detector"
   | "gemini-watermark"
   | "redaction"
   | "portrait-ai"
@@ -254,6 +255,45 @@ const toolDefinitions: ToolDefinition[] = [
         { question: "Which image should I upload?", answer: "Use the original still image downloaded from Gemini." },
         { question: "What format is the download?", answer: "The processed copy is in the original format at the decoded image dimensions." },
         { question: "Can I compare the images?", answer: "Yes. The original and processed copy appear together after processing." }
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "ai-image-detector",
+    kind: "task",
+    family: "ai-image",
+    operation: "ai-detector",
+    title: "AI Image Detector Online",
+    seoTitle: "AI Image Detector Online - Local Neural Analysis | SafeImageTools",
+    cardTitle: "AI Image Detector",
+    cardDescription: "Estimate whether an image looks AI-generated with a local neural-network signal.",
+    description: "Analyze JPG, PNG and WebP images with a browser-based neural-network detector. Your image stays on your device, and the result is probabilistic rather than proof.",
+    h1: "Check whether an image looks AI-generated",
+    intro: "Run a local neural detector on a JPG, PNG or WebP image. The result is a cautious signal, not an authenticity certificate.",
+    uploadHeading: "Choose an image to analyze",
+    content: {
+      whatItDoes: "Runs the Detectra v3 ViT-S/16 image-classification model locally in your browser and shows its estimated AI-generated likelihood.",
+      bestFor: "A first-pass review of an image when you want an additional pixel-based signal before human or provenance review.",
+      privacy: "The image is decoded and analyzed in a browser worker. It is not uploaded, sent to image APIs, or included in analytics. The detector model is downloaded separately and cached by your browser.",
+      steps: [
+        "Choose one JPG, PNG or WebP image.",
+        "Wait for the model to load and run locally with WebGPU or a WASM fallback.",
+        "Read the likelihood band and review the limitations before drawing any conclusion.",
+      ],
+      limitations: [
+        "The model can be wrong. Cropping, resizing, compression, editing, screenshots, human artwork and newer generators can change the result.",
+        "An inconclusive result means the model found weak evidence; it does not prove that an image is real or AI-generated.",
+        "This page does not verify C2PA credentials, identify a generator, or certify authenticity. Use provenance and human review separately for consequential decisions.",
+        "The first analysis downloads a roughly 44 MiB model. Browser support, device memory and WebGPU availability affect speed; a single-threaded WASM fallback is used when WebGPU is unavailable.",
+      ],
+      faqs: [
+        { question: "Is this an AI image detector or a metadata checker?", answer: "It runs a real ViT-S/16 neural image classifier over the image pixels in a browser worker. It is not just checking metadata or asking a language model to guess." },
+        { question: "Is the image uploaded?", answer: "No. The selected image stays in the browser. Only the separately hosted detector model is downloaded, and image contents are not sent to analytics or an image-processing API." },
+        { question: "What does the percentage mean?", answer: "It is the model's estimated likelihood that the pixels resemble AI-generated imagery. It is not a measured probability of authorship and is not proof." },
+        { question: "Why is the result inconclusive?", answer: "The score is in the middle band where the model's evidence is weak. Editing, compression, screenshots, unusual artwork and unfamiliar generators can all make classification uncertain." },
+        { question: "Which model does the detector use?", answer: "The page uses TensorFold's Detectra v3 ViT-S/16 ONNX model, pinned to a published revision and run with ONNX Runtime Web. The model version and runtime are shown in the page disclosure and result." },
+        { question: "Can I use this as evidence?", answer: "No. Treat it as one review signal only. For important decisions, compare the original file, verified provenance, source context and human assessment." },
       ],
     },
     indexable: true,
@@ -2625,7 +2665,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "passport", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.operation === "utility" && !tool.utilityId) errors.push(`${tool.slug}: utility pages must declare a utilityId`);
@@ -2817,7 +2857,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "passport", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

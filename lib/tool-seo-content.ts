@@ -68,6 +68,38 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
     ],
   },
+  "ai-image-detector": {
+    sections: [
+      {
+        heading: "What the neural detector does",
+        paragraphs: [
+          "This page runs a ViT-S/16 image-classification model over resized pixels in a browser worker. It produces an estimated AI-generated likelihood from the image content itself; it does not rely on a filename, EXIF tag or C2PA credential.",
+        ],
+      },
+      {
+        heading: "Read the result as a signal, not proof",
+        paragraphs: [
+          "High and low scores describe which class the model found more consistent with the pixels. The middle band is deliberately inconclusive. A detector can miss new generators, flag edited photographs or artwork, and change its result after cropping, resizing or compression.",
+        ],
+        links: [
+          { href: "/exif-viewer", label: "Inspect the metadata separately" },
+          { href: "/remove-image-metadata", label: "Remove embedded metadata from a copy" },
+        ],
+      },
+      {
+        heading: "Model, browser runtime and privacy",
+        paragraphs: [
+          "The detector uses the published TensorFold Detectra v3 ViT-S/16 ONNX model, pinned to a specific revision and loaded only after you choose an image. The model card and linked Detectra project declare MIT licensing; retain that attribution when redistributing the model. ONNX Runtime Web tries WebGPU first and falls back to single-threaded WebAssembly. The model is cached by your browser; your image stays on the device and is not sent to analytics or an image API.",
+        ],
+      },
+      {
+        heading: "When a detector is not enough",
+        paragraphs: [
+          "For a consequential decision, compare the original file, verified provenance, source context and human review. Missing C2PA credentials are not evidence that an image is synthetic, and this tool does not make an authorship or authenticity determination.",
+        ],
+      },
+    ],
+  },
   editor: {
     sections: [
       {
