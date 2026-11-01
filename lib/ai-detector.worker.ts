@@ -84,22 +84,30 @@ async function loadModel(requestId: string, signal: AbortSignal): Promise<{ sess
   }
   throwIfAborted(signal);
 
-  runtime = await import("onnxruntime-web");
-  const create = async (executionProviders: ["webgpu"] | ["wasm"]) =>
-    runtime!.InferenceSession.create(modelBytes, { executionProviders, graphOptimizationLevel: "all" });
   if ("gpu" in navigator) {
     try {
-      session = await create(["webgpu"]);
+      const webgpuRuntime = await import("onnxruntime-web/webgpu");
+      session = await webgpuRuntime.InferenceSession.create(modelBytes, {
+        executionProviders: ["webgpu"],
+        graphOptimizationLevel: "all",
+      });
+      runtime = webgpuRuntime;
       provider = "webgpu";
     } catch {
       session = null;
+      runtime = null;
       provider = null;
     }
   }
   if (!session) {
+    const wasmRuntime = await import("onnxruntime-web/wasm");
+    runtime = wasmRuntime;
     runtime!.env.wasm.numThreads = 1;
     runtime!.env.wasm.proxy = false;
-    session = await create(["wasm"]);
+    session = await runtime.InferenceSession.create(modelBytes, {
+      executionProviders: ["wasm"],
+      graphOptimizationLevel: "all",
+    });
     provider = "wasm";
   }
   if (!session || !provider) throw new Error("The detector runtime could not be initialized.");

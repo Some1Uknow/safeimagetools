@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "I18N_REVIEW_LOCALES=${I18N_REVIEW_LOCALES:-fr} astro dev",
     "build:fast": "node scripts/perf/build-fast.mjs",
-    "build:ci": "astro build && node scripts/generate-markdown.mjs && node scripts/verify-static-output.mjs && node scripts/verify-i18n-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
+    "build:ci": "astro build && node scripts/optimize-onnx-wasm.mjs && node scripts/generate-markdown.mjs && node scripts/verify-static-output.mjs && node scripts/verify-i18n-output.mjs && node scripts/verify-content-foundation.mjs && node scripts/verify-tool-depth.mjs && node scripts/verify-resize-output.mjs",
     "build": "pnpm check && pnpm lint && pnpm test:logic && pnpm test:seo && pnpm build:ci",
     "start": "astro preview",
     "perf:mobile": "pnpm build:fast && node scripts/perf/run-lighthouse.mjs mobile",
@@ -89,6 +89,7 @@
     "@types/pg": "8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "binaryen": "132.0.0",
     "eslint": "^9.39.5",
     "lighthouse": "^12.8.2",
     "node-html-markdown": "1.3.0",

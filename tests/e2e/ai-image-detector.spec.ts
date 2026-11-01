@@ -43,7 +43,18 @@ test("rejects unsupported, corrupt and oversized files without downloading the m
 });
 
 test("shows a cancellable local processing state and preserves privacy-safe requests", async ({ page }) => {
-  await page.route(modelUrl, routeHandler => routeHandler.abort());
+  await page.addInitScript(() => {
+    class MockWorker {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+
+      postMessage() {}
+
+      terminate() {}
+    }
+
+    window.Worker = MockWorker as unknown as typeof Worker;
+  });
   const requests: Array<{ method: string; url: string; body: string }> = [];
   page.on("request", request => requests.push({ method: request.method(), url: request.url(), body: request.postData() ?? "" }));
   await open(page);
