@@ -30,3 +30,45 @@ source URLs are recorded in
 repository-owned screenshots/icons/artwork. The local manifest retains source
 URL, retrieval URL, license, artist/date metadata where available, SHA-256,
 category, and original-image group. The source images remain outside Git.
+
+## Batch 4D.4 expanded control set
+
+The 56-image set above is photograph-dominated (49 photographs, 7 graphics) and
+cannot support a category-level false-positive rate. A separate 125-image set
+was collected with `scripts/collect-genuine-controls.mjs` — 25 originals in
+each of five categories, none of which overlap the 85-image manifest by
+SHA-256.
+
+| Category | Commons category used | n |
+|---|---|---:|
+| Camera photographs | `Featured pictures of people` | 25 |
+| Illustrations and paintings | `Featured pictures of paintings` | 25 |
+| Logos and icons | `Nuvola icons` | 25 |
+| UI screenshots and graphic design | `Screenshots of free software` (+ subcategories) | 25 |
+| Digital artwork and renders | `Digital art` | 25 |
+
+Selection rules: category membership; permissive file-level licence only (no
+NC, ND, fair-use or non-free); exclusion of files whose metadata mentions a
+generative image model; minimum short-side dimensions; de-duplication by
+Commons SHA-1 and downloaded SHA-256; and per-creator caps (3 for photographs,
+icons and screenshots, 2 for digital artwork) so no single uploader dominates a
+category.
+
+The collector traverses immediate subcategories, because several Commons
+categories are containers with few direct files. It retries throttled requests
+with `Retry-After`-aware backoff, reuses files from an interrupted run only if
+they still decode, and deletes anything in the output directory that is not in
+the final manifest.
+
+Every entry records the Commons page, creator/credit/date/description, licence,
+original image group, original URL, retrieval URL, original Commons SHA-1,
+downloaded SHA-256, byte size and decoded dimensions. Images live in
+`~/Downloads/AI-detector-benchmark/genuine-expanded/`; only the manifest and the
+collector are versioned.
+
+Known limitation: Commons categories are volunteer-maintained, so a few files
+do not match their assigned category semantically (for example, two HDR
+photographs of architecture appear under "Featured pictures of paintings").
+These were not removed after scoring, because that would be indistinguishable
+from cherry-picking. Results are reported as-is in
+`reports/ai-detector/genuine-controls-expanded.md`.

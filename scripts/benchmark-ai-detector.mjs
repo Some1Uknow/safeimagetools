@@ -1,26 +1,44 @@
-import { createHash } from "node:crypto";
+#!/usr/bin/env node
+/**
+ * Reproducible AI-detector benchmark.
+ *
+ * Model identity, preprocessing, calibration, thresholds and experimental
+ * crop policies all come from an explicit profile. The harness refuses to run
+ * when the model bytes, SHA-256 or ONNX contract do not match the profile.
+ *
+ * Usage:
+ *   node --experimental-strip-types scripts/benchmark-ai-detector.mjs \
+ *     --profile scripts/detector-profiles/detectra-v3-vits16-384.json \
+ *     --manifest <manifest.json> \
+ *     --model <model.onnx> \
+ *     --output <results.json>
+ */
 import { readFile, writeFile } from "node:fs/promises";
-import { resolve, dirname, isAbsolute, relative } from "node:path";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import * as ort from "onnxruntime-node";
 import {
-  AI_DETECTOR_CALIBRATION_A,
-  AI_DETECTOR_CALIBRATION_B,
-  AI_DETECTOR_HIGH_THRESHOLD,
-  AI_DETECTOR_INPUT_SIZE,
-  AI_DETECTOR_MODEL_BYTES,
-  AI_DETECTOR_MODEL_SHA256,
-  AI_DETECTOR_MODEL_VERSION,
-  AI_DETECTOR_LOW_THRESHOLD,
+  aggregateRegionLogits,
   assessProbability,
-  getDetectorCropPlan,
-  rgbPixelsToTensorData,
+  buildRunMetadata,
+  buildVariantTensors,
+  calibrateLogit,
+  parseManifest,
+  profileHash,
+  sha256Hex,
   sigmoid,
-} from "../lib/ai-detector.ts";
+  summarizePredictions,
+  validateDetectorProfile,
+  verifyModelArtifact,
+} from "../lib/ai-detector-benchmark.ts";
 
-const VARIANTS = ["center", "global", "multi-crop"];
-const usage = "Usage: pnpm benchmark:ai-detector -- --manifest <manifest.json> --model <model.onnx> --output <results.json>";
+const DEFAULT_PROFILE = fileURLToPath(
+  new URL("./detector-profiles/detectra-v3-vits16-384.json", import.meta.url),
+);
+const usage =
+  "Usage: pnpm benchmark:ai-detector -- --profile <profile.json> --manifest <manifest.json> --model <model.onnx> --output <results.json>";
 
 function argument(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -33,122 +51,58 @@ function requireArgument(name) {
   return value;
 }
 
-function hash(bytes) {
-  return createHash("sha256").update(bytes).digest("hex");
+function displayPath(path) {
+  const relativePath = relative(process.cwd(), path);
+  return relativePath.startsWith("..") || isAbsolute(relativePath) ? path : relativePath;
 }
 
-function parseManifest(value, manifestPath) {
-  const parsed = JSON.parse(value);
-  const entries = Array.isArray(parsed) ? parsed : parsed.images;
-  if (!Array.isArray(entries) || entries.length === 0) throw new Error("The manifest must contain a non-empty images array.");
-  const base = dirname(manifestPath);
-  return entries.map((entry, index) => {
-    for (const field of ["filename", "source", "provenance", "license", "originalImageGroup", "label"]) {
-      if (typeof entry[field] !== "string" || !entry[field].trim()) throw new Error(`Manifest entry ${index + 1} is missing ${field}.`);
-    }
-    if (entry.label !== "ai" && entry.label !== "real") throw new Error(`Manifest entry ${index + 1} label must be ai or real.`);
-    return {
-      ...entry,
-      path: isAbsolute(entry.filename) ? entry.filename : resolve(base, entry.filename),
-      generator: typeof entry.generator === "string" && entry.generator.trim() ? entry.generator : "unknown",
-    };
-  });
+function contractShape(metadata) {
+  return metadata.shape.map(dimension => (typeof dimension === "number" ? dimension : -1));
 }
 
-function resizeBilinear(source, sourceWidth, sourceHeight, targetWidth, targetHeight) {
-  const output = new Uint8Array(targetWidth * targetHeight * 3);
-  const xScale = sourceWidth / targetWidth;
-  const yScale = sourceHeight / targetHeight;
-  for (let y = 0; y < targetHeight; y++) {
-    const sourceY = (y + 0.5) * yScale - 0.5;
-    const y0 = Math.max(0, Math.floor(sourceY));
-    const y1 = Math.min(sourceHeight - 1, y0 + 1);
-    const fy = Math.max(0, Math.min(1, sourceY - y0));
-    for (let x = 0; x < targetWidth; x++) {
-      const sourceX = (x + 0.5) * xScale - 0.5;
-      const x0 = Math.max(0, Math.floor(sourceX));
-      const x1 = Math.min(sourceWidth - 1, x0 + 1);
-      const fx = Math.max(0, Math.min(1, sourceX - x0));
-      const target = (y * targetWidth + x) * 3;
-      for (let channel = 0; channel < 3; channel++) {
-        const topLeft = source[(y0 * sourceWidth + x0) * 3 + channel];
-        const topRight = source[(y0 * sourceWidth + x1) * 3 + channel];
-        const bottomLeft = source[(y1 * sourceWidth + x0) * 3 + channel];
-        const bottomRight = source[(y1 * sourceWidth + x1) * 3 + channel];
-        const top = topLeft + (topRight - topLeft) * fx;
-        const bottom = bottomLeft + (bottomRight - bottomLeft) * fx;
-        output[target + channel] = Math.round(top + (bottom - top) * fy);
-      }
+function verifyOnnxContract(session, profile) {
+  const inputName = profile.onnx.inputName ?? session.inputNames[0];
+  const outputName = profile.onnx.outputName ?? session.outputNames[0];
+  if (!session.inputNames.includes(inputName)) {
+    throw new Error(`ONNX input ${inputName} is missing; model exposes ${session.inputNames.join(", ")}.`);
+  }
+  if (!session.outputNames.includes(outputName)) {
+    throw new Error(`ONNX output ${outputName} is missing; model exposes ${session.outputNames.join(", ")}.`);
+  }
+  const input = session.inputMetadata.find(metadata => metadata.name === inputName);
+  const output = session.outputMetadata.find(metadata => metadata.name === outputName);
+  if (!input?.isTensor || !output?.isTensor) throw new Error("ONNX input and output must be tensors.");
+  if (input.type !== profile.onnx.inputType) {
+    throw new Error(`ONNX input type ${input.type} does not match ${profile.onnx.inputType}.`);
+  }
+  if (output.type !== profile.onnx.outputType) {
+    throw new Error(`ONNX output type ${output.type} does not match ${profile.onnx.outputType}.`);
+  }
+  const inputShape = contractShape(input);
+  const expectedInput = profile.onnx.inputShape.map(dimension =>
+    typeof dimension === "number" ? dimension : -1,
+  );
+  for (let index = 0; index < expectedInput.length; index += 1) {
+    if (inputShape[index] === -1) continue;
+    if (inputShape[index] !== expectedInput[index]) {
+      throw new Error(
+        `ONNX input shape ${JSON.stringify(inputShape)} does not match ${JSON.stringify(expectedInput)}.`,
+      );
     }
   }
-  return output;
-}
-
-function cropAndResize(source, sourceWidth, sourceHeight, left, top, size) {
-  const output = new Uint8Array(AI_DETECTOR_INPUT_SIZE * AI_DETECTOR_INPUT_SIZE * 3);
-  const scale = size / AI_DETECTOR_INPUT_SIZE;
-  for (let y = 0; y < AI_DETECTOR_INPUT_SIZE; y++) {
-    const sourceY = top + (y + 0.5) * scale - 0.5;
-    const y0 = Math.max(0, Math.floor(sourceY));
-    const y1 = Math.min(sourceHeight - 1, y0 + 1);
-    const fy = Math.max(0, Math.min(1, sourceY - y0));
-    for (let x = 0; x < AI_DETECTOR_INPUT_SIZE; x++) {
-      const sourceX = left + (x + 0.5) * scale - 0.5;
-      const x0 = Math.max(0, Math.floor(sourceX));
-      const x1 = Math.min(sourceWidth - 1, x0 + 1);
-      const fx = Math.max(0, Math.min(1, sourceX - x0));
-      const targetOffset = (y * AI_DETECTOR_INPUT_SIZE + x) * 3;
-      for (let channel = 0; channel < 3; channel++) {
-        const topLeft = source[(y0 * sourceWidth + x0) * 3 + channel];
-        const topRight = source[(y0 * sourceWidth + x1) * 3 + channel];
-        const bottomLeft = source[(y1 * sourceWidth + x0) * 3 + channel];
-        const bottomRight = source[(y1 * sourceWidth + x1) * 3 + channel];
-        const topValue = topLeft + (topRight - topLeft) * fx;
-        const bottomValue = bottomLeft + (bottomRight - bottomLeft) * fx;
-        output[targetOffset + channel] = Math.round(topValue + (bottomValue - topValue) * fy);
-      }
+  const outputShape = contractShape(output);
+  const expectedOutput = profile.onnx.outputShape.map(dimension =>
+    typeof dimension === "number" ? dimension : -1,
+  );
+  for (let index = 0; index < expectedOutput.length; index += 1) {
+    if (outputShape[index] === -1) continue;
+    if (outputShape[index] !== expectedOutput[index]) {
+      throw new Error(
+        `ONNX output shape ${JSON.stringify(outputShape)} does not match ${JSON.stringify(expectedOutput)}.`,
+      );
     }
   }
-  return output;
-}
-
-function tensorForVariant(decoded, variant) {
-  const { data, info } = decoded;
-  if (variant === "global") {
-    const resized = resizeBilinear(data, info.width, info.height, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE);
-    return rgbPixelsToTensorData(resized, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE);
-  }
-  const plan = getDetectorCropPlan(info.width, info.height);
-  const resized = resizeBilinear(data, info.width, info.height, plan.width, plan.height);
-  if (variant === "center") {
-    const crop = cropAndResize(resized, plan.width, plan.height, plan.left, plan.top, AI_DETECTOR_INPUT_SIZE);
-    return rgbPixelsToTensorData(crop, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE);
-  }
-  const side = Math.max(1, Math.round(Math.min(info.width, info.height) * 0.5));
-  const maxLeft = Math.max(0, info.width - side);
-  const maxTop = Math.max(0, info.height - side);
-  const regions = [
-    [0, 0],
-    [maxLeft, 0],
-    [0, maxTop],
-    [maxLeft, maxTop],
-    [Math.round(maxLeft / 2), Math.round(maxTop / 2)],
-  ];
-  return regions.map(([left, top]) => {
-    const crop = cropAndResize(data, info.width, info.height, left, top, side);
-    return rgbPixelsToTensorData(crop, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE);
-  });
-}
-
-function resultFromLogit(logit) {
-  const probabilityRaw = sigmoid(logit);
-  const probabilityCalibrated = sigmoid(AI_DETECTOR_CALIBRATION_A * logit + AI_DETECTOR_CALIBRATION_B);
-  return {
-    rawLogit: logit,
-    probabilityRaw,
-    probabilityCalibrated,
-    assessment: assessProbability(probabilityCalibrated),
-  };
+  return { inputName, outputName, inputShape, outputShape };
 }
 
 async function decodeImage(path) {
@@ -156,43 +110,43 @@ async function decodeImage(path) {
   return { data, info };
 }
 
-function summarize(rows) {
-  const ai = rows.filter(row => row.label === "ai");
-  const real = rows.filter(row => row.label === "real");
-  const predictedAi = row => row.probabilityCalibrated >= AI_DETECTOR_HIGH_THRESHOLD;
-  const truePositive = ai.filter(predictedAi).length;
-  const trueNegative = real.filter(row => !predictedAi(row)).length;
-  const falsePositive = real.length - trueNegative;
-  const falseNegative = ai.length - truePositive;
-  const coverage = rows.filter(row => row.assessment !== "inconclusive").length / rows.length;
-  const generators = Object.groupBy(ai, row => row.generator);
-  return {
-    samples: rows.length,
-    ai: ai.length,
-    real: real.length,
-    confusionMatrix: { truePositive, falsePositive, trueNegative, falseNegative },
-    balancedAccuracy: ai.length && real.length
-      ? ((truePositive / ai.length) + (trueNegative / real.length)) / 2
-      : null,
-    genuineFalsePositiveRate: real.length ? falsePositive / real.length : null,
-    aiRecall: ai.length ? truePositive / ai.length : null,
-    inconclusiveRate: 1 - coverage,
-    coverage,
-    recallByGenerator: Object.fromEntries(Object.entries(generators).map(([generator, items]) => [
-      generator,
-      { samples: items.length, recall: items.filter(predictedAi).length / items.length },
-    ])),
-  };
-}
-
 async function main() {
+  const profilePath = resolve(argument("--profile", DEFAULT_PROFILE));
   const manifestPath = resolve(requireArgument("--manifest"));
   const modelPath = resolve(requireArgument("--model"));
   const outputPath = resolve(argument("--output", "reports/release-2026-10-28/ai-detector-benchmark.json"));
-  const manifest = parseManifest(await readFile(manifestPath, "utf8"), manifestPath);
+
+  const profileBytes = await readFile(profilePath);
+  const profile = validateDetectorProfile(JSON.parse(profileBytes.toString("utf8")));
+  const configHash = profileHash(profile);
+
+  // Report the versions actually pinned in package.json rather than literals
+  // that can silently drift from the installed dependencies.
+  const packageJson = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+  );
+  const runtimeVersions = {
+    onnxruntime: packageJson.dependencies?.["onnxruntime-node"] ?? "unknown",
+    sharp: packageJson.devDependencies?.sharp ?? packageJson.dependencies?.sharp ?? "unknown",
+  };
+
+  const manifestBytes = await readFile(manifestPath);
+  const manifest = parseManifest(
+    JSON.parse(manifestBytes.toString("utf8")),
+    path => (isAbsolute(path) ? path : resolve(dirname(manifestPath), path)),
+  );
+  const incomplete = manifest.filter(entry => entry.missingAuditFields.length > 0);
+  if (incomplete.length > 0) {
+    const fields = [...new Set(incomplete.flatMap(entry => entry.missingAuditFields))].sort();
+    console.warn(
+      `Manifest audit: ${incomplete.length}/${manifest.length} entries lack ${fields.join(", ")}; ` +
+        "recorded as unspecified in the results metadata.",
+    );
+  }
+  const manifestHash = sha256Hex(manifestBytes);
+
   const modelBytes = await readFile(modelPath);
-  if (modelBytes.byteLength !== AI_DETECTOR_MODEL_BYTES) throw new Error(`Model size mismatch: ${modelBytes.byteLength} bytes.`);
-  if (hash(modelBytes) !== AI_DETECTOR_MODEL_SHA256) throw new Error("Model SHA-256 does not match the pinned Detectra artifact.");
+  verifyModelArtifact(modelBytes, profile);
 
   const sessionStartedAt = performance.now();
   const session = await ort.InferenceSession.create(modelBytes, {
@@ -200,33 +154,44 @@ async function main() {
     graphOptimizationLevel: "all",
   });
   const sessionCreateMs = Math.round(performance.now() - sessionStartedAt);
+  const contract = verifyOnnxContract(session, profile);
+
+  const inputSize = profile.preprocessing.crop.size;
   const warmupStartedAt = performance.now();
-  const warmupInput = new ort.Tensor("float32", new Float32Array(3 * AI_DETECTOR_INPUT_SIZE * AI_DETECTOR_INPUT_SIZE), [1, 3, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE]);
-  await session.run({ [session.inputNames[0]]: warmupInput });
+  const warmupInput = new ort.Tensor(
+    "float32",
+    new Float32Array(3 * inputSize * inputSize),
+    [1, 3, inputSize, inputSize],
+  );
+  await session.run({ [contract.inputName]: warmupInput });
   const warmupMs = Math.round(performance.now() - warmupStartedAt);
+
   const rows = [];
   const seenHashes = new Map();
   for (const entry of manifest) {
     const bytes = await readFile(entry.path);
-    const fileHash = hash(bytes);
-    if (seenHashes.has(fileHash)) throw new Error(`Duplicate image content: ${entry.filename} and ${seenHashes.get(fileHash)}`);
+    const fileHash = sha256Hex(bytes);
+    if (seenHashes.has(fileHash)) {
+      throw new Error(`Duplicate image content: ${entry.filename} and ${seenHashes.get(fileHash)}`);
+    }
     seenHashes.set(fileHash, entry.filename);
     const decoded = await decodeImage(entry.path);
-    for (const variant of VARIANTS) {
-      const tensors = tensorForVariant(decoded, variant);
-      const list = Array.isArray(tensors) ? tensors : [tensors];
+    for (const variant of profile.variants) {
+      const plan = buildVariantTensors(decoded.data, decoded.info.width, decoded.info.height, variant, profile);
       const started = performance.now();
       const logits = [];
-      for (const tensorData of list) {
-        const tensor = new ort.Tensor("float32", tensorData, [1, 3, AI_DETECTOR_INPUT_SIZE, AI_DETECTOR_INPUT_SIZE]);
-        const output = await session.run({ [session.inputNames[0]]: tensor });
-        logits.push(Number(output[session.outputNames[0]].data[0]));
+      for (const tensorData of plan.tensors) {
+        const tensor = new ort.Tensor("float32", tensorData, [1, 3, inputSize, inputSize]);
+        const output = await session.run({ [contract.inputName]: tensor });
+        logits.push(Number(output[contract.outputName].data[0]));
       }
       const inferenceMs = Math.round(performance.now() - started);
-      const rawLogit = logits.reduce((sum, value) => sum + value, 0) / logits.length;
-      const result = resultFromLogit(rawLogit);
+      const rawLogit = aggregateRegionLogits(logits, plan.aggregation);
+      const probabilityRaw = sigmoid(rawLogit);
+      const probabilityCalibrated = calibrateLogit(rawLogit, profile.calibration);
       rows.push({
         filename: entry.filename,
+        category: entry.category,
         source: entry.source,
         provenance: entry.provenance,
         license: entry.license,
@@ -234,65 +199,140 @@ async function main() {
         label: entry.label,
         generator: entry.generator,
         sha256: fileHash,
-        variant,
+        variant: variant.name,
         width: decoded.info.width,
         height: decoded.info.height,
         inferenceMs,
-        ...(logits.length > 1 ? { regionLogits: logits, aggregation: "mean" } : {}),
-        ...result,
+        aggregation: plan.aggregation,
+        ...(plan.tensors.length > 1 ? { regionLogits: logits, regions: plan.regions } : {}),
+        rawLogit,
+        probabilityRaw,
+        probabilityCalibrated,
+        assessment: assessProbability(probabilityCalibrated, profile.thresholds),
       });
     }
   }
-  const report = {
-    model: {
-      version: AI_DETECTOR_MODEL_VERSION,
-      sha256: AI_DETECTOR_MODEL_SHA256,
-      bytes: AI_DETECTOR_MODEL_BYTES,
-      runtime: "onnxruntime-node CPU",
-      preprocessing: "shortest-edge 440px, center crop 384px, RGB ImageNet normalization; Node decode/resize is a deterministic approximation of browser Canvas 2D and must be cross-checked before treating browser drift as a model drift",
-      crossRuntimeTolerance: "Golden raw-logit tolerance defaults to 0.001; investigate larger browser/runtime differences rather than changing expected values.",
-      calibration: { a: AI_DETECTOR_CALIBRATION_A, b: AI_DETECTOR_CALIBRATION_B },
-      thresholds: { low: AI_DETECTOR_LOW_THRESHOLD, high: AI_DETECTOR_HIGH_THRESHOLD },
-      multiCropAggregation: "mean of center plus four corner crops; maximum score is not used",
-    },
-    timing: { sessionCreateMs, sessionWarmupMs: warmupMs, coldStartupMs: sessionCreateMs + warmupMs },
-    variants: Object.fromEntries(VARIANTS.map(variant => [
-      variant,
+
+  const variantConfigs = Object.fromEntries(
+    profile.variants.map(variant => [
+      variant.name,
       {
-        summary: summarize(rows.filter(row => row.variant === variant)),
-        rows: rows.filter(row => row.variant === variant),
+        policy: variant.policy,
+        aggregation: variant.aggregation,
+        ...(variant.experiment
+          ? { experiment: variant.experiment, geometry: profile.experiments?.[variant.experiment] }
+          : {}),
       },
-    ])),
-    limitations: manifest.some(entry => entry.label === "real")
-      ? []
-      : ["No genuine-image entries were supplied; false-positive rate and balanced accuracy are unavailable."],
+    ]),
+  );
+
+  const metadata = buildRunMetadata({
+    profile,
+    profilePath: displayPath(profilePath),
+    profileSha256: configHash,
+    manifestPath,
+    manifestSha256: manifestHash,
+    manifest,
+    runtime: {
+      node: process.version,
+      platform: process.platform,
+      arch: process.arch,
+      onnxruntime: runtimeVersions.onnxruntime,
+      sharp: runtimeVersions.sharp,
+      executionProvider: "cpu",
+      graphOptimizationLevel: "all",
+    },
+    timing: {
+      sessionCreateMs,
+      sessionWarmupMs: warmupMs,
+      coldStartupMs: sessionCreateMs + warmupMs,
+    },
+    variantConfigs,
+  });
+
+  const report = {
+    ...metadata,
+    onnxContract: contract,
+    variants: Object.fromEntries(
+      profile.variants.map(variant => [
+        variant.name,
+        {
+          config: variantConfigs[variant.name],
+          summary: summarizePredictions(
+            rows.filter(row => row.variant === variant.name),
+            profile.thresholds,
+          ),
+          rows: rows.filter(row => row.variant === variant.name),
+        },
+      ]),
+    ),
+    limitations: [
+      ...(manifest.some(entry => entry.label === "real")
+        ? []
+        : ["No genuine-image entries were supplied; false-positive rate and balanced accuracy are unavailable."]),
+      ...(manifest.some(entry => entry.label === "ai")
+        ? []
+        : ["No AI-generated entries were supplied; AI recall and balanced accuracy are unavailable."]),
+      "Decoding and resizing use Node sharp bilinear sampling, a deterministic approximation of browser Canvas 2D; cross-runtime drift must be measured before treating it as model drift.",
+    ],
   };
+
   await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`);
+
   const csvPath = outputPath.replace(/\.json$/i, ".csv");
-  const csvHeader = ["filename", "label", "generator", "variant", "sha256", "rawLogit", "probabilityRaw", "probabilityCalibrated", "assessment", "inferenceMs"].join(",");
-  const csvRows = rows.map(row => [
-    JSON.stringify(relative(dirname(outputPath), row.filename)),
-    row.label,
-    row.generator,
-    row.variant,
-    row.sha256,
-    row.rawLogit,
-    row.probabilityRaw,
-    row.probabilityCalibrated,
-    row.assessment,
-    row.inferenceMs,
-  ].join(","));
+  const csvHeader = [
+    "filename",
+    "category",
+    "label",
+    "generator",
+    "variant",
+    "sha256",
+    "rawLogit",
+    "probabilityRaw",
+    "probabilityCalibrated",
+    "assessment",
+    "inferenceMs",
+  ].join(",");
+  const csvRows = rows.map(row =>
+    [
+      JSON.stringify(relative(dirname(outputPath), row.filename)),
+      row.category,
+      row.label,
+      row.generator,
+      row.variant,
+      row.sha256,
+      row.rawLogit,
+      row.probabilityRaw,
+      row.probabilityCalibrated,
+      row.assessment,
+      row.inferenceMs,
+    ].join(","),
+  );
   await writeFile(csvPath, `${csvHeader}\n${csvRows.join("\n")}\n`);
-  console.log(JSON.stringify({
-    output: outputPath,
-    csv: csvPath,
-    samples: manifest.length,
-    variants: VARIANTS,
-    sessionCreateMs,
-    warmupMs,
-    summaries: Object.fromEntries(VARIANTS.map(variant => [variant, report.variants[variant].summary])),
-    limitations: report.limitations,
-  }, null, 2));
+
+  console.log(
+    JSON.stringify(
+      {
+        output: outputPath,
+        csv: csvPath,
+        profile: { id: profile.id, path: displayPath(profilePath), sha256: configHash },
+        model: { sha256: profile.model.sha256, bytes: profile.model.bytes, revision: profile.model.revision },
+        manifest: { sha256: manifestHash, samples: manifest.length },
+        variants: profile.variants.map(variant => variant.name),
+        sessionCreateMs,
+        warmupMs,
+        summaries: Object.fromEntries(
+          profile.variants.map(variant => [
+            variant.name,
+            report.variants[variant.name].summary,
+          ]),
+        ),
+        limitations: report.limitations,
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 main().catch(error => {
