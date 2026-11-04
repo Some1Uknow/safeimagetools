@@ -6,7 +6,7 @@ import { DocumentSettings } from "./DocumentSettings";
 import { ImageSettings } from "./ImageSettings";
 import { WatermarkSettings } from "./WatermarkSettings";
 
-export function UtilitySettingsPanel({ id, settings, setSettings, asset, setAsset, sourceFormats, sourceCount }: {
+export function UtilitySettingsPanel({ id, settings, setSettings, asset, setAsset, sourceFormats, sourceCount, sourceWidth, sourceHeight }: {
   id: UtilityToolId;
   settings: UtilitySettings;
   setSettings: (patch: UtilitySettings) => void;
@@ -14,10 +14,12 @@ export function UtilitySettingsPanel({ id, settings, setSettings, asset, setAsse
   setAsset?: (asset: File | null) => void;
   sourceFormats?: UtilityImageFormat[] | null;
   sourceCount?: number;
+  sourceWidth?: number;
+  sourceHeight?: number;
 }) {
   if (id === "watermark-image") return <WatermarkSettings settings={settings} setSettings={setSettings} asset={asset ?? null} setAsset={setAsset ?? (() => {})} />;
   if (["blur-face", "resize-cm-mm", "circle-crop", "resize-pixels-kb", "signature-resizer"].includes(id)) {
-    return <ImageSettings id={id} settings={settings} setSettings={setSettings} />;
+    return <ImageSettings id={id} settings={settings} setSettings={setSettings} sourceWidth={sourceWidth} sourceHeight={sourceHeight} />;
   }
   if (id === "photo-collage" || id === "combine-images") {
     return <CompositionSettings id={id} settings={settings} setSettings={setSettings} sourceFormats={sourceFormats} sourceCount={sourceCount} />;

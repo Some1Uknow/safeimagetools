@@ -20,6 +20,11 @@ import { outputExtension, outputMime } from "../output-format";
 import type { UtilityImageFormat, UtilityInput, UtilityOutput } from "./types";
 import { drawBatchWatermark } from "../batch/watermark";
 import { toBatchWatermarkSettings } from "./watermark-settings";
+import {
+  drawCircleCrop,
+  getCircleCropOutputSize,
+  getCircleCropValues,
+} from "../circle-crop";
 
 function numberSetting(settings: UtilityInput["settings"], key: string, fallback: number) {
   const raw = settings[key];
@@ -245,19 +250,14 @@ export async function processCircleCrop(file: File, input: UtilityInput): Promis
   const bitmap = await decodeImage(file, undefined, input.signal);
   let canvas: HTMLCanvasElement | null = null;
   try {
-    const side = Math.min(bitmap.width, bitmap.height);
-    const sx = (bitmap.width - side) / 2;
-    const sy = (bitmap.height - side) / 2;
-    const prepared = makeCanvas(side, side);
+    const values = getCircleCropValues(input.settings, bitmap.width, bitmap.height);
+    const size = getCircleCropOutputSize(values, bitmap.width, bitmap.height);
+    const prepared = makeCanvas(size, size);
     canvas = prepared.canvas;
-    const { context } = prepared;
-    context.beginPath();
-    context.arc(side / 2, side / 2, side / 2, 0, Math.PI * 2);
-    context.clip();
-    context.drawImage(bitmap, sx, sy, side, side, 0, 0, side, side);
+    drawCircleCrop(prepared.context, bitmap, values, bitmap.width, bitmap.height, size);
     const blob = await encodeImageCanvas(canvas, format);
     input.signal?.throwIfAborted();
-    return output(blob, addSuffix(file.name, "circle", outputExtension(format)), side, side,
+    return output(blob, addSuffix(file.name, "circle", outputExtension(format)), size, size,
       sourceFormat === "jpeg" ? "JPEG has no transparency, so this circle crop downloads as PNG with transparent corners." : undefined);
   } finally {
     bitmap.close();

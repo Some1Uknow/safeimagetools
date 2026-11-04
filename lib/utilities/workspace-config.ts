@@ -78,7 +78,7 @@ export const utilityWorkspaceConfig: Record<UtilityToolId, UtilityWorkspaceConfi
     uploadHint: "Still JPG, PNG, or WebP · 1 image · up to 25 MB and 24 MP",
     multiple: false,
     maxFiles: 1,
-    defaults: {},
+    defaults: { centerX: 50, centerY: 50, diameter: 100, zoom: 1 },
   },
   "photo-collage": {
     acceptedFiles: stillImages,
