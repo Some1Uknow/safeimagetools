@@ -11,6 +11,7 @@ import { processBillingInbox, pruneBillingRows, reconcileStaleSubscriptions } fr
 import { runImageMaintenance } from "./image-maintenance.mjs";
 import { createApiGateway } from "./api-gateway.mjs";
 import { startResourceMetrics } from "./resource-metrics.mjs";
+import { parseImageIdleSleepMs, shouldSleepImageChild } from "./image-idle-policy.mjs";
 
 const databaseUrl = process.env.DATABASE_UNPOOLED_URL ?? process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("Set DATABASE_UNPOOLED_URL or DATABASE_URL before starting the Premium parent service.");
@@ -51,6 +52,11 @@ let imagePollTimer;
 let imagePollInFlight = false;
 let imageChildClosing = false;
 let childRestartAttempt = 0;
+// Opt-in only: keep the already-validated worker admission gate open during idle model unload.
+const imageIdleSleepMs = parseImageIdleSleepMs(process.env.PREMIUM_IMAGE_IDLE_SLEEP_MS);
+let imageChildKnownWarm = false;
+let imageChildIdleStopping = false;
+let imageIdleSince = 0;
 
 async function setImageReadiness(ready, circuitOpen) {
   imageReady = ready;
@@ -93,7 +99,7 @@ async function startImageChild() {
       WHERE h.singleton = true AND a.singleton = true`,
   ).catch(() => ({ rows: [{ image_circuit_open: true, cost_breach: true }] }));
   if (health.rows[0]?.image_circuit_open || health.rows[0]?.cost_breach) return;
-  imageReady = false;
+  if (!imageChildKnownWarm) imageReady = false;
   const childPath = fileURLToPath(new URL("./image-child.mjs", import.meta.url));
   const child = fork(childPath, [], { stdio: ["ignore", "inherit", "inherit", "ipc"] });
   imageChild = child;
@@ -101,6 +107,8 @@ async function startImageChild() {
     if (!message || typeof message !== "object") return;
     if (message.type === "ready") {
       childRestartAttempt = 0;
+      imageChildKnownWarm = true;
+      imageIdleSince = Date.now();
       void setImageReadiness(true, null);
       scheduleImagePoll(1_000);
       return;
@@ -116,7 +124,15 @@ async function startImageChild() {
     }
   });
   child.on("exit", (code, signal) => {
+    const idleStopped = imageChildIdleStopping && !imageInFlight;
     if (imageChild === child) imageChild = undefined;
+    imageChildIdleStopping = false;
+    if (idleStopped && !closing) {
+      // Warmup succeeded earlier: readiness means jobs can still be admitted and wake the child.
+      scheduleImagePoll(1_000);
+      return;
+    }
+    imageIdleSince = 0;
     void setImageReadiness(false, null);
     const work = imageInFlight;
     if (work) {
@@ -148,15 +164,37 @@ async function pollImageQueue() {
   if (imagePollInFlight || closing) return;
   imagePollInFlight = true;
   try {
+    if (imageChildIdleStopping) {
+      scheduleImagePoll(1_000);
+      return;
+    }
+    if (imageIdleSleepMs > 0 && imageChildKnownWarm && imageReady && !imageChild) {
+      // Queue polling continues in the lightweight parent; no new public endpoint or secret.
+      const pending = await pool.query(`SELECT (
+        EXISTS (SELECT 1 FROM image_jobs WHERE state = 'queued')
+        OR EXISTS (SELECT 1 FROM image_renders WHERE state = 'queued')
+      ) AS has_work`);
+      if (pending.rows[0]?.has_work) await startImageChild();
+      scheduleImagePoll(pending.rows[0]?.has_work ? 1_000 : 5_000);
+      return;
+    }
     if (!imageReady || !imageChild?.connected || imageInFlight || tickInFlight) {
       scheduleImagePoll(imageReady ? 5_000 : 30_000);
       return;
     }
     const work = await claimNextImageWork({ pool });
     if (!work) {
+      if (!imageIdleSince) imageIdleSince = Date.now();
+      if (shouldSleepImageChild({ idleSleepMs: imageIdleSleepMs, idleSince: imageIdleSince, now: Date.now(), hasWork: Boolean(imageInFlight) })) {
+        imageChildIdleStopping = true;
+        imageChild?.kill("SIGTERM");
+        scheduleImagePoll(1_000);
+        return;
+      }
       scheduleImagePoll(5_000);
       return;
     }
+    imageIdleSince = 0;
     imageInFlight = { ...work, timeout: undefined };
     imageChild.send({ type: "process", kind: work.kind, id: work.id, leaseToken: work.leaseToken });
     imageInFlight.timeout = setTimeout(() => void expireHungImageWork(work), 90_000);
