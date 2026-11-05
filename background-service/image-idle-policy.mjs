@@ -12,3 +12,7 @@ export function shouldSleepImageChild({ idleSleepMs, idleSince, now, hasWork }) 
   return idleSleepMs > 0 && idleSince > 0 && Number.isFinite(now)
     && now - idleSince >= idleSleepMs && !hasWork;
 }
+// The admission flag can remain true while a cold child warms; never dispatch until it signals ready.
+export function canDispatchImageWork({ admissionReady, childWarm, connected, hasWork, maintenanceInFlight }) {
+  return Boolean(admissionReady && childWarm && connected && !hasWork && !maintenanceInFlight);
+}

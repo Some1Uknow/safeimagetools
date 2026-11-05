@@ -11,7 +11,7 @@ import { processBillingInbox, pruneBillingRows, reconcileStaleSubscriptions } fr
 import { runImageMaintenance } from "./image-maintenance.mjs";
 import { createApiGateway } from "./api-gateway.mjs";
 import { startResourceMetrics } from "./resource-metrics.mjs";
-import { parseImageIdleSleepMs, shouldSleepImageChild } from "./image-idle-policy.mjs";
+import { parseImageIdleSleepMs, shouldSleepImageChild, canDispatchImageWork } from "./image-idle-policy.mjs";
 
 const databaseUrl = process.env.DATABASE_UNPOOLED_URL ?? process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("Set DATABASE_UNPOOLED_URL or DATABASE_URL before starting the Premium parent service.");
@@ -55,6 +55,7 @@ let childRestartAttempt = 0;
 // Opt-in only: keep the already-validated worker admission gate open during idle model unload.
 const imageIdleSleepMs = parseImageIdleSleepMs(process.env.PREMIUM_IMAGE_IDLE_SLEEP_MS);
 let imageChildKnownWarm = false;
+let imageChildWarm = false;
 let imageChildIdleStopping = false;
 let imageIdleSince = 0;
 
@@ -102,12 +103,14 @@ async function startImageChild() {
   if (!imageChildKnownWarm) imageReady = false;
   const childPath = fileURLToPath(new URL("./image-child.mjs", import.meta.url));
   const child = fork(childPath, [], { stdio: ["ignore", "inherit", "inherit", "ipc"] });
+  imageChildWarm = false;
   imageChild = child;
   child.on("message", (message) => {
     if (!message || typeof message !== "object") return;
     if (message.type === "ready") {
       childRestartAttempt = 0;
       imageChildKnownWarm = true;
+      imageChildWarm = true;
       imageIdleSince = Date.now();
       void setImageReadiness(true, null);
       scheduleImagePoll(1_000);
@@ -126,6 +129,7 @@ async function startImageChild() {
   child.on("exit", (code, signal) => {
     const idleStopped = imageChildIdleStopping && !imageInFlight;
     if (imageChild === child) imageChild = undefined;
+    imageChildWarm = false;
     imageChildIdleStopping = false;
     if (idleStopped && !closing) {
       // Warmup succeeded earlier: readiness means jobs can still be admitted and wake the child.
@@ -178,8 +182,8 @@ async function pollImageQueue() {
       scheduleImagePoll(pending.rows[0]?.has_work ? 1_000 : 5_000);
       return;
     }
-    if (!imageReady || !imageChild?.connected || imageInFlight || tickInFlight) {
-      scheduleImagePoll(imageReady ? 5_000 : 30_000);
+    if (!canDispatchImageWork({ admissionReady: imageReady, childWarm: imageChildWarm, connected: Boolean(imageChild?.connected), hasWork: Boolean(imageInFlight), maintenanceInFlight: tickInFlight })) {
+      scheduleImagePoll(imageReady ? 1_000 : 30_000);
       return;
     }
     const work = await claimNextImageWork({ pool });
