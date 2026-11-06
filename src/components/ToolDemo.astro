@@ -40,12 +40,22 @@ const {
   fill = false,
 } = Astro.props;
 const toolThumbnails: Record<string, string> = {
+  "editor": "/tools/thumbnails/editor.webp",
+  "exif-viewer": "/tools/thumbnails/exif-viewer.webp",
+  "rotate-image": "/tools/thumbnails/rotate-image.webp",
+  "flip-image": "/tools/thumbnails/flip-image.webp",
+  "batch-compress": "/tools/thumbnails/batch-compress.webp",
+  "batch-convert": "/tools/thumbnails/batch-convert.webp",
+  "jpg-to-pdf": "/tools/thumbnails/jpg-to-pdf.webp",
+  "png-to-pdf": "/tools/thumbnails/png-to-pdf.webp",
+  "pdf-to-jpg": "/tools/thumbnails/pdf-to-jpg.webp",
+  "pdf-to-png": "/tools/thumbnails/pdf-to-png.webp",
   "ai-image-detector": "/tools/thumbnails/ai-image-detector.webp",
   "redact-image": "/tools/thumbnails/redact-image.webp",
   "remove-image-metadata": "/tools/thumbnails/remove-image-metadata.webp",
   "passport-photo-maker": "/tools/thumbnails/passport-photo-maker.webp",
   "bulk-crop": "/tools/thumbnails/bulk-crop.webp",
-  "batch-resize": "/tools/thumbnails/bulk-image-resizer.webp",
+  "batch-resize": "/tools/thumbnails/batch-resize.webp",
   "bulk-background-remover": "/tools/thumbnails/bulk-background-remover.webp",
   "image-to-avif": "/tools/thumbnails/image-to-avif.webp",
   "blur-face": "/tools/thumbnails/blur-face.webp",
@@ -75,9 +85,26 @@ const toolThumbnails: Record<string, string> = {
   "image-enhancer": "/tools/thumbnails/image-enhancer.webp",
   "gemini-watermark-remover": "/tools/thumbnails/gemini-watermark-remover.webp",
   "blur-background": "/tools/thumbnails/blur-background.webp",
+  "compress-image": "/tools/thumbnails/compress-image.webp",
+  "compress-image-to-50kb": "/tools/thumbnails/compress-image-to-50kb.webp",
+  "compress-image-to-100kb": "/tools/thumbnails/compress-image-to-100kb.webp",
+  "resize-image-1080x1080": "/tools/thumbnails/resize-image-1080x1080.webp",
+  "resize-image-1080x1920": "/tools/thumbnails/resize-image-1080x1920.webp",
+  "resize-image-1920x1080": "/tools/thumbnails/resize-image-1920x1080.webp",
+  "resize-image-512x512": "/tools/thumbnails/resize-image-512x512.webp",
+  "square-image": "/tools/thumbnails/square-image.webp",
+  "passport-size-photo": "/tools/thumbnails/passport-size-photo.webp",
+  "convert-image": "/tools/thumbnails/convert-image.webp",
+  "heic-to-jpg": "/tools/thumbnails/heic-to-jpg.webp",
+  "jpg-to-png": "/tools/thumbnails/jpg-to-png.webp",
+  "png-to-jpg": "/tools/thumbnails/png-to-jpg.webp",
+  "jpg-to-webp": "/tools/thumbnails/jpg-to-webp.webp",
+  "png-to-webp": "/tools/thumbnails/png-to-webp.webp",
+  "webp-to-jpg": "/tools/thumbnails/webp-to-jpg.webp",
+  "webp-to-png": "/tools/thumbnails/webp-to-png.webp",
 };
 const toolThumbnail = slug ? toolThumbnails[slug] : undefined;
-const catalogueImageSizes = "(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) calc((100vw - 88px) / 2), (max-width: 1344px) calc((100vw - 176px) / 5), 230px";
+const catalogueImageSizes = "(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) calc((100vw - 88px) / 2), (max-width: 1279px) calc((100vw - 124px) / 4), (max-width: 1344px) calc((100vw - 152px) / 5), 238px";
 const heightClass = compact ? (fill ? "h-full" : "aspect-[4/3]") : "h-[116px]";
 const cropFrameClass = {
   "1:1": "left-[32%] top-[10%] aspect-square w-[36%]",
@@ -134,8 +161,16 @@ const conversionHint = conversion?.outputFormat === "jpeg"
 
 {toolThumbnail && (
   <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
+    <picture>
+      <source
+        type="image/avif"
+        srcset={`${toolThumbnail.replace(".webp", "-384.avif")} 384w, ${toolThumbnail.replace(".webp", ".avif")} 720w`}
+        sizes={catalogueImageSizes}
+      />
     <img
       src={toolThumbnail}
+      srcset={`${toolThumbnail.replace(".webp", "-384.webp")} 384w, ${toolThumbnail} 720w`}
+      sizes={catalogueImageSizes}
       alt=""
       width="720"
       height="405"
@@ -144,6 +179,7 @@ const conversionHint = conversion?.outputFormat === "jpeg"
       fetchpriority={priority ? "high" : undefined}
       class="absolute inset-0 h-full w-full object-cover"
     />
+    </picture>
   </div>
 )}
 

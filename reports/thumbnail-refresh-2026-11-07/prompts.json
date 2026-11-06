@@ -1,0 +1,154 @@
+{
+  "mode": "built-in image_gen",
+  "shared": "Use case: ads-marketing\nAsset type: image-tool catalogue thumbnail, landscape 16:9, a single finished image.\nStyle/medium: polished editorial product illustration combining photorealistic photos and crisp dimensional paper/UI objects. Warm ivory background #f4f1e9, charcoal details, cobalt blue #4863dc accents except red PDF document. Straight-on composition; large simple objects, soft grounded shadows. Keep all important objects and text inside central 85% with generous outer margins. Bold minimal sans-serif labels readable at 230px wide. No marketing headline, no extra text beyond requested labels, no brand logo or watermark unless demonstrating watermark tool. No decorative clutter.\nPrimary request: ",
+  "assets": [
+    {
+      "slug": "image-to-pdf",
+      "scene": "Two large upright FILE cards, left source IMAGE, right output PDF, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'IMAGE' or 'PDF' below its photo. The PDF card MUST look like a recognizable red PDF document icon: folded upper corner, bold red border and solid RED footer with large WHITE 'PDF' text. The photo is embedded INSIDE that PDF document. Other card is a simple photographic image file with blue format label. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "jpg-to-pdf",
+      "scene": "Two large upright FILE cards, left source JPG, right output PDF, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'JPG' or 'PDF' below its photo. The PDF card MUST look like a recognizable red PDF document icon: folded upper corner, bold red border and solid RED footer with large WHITE 'PDF' text. The photo is embedded INSIDE that PDF document. Other card is a simple photographic image file with blue format label. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "png-to-pdf",
+      "scene": "Two large upright FILE cards, left source PNG, right output PDF, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'PNG' or 'PDF' below its photo. The PDF card MUST look like a recognizable red PDF document icon: folded upper corner, bold red border and solid RED footer with large WHITE 'PDF' text. The photo is embedded INSIDE that PDF document. Other card is a simple photographic image file with blue format label. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "pdf-to-image",
+      "scene": "Two large upright FILE cards, left source PDF, right output IMAGE, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'PDF' or 'IMAGE' below its photo. The PDF card MUST look like a recognizable red PDF document icon: folded upper corner, bold red border and solid RED footer with large WHITE 'PDF' text. The photo is embedded INSIDE that PDF document. Other card is a simple photographic image file with blue format label. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "pdf-to-jpg",
+      "scene": "Two large upright FILE cards, left source PDF, right output JPG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'PDF' or 'JPG' below its photo. The PDF card MUST look like a recognizable red PDF document icon: folded upper corner, bold red border and solid RED footer with large WHITE 'PDF' text. The photo is embedded INSIDE that PDF document. Other card is a simple photographic image file with blue format label. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "pdf-to-png",
+      "scene": "Two large upright FILE cards, left source PDF, right output PNG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'PDF' or 'PNG' below its photo. The PDF card MUST look like a recognizable red PDF document icon: folded upper corner, bold red border and solid RED footer with large WHITE 'PDF' text. The photo is embedded INSIDE that PDF document. Other card is a simple photographic image file with blue format label. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "image-to-avif",
+      "scene": "Two large upright FILE cards, left source JPG / PNG, right output AVIF, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'JPG / PNG' or 'AVIF' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "convert-image",
+      "scene": "Two large upright FILE cards, left source JPG, right output PNG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'JPG' or 'PNG' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "heic-to-jpg",
+      "scene": "Two large upright FILE cards, left source HEIC, right output JPG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'HEIC' or 'JPG' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "jpg-to-png",
+      "scene": "Two large upright FILE cards, left source JPG, right output PNG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'JPG' or 'PNG' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "png-to-jpg",
+      "scene": "Two large upright FILE cards, left source PNG, right output JPG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'PNG' or 'JPG' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "jpg-to-webp",
+      "scene": "Two large upright FILE cards, left source JPG, right output WebP, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'JPG' or 'WebP' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "png-to-webp",
+      "scene": "Two large upright FILE cards, left source PNG, right output WebP, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'PNG' or 'WebP' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "webp-to-jpg",
+      "scene": "Two large upright FILE cards, left source WebP, right output JPG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'WebP' or 'JPG' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "webp-to-png",
+      "scene": "Two large upright FILE cards, left source WebP, right output PNG, with a thick cobalt rightward arrow between them. Both file cards contain the EXACT SAME photorealistic colorful mountain-lake photo, equally sized, uncropped and unchanged. Each card has a huge bold readable format label 'WebP' or 'PNG' below its photo. White folded-corner document cards and large cobalt format badges. Show format conversion, never photo shrinking. Labels and arrow must read at thumbnail size."
+    },
+    {
+      "slug": "passport-size-photo",
+      "scene": "A photorealistic passport headshot of an adult woman facing directly forward with neutral expression and plain white background, visibly square photo frame. Cobalt crop corners, a faint head-position guide, horizontal and vertical dimension arrows. Large clear blue label '600 × 600'. No landscape, no booklet, no approval badge."
+    },
+    {
+      "slug": "image-to-base64",
+      "scene": "A large photographic red flower image file on left, thick cobalt arrow rightward, on right a dark code panel with one large readable cyan line 'data:image/png;base64,' and two shorter lines of alphanumeric code beneath. One large blue 'Base64' badge. Keep flower intact; no dissolving pixels."
+    },
+    {
+      "slug": "rotate-image",
+      "scene": "Two equal white photo frames show the EXACT SAME asymmetrical studio photograph: a tall red vase on the left and a short yellow bowl on the right on an ivory shelf. Left frame upright landscape, right frame rotated clockwise by EXACTLY 90 degrees including all its contents, now portrait. One thick blue curved clockwise arrow and large '90°' badge. The objects must visibly rotate with the photo, not remain upright."
+    },
+    {
+      "slug": "flip-image",
+      "scene": "Two equal photo frames side by side show the EXACT SAME photograph of a red mug with its handle pointing right and a small green plant on its left. Right photo is exact HORIZONTAL MIRROR: mug handle points left, plant is on its right. A thin dotted vertical mirror axis between the photos and large blue opposing horizontal arrows. Both photos same size. Show actual mirrored positions."
+    },
+    {
+      "slug": "batch-convert",
+      "scene": "On left THREE overlapping photo file cards with prominent source labels 'JPG', 'PNG', 'HEIC', containing flower, mountain and bicycle photos respectively. Thick cobalt arrow rightward. On right THREE corresponding output file cards, ALL prominently labeled 'WebP', same three photos intact. Make batch conversion obvious, not a lone photo."
+    },
+    {
+      "slug": "batch-compress",
+      "scene": "On left a neat stack of THREE photographic image cards (flower, mountain, bicycle), on right the SAME THREE image cards SAME physical size and resolution. Bold blue arrow between groups. Large clearly readable badge '8 MB' under left, large blue badge '900 KB' under right. A blue shrinking file-size meter underneath, no changed photo dimensions."
+    },
+    {
+      "slug": "compress-image",
+      "scene": "Two equally sized photographic mountain-lake image cards side by side, identical photo content and dimensions. Thick blue right arrow. Large bold '2.4 MB' badge below left and large cobalt '240 KB' badge below right. Thin file-size bars show reduction. Do NOT shrink image frames; only file bytes decrease."
+    },
+    {
+      "slug": "compress-image-to-50kb",
+      "scene": "Two equally sized photographic mountain-lake image cards side by side, identical photo content and dimensions. Thick blue right arrow. Large bold '1.2 MB' badge below left and large cobalt '≤ 50 KB' badge below right. Thin file-size bars show reduction. Do NOT shrink image frames; only file bytes decrease."
+    },
+    {
+      "slug": "compress-image-to-100kb",
+      "scene": "Two equally sized photographic mountain-lake image cards side by side, identical photo content and dimensions. Thick blue right arrow. Large bold '1.2 MB' badge below left and large cobalt '≤ 100 KB' badge below right. Thin file-size bars show reduction. Do NOT shrink image frames; only file bytes decrease."
+    },
+    {
+      "slug": "resize-image",
+      "scene": "Large landscape photo of a red bicycle beside a canal on left, smaller proportional SAME uncropped bicycle photo on right. Cobalt rightward arrow between them, dimension arrows underneath. Very large readable labels '1600 × 1200' and '800 × 600'. This is pixel resizing, preserve aspect ratio and content."
+    },
+    {
+      "slug": "resize-pixels-kb",
+      "scene": "Large photographic red bicycle beside a canal on left, smaller proportional same photo on right with blue width and height measurement arrows. Thick cobalt rightward conversion arrow. Two large prominent output badges below right: '800 × 600' and '≤ 100 KB'. Make pixel dimensions AND file size both readable."
+    },
+    {
+      "slug": "bulk-crop",
+      "scene": "On left THREE small photographic originals stacked vertically: mountain, flower and bicycle. Each has the same prominent blue square crop selection outline and dimmed outside area. Bold right arrow leads to THREE corresponding square output photos on right stacked vertically, visibly cropped to selected central subjects. Clear one-to-one correspondence; no collage."
+    },
+    {
+      "slug": "batch-resize",
+      "scene": "THREE overlapping original photographic cards on left of a flower, mountain and bicycle, differing sizes. Thick cobalt arrow rightward. On right THREE corresponding photo cards all the same square dimensions with blue measurement guides and one large common label '800 × 800'. All three outputs obvious. Batch resizing, no collage."
+    },
+    {
+      "slug": "og-image-generator",
+      "scene": "A large recognizable social link preview card: photorealistic mountain-lake banner at top, bold dark actual headline 'Explore the outdoors' on the photo, short 'example.com' URL below with two text lines. The wide preview frame has blue outer dimension arrows and a large blue '1200 × 630' badge. Small chain-link symbol near the card. Clear finished share-preview image rather than empty text overlay."
+    },
+    {
+      "slug": "gif-maker",
+      "scene": "Three overlapping photographic frames on left showing a red ball above, touching and bouncing away from an ivory surface. Thick cobalt arrow to ONE large photo card on right containing the red ball with a subtle bounce trail and a large curved blue LOOP arrow. Prominent large 'GIF' badge on output. Show separate frames becoming one looping GIF, not video."
+    },
+    {
+      "slug": "video-to-gif",
+      "scene": "On left a dark filmstrip with THREE photo frames of a yellow kite in blue sky and a clearly visible play triangle, large label 'VIDEO'. Thick blue rightward arrow leads to ONE photo card of the same yellow kite, circular blue looping arrow overlay, large blue 'GIF' badge. Clear video input → GIF output."
+    },
+    {
+      "slug": "compress-gif",
+      "scene": "Two equal-sized photo cards of a red bouncing ball side by side, both with small circular loop symbols and large 'GIF' badges. Thick blue right arrow between. Large file-size labels '4 MB' left and '800 KB' right plus a shrinking file-size meter below. Same frame sizes and colors; ONLY file bytes decrease."
+    },
+    {
+      "slug": "watermark-image",
+      "scene": "Two equally sized photographs of a mountain lake side by side. Left is pristine, right is identical but with a LARGE clearly visible semi-transparent white '© YOUR NAME' text watermark across the lower center. Thick cobalt rightward arrow between. Subtle blue selection handles around watermark in output. Watermark must be legible at small card size."
+    },
+    {
+      "slug": "bulk-watermark",
+      "scene": "On left THREE overlapping pristine photographic cards: flower, mountain and bicycle. Thick blue right arrow leads to THREE corresponding photos on right, EACH with a large visible white semi-transparent '© YOUR NAME' watermark across the image. Make watermark marks large enough to read at thumbnail scale. Batch watermarking, no collage."
+    },
+    {
+      "slug": "square-image",
+      "scene": "A wide rectangular photographic portrait of an adult woman against a muted green studio backdrop on left. Thick blue right arrow leads to a visibly SQUARE white canvas on right containing the SAME entire wide photograph centered with clear white padding ABOVE and BELOW it. Show fitting an image into a square without cropping the photograph or stretching it. Cobalt square boundary and subtle 1:1 badge."
+    },
+    {
+      "slug": "editor",
+      "scene": "A large simple image-editor window showing a photographic mountain lake with a visible cobalt crop rectangle and corner handles. Recognizable vertical editing toolbar along left: crop, sliders, rotate, brush icons. Short blue slider controls to right, large central photograph dominates. No tiny paragraphs, no fake logos. Immediately recognizable as editing a photo."
+    },
+    {
+      "slug": "exif-viewer",
+      "scene": "A large photographic mountain-lake photo card on left with magnifying glass overlapping its corner. On right an attached clean metadata inspection panel with THREE large readable rows: 'GPS' with red location pin; 'Camera' with camera icon; 'Date' with calendar icon. Clear bold blue 'EXIF' header. A dotted link connects photo to metadata panel. All details SHOWN intact, nothing crossed out or removed."
+    }
+  ]
+}
