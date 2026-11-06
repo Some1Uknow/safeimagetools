@@ -34,6 +34,7 @@ const textTranslations: Record<string, Record<string, string>> = {
     "Edit, crop, resize, compress, convert, and enhance images in your browser. Free to use with no watermark. Most tools work offline, so local edits stay on your device.": "Modifiez, rognez, redimensionnez, compressez, convertissez et améliorez vos images dans votre navigateur. Utilisation gratuite, sans filigrane. La plupart des outils fonctionnent hors ligne : vos modifications restent sur votre appareil.",
     "Free online image editor without watermark": "Éditeur d’images en ligne gratuit sans filigrane",
     "Resize Image Online for Free | SafeImageTools": "Redimensionner une image en ligne gratuitement | SafeImageTools",
+    "Resize Images Online – Exact Pixels & Dimensions": "Redimensionner une image en ligne gratuitement",
     "Resize an image to exact pixel dimensions in your browser. Crop to fill, fit without cropping, or choose to stretch the image, then download PNG, JPG, or WebP.": "Redimensionnez une image aux dimensions exactes dans votre navigateur. Recadrez pour remplir, ajustez sans recadrer ou étirez l’image, puis téléchargez-la en PNG, JPG ou WebP.",
     "Resize an image online for free": "Redimensionner une image en ligne gratuitement",
     "Compress Image Online for Free | SafeImageTools": "Compresser une image en ligne gratuitement | SafeImageTools",

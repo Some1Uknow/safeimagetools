@@ -30,7 +30,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "remove-image-metadata": {
     sections: [
       {
-        heading: "What photo information is removed?",
+        heading: "Remove EXIF Data, GPS and Photo Metadata",
         paragraphs: ["Remove GPS coordinates, camera and lens details, serial numbers, dates, author names, captions and comments from JPG, PNG and WebP photos. The tool removes whole EXIF, XMP and IPTC blocks rather than just a list of known tags, while keeping a minimal orientation tag when needed. Embedded previews, PNG text and appended file data are removed too."],
       },
       {
@@ -47,6 +47,56 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         heading: "Check the downloaded copy",
         paragraphs: ["The details panel shows what was found in your chosen photo. Large or unreadable blocks are summarized and still removed. Your original file stays unchanged, so share the downloaded copy. A file manager may show a new creation date or file size even after private metadata has gone."],
         links: [{ href: "/guides/how-to-remove-metadata-from-photos", label: "Remove photo metadata before sharing" }, { href: "/guides/how-to-check-photo-metadata-after-removal", label: "Check which details remain after cleaning" }],
+      },
+    ],
+  },
+  "exif-viewer": {
+    sections: [
+      {
+        heading: "The metadata groups this viewer reads",
+        paragraphs: ["Camera, lens and exposure settings come from the EXIF block. GPS tags hold latitude, longitude and altitude. XMP carries editing history and ratings, IPTC holds captions and credits, and PNG or JPEG text chunks store comments. The viewer lists whichever of these blocks the file contains, grouped by category, and reports dimensions and display orientation separately."],
+      },
+      {
+        heading: "View the metadata or remove it?",
+        paragraphs: ["Viewing is read-only and leaves your file untouched, which is useful when you want to confirm what a photo reveals. To share a copy without those details, remove the metadata from a duplicate instead. Removing embedded text from the picture itself is a separate job."],
+        links: [{ href: "/remove-image-metadata", label: "Remove EXIF and GPS details from a copy" }, { href: "/redact-image", label: "Cover details visible in the picture" }],
+      },
+      {
+        heading: "Why a photo may show no metadata",
+        paragraphs: ["Messaging apps, social networks and screenshot tools commonly strip metadata on export, and some cameras and scanners never record it. A file can also arrive with the blocks present but unreadable. The viewer explains the empty result rather than guessing at details it cannot see, and you can try the metadata remover on any photo to strip whatever remains."],
+        links: [{ href: "/guides/how-to-check-photo-metadata-after-removal", label: "Check which details remain after cleaning" }],
+      },
+    ],
+  },
+  "ai-image-detector": {
+    sections: [
+      {
+        heading: "What the neural detector does",
+        paragraphs: [
+          "This page runs a ViT-S/16 image-classification model over resized pixels in a browser worker. It produces an estimated AI-generated likelihood from the image content itself; it does not rely on a filename, EXIF tag or C2PA credential.",
+        ],
+      },
+      {
+        heading: "Read the result as a signal, not proof",
+        paragraphs: [
+          "High and low scores describe which class the model found more consistent with the pixels. The middle band is deliberately inconclusive. A detector can miss new generators, flag edited photographs or artwork, and change its result after cropping, resizing or compression.",
+        ],
+        links: [
+          { href: "/exif-viewer", label: "Inspect the metadata separately" },
+          { href: "/remove-image-metadata", label: "Remove embedded metadata from a copy" },
+        ],
+      },
+      {
+        heading: "Model, browser runtime and privacy",
+        paragraphs: [
+          "The detector uses the published Detectra v3 ViT-S/16 ONNX model, pinned to a specific revision and loaded only after you choose an image. The model card and linked Detectra project declare MIT licensing; retain that attribution when redistributing the model. ONNX Runtime Web tries WebGPU first and falls back to single-threaded WebAssembly. The model is cached by your browser; your image stays on the device and is not sent to analytics or an image API.",
+        ],
+      },
+      {
+        heading: "When a detector is not enough",
+        paragraphs: [
+          "For a consequential decision, compare the original file, verified provenance, source context and human review. Missing C2PA credentials are not evidence that an image is synthetic, and this tool does not make an authorship or authenticity determination.",
+        ],
       },
     ],
   },
@@ -866,6 +916,10 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB preset, or enter a custom limit of at least 5 KB.",
         ],
+        links: [
+          { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
+          { href: "/compress-image-to-100kb", label: "Use the fixed 100 KB compression target" },
+        ],
       },
       {
         heading: "Why a very small KB limit can reduce image dimensions",
@@ -950,6 +1004,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         ],
         links: [
           { href: "/compress-image", label: "Choose another target in the general image compressor" },
+          { href: "/compress-image-to-100kb", label: "Use the fixed 100 KB compression target" },
         ],
       },
     ],
@@ -976,6 +1031,65 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Is my image uploaded to compress it to 50 KB?",
+        answer: "No. The image is decoded, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
+      },
+    ],
+  },
+
+  "compress-image-to-100kb": {
+    sections: [
+      {
+        heading: "Check a 100 KB upload before submitting it",
+        paragraphs: [
+          "The limit on this page is 100,000 bytes. Check the downloaded file's size and the destination's requirements before submitting it.",
+          "A form may also require exact pixel dimensions or JPG output. Resize to those dimensions first, choose an accepted output format, then inspect the compressed download. If compression changed the dimensions, the file may fit the size limit but still fail the form's dimension check.",
+        ],
+        links: [
+          { href: "/resize-image", label: "Resize to the form's required dimensions" },
+          { href: "/guides/how-to-resize-photo-for-a-form", label: "Resolve dimensions, format, and size requirements together" },
+        ],
+      },
+      {
+        heading: "What the 100 KB target means for your image",
+        paragraphs: [
+          "A successful compression result is at or below the target. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
+          "If a supported JPEG or WebP file is already under the target and you keep its existing format, it can be returned without recompression. Choosing another output format still requires encoding a new file.",
+        ],
+      },
+      {
+        heading: "JPEG and WebP output behavior",
+        paragraphs: [
+          "The compressor keeps the original format by default, or exports JPG, PNG or WebP. PNG may need smaller dimensions to reach 100 KB. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
+        ],
+        links: [
+          { href: "/compress-image", label: "Choose another target in the general image compressor" },
+          { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Will a successful result be 100 KB or less?",
+        answer: "Yes. The compressor only returns a successful result when its output is at or below the 100 KB target. If it cannot reach the limit, it reports that the target could not be met.",
+      },
+      {
+        question: "Why can a target-size compressor reduce image quality?",
+        answer: "JPEG and WebP use lossy compression. When a small file limit is required, visual quality may need to decrease to remove image data.",
+      },
+      {
+        question: "Can the 100 KB target change image dimensions?",
+        answer: "The compressor keeps dimensions when quality reduction is enough. If the encoded file is still too large, it may reduce width and height while preserving their proportions.",
+      },
+      {
+        question: "Can I create a 100 KB PNG?",
+        answer: "Yes. Keep the original PNG format, or select PNG output. To meet 100 KB, the image may need smaller pixel dimensions.",
+      },
+      {
+        question: "What if my image is already below 100 KB?",
+        answer: "If it is a supported JPEG or WebP file and you keep the same output format, the source can be returned without recompression. Selecting the other format still creates a newly encoded image.",
+      },
+      {
+        question: "Is my image uploaded to compress it to 100 KB?",
         answer: "No. The image is decoded, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
       },
     ],
@@ -1174,6 +1288,66 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Is my photo uploaded?",
         answer: "No. The crop and resize are processed locally in your browser.",
+      },
+    ],
+  },
+
+  "passport-photo-maker": {
+    sections: [
+      {
+        heading: "Crop the photo, then lay out the sheet",
+        paragraphs: [
+          "Choose a JPG, PNG or WebP photo, then move and zoom the frame until the part you want fills the print size you selected. Those same cropped pixels are used for the single photo download and for every copy on the sheet, so nothing is stretched or re-cropped between the two files.",
+        ],
+        links: [
+          { href: "/passport-size-photo", label: "Crop a photo to a 600 × 600 square" },
+          { href: "/crop-image", label: "Crop a photo to a custom frame" },
+        ],
+      },
+      {
+        heading: "How 300 PPI print sizes are calculated",
+        paragraphs: [
+          "A print size is converted to pixels with (millimetres ÷ 25.4) × 300, rounded to the nearest whole pixel. That gives 413 × 531 px for 35 × 45 mm, 591 × 827 px for 50 × 70 mm and 600 × 600 px for 2 × 2 in. A 4 × 6 in sheet is 1200 × 1800 px and A4 is 2480 × 3508 px, both at the same 300 PPI.",
+        ],
+      },
+      {
+        heading: "How many copies actually fit",
+        paragraphs: [
+          "The printable area is divided by the photo size, so the sheet shows the real capacity for the margin and spacing you chose. If you ask for more copies than fit, only the number that fits is placed and the count is reported. Copies are never shrunk, clipped or overlapped to reach the number you typed, and each row is centred with equal gaps.",
+        ],
+        links: [{ href: "/resize-image", label: "Resize an image to exact pixel dimensions" }],
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I make a print sheet of one photo?",
+        answer:
+          "Choose a photo, pick a print size such as 35 × 45 mm or 2 × 2 in, position the crop, then choose the sheet, copy count, margins and spacing before downloading the sheet.",
+      },
+      {
+        question: "Which print sizes and sheets can I choose?",
+        answer:
+          "Print sizes are 2 × 2 in, 35 × 45 mm and 50 × 70 mm, and you can also type your own width and height in millimetres. Sheets are 4 × 6 in photo paper and A4, both produced at 300 PPI.",
+      },
+      {
+        question: "How many copies fit on a 4 × 6 in sheet?",
+        answer:
+          "It depends on the photo size and the margin and spacing you set. A 35 × 45 mm photo fits several rows, while a 2 × 2 in photo fits fewer. The tool reports the exact capacity before you download.",
+      },
+      {
+        question: "What happens if I ask for more copies than fit?",
+        answer:
+          "The sheet is filled with as many copies as it holds and the real number is reported. Nothing is squeezed in: copies are never stretched, cropped or overlapped to reach a requested count.",
+      },
+      {
+        question: "Is my photo uploaded to a server?",
+        answer:
+          "No. The crop, the sheet layout and both exports are built inside your browser, and no image data or file name is sent to analytics.",
+      },
+      {
+        question: "Why is my print not the size I chose?",
+        answer:
+          "Most printers and print dialogs scale to fit the page. Turn off fit-to-page, print at 100% and measure the first copy. The 300 PPI value is stored in the file, but many printers ignore it.",
       },
     ],
   },
@@ -1947,6 +2121,156 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           "Moving the blur slider updates the preview on your device without repeating the AI processing.",
         ],
       },
+    ],
+  },
+  "image-to-pdf": {
+    sections: [
+      {
+        heading: "How to Convert Images to PDF",
+        paragraphs: ["Upload up to 30 JPG, PNG, WebP, or AVIF images in page order. Choose A4, Letter, or image-sized pages, select fit or fill, and download the PDF. Every image becomes one page, and EXIF display orientation is honored automatically."],
+      },
+      {
+        heading: "Combine Multiple Photos Into One PDF",
+        paragraphs: ["Select all your images at once — the tool arranges them in the order you chose and creates a single PDF document. Reorder images before creating the PDF if you need a different sequence."],
+      },
+      {
+        heading: "No Upload Required",
+        paragraphs: ["Your images are processed entirely in your browser. The PDF is built locally on your device, so your photos are never sent to a server."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert multiple images to one PDF?", answer: "Yes. Select up to 30 JPG, PNG, WebP, or AVIF images. Each image becomes one page in the PDF, in the order you arranged them." },
+      { question: "What image formats does the PDF converter support?", answer: "JPG, PNG, WebP, and AVIF still images are supported. Animated images are not included." },
+      { question: "Is the PDF conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+      { question: "Can I choose the PDF page size?", answer: "Yes. Choose A4, Letter, or image-sized pages. With image-sized pages, each page matches the image dimensions." },
+    ],
+  },
+  "watermark-image": {
+    sections: [
+      {
+        heading: "How to Add a Watermark to a Photo",
+        paragraphs: ["Upload one JPG, PNG, or WebP image. Type your watermark text or upload a logo PNG. Adjust the position, size, opacity, and color in the live preview, then download the watermarked copy."],
+      },
+      {
+        heading: "Text Watermarks and Logo Watermarks",
+        paragraphs: ["Add a simple text watermark with your name, brand, or copyright notice, or upload a transparent PNG logo to overlay on the photo. Both options support adjustable opacity and positioning."],
+      },
+      {
+        heading: "Adjust Position and Opacity",
+        paragraphs: ["Choose from preset corner and center positions, or tile the watermark across the entire image. Use the opacity slider to make the mark subtle or bold while watching the preview update."],
+      },
+    ],
+    faqs: [
+      { question: "Can I add a logo watermark to a photo?", answer: "Yes. Upload a transparent PNG as your logo watermark, then adjust its size, position, and opacity using the preview controls." },
+      { question: "Does adding a watermark change the original photo?", answer: "No. The tool creates a separate download. Your original file stays unchanged on your device." },
+      { question: "What image formats can I watermark?", answer: "JPG, PNG, and WebP images are supported. The watermarked copy downloads in the same format as the original." },
+      { question: "Can I tile the watermark across the whole image?", answer: "Yes. Enable tiling to repeat the watermark across the photo in a grid pattern." },
+    ],
+  },
+  "heic-to-jpg": {
+    sections: [
+      {
+        heading: "Convert iPhone Photos to JPG Online",
+        paragraphs: ["iPhone and iPad photos saved in HEIC format are not always compatible with Windows software, websites, or older apps. This converter turns HEIC files into standard JPG images in your browser, with no upload required."],
+      },
+      {
+        heading: "HEIC on Windows and Mac",
+        paragraphs: ["Windows does not natively open HEIC files without additional codecs. Mac opens HEIC but many apps and websites expect JPG. Converting to JPG makes your photos universally compatible."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your HEIC photo is processed entirely on your device. It is never uploaded to a server, so your photos remain private."],
+      },
+    ],
+    faqs: [
+      { question: "How do I convert HEIC to JPG?", answer: "Upload your HEIC or HEIF photo, then click Convert. The JPG downloads to your device. No account or upload is needed." },
+      { question: "Can I convert HEIC to JPG on Windows?", answer: "Yes. This browser-based converter works on Windows, Mac, and other platforms without installing software or codecs." },
+      { question: "Will the image quality change when converting HEIC to JPG?", answer: "The conversion produces a high-quality JPG. Some detail may be lost because JPG uses lossy compression, but the result is suitable for sharing and most common uses." },
+      { question: "Is there a file size limit for HEIC conversion?", answer: "The tool supports HEIC photos up to 20 MB and 24 megapixels." },
+    ],
+  },
+  "jpg-to-pdf": {
+    sections: [
+      {
+        heading: "Convert JPG to PDF Online",
+        paragraphs: ["Turn JPG photos into a PDF document in your browser. Upload up to 30 JPG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result."],
+      },
+      {
+        heading: "JPG Only",
+        paragraphs: ["PNG, WebP, and other formats are not accepted. Convert them to JPG first, or use the general image-to-PDF converter."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your JPG images are processed entirely on your device. The PDF is built locally, so your photos are never sent to a server."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert multiple JPG images to one PDF?", answer: "Yes. Select up to 30 JPG images. Each image becomes one page in the PDF, in the order you arranged them." },
+      { question: "What page sizes are available?", answer: "Choose A4, Letter, or image-sized pages. With image-sized pages, each page matches the image dimensions." },
+      { question: "Is the JPG to PDF conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+    ],
+  },
+  "png-to-pdf": {
+    sections: [
+      {
+        heading: "Convert PNG to PDF Online",
+        paragraphs: ["Turn PNG images into a PDF document in your browser. Upload up to 30 PNG images in page order, choose A4, Letter, or image-sized pages, select fit or fill, and download the result."],
+      },
+      {
+        heading: "PNG Only",
+        paragraphs: ["JPG, WebP, and other formats are not accepted. Convert them to PNG first, or use the general image-to-PDF converter."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your PNG images are processed entirely on your device. The PDF is built locally, so your photos are never sent to a server."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert multiple PNG images to one PDF?", answer: "Yes. Select up to 30 PNG images. Each image becomes one page in the PDF, in the order you arranged them." },
+      { question: "What page sizes are available?", answer: "Choose A4, Letter, or image-sized pages. With image-sized pages, each page matches the image dimensions." },
+      { question: "Is the PNG to PDF conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+    ],
+  },
+  "pdf-to-jpg": {
+    sections: [
+      {
+        heading: "Convert PDF to JPG Online",
+        paragraphs: ["Turn PDF pages into JPG images in your browser. Choose a PDF, set the render scale, and download each page as a JPG image or all pages as a ZIP archive."],
+      },
+      {
+        heading: "JPG Output",
+        paragraphs: ["PDF text becomes pixels and is no longer selectable. Choose PNG output instead if you need lossless results."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your PDF is processed entirely on your device. It is never uploaded to a server, so your documents remain private."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert all PDF pages to JPG?", answer: "Yes. Up to 30 pages per file are supported. Each page downloads as a separate JPG image, or you can download all pages as a ZIP." },
+      { question: "What render scale should I choose?", answer: "Choose a scale from 0.75 to 3. Higher scales produce larger, more detailed images but take longer to render." },
+      { question: "Is the PDF to JPG conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
+    ],
+  },
+  "pdf-to-png": {
+    sections: [
+      {
+        heading: "Convert PDF to PNG Online",
+        paragraphs: ["Turn PDF pages into PNG images in your browser. Choose a PDF, set the render scale, and download each page as a PNG image or all pages as a ZIP archive."],
+      },
+      {
+        heading: "PNG Output",
+        paragraphs: ["PNG preserves transparency and sharp edges, which suits documents with text, line art, or screenshots."],
+      },
+      {
+        heading: "Private Browser Conversion",
+        paragraphs: ["Your PDF is processed entirely on your device. It is never uploaded to a server, so your documents remain private."],
+      },
+    ],
+    faqs: [
+      { question: "Can I convert all PDF pages to PNG?", answer: "Yes. Up to 30 pages per file are supported. Each page downloads as a separate PNG image, or you can download all pages as a ZIP." },
+      { question: "What render scale should I choose?", answer: "Choose a scale from 0.75 to 3. Higher scales produce larger, more detailed images but take longer to render." },
+      { question: "Is the PDF to PNG conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
     ],
   },
 };

@@ -9,6 +9,12 @@ import { utilityWorkspaceConfig } from "@/lib/utilities/workspace-config";
 import { decodeImage, requireSourceImageFormat } from "@/lib/utilities/canvas";
 import { drawBatchWatermark } from "@/lib/batch/watermark";
 import { toBatchWatermarkSettings } from "@/lib/utilities/watermark-settings";
+import {
+  drawCircleCrop,
+  getCircleCropOutputSize,
+  getCircleCropValues,
+  getMinimumCircleDiameterPercent,
+} from "@/lib/circle-crop";
 import type { ToolDefinition } from "@/lib/tools";
 import { UtilitySettingsPanel } from "./utilities/UtilitySettingsPanel";
 import { UploadZone } from "./editor/UploadZone";
@@ -67,6 +73,7 @@ export function UtilityWorkspace({ task }: Props) {
   const previewImageRef = useRef<HTMLImageElement>(null);
   const faceEffectCanvasRef = useRef<HTMLCanvasElement>(null);
   const watermarkPreviewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const circleCropPreviewRef = useRef<HTMLCanvasElement>(null);
   const previewFrameRef = useRef<HTMLDivElement>(null);
   const activeControllerRef = useRef<AbortController | null>(null);
   const zipControllerRef = useRef<AbortController | null>(null);
@@ -74,6 +81,7 @@ export function UtilityWorkspace({ task }: Props) {
   const zipJobRef = useRef(0);
   const mountedRef = useRef(true);
   const [previewBounds, setPreviewBounds] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [sourceDimensions, setSourceDimensions] = useState<{ width: number; height: number } | null>(null);
   const [files, setFilesState] = useState<File[]>([]);
   const [pairFiles, setPairFiles] = useState<(File | null)[]>([null, null]);
   const [settings, setSettingsState] = useState<UtilitySettings>(() => workspaceConfig.defaults);
@@ -98,6 +106,18 @@ export function UtilityWorkspace({ task }: Props) {
   const [collageSlotUrls, setCollageSlotUrls] = useState<(string | null)[]>([]);
   const [pairSlotUrls, setPairSlotUrls] = useState<(string | null)[]>([]);
   const pointerGestureRef = useRef<{ pointerId: number; mode: "draw" | "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
+  const circleGestureRef = useRef<{
+    pointerId: number;
+    mode: "move" | "resize";
+    startX: number;
+    startY: number;
+    startCenterX: number;
+    startCenterY: number;
+    startDiameter: number;
+    centerClientX: number;
+    centerClientY: number;
+    startDistance: number;
+  } | null>(null);
   const loadedFilesRef = useRef(new Set<File>());
   const taskAttemptIdRef = useRef<string | null>(null);
   const exportIdRef = useRef<string | null>(null);
@@ -176,6 +196,10 @@ export function UtilityWorkspace({ task }: Props) {
     const url = URL.createObjectURL(previewFile);
     setPreviewResource({ file: previewFile, url });
     return () => URL.revokeObjectURL(url);
+  }, [previewFile]);
+
+  useEffect(() => {
+    setSourceDimensions(null);
   }, [previewFile]);
 
   useEffect(() => {
@@ -348,6 +372,24 @@ export function UtilityWorkspace({ task }: Props) {
       canvas.width = canvas.height = 0;
     };
   }, [id, previewFile, previewBounds?.left, previewBounds?.top, previewBounds?.width, previewBounds?.height, watermarkLogo, settings.text, settings.position, settings.color, settings.opacity, settings.scale, settings.tiled]);
+
+  useEffect(() => {
+    if (id !== "circle-crop" || !sourceDimensions || !previewBounds) return;
+    const image = previewImageRef.current;
+    const canvas = circleCropPreviewRef.current;
+    if (!image || !canvas || !image.complete || !image.naturalWidth || !image.naturalHeight) return;
+    const values = getCircleCropValues(settings, sourceDimensions.width, sourceDimensions.height);
+    const scale = Math.min(previewBounds.width / sourceDimensions.width, previewBounds.height / sourceDimensions.height);
+    const side = Math.min(sourceDimensions.width, sourceDimensions.height) * scale * values.diameter / 100;
+    if (!Number.isFinite(side) || side < 1) return;
+    const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const renderedSize = Math.max(1, Math.round(side * ratio));
+    canvas.width = renderedSize;
+    canvas.height = renderedSize;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    drawCircleCrop(context, image, values, sourceDimensions.width, sourceDimensions.height, renderedSize);
+  }, [id, previewUrl, stage, previewBounds?.left, previewBounds?.top, previewBounds?.width, previewBounds?.height, sourceDimensions?.width, sourceDimensions?.height, settings]);
 
   const setSettings = useCallback((patch: UtilitySettings) => setSettingsState((current) => ({ ...current, ...patch })), []);
 
@@ -554,6 +596,8 @@ export function UtilityWorkspace({ task }: Props) {
     setPairFiles([null, null]);
     filePickerModeRef.current = "replace";
     pointerGestureRef.current = null;
+    circleGestureRef.current = null;
+    setSourceDimensions(null);
   };
 
   const chooseCollageSlot = (index: number, file: File | null) => {
@@ -637,6 +681,113 @@ export function UtilityWorkspace({ task }: Props) {
     if (captureTarget?.hasPointerCapture(event.pointerId)) captureTarget.releasePointerCapture(event.pointerId);
   };
 
+  const getCircleCropDisplay = useCallback(() => {
+    if (!sourceDimensions || !previewBounds || sourceDimensions.width < 1 || sourceDimensions.height < 1) return null;
+    const scale = Math.min(
+      previewBounds.width / sourceDimensions.width,
+      previewBounds.height / sourceDimensions.height,
+    );
+    const imageWidth = sourceDimensions.width * scale;
+    const imageHeight = sourceDimensions.height * scale;
+    const left = previewBounds.left + (previewBounds.width - imageWidth) / 2;
+    const top = previewBounds.top + (previewBounds.height - imageHeight) / 2;
+    const values = getCircleCropValues(settings, sourceDimensions.width, sourceDimensions.height);
+    const side = Math.min(imageWidth, imageHeight) * values.diameter / 100;
+    const centerX = left + imageWidth * values.centerX / 100;
+    const centerY = top + imageHeight * values.centerY / 100;
+    const frame = previewFrameRef.current?.getBoundingClientRect();
+    return {
+      left,
+      top,
+      imageWidth,
+      imageHeight,
+      scale,
+      side,
+      centerX,
+      centerY,
+      centerClientX: (frame?.left ?? 0) + centerX,
+      centerClientY: (frame?.top ?? 0) + centerY,
+      leftEdge: centerX - side / 2,
+      topEdge: centerY - side / 2,
+      outputSize: getCircleCropOutputSize(values, sourceDimensions.width, sourceDimensions.height),
+    };
+  }, [previewBounds, settings, sourceDimensions]);
+
+  const beginCircleGesture = (event: React.PointerEvent<HTMLElement>, mode: "move" | "resize") => {
+    if (id !== "circle-crop" || busy || !event.isPrimary || event.button !== 0) return;
+    const display = getCircleCropDisplay();
+    if (!display || !sourceDimensions) return;
+    if (mode === "move") {
+      const frame = previewFrameRef.current?.getBoundingClientRect();
+      const localX = event.clientX - (frame?.left ?? 0) - display.left;
+      const localY = event.clientY - (frame?.top ?? 0) - display.top;
+      if (localX < 0 || localY < 0 || localX > display.imageWidth || localY > display.imageHeight) return;
+    }
+    const values = getCircleCropValues(settings, sourceDimensions.width, sourceDimensions.height);
+    event.preventDefault();
+    circleGestureRef.current = {
+      pointerId: event.pointerId,
+      mode,
+      startX: event.clientX,
+      startY: event.clientY,
+      startCenterX: values.centerX,
+      startCenterY: values.centerY,
+      startDiameter: values.diameter,
+      centerClientX: display.centerClientX,
+      centerClientY: display.centerClientY,
+      startDistance: Math.max(1, Math.hypot(event.clientX - display.centerClientX, event.clientY - display.centerClientY)),
+    };
+    previewFrameRef.current?.setPointerCapture(event.pointerId);
+  };
+
+  const moveCircleGesture = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = circleGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId || id !== "circle-crop") return;
+    const display = getCircleCropDisplay();
+    if (!display || !sourceDimensions) return;
+    event.preventDefault();
+    if (gesture.mode === "move") {
+      const dx = (event.clientX - gesture.startX) / display.imageWidth * 100;
+      const dy = (event.clientY - gesture.startY) / display.imageHeight * 100;
+      const next = getCircleCropValues(
+        { ...settings, centerX: gesture.startCenterX + dx, centerY: gesture.startCenterY + dy },
+        sourceDimensions.width,
+        sourceDimensions.height,
+      );
+      setSettings({ centerX: next.centerX, centerY: next.centerY });
+      return;
+    }
+    const distance = Math.max(1, Math.hypot(event.clientX - gesture.centerClientX, event.clientY - gesture.centerClientY));
+    const minimumDiameter = getMinimumCircleDiameterPercent(sourceDimensions.width, sourceDimensions.height);
+    const diameter = Math.min(100, Math.max(minimumDiameter, gesture.startDiameter * distance / gesture.startDistance));
+    const next = getCircleCropValues(
+      { ...settings, diameter },
+      sourceDimensions.width,
+      sourceDimensions.height,
+    );
+    setSettings({ diameter: next.diameter, centerX: next.centerX, centerY: next.centerY });
+  };
+
+  const endCircleGesture = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = circleGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    circleGestureRef.current = null;
+    const captureTarget = previewFrameRef.current;
+    if (captureTarget?.hasPointerCapture(event.pointerId)) captureTarget.releasePointerCapture(event.pointerId);
+  };
+
+  const resizeCircleCropBy = (delta: number) => {
+    if (!sourceDimensions) return;
+    const values = getCircleCropValues(settings, sourceDimensions.width, sourceDimensions.height);
+    const minimumDiameter = getMinimumCircleDiameterPercent(sourceDimensions.width, sourceDimensions.height);
+    const next = getCircleCropValues(
+      { ...settings, diameter: Math.min(100, Math.max(minimumDiameter, values.diameter + delta)) },
+      sourceDimensions.width,
+      sourceDimensions.height,
+    );
+    setSettings({ diameter: next.diameter, centerX: next.centerX, centerY: next.centerY });
+  };
+
   const copyResult = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -690,8 +841,8 @@ export function UtilityWorkspace({ task }: Props) {
   const replaceLabel = id === "photo-collage" ? "Replace photos" : id === "combine-images" ? "Choose images" : isMultiple ? "Replace selection" : id === "og-image-generator" ? "Add background" : "Open another";
   const appendLabel = id === "gif-maker" ? "Add frames" : "Add pages";
   const hasAppendAction = id === "gif-maker" || id === "image-to-pdf";
-  const uploadButtonLabel = id === "pdf-to-image" ? "Select PDF" : id === "video-to-gif" ? "Select video" : id === "compress-gif" ? "Select GIF" : id === "combine-images" ? "Select two images" : isMultiple ? "Select images" : "Select image";
-  const uploadDropText = id === "pdf-to-image" ? "Drop a PDF here, or choose one from your device." : id === "video-to-gif" ? "Drop a video here, or choose one from your device." : id === "compress-gif" ? "Drop an animated GIF here, or choose one from your device." : id === "combine-images" ? "Drop two images here, or choose them from your device." : isMultiple ? "Drop images here, or choose them from your device." : "Drop an image here, or choose one from your device.";
+  const uploadButtonLabel = id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png" ? "Select PDF" : id === "video-to-gif" ? "Select video" : id === "compress-gif" ? "Select GIF" : id === "combine-images" ? "Select two images" : isMultiple ? "Select images" : "Select image";
+  const uploadDropText = id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png" ? "Drop a PDF here, or choose one from your device." : id === "video-to-gif" ? "Drop a video here, or choose one from your device." : id === "compress-gif" ? "Drop an animated GIF here, or choose one from your device." : id === "combine-images" ? "Drop two images here, or choose them from your device." : isMultiple ? "Drop images here, or choose them from your device." : "Drop an image here, or choose one from your device.";
   const mobileReplaceLabel = id === "og-image-generator" ? "Background" : id === "photo-collage" || isMultiple ? "Replace" : id === "combine-images" ? "Choose" : "Open";
   const resultHeading = results.length > 1 ? "Results ready" : results[0]?.mimeType.startsWith("image/") ? "Image ready" : results[0]?.mimeType === "application/pdf" ? "PDF ready" : results[0]?.mimeType === "application/zip" ? "Files ready" : "Output ready";
   const collageTemplate = String(settings.template ?? "grid");
@@ -701,6 +852,10 @@ export function UtilityWorkspace({ task }: Props) {
   const rootClass = stage === "upload"
     ? "flex min-h-[480px] w-full flex-col bg-[var(--sit-surface)]"
     : "fixed inset-x-0 bottom-0 top-[64px] z-30 flex min-h-0 flex-col overflow-hidden bg-[var(--sit-surface)] sm:top-[72px]";
+  const circleCropDisplay = id === "circle-crop" ? getCircleCropDisplay() : null;
+  const circleCropValues = id === "circle-crop" && sourceDimensions
+    ? getCircleCropValues(settings, sourceDimensions.width, sourceDimensions.height)
+    : null;
 
   return <div className={rootClass} data-workflow-stage={stage} aria-labelledby={titleId}>
     {stage !== "upload" && <h2 id={titleId} data-upload-heading className="sr-only">{task.uploadHeading ?? task.h1}</h2>}
@@ -751,22 +906,38 @@ export function UtilityWorkspace({ task }: Props) {
           <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col">
             {files.length > 1 && <p className="mb-2 text-xs text-[var(--sit-muted)]">{files.length} files selected</p>}
             {id === "blur-face" && <p id="face-select-help" className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">Drag on the photo to mark what to hide. Drag inside the blue box to move it; use the handle just outside its lower-right corner to resize.</p>}
-            {id === "circle-crop" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">The circle shows exactly what will remain. The shaded corners will be cropped away.</p>}
+            {id === "circle-crop" && <p id="circle-crop-help" className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">Drag the circle to reposition it, or drag its handle to resize. The circle shows exactly what will remain; the shaded corners are cropped away.</p>}
             {id === "photo-collage" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">Choose a layout and fill each photo slot. The preview updates as you work.</p>}
             {id === "watermark-image" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">Enter text or choose a logo. The watermark appears directly on the photo preview.</p>}
             <div
               ref={previewFrameRef}
               data-utility-preview
-              className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-[var(--sit-line)] bg-white p-3 ${id === "blur-face" ? "touch-none" : ""}`}
+              className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-[var(--sit-line)] bg-white p-3 ${id === "blur-face" || id === "circle-crop" ? "touch-none" : ""}`}
               onPointerDown={(event) => {
+                if (id === "circle-crop") {
+                  beginCircleGesture(event, "move");
+                  return;
+                }
                 const target = event.target as HTMLElement;
                 const mode = target.closest("[data-face-selection]") ? "move" : "draw";
                 beginFaceGesture(event, mode);
               }}
-              onPointerMove={moveFaceGesture}
-              onPointerUp={endFaceGesture}
-              onPointerCancel={() => { pointerGestureRef.current = null; }}
-              onLostPointerCapture={() => { pointerGestureRef.current = null; }}
+              onPointerMove={(event) => {
+                if (id === "circle-crop") {
+                  moveCircleGesture(event);
+                  return;
+                }
+                moveFaceGesture(event);
+              }}
+              onPointerUp={(event) => {
+                if (id === "circle-crop") {
+                  endCircleGesture(event);
+                  return;
+                }
+                endFaceGesture(event);
+              }}
+              onPointerCancel={() => { pointerGestureRef.current = null; circleGestureRef.current = null; }}
+              onLostPointerCapture={() => { pointerGestureRef.current = null; circleGestureRef.current = null; }}
             >
               {id === "photo-collage" ? <div className="grid h-full min-h-0 w-full max-w-5xl gap-2 p-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${collageColumns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${collageRows}, minmax(0, 1fr))`, backgroundColor: collagePreviewTransparent ? "transparent" : String(settings.background ?? "#ffffff") }}>
                 {collageSlots.slice(0, collageCount).map((file, index) => <div key={`preview-slot-${index}`} className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-sm" style={{ backgroundColor: collagePreviewTransparent ? "transparent" : String(settings.background ?? "#ffffff") }}>
@@ -782,11 +953,11 @@ export function UtilityWorkspace({ task }: Props) {
                 <img src={previewUrl} alt="Open Graph background image preview" onLoad={() => markImageLoaded(previewFile)} className="absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-black/35" />
                 <div className="relative max-w-3xl"><p className="text-2xl font-bold leading-tight sm:text-5xl">{String(settings.title ?? "A clear title for your page")}</p>{String(settings.subtitle ?? "") && <p className="mt-4 text-sm leading-6 text-white/85 sm:text-xl">{String(settings.subtitle)}</p>}</div>
-              </div> : id === "pdf-to-image" && files[0] ? <div className="max-w-sm text-center">
+              </div> : (id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") && files[0] ? <div className="max-w-sm text-center">
                 <span aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--sit-wash)] text-sm font-bold text-[var(--sit-accent)]">PDF</span>
                 <p className="mt-4 break-all text-sm font-semibold text-[var(--sit-ink)]">{files[0].name}</p>
                 <p className="mt-1 text-xs text-[var(--sit-muted)]">{fileSize(files[0].size)} · preview pages after conversion</p>
-              </div> : id === "video-to-gif" && previewUrl ? <video src={previewUrl} controls className="max-h-full max-w-full rounded-lg bg-black" aria-label="Selected video preview" /> : id === "compress-gif" && previewUrl ? previewUnavailableFor !== previewFile ? <img src={previewUrl} alt="Selected animated GIF preview" onLoad={() => markImageLoaded(previewFile)} onError={() => previewFile && setPreviewUnavailableFor(previewFile)} className="max-h-full max-w-full rounded-lg object-contain" /> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]" role="status">This browser can’t preview this GIF, but you can still try to compress it.</p> : previewFile?.type.startsWith("image/") ? previewUrl && previewUnavailableFor !== previewFile ? <img ref={previewImageRef} onLoad={() => { markImageLoaded(previewFile); setPreviewBounds((current) => current ? { ...current } : current); }} onError={() => setPreviewUnavailableFor(previewFile)} src={previewUrl} alt="Selected image preview" className="h-full max-h-full max-w-full object-contain" /> : <p className="p-8 text-center text-sm text-[var(--sit-muted)]" role="status">{previewUrl ? "This browser can’t preview this image. You can still try creating the result." : "Preparing your image preview…"}</p> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]">Preview will be available after processing.</p>}
+              </div> : id === "video-to-gif" && previewUrl ? <video src={previewUrl} controls className="max-h-full max-w-full rounded-lg bg-black" aria-label="Selected video preview" /> : id === "compress-gif" && previewUrl ? previewUnavailableFor !== previewFile ? <img src={previewUrl} alt="Selected animated GIF preview" onLoad={() => markImageLoaded(previewFile)} onError={() => previewFile && setPreviewUnavailableFor(previewFile)} className="max-h-full max-w-full rounded-lg object-contain" /> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]" role="status">This browser can’t preview this GIF, but you can still try to compress it.</p> : previewFile?.type.startsWith("image/") ? previewUrl && previewUnavailableFor !== previewFile ? <img ref={previewImageRef} onLoad={(event) => { const image = event.currentTarget; markImageLoaded(previewFile); setSourceDimensions({ width: image.naturalWidth, height: image.naturalHeight }); setPreviewBounds((current) => current ? { ...current } : current); }} onError={() => setPreviewUnavailableFor(previewFile)} src={previewUrl} alt="Selected image preview" className="h-full max-h-full max-w-full object-contain" /> : <p className="p-8 text-center text-sm text-[var(--sit-muted)]" role="status">{previewUrl ? "This browser can’t preview this image. You can still try creating the result." : "Preparing your image preview…"}</p> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]">Preview will be available after processing.</p>}
 
               {id === "watermark-image" && previewBounds && (String(settings.text ?? "").trim() || watermarkLogo) && <canvas
                 ref={watermarkPreviewCanvasRef}
@@ -816,18 +987,53 @@ export function UtilityWorkspace({ task }: Props) {
                   }} style={{ right: -52, bottom: -52 }} className="absolute z-10 inline-flex h-11 w-11 cursor-nwse-resize items-center justify-center rounded-full bg-white/90 p-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"><span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white bg-[#4264d8] shadow" /></button>
                 </div>;
               })()}
-              {id === "circle-crop" && previewBounds && (() => {
-                const side = Math.min(previewBounds.width, previewBounds.height);
-                const left = previewBounds.left + (previewBounds.width - side) / 2;
-                const top = previewBounds.top + (previewBounds.height - side) / 2;
+              {id === "circle-crop" && circleCropDisplay && circleCropValues && (() => {
+                const { left, top, imageWidth, imageHeight, side, centerX, centerY, leftEdge, topEdge, outputSize } = circleCropDisplay;
+                // Keep the handle inside the image even when the circle fills the frame.
+                const handleOffset = side * 0.8;
                 return <>
-                  <div aria-hidden="true" className="pointer-events-none absolute" style={{ left: previewBounds.left, top: previewBounds.top, width: previewBounds.width, height: previewBounds.height, backgroundImage: `radial-gradient(circle at center, transparent ${side / 2}px, rgb(15 23 42 / 55%) ${side / 2 + 1}px)` }} />
-                  <div aria-hidden="true" className="pointer-events-none absolute rounded-full border-2 border-[#4264d8]" style={{ left, top, width: side, height: side }} />
+                  <div aria-hidden="true" className="pointer-events-none absolute" style={{ left, top, width: imageWidth, height: imageHeight, backgroundImage: `radial-gradient(circle at ${centerX - left}px ${centerY - top}px, transparent ${side / 2}px, rgb(15 23 42 / 55%) ${side / 2 + 1}px)` }} />
+                  <canvas
+                    ref={circleCropPreviewRef}
+                    data-circle-crop-preview
+                    data-circle-center-x={circleCropValues.centerX.toFixed(2)}
+                    data-circle-center-y={circleCropValues.centerY.toFixed(2)}
+                    data-circle-diameter={circleCropValues.diameter.toFixed(2)}
+                    data-circle-zoom={circleCropValues.zoom.toFixed(2)}
+                    data-circle-output-size={outputSize}
+                    role="img"
+                    aria-label={`Circular crop preview, ${outputSize} by ${outputSize} pixels`}
+                    aria-describedby="circle-crop-help"
+                    className="pointer-events-none absolute z-10 rounded-full"
+                    style={{ left: leftEdge, top: topEdge, width: side, height: side }}
+                  />
+                  <div aria-hidden="true" className="pointer-events-none absolute z-20 rounded-full border-2 border-[#4264d8]" style={{ left: leftEdge, top: topEdge, width: side, height: side }} />
+                  <button
+                    type="button"
+                    data-circle-resize
+                    aria-label="Resize circular crop"
+                    aria-describedby="circle-crop-help"
+                    onPointerDown={(event) => {
+                      event.stopPropagation();
+                      beginCircleGesture(event, "resize");
+                    }}
+                    onKeyDown={(event) => {
+                      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const step = event.shiftKey ? 5 : 1;
+                      resizeCircleCropBy(event.key === "ArrowRight" || event.key === "ArrowDown" ? step : -step);
+                    }}
+                    className="absolute z-30 inline-flex h-11 w-11 cursor-nwse-resize items-center justify-center rounded-full bg-white/90 p-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
+                    style={{ left: leftEdge + handleOffset - 22, top: topEdge + handleOffset - 22 }}
+                  >
+                    <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white bg-[#4264d8] shadow" />
+                  </button>
                 </>;
               })()}
             </div>
             {id === "watermark-image" && watermarkPreviewError && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">{watermarkPreviewError}</p>}
-            {id === "pdf-to-image" && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">The pages and image previews appear here after conversion. The original PDF stays unchanged.</p>}
+            {(id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">The pages and image previews appear here after conversion. The original PDF stays unchanged.</p>}
           </div>
         </main>
 
@@ -852,7 +1058,7 @@ export function UtilityWorkspace({ task }: Props) {
             <ul className="space-y-2">{files.map((file, index) => <li key={`${file.name}-${file.size}-${index}`} className="flex min-h-10 items-center gap-1 rounded-lg border border-[var(--sit-line)] bg-white p-1.5"><span className="min-w-0 flex-1 truncate text-[10px] text-[var(--sit-ink)]">{index + 1}. {file.name}</span><button type="button" disabled={index === 0} aria-label={`Move ${file.name} up`} onClick={() => reorder(index, -1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↑</button><button type="button" disabled={index === files.length - 1} aria-label={`Move ${file.name} down`} onClick={() => reorder(index, 1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↓</button><button type="button" aria-label={`Remove ${file.name}`} onClick={() => chooseFiles(files.filter((_, fileIndex) => fileIndex !== index), { stage: "edit" })} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs">×</button></li>)}</ul>
             {(files.length < minRequired) && <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">Add at least {minRequired} {id === "gif-maker" ? "images for the animation" : "image page"} to continue.</p>}
           </section>)}
-          <div className="mt-5"><UtilitySettingsPanel id={id} settings={settings} setSettings={setSettings} asset={watermarkLogo} setAsset={setWatermarkLogo} sourceFormats={collageSourceFormats} sourceCount={files.length} /></div>
+          <div className="mt-5"><UtilitySettingsPanel id={id} settings={settings} setSettings={setSettings} asset={watermarkLogo} setAsset={setWatermarkLogo} sourceFormats={collageSourceFormats} sourceCount={files.length} sourceWidth={sourceDimensions?.width} sourceHeight={sourceDimensions?.height} /></div>
           {files.length < minRequired && id !== "gif-maker" && id !== "photo-collage" && id !== "combine-images" && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Select at least {minRequired} {minRequired === 1 ? "file" : "files"} to create a result.</p>}
           {id === "photo-collage" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Choose a photo for every slot to create the collage.</p>}
           {id === "combine-images" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">Choose both images to continue.</p>}

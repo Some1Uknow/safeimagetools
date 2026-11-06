@@ -80,16 +80,23 @@ async function checkTool(page: Page, tool: ToolDefinition, format: Format, origi
   const component = operation === "gemini-watermark" ? "GeminiWatermarkRemover"
     : operation === "redaction" ? "ImageRedactor"
       : operation === "metadata" ? "MetadataRemover"
-        : tool.conversion?.inputFormat === "heic" ? "HeicConverter"
-          : operation === "conversion" ? "FormatConverter"
-            : operation === "transform" ? "TransformTool"
-              : operation === "portrait-ai" ? "PortraitAIImageTool"
-                : "UtilityWorkspace";
+        : operation === "metadata-viewer" ? "ExifViewer"
+          : operation === "passport" ? "PassportPhotoMaker"
+          : tool.conversion?.inputFormat === "heic" ? "HeicConverter"
+            : operation === "conversion" ? "FormatConverter"
+              : operation === "transform" ? "TransformTool"
+                : operation === "portrait-ai" ? "PortraitAIImageTool"
+                  : "UtilityWorkspace";
   await waitForIsland(page, component);
   await page.locator('input[type="file"]').first().setInputFiles(file);
   if (operation === "metadata") {
     await page.getByRole("button", { name: /^(Remove metadata|Prepare a clean copy)$/ }).click();
     await downloaded(page, page.getByRole("link", { name: "Download clean photo" }), format);
+  } else if (operation === "metadata-viewer") {
+    // Read-only viewer: it reports what it finds and never offers an edited copy.
+    await expect(page.getByRole("heading", { name: /^(Photo details found|No metadata found in this photo)$/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download clean photo" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Remove metadata|Prepare a clean copy)$/ })).toHaveCount(0);
   } else if (operation === "redaction") {
     const canvas = page.getByLabel("Image to redact", { exact: true });
     await canvas.focus(); await canvas.press("Enter"); await canvas.press("ArrowRight"); await canvas.press("ArrowDown"); await canvas.press("Enter");
@@ -106,6 +113,9 @@ async function checkTool(page: Page, tool: ToolDefinition, format: Format, origi
     const expected = transparent && format === "jpeg" ? "png" : format;
     await downloaded(page, page.getByRole("button", { name: /Download preview/ }), expected);
     await downloaded(page, page.getByRole("button", { name: /Download HD/ }), expected);
+  } else if (operation === "passport") {
+    await expect(page.getByTestId("passport-summary")).toContainText("413 × 531 px");
+    await downloaded(page, page.getByRole("button", { name: "Download single photo", exact: true }), "jpeg");
   } else throw new Error(`New tool operation ${operation} needs an explicit format-contract runner; do not skip it.`);
 }
 
@@ -324,6 +334,52 @@ async function checkUtilityContract(page: Page, id: NonNullable<ToolDefinition["
       expect((await sharp(bytes, { animated: true }).metadata()).format).toBe("gif");
       return;
     }
+    case "jpg-to-pdf": {
+      const jpgFile = await fixture("jpeg");
+      await page.locator('input[type="file"]').first().setInputFiles([jpgFile, { ...jpgFile, name: "second.jpg", mimeType: "image/jpeg" }]);
+      await create();
+      const link = page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first();
+      const href = await link.getAttribute("href");
+      expect(href).toMatch(/^blob:/);
+      expect(await page.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), href!)).toBe("application/pdf");
+      const pending = page.waitForEvent("download"); await link.click();
+      const download = await pending; const pdf = await PDFDocument.load(await readFile((await download.path())!));
+      expect(pdf.getPageCount()).toBe(2);
+      return;
+    }
+    case "png-to-pdf": {
+      const pngFile = await fixture("png");
+      await page.locator('input[type="file"]').first().setInputFiles([pngFile, { ...pngFile, name: "second.png", mimeType: "image/png" }]);
+      await create();
+      const link = page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first();
+      const href = await link.getAttribute("href");
+      expect(href).toMatch(/^blob:/);
+      expect(await page.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), href!)).toBe("application/pdf");
+      const pending = page.waitForEvent("download"); await link.click();
+      const download = await pending; const pdf = await PDFDocument.load(await readFile((await download.path())!));
+      expect(pdf.getPageCount()).toBe(2);
+      return;
+    }
+    case "pdf-to-jpg": {
+      const sourcePdf = await PDFDocument.create(); sourcePdf.addPage([200, 100]); sourcePdf.addPage([150, 150]);
+      const pdf = Buffer.from(await sourcePdf.save());
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "two-pages.pdf", mimeType: "application/pdf", buffer: pdf });
+      await continueToSettings();
+      await create();
+      await expect(page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ })).toHaveCount(2);
+      await downloaded(page, page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first(), "jpeg");
+      return;
+    }
+    case "pdf-to-png": {
+      const sourcePdf = await PDFDocument.create(); sourcePdf.addPage([200, 100]); sourcePdf.addPage([150, 150]);
+      const pdf = Buffer.from(await sourcePdf.save());
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "two-pages.pdf", mimeType: "application/pdf", buffer: pdf });
+      await continueToSettings();
+      await create();
+      await expect(page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ })).toHaveCount(2);
+      await downloaded(page, page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first(), "png");
+      return;
+    }
     default:
       throw new Error(`${id}: utility operation has no explicit format-contract runner.`);
   }
@@ -411,7 +467,7 @@ const utilitySourceFormats = new Set([
   "combine-images", "resize-cm-mm", "circle-crop", "photo-collage", "image-to-avif",
   "image-to-pdf", "image-to-base64",
 ]);
-for (const tool of getCatalogueToolDefinitions().filter(tool => tool.operation !== "conversion")) {
+for (const tool of getCatalogueToolDefinitions().filter(tool => tool.operation !== "conversion" && tool.operation !== "ai-detector")) {
   const toolFormats = tool.operation === "utility" && !utilitySourceFormats.has(tool.utilityId ?? "") ? ["png" as const] : formats;
   for (const format of toolFormats) test(`${tool.slug}: ${format} download contract`, async ({ page, baseURL }) => {
     await checkTool(page, tool, format, baseURL!);

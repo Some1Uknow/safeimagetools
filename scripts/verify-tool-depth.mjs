@@ -7,6 +7,38 @@ const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
 const visibleText = (html) => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "");
 
 const expectations = {
+  "/exif-viewer": {
+    headings: [
+      "The metadata groups this viewer reads",
+      "View the metadata or remove it?",
+      "Why a photo may show no metadata",
+    ],
+    markers: ["EXIF", "GPS", "XMP", "IPTC", "latitude"],
+    faqs: [
+      "How do I view the EXIF data in a photo?",
+      "Is my photo uploaded to read its metadata?",
+      "Does the EXIF viewer change my photo?",
+      "Why does a photo show no metadata?",
+      "Which metadata can I see?",
+      "Can I see the GPS location of a photo?",
+    ],
+  },
+  "/passport-photo-maker": {
+    headings: [
+      "Crop the photo, then lay out the sheet",
+      "How 300 PPI print sizes are calculated",
+      "How many copies actually fit",
+    ],
+    markers: ["413 × 531", "591 × 827", "600 × 600", "1200 × 1800", "2480 × 3508", "300 PPI"],
+    faqs: [
+      "How do I make a print sheet of one photo?",
+      "Which print sizes and sheets can I choose?",
+      "How many copies fit on a 4 × 6 in sheet?",
+      "What happens if I ask for more copies than fit?",
+      "Is my photo uploaded to a server?",
+      "Why is my print not the size I chose?",
+    ],
+  },
   "/compress-image": {
     headings: [
       "How target-size image compression works",

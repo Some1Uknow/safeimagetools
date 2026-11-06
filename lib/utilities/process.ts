@@ -13,6 +13,7 @@ import {
   processSignatureResizer,
   processWatermark,
 } from "./image-processors";
+import { detectImageFormat } from "./canvas";
 
 export async function processUtility(id: UtilityToolId, input: UtilityInput): Promise<UtilityOutput[]> {
   const file = input.files[0];
@@ -48,9 +49,33 @@ export async function processUtility(id: UtilityToolId, input: UtilityInput): Pr
       const { processImagesToPdf } = await import("./document-processors");
       return [await processImagesToPdf(input.files, input)];
     }
+    case "jpg-to-pdf": {
+      const { processImagesToPdf } = await import("./document-processors");
+      for (const f of input.files) {
+        const format = await detectImageFormat(f);
+        if (format !== "jpeg") throw new Error(`${f.name}: Upload only JPG images for this tool.`);
+      }
+      return [await processImagesToPdf(input.files, input)];
+    }
+    case "png-to-pdf": {
+      const { processImagesToPdf } = await import("./document-processors");
+      for (const f of input.files) {
+        const format = await detectImageFormat(f);
+        if (format !== "png") throw new Error(`${f.name}: Upload only PNG images for this tool.`);
+      }
+      return [await processImagesToPdf(input.files, input)];
+    }
     case "pdf-to-image": {
       const { processPdfToImages } = await import("./document-processors");
       return processPdfToImages(requireFile(file), input);
+    }
+    case "pdf-to-jpg": {
+      const { processPdfToImages } = await import("./document-processors");
+      return processPdfToImages(requireFile(file), { ...input, settings: { ...input.settings, format: "jpeg" } });
+    }
+    case "pdf-to-png": {
+      const { processPdfToImages } = await import("./document-processors");
+      return processPdfToImages(requireFile(file), { ...input, settings: { ...input.settings, format: "png" } });
     }
     case "gif-maker": {
       const { processGifMaker } = await import("./animation-processors");

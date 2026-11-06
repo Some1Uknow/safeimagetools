@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "imager-1-pro",
+  "description": "Imager-1-Pro AI detector. ConvNeXt-Base backbone, two-class classifier (real / ai_generated). PyTorch checkpoint only — no ONNX artifact exists; inference runs via scripts/run-imager-benchmark.py. Not compatible with the ONNX-based benchmark runner.",
+  "model": {
+    "name": "imager-1-pro",
+    "repository": "Imagers/imager-1-pro",
+    "revision": "unverified",
+    "artifact": "imager-1-pro.bin",
+    "sha256": "2f21c83c5d1e8e60f23a242dcb3a2007e00c4ad73cbb2f412a3f02c32cba82e7",
+    "bytes": 350384947
+  },
+  "architecture": {
+    "backbone": "convnext_base",
+    "classifier": "LayerNorm2d(1024) -> Flatten -> Linear(1024, 2)",
+    "label_map": {"0": "real", "1": "ai_generated"},
+    "ai_class_index": 1,
+    "total_params": 87568514,
+    "load_procedure": "torchvision.models.convnext_base(weights=None); model.classifier[2] = torch.nn.Linear(1024, 2); model.load_state_dict(state_dict, strict=True)"
+  },
+  "preprocessing": {
+    "note": "Standard ConvNeXt-Base eval pipeline. resize_edge=256 is the torchvision default for ConvNeXt-Base at crop_size=224. The checkpoint records image_size=224 (the crop target).",
+    "resize": {
+      "mode": "shortest-edge",
+      "edge": 256,
+      "interpolation": "bilinear"
+    },
+    "crop": {
+      "mode": "center",
+      "size": 224
+    },
+    "normalization": {
+      "mean": [0.485, 0.456, 0.406],
+      "std": [0.229, 0.224, 0.225],
+      "divisor": 255
+    }
+  },
+  "calibration": {
+    "note": "Raw softmax probability on AI class (index 1). No post-hoc calibration applied. The checkpoint's declared threshold is 0.64.",
+    "method": "none",
+    "output": "softmax_probability"
+  },
+  "thresholds_evaluated": {
+    "t050": 0.50,
+    "t064": 0.64
+  },
+  "tta": {
+    "checkpoint_tta": true,
+    "primary": "no-tta",
+    "note": "Checkpoint records tta=True but the publisher has not documented the TTA procedure. Primary results use no TTA. An exploratory horizontal-flip+mean variant is included and labelled speculative."
+  },
+  "training": {
+    "sources": ["Defactify_Image_Dataset:train", "Defactify_Image_Dataset:validation"],
+    "checkpoint_metrics": {
+      "accuracy": 0.996059889676911,
+      "balanced_acc": 0.9938534278959811,
+      "recall_ai": 0.9971631205673759,
+      "recall_real": 0.9905437352245863,
+      "auc": 0.9997920963063562,
+      "epochs": 14
+    },
+    "note": "Training set is Defactify_Image_Dataset (HuggingFace). The dataset composition (which AI generators, what photographic sources, what proportion of synthetic vs real) was not published with the checkpoint. This is a provenance gap."
+  },
+  "limitations": [
+    "PyTorch checkpoint only; no ONNX export. Cannot run in the browser via onnxruntime-web.",
+    "Memory footprint ~1 GB RSS (CPU, PyTorch). Not viable for browser deployment.",
+    "Latency ~540 ms per image on Apple M-series CPU. Slower than Frontier (76 ms) and Detectra (90 ms).",
+    "TTA procedure undocumented; primary results use no TTA.",
+    "Training data provenance (Defactify_Image_Dataset) not fully documented.",
+    "Checkpoint revision hash unverified — no upstream repository pinned with a full commit SHA."
+  ]
+}

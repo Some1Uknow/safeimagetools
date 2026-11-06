@@ -90,6 +90,7 @@ try {
     ["/square-image", "Make an Image Square"],
     ["/square-image-cropper", "Square Image Cropper"],
     ["/passport-size-photo", "Crop a passport photo to 600 × 600 pixels"],
+    ["/passport-photo-maker", "Make a passport photo print sheet"],
     ["/guides", "Guides"],
     ["/guides/image-aspect-ratios", "Image aspect ratios explained"],
     ["/guides/crop-vs-resize", "Cropping vs resizing an image"],

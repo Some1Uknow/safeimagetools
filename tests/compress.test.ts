@@ -418,6 +418,40 @@ test("preserves JPEG, PNG and WebP compression defaults", () => {
   assert.equal(new Set(calls).size, calls.length);
 });
 
+test("finds the largest feasible dimensions instead of dropping to the floor", async () => {
+  const sourceFile = makeFile(1_441_214, "image/png", "detail.png");
+
+  const result = await compressImageToTarget({
+    image: { naturalWidth: 800, naturalHeight: 600 } as HTMLImageElement,
+    sourceFile,
+    targetBytes: 100 * 1024,
+    format: "jpeg",
+    encoder: async ({ width, height, quality }) => {
+      const areaRatio = (width * height) / (800 * 600);
+      const estimatedBytes = Math.ceil(
+        800 * 600 * areaRatio * (0.35 + quality * 0.65),
+      );
+      return makeEncodedBlob(estimatedBytes, "image/jpeg");
+    },
+  });
+
+  assert.ok(result.blob.size <= 100 * 1024);
+  assert.equal(result.compression.resized, true);
+  assert.ok(
+    Math.min(result.width, result.height) > 64,
+    `short edge fell to the floor: ${result.width}x${result.height}`,
+  );
+  assert.ok(
+    result.width >= 540,
+    `width fell too far: ${result.width}x${result.height}`,
+  );
+  assert.ok(
+    result.height >= 400,
+    `height fell too far: ${result.width}x${result.height}`,
+  );
+  assert.ok(result.blob.size >= 90 * 1024, "did not use the available budget");
+});
+
  test("quality search uses nearly all available target bytes without exceeding it", async () => {
   const result = await compressImageToTarget({ image, sourceFile: makeFile(500_000, "image/jpeg", "photo.jpg"), targetBytes: 50 * 1024, format: "jpeg", encoder: async ({ quality }) => makeEncodedBlob(Math.ceil(quality * 100 * 1024), "image/jpeg") });
   assert.ok(result.blob.size <= 50 * 1024);

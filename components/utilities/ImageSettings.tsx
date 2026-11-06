@@ -1,4 +1,12 @@
 import type { UtilitySettings, UtilityToolId } from "@/lib/utilities/types";
+import {
+  DEFAULT_CIRCLE_CROP,
+  getCircleCropOutputSize,
+  getCircleCropValues,
+  getMinimumCircleDiameterPercent,
+  MAX_CIRCLE_ZOOM,
+  MIN_CIRCLE_ZOOM,
+} from "@/lib/circle-crop";
 import { controlClass, Field } from "./controls";
 
 const choice = "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]";
@@ -7,10 +15,12 @@ function Choice({ label, active, onClick }: { label: string; active: boolean; on
   return <button type="button" aria-pressed={active} onClick={onClick} className={`${choice} ${active ? "border-[var(--sit-accent)] bg-[var(--sit-wash)] text-[var(--sit-ink)]" : "border-[var(--sit-line)] bg-white text-[var(--sit-muted)] hover:bg-[var(--sit-paper)]"}`}>{label}</button>;
 }
 
-export function ImageSettings({ id, settings, setSettings }: {
+export function ImageSettings({ id, settings, setSettings, sourceWidth, sourceHeight }: {
   id: UtilityToolId;
   settings: UtilitySettings;
   setSettings: (patch: UtilitySettings) => void;
+  sourceWidth?: number;
+  sourceHeight?: number;
 }) {
   const setNumber = (key: string, value: string) => setSettings({ [key]: Number(value) });
   const setString = (key: string, value: string) => setSettings({ [key]: value });
@@ -64,6 +74,65 @@ export function ImageSettings({ id, settings, setSettings }: {
     return <div className="space-y-4"><fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Maximum file size</legend><div className="grid grid-cols-4 gap-2">{[10, 20, 50, 100].map((value) => <Choice key={value} label={`${value} KB`} active={target === value} onClick={() => setSettings({ targetKb: value })} />)}</div></fieldset><details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">Enter another size</summary><Field label="Maximum file size (KB)"><input className={controlClass} type="number" min="1" max="10000" value={target} onChange={(event) => setNumber("targetKb", event.target.value)} /></Field></details><p className="text-xs leading-5 text-[var(--sit-muted)]">Keeps your image dimensions and format. If the requested size is not possible, the actual size is shown.</p></div>;
   }
 
-  if (id === "circle-crop") return <p className="text-sm leading-6 text-[var(--sit-muted)]">The crop is centered and shown on the preview. PNG and WebP keep their formats; JPG downloads as PNG because its circular corners need transparency.</p>;
+  if (id === "circle-crop") {
+    const hasSource = Boolean(sourceWidth && sourceHeight && sourceWidth > 0 && sourceHeight > 0);
+    const width = sourceWidth ?? 0;
+    const height = sourceHeight ?? 0;
+    const values = hasSource
+      ? getCircleCropValues(settings, width, height)
+      : DEFAULT_CIRCLE_CROP;
+    const outputSize = hasSource ? getCircleCropOutputSize(values, width, height) : null;
+    const minimumDiameter = hasSource
+      ? getMinimumCircleDiameterPercent(width, height)
+      : 10;
+    const update = (patch: Partial<typeof values>) => {
+      if (!hasSource) {
+        setSettings(patch);
+        return;
+      }
+      setSettings({ ...getCircleCropValues({ ...settings, ...patch }, width, height) });
+    };
+
+    return <div className="space-y-5">
+      <fieldset>
+        <legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Circle diameter</legend>
+        <div className="flex items-center gap-3">
+          <input
+            aria-label="Circle diameter"
+            className="h-11 min-w-0 flex-1 accent-[var(--sit-accent)]"
+            type="range"
+            min={Math.round(minimumDiameter)}
+            max="100"
+            step="1"
+            value={Math.round(values.diameter)}
+            onChange={(event) => update({ diameter: Number(event.target.value) })}
+          />
+          <output className="w-14 text-right text-xs font-semibold tabular-nums text-[var(--sit-ink)]">{Math.round(values.diameter)}%</output>
+        </div>
+        {outputSize && <p className="mt-1 text-xs text-[var(--sit-muted)]">Output: {outputSize} × {outputSize} px</p>}
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Zoom</legend>
+        <div className="flex items-center gap-3">
+          <input
+            aria-label="Zoom"
+            className="h-11 min-w-0 flex-1 accent-[var(--sit-accent)]"
+            type="range"
+            min={MIN_CIRCLE_ZOOM}
+            max={MAX_CIRCLE_ZOOM}
+            step="0.05"
+            value={values.zoom}
+            onChange={(event) => update({ zoom: Number(event.target.value) })}
+          />
+          <output className="w-14 text-right text-xs font-semibold tabular-nums text-[var(--sit-ink)]">{values.zoom.toFixed(2)}×</output>
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => update({ zoom: 1 })} className={`${choice} min-h-10`}>Zoom 1×</button>
+        <button type="button" onClick={() => update({ ...DEFAULT_CIRCLE_CROP })} className={`${choice} min-h-10`}>Reset crop</button>
+      </div>
+      <p className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-muted)]">Drag the circle over the photo to reposition it, or drag its handle to resize. The shaded corners are cropped away. PNG and WebP keep their formats; JPG downloads as PNG because the circle needs transparency.</p>
+    </div>;
+  }
   return null;
 }

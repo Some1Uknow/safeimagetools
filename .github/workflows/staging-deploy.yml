@@ -85,6 +85,12 @@ jobs:
           pnpm exec playwright install --with-deps chromium webkit
       - name: Verify downloaded format contracts on the built artifact
         run: pnpm test:formats:ci
+      - name: Verify compression and circle crop regressions on the built artifact
+        run: |
+          pnpm test:compression:ci
+          pnpm test:circle-crop:ci
+      - name: Verify AI detector page behavior on the built artifact
+        run: pnpm test:ai-detector:ci
       - name: Verify utility workflows on the built artifact
         run: |
           pnpm test:utilities:ci

@@ -40,6 +40,10 @@ const {
   fill = false,
 } = Astro.props;
 const toolThumbnails: Record<string, string> = {
+  "ai-image-detector": "/tools/thumbnails/ai-image-detector.webp",
+  "redact-image": "/tools/thumbnails/redact-image.webp",
+  "remove-image-metadata": "/tools/thumbnails/remove-image-metadata.webp",
+  "passport-photo-maker": "/tools/thumbnails/passport-photo-maker.webp",
   "bulk-crop": "/tools/thumbnails/bulk-crop.webp",
   "batch-resize": "/tools/thumbnails/bulk-image-resizer.webp",
   "bulk-background-remover": "/tools/thumbnails/bulk-background-remover.webp",
@@ -162,6 +166,32 @@ const conversionHint = conversion?.outputFormat === "jpeg"
   <div class={`flex items-center gap-3 overflow-hidden rounded-lg bg-[#eef4f1] p-3 ${heightClass}`} data-demo-variant="metadata" aria-hidden="true">
     <Image src={editorPreview} alt="" widths={[240, 480]} sizes="120px" class="h-full w-1/2 min-w-0 rounded object-cover" />
     <div class="min-w-0 text-xs leading-5 text-[#0f645a]"><p class="font-semibold">Photo kept</p><p class="mt-1 line-through">EXIF / GPS</p><p>Details removed</p></div>
+  </div>
+)}
+
+{!toolThumbnail && operation === "metadata-viewer" && (
+  <div class={`flex items-center gap-3 overflow-hidden rounded-lg bg-[#eef4f1] p-3 ${heightClass}`} data-demo-variant="metadata-viewer" aria-hidden="true">
+    <Image src={editorPreview} alt="" widths={[240, 480]} sizes="120px" class="h-full w-1/2 min-w-0 rounded object-cover" />
+    <div class="min-w-0 text-xs leading-5 text-[#0f645a]"><p class="font-semibold">Photo kept</p><p class="mt-1">EXIF · GPS · Camera</p><p>Details shown</p></div>
+  </div>
+)}
+
+{!toolThumbnail && operation === "passport" && (
+  <div class={`flex items-center justify-center overflow-hidden rounded-lg bg-[#eef0eb] p-4 ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
+    <div class="w-full rounded-md border border-[#d7d9d2] bg-white p-2.5 shadow-[0_8px_18px_rgba(25,28,24,0.12)]">
+      <div class="grid grid-cols-3 gap-1">
+        <span class="h-6 rounded-[2px] bg-[#c3c9d6]"></span>
+        <span class="h-6 rounded-[2px] bg-[#c3c9d6]"></span>
+        <span class="h-6 rounded-[2px] bg-[#c3c9d6]"></span>
+        <span class="h-6 rounded-[2px] bg-[#c3c9d6]"></span>
+        <span class="h-6 rounded-[2px] bg-[#c3c9d6]"></span>
+        <span class="h-6 rounded-[2px] bg-[#c3c9d6]"></span>
+      </div>
+      <div class="mt-2 flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.12em] text-[#555a54]">
+        <span>Print sheet</span>
+        <span class="text-[#4264d8]">300 PPI</span>
+      </div>
+    </div>
   </div>
 )}
 

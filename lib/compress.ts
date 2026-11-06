@@ -10,7 +10,6 @@ export const MAX_RESIZE_ROUNDS = 10;
 export const MIN_OUTPUT_DIMENSION = 64;
 
 const RESIZE_SAFETY_FACTOR = 0.98;
-const MAX_RESIZE_FACTOR = 0.99;
 
 export function getInitialCompressionTargetKb(
   sourceFile: Pick<File, "size">,
@@ -280,6 +279,7 @@ async function findBestAtDimensions(
     targetBytes: number;
     encoder: CompressionEncoder;
   },
+  knownMinimumQuality?: Candidate,
 ): Promise<DimensionSearchResult> {
   const base = {
     image: options.image,
@@ -304,10 +304,12 @@ async function findBestAtDimensions(
     return { best: null, minimumQualityCandidate: highestQuality };
   }
 
-  const minimumQuality = await encodeCandidate(options.encoder, {
-    ...base,
-    quality: MIN_COMPRESSION_QUALITY,
-  });
+  const minimumQuality =
+    knownMinimumQuality ??
+    (await encodeCandidate(options.encoder, {
+      ...base,
+      quality: MIN_COMPRESSION_QUALITY,
+    }));
 
   if (minimumQuality.blob.size > options.targetBytes) {
     return { best: null, minimumQualityCandidate: minimumQuality };
@@ -343,6 +345,17 @@ function getMinimumDimensions(width: number, height: number) {
   };
 }
 
+function greatestCommonDivisor(left: number, right: number) {
+  let a = Math.abs(Math.round(left));
+  let b = Math.abs(Math.round(right));
+  while (b) {
+    const remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+  return a || 1;
+}
+
 function getDimensionsAtScale(
   width: number,
   height: number,
@@ -350,10 +363,35 @@ function getDimensionsAtScale(
   minimumWidth: number,
   minimumHeight: number,
 ) {
-  const nextWidth = Math.max(minimumWidth, Math.floor(width * scale));
-  const nextHeight = Math.max(minimumHeight, Math.floor(height * scale));
+  const divisor = greatestCommonDivisor(width, height);
+  const ratioWidth = width / divisor;
+  const ratioHeight = height / divisor;
 
-  return { width: nextWidth, height: nextHeight };
+  // Common photo aspect ratios (3:2, 4:3, 16:9 and similar) can be scaled in
+  // whole ratio units, which keeps previews and exports pixel-aligned instead
+  // of drifting by a pixel on one axis.
+  if (ratioWidth <= 32 && ratioHeight <= 32) {
+    const units = Math.max(1, Math.round((width * scale) / ratioWidth));
+    return {
+      width: Math.max(minimumWidth, ratioWidth * units),
+      height: Math.max(minimumHeight, ratioHeight * units),
+    };
+  }
+
+  const scaledWidth = width * scale;
+  const scaledHeight = height * scale;
+  const nextWidth = Math.max(minimumWidth, Math.round(scaledWidth));
+  const nextHeight = Math.max(minimumHeight, Math.round(scaledHeight));
+  if (width >= height) {
+    return {
+      width: nextWidth,
+      height: Math.max(minimumHeight, Math.round(nextWidth * height / width)),
+    };
+  }
+  return {
+    width: Math.max(minimumWidth, Math.round(nextHeight * width / height)),
+    height: nextHeight,
+  };
 }
 
 function createResult(
@@ -447,72 +485,118 @@ export async function compressImageToTarget(
     1,
     MIN_OUTPUT_DIMENSION / Math.min(originalWidth, originalHeight),
   );
-  let currentWidth = originalWidth;
-  let currentHeight = originalHeight;
-  let currentMinimumQualityBytes = initialSearch.minimumQualityCandidate.blob.size;
+  if (minimumScale >= 1) {
+    throw new CompressionError(
+      "impossible-target",
+      "This target is too small for the image. Try a higher file-size limit.",
+    );
+  }
+
+  // Find the largest dimensions that can meet the target at the minimum
+  // encoder quality. Geometric bisection keeps the number of encodes bounded
+  // while landing much closer to the largest usable resolution than a fixed
+  // percentage drop or a jump straight to the 64px floor.
+  const estimatedScale = Math.max(
+    minimumScale,
+    Math.min(
+      1,
+      Math.sqrt(
+        options.targetBytes / initialSearch.minimumQualityCandidate.blob.size,
+      ) * RESIZE_SAFETY_FACTOR,
+    ),
+  );
+  let lowScale = minimumScale;
   let highScale = 1;
-  let lowScale: number | null = null;
   let bestCandidate: Candidate | null = null;
+  let bestScale = 0;
+  const probedDimensions = new Set<string>();
 
-  for (let resizeRound = 1; resizeRound <= MAX_RESIZE_ROUNDS; resizeRound += 1) {
-    let nextScale: number;
-    if (lowScale !== null) {
-      nextScale = (lowScale + highScale) / 2;
-    } else if (resizeRound === MAX_RESIZE_ROUNDS) {
-      nextScale = minimumScale;
-    } else {
-      const estimatedScale = Math.sqrt(
-        options.targetBytes / currentMinimumQualityBytes,
-      ) * RESIZE_SAFETY_FACTOR;
-      nextScale = Math.max(
-        minimumScale,
-        Math.min(highScale * MAX_RESIZE_FACTOR, estimatedScale),
-      );
-    }
-
+  for (let resizeRound = 0; resizeRound < MAX_RESIZE_ROUNDS; resizeRound += 1) {
+    const scale =
+      resizeRound === 0 ? estimatedScale : Math.sqrt(lowScale * highScale);
     const next = getDimensionsAtScale(
       originalWidth,
       originalHeight,
-      nextScale,
+      scale,
       minimumDimensions.width,
       minimumDimensions.height,
     );
-    if (next.width === currentWidth && next.height === currentHeight) break;
+    const key = `${next.width}x${next.height}`;
+    if (probedDimensions.has(key)) break;
+    probedDimensions.add(key);
 
-    const nextSearch = await findBestAtDimensions({
+    const candidate = await encodeCandidate(encoder, {
       image: options.image,
       width: next.width,
       height: next.height,
+      quality: MIN_COMPRESSION_QUALITY,
       format: options.format,
-      targetBytes: options.targetBytes,
-      encoder,
     });
-    currentWidth = next.width;
-    currentHeight = next.height;
 
-    if (nextSearch.best) {
-      lowScale = nextScale;
-      bestCandidate = nextSearch.best;
+    if (candidate.blob.size <= options.targetBytes) {
+      if (!bestCandidate || scale > bestScale) {
+        bestCandidate = candidate;
+        bestScale = scale;
+      }
+      lowScale = scale;
     } else {
-      highScale = nextScale;
-      currentMinimumQualityBytes = nextSearch.minimumQualityCandidate.blob.size;
+      highScale = scale;
+    }
+
+    if (bestCandidate && highScale / lowScale < 1.01) break;
+  }
+
+  if (!bestCandidate && !probedDimensions.has(`${minimumDimensions.width}x${minimumDimensions.height}`)) {
+    const candidate = await encodeCandidate(encoder, {
+      image: options.image,
+      width: minimumDimensions.width,
+      height: minimumDimensions.height,
+      quality: MIN_COMPRESSION_QUALITY,
+      format: options.format,
+    });
+    if (candidate.blob.size <= options.targetBytes) {
+      bestCandidate = candidate;
+      bestScale = minimumScale;
     }
   }
 
-  if (bestCandidate) {
-    return createResult(
-      options.sourceFile,
-      options.format,
-      options.targetBytes,
-      originalWidth,
-      originalHeight,
-      bestCandidate,
-      false,
+  if (!bestCandidate) {
+    throw new CompressionError(
+      "impossible-target",
+      "This target is too small for the image. Try a higher file-size limit.",
     );
   }
 
-  throw new CompressionError(
-    "impossible-target",
-    "This target is too small for the image. Try a higher file-size limit.",
+  // At the largest feasible resolution, spend the remaining size budget on
+  // encoder quality instead of dropping further into a fixed low quality.
+  if (options.format !== "png") {
+    const refined = await findBestAtDimensions(
+      {
+        image: options.image,
+        width: bestCandidate.width,
+        height: bestCandidate.height,
+        format: options.format,
+        targetBytes: options.targetBytes,
+        encoder,
+      },
+      bestCandidate,
+    );
+    if (!refined.best) {
+      throw new CompressionError(
+        "impossible-target",
+        "This target is too small for the image. Try a higher file-size limit.",
+      );
+    }
+    bestCandidate = refined.best;
+  }
+
+  return createResult(
+    options.sourceFile,
+    options.format,
+    options.targetBytes,
+    originalWidth,
+    originalHeight,
+    bestCandidate,
+    false,
   );
 }
