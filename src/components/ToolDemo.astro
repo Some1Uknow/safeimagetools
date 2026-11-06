@@ -157,10 +157,17 @@ const conversionHint = conversion?.outputFormat === "jpeg"
   : conversion?.outputFormat
     ? "Choose output quality"
     : "Choose an output format";
+const thumbnailVariant = operation === "compression"
+  ? compressionVariant
+  : operation === "resize"
+    ? resizeVariant
+    : operation === "conversion"
+      ? conversionVariant
+      : demoVariant;
 ---
 
 {toolThumbnail && (
-  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant={demoVariant} aria-hidden="true">
+  <div class={`relative overflow-hidden rounded-lg bg-[#eef0eb] ${heightClass}`} data-demo-variant={thumbnailVariant} aria-hidden="true">
     <picture>
       <source
         type="image/avif"
