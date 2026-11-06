@@ -15,7 +15,7 @@
  *
  * Preprocessing parity compares browser OffscreenCanvas + ORT WASM output
  * against the Node.js benchmark's onnxruntime-node + sharp results.
- * Tolerances: tiered per engine from measured first runs — see the fixture
+ * Tolerances: tiered per engine from measured first runs; see the fixture
  * section below. Chromium: five-crop mean 0.05, per-region 0.1, center 1.0.
  * Other engines: sanity guards 0.5 / 1.0 / 2.5. Alpha PNGs are a documented
  * divergence, not asserted.
@@ -33,47 +33,47 @@ import { join, resolve } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 
 // ---------------------------------------------------------------------------
-// Golden fixtures — reference logits from the Node.js Frontier benchmark
+// Golden fixtures: reference logits from the Node.js Frontier benchmark
 // (onnxruntime-node + sharp, reproducible via scripts/benchmark-ai-detector.mjs)
 //
 // Two fixture groups:
 //
-// 1. STRICT_FIXTURES — opaque JPEGs. Canvas 2D and sharp decode them to the
+// 1. STRICT_FIXTURES: opaque JPEGs. Canvas 2D and sharp decode them to the
 //    same RGB pixels, so raw logits must match within LOGIT_TOLERANCE.
 //    References were generated with the committed reproducible harness:
 //      node --experimental-strip-types scripts/benchmark-ai-detector.mjs \
 //        --profile scripts/detector-profiles/community-forensics-frontier-2026-08.json \
 //        --manifest <manifest> --model frontier.onnx --output results.json
 //
-// 2. ALPHA_DIVERGENCE_FIXTURES — PNGs with transparency. Node benchmarking
+// 2. ALPHA_DIVERGENCE_FIXTURES: PNGs with transparency. Node benchmarking
 //    uses sharp().removeAlpha(), which keeps stored RGB values, while browser
 //    Canvas 2D premultiplies against black, so transparent pixels decode to
-//    RGB 0. This is a known, structural preprocessing divergence — NOT a
-//    tolerance problem (measured drift > 5 logits on wordmark.png). The test
-//    asserts these fixtures still load and produce finite logits, and logs
-//    the drift for the record. It deliberately does NOT assert parity.
+//    RGB 0. No tolerance can bridge that difference (measured drift is above
+//    5 logits on wordmark.png). The test asserts these fixtures still load
+//    and produce finite logits, and logs the drift for the record. It does
+//    not assert parity for them.
 //
 // Tolerances are tiered from the first measured browser runs (2026-11-06,
 // WASM) rather than guessed, and split per engine family:
 //
-// Chromium (measured): five-crop MEAN drift 0.003–0.015 → guarded at 0.05
-// (LOGIT_TOLERANCE). This is the decision variable for the five-crop
-// pipeline, and averaging cancels cross-resampler noise almost perfectly.
-// Per-region drift ≤ 0.054 → guarded at 0.1. Center-crop drift 0.55–0.68 →
-// guarded at 1.0. A single 384² crop after 440-edge bilinear resize
-// amplifies sharp-vs-canvas resampling differences; upstream, the same fp16
-// model drifted mean 0.105 / max 2.87 between ONNX and PyTorch with
-// IDENTICAL sharp preprocessing
-// (reports/ai-detector/frontier-exploratory-benchmark.md), so sub-logit
-// center-crop drift is in-model noise, not a harness bug.
+// Chromium (measured): five-crop mean drift 0.003 to 0.015, guarded at 0.05
+// (LOGIT_TOLERANCE). The five-crop mean is the number that decides whether
+// the pipeline is usable, and averaging cancels resampler noise almost
+// perfectly. Per-region drift stays at or under 0.054, guarded at 0.1.
+// Center-crop drift runs 0.55 to 0.68, guarded at 1.0. A single 384² crop
+// after a 440-edge bilinear resize magnifies the difference between sharp
+// and canvas resampling. Upstream, the same fp16 model drifted mean 0.105
+// and max 2.87 between ONNX and PyTorch even with identical sharp
+// preprocessing (reports/ai-detector/frontier-exploratory-benchmark.md), so
+// sub-logit center-crop drift is model noise, not a harness bug.
 //
-// WebKit (measured): canvas resampling diverges further from sharp — center
-// Δ≈1.5, five-crop mean Δ≈0.2–0.26, per-region Δ≤0.69 — while latencies are
-// identical. Non-Chromium engines therefore get wider sanity guards (center
-// 2.5, mean 0.5, region 1.0) that still catch structural breakage (an alpha
-// leak or a wrong crop plan produces Δ>5). Firefox was not measurable in
-// this run and gets the same sanity tier.
-//   - alpha PNG fixtures: parity NOT asserted on any engine (structural
+// WebKit (measured): its canvas resampling differs further from sharp.
+// Center drift was about 1.5, five-crop mean 0.2 to 0.26, per-region up to
+// 0.69, while latencies were the same. Non-Chromium engines therefore get
+// wider sanity guards (center 2.5, mean 0.5, region 1.0) that still catch
+// real breakage: an alpha leak or a wrong crop plan produces a drift above
+// 5. Firefox was not measurable in this run and gets the same sanity tier.
+//   - alpha PNG fixtures: parity is not asserted on any engine (structural
 //     divergence above).
 //
 // Images are small files already in the repository (no external download).
@@ -472,10 +472,10 @@ test.describe("Frontier browser feasibility @staging", () => {
         if (bytes) { await route.fulfill({ status: 200, contentType: "application/wasm", body: bytes }); return; }
       }
       // MJS files: serve from node_modules. Try the requested name verbatim
-      // first — unhashed names like ort-wasm-simd-threaded.mjs exist directly —
-      // then fall back to stripping a Vite-style 8-char hash suffix. The
-      // fallback alone would corrupt "simd-threaded" because "threaded" is
-      // itself exactly 8 characters.
+      // first, because unhashed names like ort-wasm-simd-threaded.mjs exist
+      // directly. Then fall back to stripping a Vite-style 8-char hash
+      // suffix. The fallback alone would corrupt "simd-threaded" because
+      // "threaded" is itself exactly 8 characters.
       if (requestedFile.endsWith(".mjs")) {
         const candidates = [requestedFile, requestedFile.replace(/-[A-Za-z0-9]{8}\.mjs$/, ".mjs")];
         for (const candidate of candidates) {

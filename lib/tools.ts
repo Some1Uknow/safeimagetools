@@ -273,19 +273,19 @@ const toolDefinitions: ToolDefinition[] = [
     intro: "Run a local neural detector on a JPG, PNG or WebP image. The result is a cautious signal, not an authenticity certificate.",
     uploadHeading: "Choose an image to analyze",
     content: {
-      whatItDoes: "Runs the Detectra v3 ViT-S/16 image-classification model locally in your browser and shows its estimated AI-generated likelihood.",
+      whatItDoes: "Checks the image with a neural network that runs in your browser, then shows an estimate of how much it looks AI-generated.",
       bestFor: "A first-pass review of an image when you want an additional pixel-based signal before human or provenance review.",
       privacy: "The image is decoded and analyzed in a browser worker. It is not uploaded, sent to image APIs, or included in analytics. The detector model is downloaded separately and cached by your browser.",
       steps: [
         "Choose one JPG, PNG or WebP image.",
-        "Wait for the model to load and run locally with WebGPU or a WASM fallback.",
-        "Read the likelihood band and review the limitations before drawing any conclusion.",
+        "Wait while the detector loads and checks the image. The first run downloads a large file, so it can take a moment.",
+        "Read the result, then check the limits listed below before deciding what it means.",
       ],
       limitations: [
         "The model can be wrong. Cropping, resizing, compression, editing, screenshots, human artwork and newer generators can change the result.",
         "An inconclusive result means the model found weak evidence; it does not prove that an image is real or AI-generated.",
         "This page does not verify C2PA credentials, identify a generator, or certify authenticity. Use provenance and human review separately for consequential decisions.",
-        "The first analysis downloads a roughly 44 MiB model. Browser support, device memory and WebGPU availability affect speed; a single-threaded WASM fallback is used when WebGPU is unavailable.",
+        "The first analysis downloads a roughly 44 MB model. Browser support, device memory and WebGPU availability affect speed; a single-threaded WASM fallback is used when WebGPU is unavailable.",
       ],
       faqs: [
         { question: "Is this an AI image detector or a metadata checker?", answer: "It runs a real ViT-S/16 neural image classifier over the image pixels in a browser worker. It is not just checking metadata or asking a language model to guess." },

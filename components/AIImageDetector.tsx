@@ -146,7 +146,7 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
           <div className="min-w-0">
             <h2 className={`border px-4 py-3 text-lg font-semibold ${assessment.tone}`}>{assessment.title}</h2>
             <p className="mt-4 text-4xl font-semibold tracking-[-0.04em]">{Math.round(result.probabilityAi * 100)}%</p>
-            <p className="mt-1 text-sm text-[var(--sit-muted)]">Calibrated model-estimated AI-generated likelihood</p>
+            <p className="mt-1 text-sm text-[var(--sit-muted)]">Estimated chance the image looks AI-generated</p>
             <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--sit-line)] pt-4 text-sm">
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Inference</dt><dd>{result.inferenceMs} ms</dd></div>
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Runtime</dt><dd>{result.provider === "webgpu" ? "WebGPU" : "WASM fallback"}</dd></div>
@@ -163,7 +163,7 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
         <div className="flex min-h-[320px] flex-col items-center justify-center p-5 text-center sm:min-h-[400px] sm:p-8">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mb-4 h-10 w-10 text-[#0f766e]"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
           <h2 data-upload-heading className="text-xl font-semibold sm:text-2xl">{busy ? "Analyzing your image…" : dragging ? "Drop your image here" : task.uploadHeading}</h2>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--sit-muted)]">JPG, PNG or WebP. The image is analyzed locally in a browser worker. The first run downloads a {Math.round(43_684_258 / 1024 / 1024)} MiB detector model; it is cached by your browser for later runs.</p>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--sit-muted)]">JPG, PNG or WebP. The image is analyzed locally in a browser worker. The first run downloads a {Math.round(43_684_258 / 1024 / 1024)} MB detector model; it is cached by your browser for later runs.</p>
           {busy && <div className="mt-6 w-full max-w-sm"><div className="h-2 overflow-hidden rounded-full bg-[#e6e8e1]"><div className="h-full bg-[var(--sit-accent)] transition-[width]" style={{ width: `${progress}%` }} /></div><p role="status" className="mt-2 text-xs text-[var(--sit-muted)]">{phase === "model" ? `Loading detector model (${progress}%)` : phase === "decode" ? "Preparing pixels locally" : "Running neural inference"}{provider ? ` · ${provider === "webgpu" ? "WebGPU" : "WASM"}` : ""}</p></div>}
           <button type="button" disabled={busy} onClick={() => input.current?.click()} className="mt-6 inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{busy ? "Analyzing…" : "Select image"}</button>
           {busy && <button type="button" onClick={reset} className="mt-2 min-h-11 text-sm underline underline-offset-4">Cancel</button>}
