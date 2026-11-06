@@ -60,7 +60,7 @@ test("single-image watermark is discoverable from the homepage", async ({ page }
   await expect(page.getByRole("button", { name: "Select image", exact: true })).toBeVisible();
 });
 
-test("new utility catalogue thumbnails decode from the lazy 720 by 405 WebP assets", async ({ page }) => {
+test("utility thumbnails decode responsive images and retain lazy WebP fallbacks", async ({ page }) => {
   const entries = [
     ["Crop", "bulk-crop"], ["Convert", "image-to-avif"], ["Privacy", "blur-face"],
     ["Resize", "resize-pixels-kb"], ["Compress", "signature-resizer"], ["Editor", "combine-images"],
@@ -78,11 +78,31 @@ test("new utility catalogue thumbnails decode from the lazy 720 by 405 WebP asse
     await card.scrollIntoViewIfNeeded();
     const image = card.locator(`img[src="/tools/thumbnails/${slug}.webp"]`);
     await expect(image).toHaveCount(1);
-    await expect.poll(() => image.evaluate((element: HTMLImageElement) => ({
-      width: element.naturalWidth,
-      height: element.naturalHeight,
-      loading: element.loading,
-      decoding: element.decoding,
-    }))).toEqual({ width: 720, height: 405, loading: "lazy", decoding: "async" });
+    await expect(image).toHaveAttribute("width", "720");
+    await expect(image).toHaveAttribute("height", "405");
+    await expect(image).toHaveAttribute("loading", "lazy");
+    await expect(image).toHaveAttribute("decoding", "async");
+    await expect(image).toHaveAttribute("srcset", `/tools/thumbnails/${slug}-384.webp 384w, /tools/thumbnails/${slug}.webp 720w`);
+    await expect(card.locator('source[type="image/avif"]')).toHaveAttribute("srcset", `/tools/thumbnails/${slug}-384.avif 384w, /tools/thumbnails/${slug}.avif 720w`);
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
+    const selected = await image.evaluate(async (element: HTMLImageElement) => {
+      // naturalWidth on a srcset image is density-corrected. Decode the selected
+      // URL independently to check the actual resource's pixel dimensions.
+      const resource = new Image();
+      resource.src = element.currentSrc;
+      await resource.decode();
+      return { path: new URL(element.currentSrc).pathname, width: resource.naturalWidth, height: resource.naturalHeight };
+    });
+    expect(selected.path).toMatch(new RegExp(`^/tools/thumbnails/${slug}(-384)?\\.(avif|webp)$`));
+    const small = selected.path.includes("-384.");
+    expect([selected.width, selected.height]).toEqual(small ? [384, 216] : [720, 405]);
   }
+
+  // Emulate a browser that cannot select the AVIF source and exercise the real
+  // img/srcset fallback instead of assuming its declared URL will decode.
+  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  const pdfCard = page.locator('[data-catalogue-tool="/image-to-pdf"]');
+  await pdfCard.scrollIntoViewIfNeeded();
+  await pdfCard.locator("source").evaluate(source => source.remove());
+  await expect.poll(() => pdfCard.locator("img").evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0 && /\/image-to-pdf(-384)?\.webp$/.test(element.currentSrc))).toBe(true);
 });

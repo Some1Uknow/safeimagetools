@@ -307,9 +307,9 @@ const homepageImageTags = [...homepage.matchAll(/<img\b[^>]*>/g)].map(([tag]) =>
 const highPriorityHomepageImages = homepageImageTags.filter((tag) => tag.includes('fetchpriority="high"'));
 assert.equal(highPriorityHomepageImages.length, 1, "homepage must contain exactly one high-priority image");
 assert.equal(homepageImageTags.filter((tag) => tag.includes('loading="eager"')).length, 1, "only the editor preview should load eagerly");
-assert.match(highPriorityHomepageImages[0], /editor-preview[^\"]*\.webp/);
+assert.match(highPriorityHomepageImages[0], /src="\/tools\/thumbnails\/editor\.webp"/);
 assert.match(highPriorityHomepageImages[0], /loading="eager"/);
-assert.match(highPriorityHomepageImages[0], /decoding="sync"/);
+assert.match(highPriorityHomepageImages[0], /decoding="async"/);
 assert.doesNotMatch(homepage, /images\.unsplash\.com/, "homepage must not request Unsplash images");
 const editorCardStart = homepage.indexOf('data-catalogue-tool="/editor"');
 assert.notEqual(editorCardStart, -1, "editor must remain the first homepage card");
@@ -317,6 +317,8 @@ const editorCardEnd = homepage.indexOf("</a>", editorCardStart);
 const editorCard = homepage.slice(editorCardStart, editorCardEnd);
 assert.equal((editorCard.match(/<img\b/g) ?? []).length, 1, "editor card must contain one image");
 assert.equal((editorCard.match(/fetchpriority="high"/g) ?? []).length, 1, "editor card must own the high-priority image");
+assert.match(editorCard, /<source\b[^>]*type="image\/avif"[^>]*srcset="\/tools\/thumbnails\/editor-384\.avif 384w, \/tools\/thumbnails\/editor\.avif 720w"/);
+await import("./verify-tool-thumbnails.mjs");
 assert.doesNotMatch(homepage, /ImageEditor\./, "homepage should not ship the editor island");
 assert.match(homepage, /<meta name="application-name" content="SafeImageTools"/);
 assert.match(homepage, /<meta property="og:site_name" content="SafeImageTools"/);
@@ -513,7 +515,13 @@ for (const [slug, variant, effect] of [
   const cardEnd = catalogue.indexOf("</a>", cardStart);
   const card = catalogue.slice(cardStart, cardEnd);
   assert.match(card, new RegExp(`data-demo-variant="${variant.replace(":", "\\:")}"`), slug + " uses the wrong demo variant");
-  assert.match(card, new RegExp(effect), slug + " does not visually demonstrate its real effect or ratio");
+  const thumbnailPath = `/tools/thumbnails${slug}.webp`;
+  if (card.includes(`src="${thumbnailPath}"`)) {
+    // Raster examples replace the old text/CSS demos; verify the exact tool asset.
+    assert.match(card, /<picture><source\b[^>]*type="image\/avif"/, slug + " must retain responsive AVIF delivery");
+  } else {
+    assert.match(card, new RegExp(effect), slug + " does not visually demonstrate its real effect or ratio");
+  }
 }
 
 // Every thumbnail referenced by the catalogue must be present in the release,
