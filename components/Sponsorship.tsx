@@ -17,9 +17,9 @@ export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabe
   <p>Pageviews over the last 30 complete UTC days</p>
   {data?.traffic.available?<>
    <p className="sponsor-small">{data.traffic.days?.[0]?.day} – {data.traffic.days?.at(-1)?.day}. {compact?(data.traffic.sampled?'Sampled RUM estimates.':'Measured RUM page loads.'):<>{data.traffic.sampled?'Cloudflare sampling applies; these are estimates.':'Cloudflare reported a sampling interval of 1.'} RUM measures browser page loads; blockers and unsupported clients can reduce coverage. Known bots are excluded.</>}</p>
-   <div className="sponsor-trend" role="img" aria-label="Daily pageview trend">{data.traffic.days?.map(d=><span key={d.day} title={`${d.day}: ${d.pageviews} pageviews`} style={{height:`${Math.max(1,d.pageviews/Math.max(1,...data.traffic.days!.map(x=>x.pageviews))*100)}%`}} />)}</div>
+   <TrafficLine days={data.traffic.days??[]} />
    {!compact&&<details><summary>Daily pageview counts</summary><ul>{data.traffic.days?.map(d=><li key={d.day}>{d.day}: {d.pageviews.toLocaleString()}</li>)}</ul></details>}
-   <h3>Top visitor countries</h3><ul className="sponsor-countries">{data.traffic.countries?.map(c=><li key={c.country}><span>{countryLabel(c.country)}</span><span>{(c.share*100).toFixed(1)}%</span></li>)}</ul>
+   <h3>Top countries · pageviews</h3><ul className="sponsor-countries">{data.traffic.countries?.map(c=><li key={c.country}><span>{countryLabel(c.country)}</span><span>{(c.share*100).toFixed(1)}%</span></li>)}</ul>
    {!compact&&<p className="sponsor-small">Share of all measured pageviews, including unknown countries in the denominator.</p>}
    <p role="status" className="sponsor-small">{data.traffic.stale?'Data is stale. ':''}{compact?'Updated:':'Last successful update:'} <time dateTime={data.traffic.updatedAt}>{compact?new Date(data.traffic.updatedAt!).toLocaleDateString():new Date(data.traffic.updatedAt!).toLocaleString()}</time> ({Math.floor((data.traffic.ageSeconds??0)/3600)} hours ago). {!compact&&'Refreshed daily.'}</p>
   </>:<p role="status">{error||'Verified traffic data is not yet available. No traffic estimate is substituted.'}</p>}
@@ -29,6 +29,21 @@ export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabe
   <p className="sponsor-small">{compact?'Approval required before checkout.':'Payment opens only after approval.'} {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>
   {error&&data?.traffic.available&&<p role="status">{error}</p>}
  </section>;
+}
+function TrafficLine({days}:{days:Array<{day:string;pageviews:number}>}){
+ const width=560,height=150,left=36,right=8,top=10,bottom=24;
+ const peak=Math.max(1,...days.map(d=>d.pageviews));
+ const ceiling=Math.max(4,Math.ceil(peak/4)*4);
+ const x=(i:number)=>left+i/Math.max(1,days.length-1)*(width-left-right);
+ const y=(n:number)=>height-bottom-n/ceiling*(height-top-bottom);
+ const points=days.map((d,i)=>`${x(i)},${y(d.pageviews)}`).join(' ');
+ return <svg className="sponsor-trend" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily pageview trend">
+  <title>Browser pageviews per day, UTC</title>
+  {[0,1,2,3,4].map(i=>{const value=ceiling*i/4;return <g key={i}><line className="sponsor-chart-grid" x1={left} x2={width-right} y1={y(value)} y2={y(value)}/><text x={left-7} y={y(value)+3} textAnchor="end">{value.toLocaleString()}</text></g>;})}
+  <polyline className="sponsor-chart-line" points={points} fill="none" strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>
+  {days.map((d,i)=><circle key={d.day} cx={x(i)} cy={y(d.pageviews)} r="5" fill="transparent"><title>{d.day}: {d.pageviews.toLocaleString()} pageviews</title></circle>)}
+  {days.filter((_,i)=>i===0||i===Math.floor((days.length-1)/2)||i===days.length-1).map(d=>{const i=days.indexOf(d);return <text key={d.day} x={x(i)} y={height-5} textAnchor={i===0?'start':i===days.length-1?'end':'middle'}>{new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en',{month:'short',day:'numeric',timeZone:'UTC'})}</text>;})}
+ </svg>;
 }
 function WaitlistForm(){
  const {data:session,isPending}=authClient.useSession();const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
