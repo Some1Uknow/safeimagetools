@@ -31,12 +31,15 @@ export default function HomeSponsorStrip(){
   })}</div>
   <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
-    <p className="sponsor-eyebrow">Sponsor SafeImageTools</p><div className="sponsor-popup-heading"><h2 id="sponsor-popup-title">Sponsor a position</h2><p className="sponsor-popup-price">$39 <span>USD / month</span></p></div>
-    <p>One square banner and a link to your website. Monthly recurring billing, plus applicable tax. Cancel renewal any time.</p>
-    <p className="sponsor-small">10 shared desktop positions. Premium is ad-free. Approval required; impressions and clicks are not guaranteed.</p>
-    <div className="sponsor-cf-credit"><span>Verified analytics by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="76" height="26"/></div>
-    {open&&<SponsorshipTraffic compact advertiseLabel="Advertise for $39/month"/>}
-    <p className="sponsor-small sponsor-popup-policy"><a href="/advertise">Placement details, rules and refund policy</a></p>
+    <div className="sponsor-popup-heading">
+     <h2 id="sponsor-popup-title">Put your banner in rotation</h2>
+     <p className="sponsor-popup-price">$39 <span>USD / month</span></p>
+    </div>
+    <p className="sponsor-popup-offer">Your square banner can appear in the homepage and English guide rotations.</p>
+    <p className="sponsor-small sponsor-popup-disclosure">Your subscription renews monthly until you cancel. Taxes are calculated at checkout. We review each banner before it can run. Ten desktop spots rotate among sponsors, so views and clicks aren’t guaranteed. Premium is ad-free.</p>
+    <div className="sponsor-cf-credit"><span>Traffic data by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="64" height="22"/></div>
+    {open&&<SponsorshipTraffic compact advertiseLabel="Apply for a spot"/>}
+    <p className="sponsor-small sponsor-popup-policy"><a href="/advertise#traffic-methodology">Traffic notes</a><span aria-hidden="true"> · </span><a href="/advertise#sponsorship-rules">Placement rules</a><span aria-hidden="true"> · </span><a href="/advertise#billing-and-refunds">Billing &amp; refunds</a></p>
    </div>
   </dialog>
  </section>;

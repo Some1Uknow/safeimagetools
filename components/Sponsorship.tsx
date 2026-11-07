@@ -14,7 +14,7 @@ export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabe
  const traffic=data?.httpTraffic;
  return <section className="sponsor-surface" aria-label="Verified audience">
   {unsubscribe&&<p><button onClick={()=>sponsorApi('unsubscribe',{token:unsubscribe}).then(()=>{setError('You have been unsubscribed from availability emails.');setUnsubscribe(null);history.replaceState({},'',location.pathname);}).catch(e=>setError(e.message))}>Unsubscribe from availability emails</button></p>}
-  <p className="sponsor-eyebrow">Cloudflare HTTP Traffic · production zone</p>
+  <p className="sponsor-eyebrow">Cloudflare HTTP traffic · safeimagetools.com</p>
   <div className="sponsor-http-metrics"><div><span>Total unique visitors</span><p className="sponsor-metric">{traffic?.available?traffic.total?.toLocaleString():'—'}</p><small>Previous 30 complete UTC days</small></div>
   <div><span>Maximum per day</span><strong>{traffic?.available?traffic.maximum?.toLocaleString():'—'}</strong></div><div><span>Minimum per day</span><strong>{traffic?.available?traffic.minimum?.toLocaleString():'—'}</strong></div></div>
   {traffic?.available?<>
@@ -30,7 +30,8 @@ export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabe
   <p className="sponsor-availability">{data?`${data.available} of 10 positions available`:'Checking availability…'}</p>
   <a className="sponsor-button" href="/advertise/portal">{data?.available===0?'Join the waitlist':advertiseLabel??(data?.checkoutEnabled?'Submit your sponsorship':'Submit for review')}</a>
   {data?.available===0&&<WaitlistForm />}
-  <p className="sponsor-small">{compact?'Approval required before checkout.':'Payment opens only after approval.'} {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>
+  {!compact&&<p className="sponsor-small">Payment opens only after approval. {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>}
+  {compact&&data&&!data.checkoutEnabled&&<p className="sponsor-small">Checkout is currently unavailable.</p>}
   {error&&data?.traffic.available&&<p role="status">{error}</p>}
  </section>;
 }

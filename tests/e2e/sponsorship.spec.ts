@@ -74,15 +74,33 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{...campaign,billing_status:'none'},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
  await page.reload();await expect(page.getByRole('button',{name:'Continue to $39/month checkout'})).toBeVisible();
 });
-test('homepage has ten plus boxes above search, with an accessible analytics popup',async({page},testInfo)=>{
+test('homepage popup keeps the offer readable and the primary action reachable',async({page},testInfo)=>{
+ const mobile=testInfo.project.name.includes('mobile');
+ await page.setViewportSize(mobile?{width:390,height:568}:{width:1280,height:720});
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,httpTraffic:{...httpFixture,tier1:{countries:['US','CA','GB','AU','NZ'],requests:1500,share:.5},countries:['US','IN','GB','CA','DE'].map((country,i)=>({country,requests:600-i*50,share:(600-i*50)/3000}))}}}));
  await page.goto('/');const strip=page.locator('[data-home-sponsors]');await expect(strip).toBeVisible();
  await expect(strip.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);
  expect(await strip.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.sit-catalogue-search')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
  await strip.getByRole('button',{name:'Sponsor position 1',exact:true}).click();
- const popup=page.getByRole('dialog');await expect(popup).toBeVisible();await expect(popup.getByText('3,000',{exact:true})).toBeVisible();await expect(popup.locator('.sponsor-countries li')).toHaveCount(5);await expect(popup.getByRole('img',{name:'Cloudflare',exact:true})).toBeVisible();await expect(popup.getByRole('link',{name:'Advertise for $39/month',exact:true})).toBeVisible();
- await expect(popup.getByText('50.0%',{exact:true})).toBeVisible();await expect(popup.locator('.sponsor-country-flag')).toHaveCount(5);await expect(popup.getByText(/share of all 24-hour HTTP requests/)).toBeVisible();
+ const popup=page.getByRole('dialog');await expect(popup).toBeVisible();await expect(popup).toHaveAttribute('aria-labelledby','sponsor-popup-title');
+ await expect(popup.getByRole('heading',{name:'Put your banner in rotation'})).toBeVisible();
+ await expect(popup.locator('.sponsor-popup-price')).toContainText('$39');
+ await expect(popup.getByText(/Your subscription renews monthly until you cancel/)).toBeVisible();
+ await expect(popup.locator('.sponsor-trend')).toBeVisible();
+ await expect(popup.locator('.sponsor-countries li')).toHaveCount(5);
+ await expect(popup.locator('.sponsor-country-flag')).toHaveCount(5);
+ await expect(popup.getByRole('img',{name:'Cloudflare',exact:true})).toBeVisible();
+ await expect(popup.getByText('50.0%',{exact:true})).toBeVisible();
+ await expect(popup.getByText('3 of 10 positions available',{exact:true})).toBeVisible();
+ await expect(popup.getByRole('link',{name:'Apply for a spot',exact:true})).toBeVisible();
+ await expect(popup.getByRole('link',{name:'Traffic notes'})).toHaveAttribute('href','/advertise#traffic-methodology');
+ await expect(popup.getByRole('link',{name:'Placement rules'})).toHaveAttribute('href','/advertise#sponsorship-rules');
+ await expect(popup.getByRole('link',{name:'Billing & refunds'})).toHaveAttribute('href','/advertise#billing-and-refunds');
+ await expect(popup.getByText(/share of all 24-hour HTTP requests/)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const dimensions=await popup.evaluate(el=>{const cta=el.querySelector('.sponsor-button')!.getBoundingClientRect();return {scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,overflowY:getComputedStyle(el).overflowY,ctaBottom:cta.bottom,viewportHeight:innerHeight};});
+ if(mobile){expect(dimensions.overflowY).toBe('auto');expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);await popup.evaluate(el=>el.scrollTo({top:el.scrollHeight,behavior:'instant'}));const cta=await popup.locator('.sponsor-button').boundingBox();if(!cta)throw new Error('Popup CTA is missing after scrolling.');expect(cta.y).toBeGreaterThanOrEqual(0);expect(cta.y+cta.height).toBeLessThanOrEqual(568);}
+ else {expect(dimensions.scrollHeight).toBeLessThanOrEqual(dimensions.clientHeight+2);expect(dimensions.ctaBottom).toBeLessThanOrEqual(dimensions.viewportHeight);}
  await page.screenshot({path:testInfo.outputPath('homepage-sponsorship-popup.png'),fullPage:false});
  await page.keyboard.press('Escape');await expect(popup).not.toBeVisible();await expect(strip.getByRole('button',{name:'Sponsor position 1',exact:true})).toBeFocused();expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe('hidden');
  await page.screenshot({path:testInfo.outputPath('homepage-sponsorship-row.png'),fullPage:false});
