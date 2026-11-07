@@ -3,9 +3,19 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {parseDay,summarizeTraffic,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
 import {destinationUrl,eligiblePath,isAutomated,isAdmin,SPONSOR_HOST,SPONSOR_SITE_TAG} from '../../api/_lib/sponsorship/policy.ts';
-import {optimizeBanner,redirectChain,screen,screeningClear,publicIPv4} from '../../api/_lib/sponsorship/moderation.ts';
+import {optimizeBanner,redirectChain,screen,screeningClear,publicIPv4,webRisk,scanner} from '../../api/_lib/sponsorship/moderation.ts';
 import {sponsorProvider,validateSponsorProduct} from '../../api/_lib/sponsorship/billing.ts';
 const group=(count=12,country='US',sampleInterval=1)=>({count,avg:{sampleInterval},dimensions:{date:'2026-11-05',countryName:country,requestHost:SPONSOR_HOST,siteTag:SPONSOR_SITE_TAG}});
+test('exhausted shared screening budgets prevent provider requests and publication',async()=>{
+ let calls=0;const fetcher=async()=>{calls++;throw Error('must not call provider');};
+ const deny=async()=>({allowed:false,retryAfterSeconds:60});
+ await assert.rejects(()=>webRisk('https://good.com/',{SPONSOR_WEB_RISK_KEY:'test'},fetcher,deny),/screening_daily_limit/);
+ const env={SPONSOR_CF_SCANNER_TOKEN:'test',SPONSOR_CF_ACCOUNT_ID:'test'};
+ await assert.rejects(()=>scanner('https://good.com/',undefined,env,fetcher,deny),/screening_daily_limit/);
+ await assert.rejects(()=>scanner('https://good.com/','existing-scan',env,fetcher,deny),/screening_daily_limit/);
+ const result=await screen('https://good.com/',{}, {chain:async()=>['https://good.com/'],risk:()=>webRisk('https://good.com/',{SPONSOR_WEB_RISK_KEY:'test'},fetcher,deny),scan:async()=>{throw Error('must not scan');}});
+ assert.equal(calls,0);assert.equal(result.ready,false);assert.equal(result.findings.error,'screening_daily_limit');assert.equal(screeningClear(result.findings),false);
+});
 test('RUM pageviews and country shares use count, never visits or HTTP or multiply sampling',()=>{
  const day=parseDay([group(12,'US',10),group(8,'IN',1),group(5,'',1)],'2026-11-05');assert.equal(day.pageviews,25);assert.equal(day.maxSampleInterval,10);assert.equal(day.countries.Unknown,5);
  const rows=Array.from({length:30},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,pageviews:25,countries:day.countries,max_sample_interval:10}));

@@ -1,7 +1,15 @@
 import { resolve4 } from 'node:dns/promises';
 import { request } from 'node:https';
 import sharp from 'sharp';
+import { consumeRateLimits } from '../rate-limits.ts';
 import { BANNER_SIZE, MAX_BANNER_BYTES, destinationUrl } from './policy.ts';
+// Shared PostgreSQL counters bound provider usage across processes and retries.
+const screeningLimits = {webrisk:100,'scanner-submit':20,'scanner-result':100} as const;
+export async function screeningRequest<T>(kind:keyof typeof screeningLimits,work:()=>Promise<T>,limiter=consumeRateLimits):Promise<T>{
+  const budget=await limiter([{scope:`sponsor-screening-${kind}`,identity:'all',limit:screeningLimits[kind],windowSeconds:86400}]);
+  if(!budget.allowed)throw new Error('screening_daily_limit');
+  return work();
+}
 export function publicIPv4(address: string): boolean {
   const p = address.split('.').map(Number);
   if(p.length!==4 || p.some(n=>!Number.isInteger(n)||n<0||n>255)) return false;
@@ -48,21 +56,21 @@ async function jsonResponse(r: Response) {
   if(!r.ok) throw new Error('screening_unavailable');
   return r.json();
 }
-export async function webRisk(url: string, env=process.env, fetcher=fetch): Promise<boolean> {
+export async function webRisk(url: string, env=process.env, fetcher=fetch, limiter=consumeRateLimits): Promise<boolean> {
   if(!env.SPONSOR_WEB_RISK_KEY) throw new Error('webrisk_not_configured');
   const u=new URL('https://webrisk.googleapis.com/v1/uris:search');
   u.searchParams.set('uri',url);
   for(const threat of ['MALWARE','SOCIAL_ENGINEERING','UNWANTED_SOFTWARE'])u.searchParams.append('threatTypes',threat);
-  const body=await jsonResponse(await fetcher(u,{headers:{'X-Goog-Api-Key':env.SPONSOR_WEB_RISK_KEY},signal:AbortSignal.timeout(8000)}));
+  const body=await jsonResponse(await screeningRequest('webrisk',()=>fetcher(u,{headers:{'X-Goog-Api-Key':env.SPONSOR_WEB_RISK_KEY!},signal:AbortSignal.timeout(8000)}),limiter));
   return !body.threat;
 }
-export async function scanner(url: string, scanId?: string, env=process.env, fetcher=fetch) {
+export async function scanner(url: string, scanId?: string, env=process.env, fetcher=fetch, limiter=consumeRateLimits) {
   if(!env.SPONSOR_CF_SCANNER_TOKEN || !env.SPONSOR_CF_ACCOUNT_ID)throw new Error('scanner_not_configured');
   const root=`https://api.cloudflare.com/client/v4/accounts/${env.SPONSOR_CF_ACCOUNT_ID}/urlscanner/scan`;
-  const body=await jsonResponse(await fetcher(scanId?`${root}/${encodeURIComponent(scanId)}`:root,{
+  const body=await jsonResponse(await screeningRequest(scanId?'scanner-result':'scanner-submit',()=>fetcher(scanId?`${root}/${encodeURIComponent(scanId)}`:root,{
     method:scanId?'GET':'POST',headers:{Authorization:`Bearer ${env.SPONSOR_CF_SCANNER_TOKEN}`,'Content-Type':'application/json'},
     ...(!scanId?{body:JSON.stringify({url,visibility:'Unlisted'})}:{}),signal:AbortSignal.timeout(10000),
-  }));
+  }),limiter));
   if(body.success!==true)throw new Error('scanner_failed');
   if(!scanId) {
     const id=body.result?.uuid;
@@ -86,6 +94,6 @@ export async function screen(url: string, previous: Findings={}, deps={chain:red
     const mismatch=result.ready&&!chain.includes(result.effectiveUrl!);
     const blocked=result.blocked||mismatch;
     return {findings:{chain,webRisk:'clear',scanId:result.scanId,scanner:blocked?'blocked':result.ready?'clear':'pending',categories:result.categories,contentReview:'Manual website and banner review required'},blocked,ready:result.ready&&!blocked};
-  }catch{return {findings:{...previous,error:'screening_unavailable'},blocked:false,ready:false};}
+  }catch(error){return {findings:{...previous,error:error instanceof Error&&error.message==='screening_daily_limit'?'screening_daily_limit':'screening_unavailable'},blocked:false,ready:false};}
 }
 export function screeningClear(f: Findings):boolean {return f.webRisk==='clear'&&f.scanner==='clear'&&!f.error&&Boolean(f.chain?.length);}

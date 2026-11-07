@@ -13,6 +13,7 @@ import {reserveSlot,issueAd,issueHomeAds,recordEvent,digest} from '../../api/_li
 import {reviewCampaign,joinWaitlist,notifyWaitlist,submitCampaign} from '../../api/_lib/sponsorship/service.ts';
 import {reconcileSubscription,enqueueSponsorEvent,billingMaintenance,startCheckout} from '../../api/_lib/sponsorship/billing.ts';
 import {trafficSnapshot,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
+import {screeningRequest} from '../../api/_lib/sponsorship/moderation.ts';
 configurePremiumTestEnvironment();
 Object.assign(process.env,{SPONSOR_RUNTIME_ENABLED:'true',SPONSOR_CHECKOUT_ENABLED:'true',SPONSOR_DODO_PRODUCT_ID:'test_sponsor_product',DODO_BUSINESS_ID:'test_sponsor_business',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test_key',DODO_PAYMENTS_WEBHOOK_KEY:'whsec_'+Buffer.from('sponsor-test-secret-123456789').toString('base64')});
 const pool=new pg.Pool({connectionString:requireImageTestDatabase(),max:20});
@@ -31,6 +32,13 @@ const product={product_id:'test_sponsor_product',business_id:'test_sponsor_busin
 test('PostgreSQL inventory, portal, moderation, billing and traffic integration',async t=>{
  try{
  await applyMigrations(pool);await pool.query('TRUNCATE sponsor_events,sponsor_waitlist');
+ await t.test('concurrent screening workers share a bounded daily provider budget',async()=>{
+  await pool.query("DELETE FROM application_rate_limit WHERE scope='sponsor-screening-scanner-submit'");
+  let providerCalls=0;
+  const outcomes=await Promise.allSettled(Array.from({length:21},()=>screeningRequest('scanner-submit',async()=>{providerCalls++;return true;})));
+  assert.equal(providerCalls,20);assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,20);
+  assert.equal(outcomes.filter(r=>r.status==='rejected'&&r.reason.message==='screening_daily_limit').length,1);
+ });
  await pool.query('TRUNCATE sponsor_campaigns CASCADE');await pool.query('INSERT INTO sponsor_slots(position) SELECT generate_series(1,10)');await pool.query('UPDATE sponsor_settings SET checkout_enabled=true,delivery_enabled=true');
  await t.test('twenty concurrent reservations accept exactly ten and repeats reuse the existing reservation',async()=>{
   const campaigns=await Promise.all(Array.from({length:20},()=>campaign()));
