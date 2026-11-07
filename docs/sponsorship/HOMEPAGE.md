@@ -39,3 +39,5 @@ Migration 014 adds a single aggregate JSON snapshot and daily maintenance claim.
 ## Popup fit update — 8 November 2026
 
 Shortened the offer copy, kept required billing and placement terms visible, widened the dialog to 820px, and linked the detailed policies and measurement method from the popup. Local build and desktop/mobile browser verification passed: 23 tests passed, with one desktop-only case skipped on mobile. The real staging homepage also rendered all ten empty positions after its staging worker was restarted, with delivery off. At the time of this local verification, the popup changes had not yet been deployed.
+
+After the first staging deployment, a live 1280×720 check found 7px of internal dialog overflow, although the CTA was visible. Tightened the existing popup padding and gaps. A fresh Astro build and `pnpm test:e2e:sponsorship` passed: 23 passed, with one desktop-only case skipped on mobile. The CTA ends within the viewport. This spacing follow-up is awaiting staging deployment.

@@ -432,7 +432,7 @@
 
 .sponsor-popup-content {
   position: relative;
-  padding: 18px 22px 14px;
+  padding: 14px 22px 8px;
 }
 
 .sponsor-popup-heading {
@@ -507,7 +507,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 8px 0 6px;
+  margin: 5px 0 3px;
   color: var(--sit-muted);
   font-size: 10px;
 }
@@ -519,7 +519,7 @@
 }
 
 .sponsor-popup .sponsor-surface {
-  padding: 12px 14px;
+  padding: 10px 14px;
   border: 1px solid var(--sit-line);
   border-radius: 8px;
   background: var(--sit-surface);
@@ -655,7 +655,7 @@
 }
 
 .sponsor-popup .sponsor-availability {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
 }
 
 .sponsor-popup .sponsor-button {
@@ -670,7 +670,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   text-align: center;
 }
 
