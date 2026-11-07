@@ -1,6 +1,20 @@
 # Staging qualification — 7 November 2026
 
-## Deployment and scope
+## Later qualification update — 7 November, 17:04 UTC
+
+This update supersedes the configuration and deployment status recorded below; the earlier pass remains historical evidence.
+
+- Source `b57e91eaa70db7d5eeb9a62cc1ee096bc668c72c` adds shared PostgreSQL screening budgets: 100 Web Risk lookups, 20 Scanner submissions and 100 result polls per UTC day. Failed requests consume allowance; exhaustion retains manual review. Focused sponsorship tests pass on Node 24 and 26, including a concurrent 21-request/20-admission check. Core billing/runtime and monetization checks pass. CI was still running when this update was recorded.
+- Railway deployment `d083380d-14b6-42ab-9bc3-fa06e8301d62` was observed SUCCESS. The previously pending bounded launcher/configuration was applied. The worker session is limited to 3,600 seconds; daily maintenance catches up when running, but this does not qualify unattended daily availability.
+- Cloudflare Analytics/Scanner and Web Risk credentials are configured server-side. Runtime and environment checkout flags are enabled. Database checkout and delivery switches remain disabled pending the interactive qualification below. Public API returns HTTP 200, ten available positions and `checkoutEnabled: false`.
+- Real RUM ingestion stored 1,044 pageviews for complete UTC days October 8–November 6, updated November 7 at 16:42:48.996 UTC. Adaptive sampling is disclosed. Top five countries are IN 296, US 264, BD 95, PK 63 and CN 42, with shares calculated against all 1,044 pageviews. This is RUM page-load data, not HTTP requests. The API reported a fresh snapshot on readback.
+- A benign SafeImageTools URL passed DNS-pinned redirect validation, Cloudflare Scanner and Google Web Risk. Google's documented malware test URL was rejected. These checks qualify the external URL services; actual campaign/banner review and update re-review remain outstanding.
+- The configured Dodo sandbox endpoint is enabled with payment/subscription events, and its signing secret matches the deployed server variable. No successful signed provider delivery or hosted subscription lifecycle is claimed yet. One dashboard example was sent, but delivery was not verified.
+- Formspree inquiry form is configured for staging. Formspree does not supply transactional account/reset or waitlist notification emails; those sender variables and delivery qualification remain outstanding.
+
+Interactive portal, actual banner submission/moderation, signed hosted checkout, billing portal, cancellation, renewal failure/expiry and resulting delivery remain release gates. Computer control failed to connect with “native pipe startup failed” after the user unlocked the Mac; a reset did not restore it. No authentication bypass or fabricated paid campaign was used. Production/main remain untouched and no live charges were made.
+
+## Earlier deployment and scope
 
 Uploaded the clean, previously verified staging source at `71d0f71bc9e0ffdacaea83b2e687de41274b6aa5` to the existing Railway service; did not reuse its old image.
 
