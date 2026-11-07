@@ -1,0 +1,31 @@
+# Homepage sponsor row and popup
+
+The English homepage now has a separator and ten square boxes immediately above the tool-search field. Empty boxes contain only a plus icon and open a native modal dialog. On narrow screens, the row scrolls horizontally rather than wrapping or overflowing the page.
+
+The popup contains the recurring USD $39/month price, a compact 30-day RUM page-load graph, top five countries, snapshot age/sampling information and the official Cloudflare PNG wordmark. Analytics comes from the existing daily Neon snapshots; opening the popup never calls Cloudflare directly. No snapshot means an unavailable state, not invented numbers. The CTA leads to the existing advertiser submission/review flow; payment is available only after approval.
+
+When delivery is enabled, the row can render up to ten approved, paid, fresh campaigns using the existing slot positions. All banners use the same private-asset, single-use impression/click permits as the rotating guide sidebar. Half-visible, foreground desktop exposure for at least a second is required before counting an impression. Premium users see neither the row nor the guide unit. Paid homepage banners are excluded below desktop width, including after resizing an already loaded desktop page; empty invitations remain available on mobile.
+
+The modal supports native focus trapping, Escape/backdrop/close dismissal, body-scroll restoration and focus return to the clicked box. The Cloudflare asset is self-hosted and unmodified; provenance is recorded in `public/brand/cloudflare/README.md`.
+
+## Verification
+
+Regression coverage includes ten empty boxes above search, popup pricing/chart/five countries/wordmark, Escape/focus return, Premium suppression without an ad request, desktop impression counting and desktop-to-mobile exclusion. Database integration checks that the homepage issues permits only for eligible paid campaigns and obeys the global delivery switch. Existing guide/sidebar tests cover the shared banner component.
+
+Final pre-push verification uses the same staging build and existing format, utility, SEO, localization, runtime and billing suites. Detailed base-feature verification and known external qualification gaps are in `VERIFICATION.md` and `IMPLEMENTATION.md`.
+
+## Still needed before sales
+
+1. Apply migrations 012 and 013 to staging Neon; keep production untouched.
+2. Configure server-only Cloudflare Analytics Read and URL Scanner credentials plus a Google Web Risk key. Confirm the first complete successful 30-day snapshot and daily refresh.
+3. Add the owner's verified Better Auth user ID to the admin allowlist and verify existing email access/delivery.
+4. Configure a dedicated Dodo sandbox recurring USD $39/month product and signed webhook. Exercise real hosted sandbox checkout, portal, cancellation, failed renewal and expiry.
+5. Verify private storage permissions and real URL/banner moderation outcomes. Review and approve the test creative.
+6. Deliberately enable staging checkout/delivery flags and admin toggles after qualification.
+7. Obtain explicit approval for any main merge or live-payment release. The current candidate explicitly blocks live Dodo mode; live enablement needs a separately reviewed change.
+
+No live product, real charge, notification or production migration is created by this UI change.
+
+## Final local result — 7 November 2026
+
+The complete `pnpm verify:prepush` command exited zero with the French review build enabled: type/lint checks, 203 existing logic passes (one opt-in real-model golden test unconfigured), 19 SEO passes, all static/content/locale verifiers, 22 monetization tests, 18 sponsorship logic/database tests, 19 sponsorship browser passes (one desktop-only case explicitly excluded from mobile), 446 format contracts, 76 utility workflows, two small-screen layout checks, four WebKit utility checks, 32 runtime guards, 18 staging/analytics regressions and the staging-only Wrangler dry run. The sponsorship logic/database suite also passed under Node 24. Desktop and mobile popup/row screenshots were visually inspected using synthetic analytics fixtures; no fixture traffic is shipped or seeded into staging.

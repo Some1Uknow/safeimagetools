@@ -1,0 +1,43 @@
+import { useEffect, useRef, useState } from 'react';
+import { useBillingState } from '../lib/billing-state';
+import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
+interface HomeAd {position:number;token:string;asset:string}
+export default function HomeSponsorStrip(){
+ const billing=useBillingState();
+ const [ads,setAds]=useState<HomeAd[]>([]),[open,setOpen]=useState(false),[desktop,setDesktop]=useState(false);
+ useEffect(()=>{const media=matchMedia('(min-width: 1280px)');const update=()=>setDesktop(media.matches);update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
+ const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
+ const signedIn=Boolean(billing.session.data?.user);
+ const permitted=!billing.loading&&!billing.error&&(!signedIn||Boolean(billing.data&&!billing.data.premiumActive));
+ useEffect(()=>{
+  if(!permitted||!desktop||document.visibilityState!=='visible'||navigator.webdriver)return;
+  let live=true;
+  sponsorApi('home-slots',{path:'/',desktop:true}).then(r=>{if(live)setAds(Array.isArray(r.ads)?r.ads:[]);}).catch(()=>{});
+  return()=>{live=false;};
+ },[permitted,desktop]);
+ useEffect(()=>{
+  const modal=dialog.current;
+  if(!open||!permitted||!modal)return;
+  const previous=document.body.style.overflow;
+  modal.showModal();document.body.style.overflow='hidden';
+  return()=>{modal.close();document.body.style.overflow=previous;trigger.current?.focus();};
+ },[open,permitted]);
+ if(!permitted)return null;
+ return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
+  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39/month</span></div>
+  <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
+   const ad=desktop?ads.find(a=>a.position===i+1):undefined;
+   return <div className="home-sponsor-box" key={i}>{ad?<SponsorBanner ad={ad} label={`Visit sponsor in position ${i+1}`}/>:<button type="button" aria-label={`Sponsor position ${i+1}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button>}</div>;
+  })}</div>
+  <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
+   <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
+    <p className="sponsor-eyebrow">Sponsor SafeImageTools</p><div className="sponsor-popup-heading"><h2 id="sponsor-popup-title">Sponsor a position</h2><p className="sponsor-popup-price">$39 <span>USD / month</span></p></div>
+    <p>One square banner and a link to your website. Monthly recurring billing, plus applicable tax. Cancel renewal any time.</p>
+    <p className="sponsor-small">Up to 10 shared positions, with rotating desktop placements. Premium is ad-free. Impressions and clicks are not guaranteed. Every campaign is reviewed before publication.</p>
+    <div className="sponsor-cf-credit"><span>Analytics powered by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="128" height="44"/><span>Web Analytics</span></div>
+    {open&&<SponsorshipTraffic compact advertiseLabel="Advertise for $39/month"/>}
+    <p className="sponsor-small sponsor-popup-policy"><a href="/advertise">Placement details, rules and refund policy</a></p>
+   </div>
+  </dialog>
+ </section>;
+}

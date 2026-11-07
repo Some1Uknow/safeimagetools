@@ -9,7 +9,7 @@ import {setImageStorageForTest} from '../../api/_lib/image-storage.ts';
 import {applyMigrations} from '../../scripts/migrations.mjs';
 import {requireImageTestDatabase} from '../support/image-premium-test.mjs';
 import {configurePremiumTestEnvironment} from '../support/premium-server.mjs';
-import {reserveSlot,issueAd,recordEvent,digest} from '../../api/_lib/sponsorship/store.ts';
+import {reserveSlot,issueAd,issueHomeAds,recordEvent,digest} from '../../api/_lib/sponsorship/store.ts';
 import {reviewCampaign,joinWaitlist,notifyWaitlist,submitCampaign} from '../../api/_lib/sponsorship/service.ts';
 import {reconcileSubscription,enqueueSponsorEvent,billingMaintenance,startCheckout} from '../../api/_lib/sponsorship/billing.ts';
 import {trafficSnapshot,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
@@ -107,6 +107,7 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
  await t.test('fair rotation, single-use visible permits, stale screens and global kill switch',async()=>{
   const campaigns=await Promise.all(Array.from({length:3},()=>campaign()));
   for(const c of campaigns){await reserveSlot(pool,c.id,randomUUID());await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now() WHERE id=$1",[c.id]);}
+  const homeAds=await issueHomeAds(pool);assert.equal(homeAds.length,3);assert.equal(new Set(homeAds.map(a=>a.position)).size,3);assert(homeAds.every(a=>a.position>=1&&a.position<=10&&a.token.length===43));
   const counts=new Map();let token;
   for(let i=0;i<30;i++){const a=await issueAd(pool,'/guides/test');assert(a);token=a.token;const r=await pool.query('SELECT campaign_id FROM sponsor_permits WHERE token_hash=$1',[digest(token)]);const id=r.rows[0].campaign_id;counts.set(id,(counts.get(id)??0)+1);}
   assert.deepEqual([...counts.values()],[10,10,10]);
@@ -114,7 +115,7 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   await pool.query("UPDATE sponsor_permits SET issued_at=now()-interval '2 seconds' WHERE token_hash=$1",[digest(token)]);
   assert(await recordEvent(pool,token,'impression'));assert.equal(await recordEvent(pool,token,'impression'),null);assert(await recordEvent(pool,token,'click'));assert.equal(await recordEvent(pool,token,'click'),null);
   await pool.query("UPDATE sponsor_campaigns SET screened_at=now()-interval '27 hours' WHERE id=ANY($1::uuid[])",[campaigns.map(c=>c.id)]);assert.equal(await issueAd(pool,'/guides/test'),null);
-  await pool.query('UPDATE sponsor_settings SET delivery_enabled=false');assert.equal(await issueAd(pool,'/guides/test'),null);
+  await pool.query('UPDATE sponsor_settings SET delivery_enabled=false');assert.equal(await issueAd(pool,'/guides/test'),null);assert.deepEqual(await issueHomeAds(pool),[]);
  });
  await t.test('portal/admin require authentication, mutation origin and campaign ownership',async()=>{
   const {default:handler}=await import('../../api/_handlers/sponsorship/index.ts');

@@ -5,7 +5,7 @@ import { getAccessSnapshot } from '../../_lib/entitlements.ts';
 import { consumeRateLimits } from '../../_lib/rate-limits.ts';
 import { createImageStorage } from '../../_lib/image-storage.ts';
 import { trafficSnapshot } from '../../_lib/sponsorship/traffic.ts';
-import { digest, inventoryLock, issueAd, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
+import { digest, inventoryLock, issueAd, issueHomeAds, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
 import { eligiblePath, isAdmin, isAutomated, providerLink } from '../../_lib/sponsorship/policy.ts';
 import { joinWaitlist, notifyWaitlist, reviewCampaign, submitCampaign } from '../../_lib/sponsorship/service.ts';
 import { sponsorProvider, startCheckout } from '../../_lib/sponsorship/billing.ts';
@@ -32,11 +32,17 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    const b=await body(req);if(typeof b.token!=='string'||!/^[\w-]{43}$/.test(b.token))throw new Error('invalid_token');
    await pool.query('UPDATE sponsor_waitlist SET opted_in=false,updated_at=now() WHERE unsubscribe_hash=$1',[digest(b.token)]);return billingJson(res,200,{unsubscribed:true});
   }
-  if(['serve','impression','click','asset'].includes(action)){
+  if(['serve','home-slots','impression','click','asset'].includes(action)){
    if(isAutomated(req.headers))return billingJson(res,200,{ad:null});
    // Server-side Premium check fails closed when auth or entitlements are unavailable.
    let user=null;try{user=await requireVerifiedUser(req);}catch(e){if(!(e instanceof Error)||!('status' in e)||e.status!==401)throw e;}
    if(user&&(await getAccessSnapshot(pool,user.id)).premiumActive)return billingJson(res,200,{ad:null});
+   if(action==='home-slots'&&req.method==='POST'){
+    const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
+    if(b.path!=='/'||b.desktop!==true||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[]});
+    const limited=await consumeRateLimits([{scope:'sponsor-home-global',identity:'all',limit:600,windowSeconds:60}]);
+    return billingJson(res,200,{ads:limited.allowed?await issueHomeAds(pool):[]});
+   }
    if(action==='serve'&&req.method==='POST'){
     const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
     if(typeof b.path!=='string'||!eligiblePath(b.path)||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!==b.path||b.desktop!==true)return billingJson(res,200,{ad:null});

@@ -50,3 +50,32 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{...campaign,billing_status:'none'},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
  await page.reload();await expect(page.getByRole('button',{name:'Continue to $39/month checkout'})).toBeVisible();
 });
+test('homepage has ten plus boxes above search, with an accessible analytics popup',async({page},testInfo)=>{
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...snapshot,traffic:{...snapshot.traffic,countries:['US','IN','GB','CA','DE'].map((country,i)=>({country,pageviews:600-i*50,share:(600-i*50)/3000}))}}}));
+ await page.goto('/');const strip=page.locator('[data-home-sponsors]');await expect(strip).toBeVisible();
+ await expect(strip.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);
+ expect(await strip.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.sit-catalogue-search')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+ await strip.getByRole('button',{name:'Sponsor position 1',exact:true}).click();
+ const popup=page.getByRole('dialog');await expect(popup).toBeVisible();await expect(popup.getByText('3,000',{exact:true})).toBeVisible();await expect(popup.locator('.sponsor-countries li')).toHaveCount(5);await expect(popup.getByRole('img',{name:'Cloudflare',exact:true})).toBeVisible();await expect(popup.getByRole('link',{name:'Advertise for $39/month',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('homepage-sponsorship-popup.png'),fullPage:false});
+ await page.keyboard.press('Escape');await expect(popup).not.toBeVisible();await expect(strip.getByRole('button',{name:'Sponsor position 1',exact:true})).toBeFocused();expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe('hidden');
+ await page.screenshot({path:testInfo.outputPath('homepage-sponsorship-row.png'),fullPage:false});
+});
+test('Premium homepage suppresses the sponsor row and performs no home ad request',async({page})=>{
+ const id='premium-viewer';
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id,name:'Premium',email:'premium@test.invalid',emailVerified:true},session:{id:'s',userId:id,token:'t',expiresAt:'2027-01-01T00:00:00Z'}}}));
+ await page.route('**/api/billing/status',route=>route.fulfill({json:{data:{userId:id,premiumActive:true,plan:'monthly',purchasedCredits:0,aiCreditsRemaining:200,checkoutBlocked:true,checkoutEnabled:true,usage:{total:200,used:0,reserved:0,remaining:200,resetsAt:null}}}}));
+ let requested=false;await page.route('**/api/sponsorship/home-slots',route=>{requested=true;return route.fulfill({json:{ads:[]}});});
+ await page.goto('/');await expect(page.locator('a[href="/account#premium"]').filter({hasText:'Manage Premium'})).toHaveCount(1);await expect(page.locator('[data-home-sponsors]')).toHaveCount(0);expect(requested).toBe(false);
+});
+test('homepage paid banners count visible impressions on desktop and disappear below desktop width',async({page},testInfo)=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
+ let issued=0,impressions=0;
+ await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,token:'h'.repeat(43),asset:'/api/sponsorship/asset?token=home-test'}]}});});
+ await page.route('**/api/sponsorship/asset?*',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=','base64')}));
+ await page.route('**/api/sponsorship/impression',route=>{impressions++;return route.fulfill({json:{counted:true}});});
+ await page.goto('/');await expect(page.locator('[data-home-sponsors]')).toBeVisible();
+ if(testInfo.project.name.includes('mobile')){await page.waitForTimeout(1300);expect(issued).toBe(0);expect(impressions).toBe(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
+ else {await expect(page.getByRole('button',{name:'Visit sponsor in position 1',exact:true})).toBeEnabled();expect(issued).toBe(1);expect(impressions).toBe(1);await page.setViewportSize({width:412,height:800});await expect(page.getByRole('button',{name:'Visit sponsor in position 1',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
+});

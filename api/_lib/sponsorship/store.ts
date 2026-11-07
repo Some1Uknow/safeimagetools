@@ -48,3 +48,18 @@ export async function recordEvent(pool:Pool,token:string,kind:'impression'|'clic
   return row;
  });
 }
+
+export async function issueHomeAds(pool:Pool){
+ return transaction(pool,async c=>{
+  await inventoryLock(c);
+  const settings=await c.query('SELECT delivery_enabled FROM sponsor_settings');
+  if(!settings.rows[0]?.delivery_enabled)return [];
+  const campaigns=await c.query(`SELECT c.id,c.revision,s.position FROM sponsor_campaigns c JOIN sponsor_slots s ON s.campaign_id=c.id WHERE ${paidEligibleSql} ORDER BY s.position LIMIT 10 FOR UPDATE OF c`);
+  const ads=[];
+  for(const row of campaigns.rows){
+   const token=permit();await c.query("INSERT INTO sponsor_permits(token_hash,campaign_id,revision,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[digest(token),row.id,row.revision]);
+   ads.push({position:row.position,token,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`});
+  }
+  return ads;
+ });
+}

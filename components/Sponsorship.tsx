@@ -5,28 +5,28 @@ export async function sponsorApi(action:string,body?:unknown){
  const value=await r.json();if(!r.ok)throw new Error(value.error?.message??'Sponsorship is temporarily unavailable.');return value;
 }
 interface Traffic {available:boolean;total?:number;updatedAt?:string;ageSeconds?:number;stale?:boolean;sampled?:boolean;days?:Array<{day:string;pageviews:number}>;countries?:Array<{country:string;pageviews:number;share:number}>}
-export function SponsorshipTraffic(){
+export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabel?:string;compact?:boolean}={}){
  const [data,setData]=useState<{traffic:Traffic;available:number;checkoutEnabled:boolean}|null>(null);
  const [error,setError]=useState('');
  const [unsubscribe,setUnsubscribe]=useState<string|null>(null);
  useEffect(()=>{sponsorApi('public').then(setData).catch(e=>setError(e.message));setUnsubscribe(new URLSearchParams(location.search).get('unsubscribe'));},[]);
  return <section className="sponsor-surface" aria-label="Verified audience">
   {unsubscribe&&<p><button onClick={()=>sponsorApi('unsubscribe',{token:unsubscribe}).then(()=>{setError('You have been unsubscribed from availability emails.');setUnsubscribe(null);history.replaceState({},'',location.pathname);}).catch(e=>setError(e.message))}>Unsubscribe from availability emails</button></p>}
-  <p className="sponsor-eyebrow">Cloudflare Web Analytics · production site</p>
+  {!compact&&<p className="sponsor-eyebrow">Cloudflare Web Analytics · production site</p>}
   <p className="sponsor-metric">{data?.traffic.available?data.traffic.total?.toLocaleString():'—'}</p>
   <p>Pageviews over the last 30 complete UTC days</p>
   {data?.traffic.available?<>
-   <p className="sponsor-small">{data.traffic.days?.[0]?.day} – {data.traffic.days?.at(-1)?.day}. {data.traffic.sampled?'Cloudflare sampling applies; these are estimates.':'Cloudflare reported a sampling interval of 1.'} RUM measures browser page loads; blockers and unsupported clients can reduce coverage. Known bots are excluded.</p>
+   <p className="sponsor-small">{data.traffic.days?.[0]?.day} – {data.traffic.days?.at(-1)?.day}. {compact?(data.traffic.sampled?'Sampled RUM estimates.':'Measured RUM page loads.'):<>{data.traffic.sampled?'Cloudflare sampling applies; these are estimates.':'Cloudflare reported a sampling interval of 1.'} RUM measures browser page loads; blockers and unsupported clients can reduce coverage. Known bots are excluded.</>}</p>
    <div className="sponsor-trend" role="img" aria-label="Daily pageview trend">{data.traffic.days?.map(d=><span key={d.day} title={`${d.day}: ${d.pageviews} pageviews`} style={{height:`${Math.max(1,d.pageviews/Math.max(1,...data.traffic.days!.map(x=>x.pageviews))*100)}%`}} />)}</div>
-   <details><summary>Daily pageview counts</summary><ul>{data.traffic.days?.map(d=><li key={d.day}>{d.day}: {d.pageviews.toLocaleString()}</li>)}</ul></details>
+   {!compact&&<details><summary>Daily pageview counts</summary><ul>{data.traffic.days?.map(d=><li key={d.day}>{d.day}: {d.pageviews.toLocaleString()}</li>)}</ul></details>}
    <h3>Top visitor countries</h3><ul className="sponsor-countries">{data.traffic.countries?.map(c=><li key={c.country}><span>{countryLabel(c.country)}</span><span>{(c.share*100).toFixed(1)}%</span></li>)}</ul>
-   <p className="sponsor-small">Share of all measured pageviews, including unknown countries in the denominator.</p>
-   <p role="status" className="sponsor-small">{data.traffic.stale?'Data is stale. ':''}Last successful update: <time dateTime={data.traffic.updatedAt}>{new Date(data.traffic.updatedAt!).toLocaleString()}</time> ({Math.floor((data.traffic.ageSeconds??0)/3600)} hours ago). Refreshed daily.</p>
+   {!compact&&<p className="sponsor-small">Share of all measured pageviews, including unknown countries in the denominator.</p>}
+   <p role="status" className="sponsor-small">{data.traffic.stale?'Data is stale. ':''}{compact?'Updated:':'Last successful update:'} <time dateTime={data.traffic.updatedAt}>{compact?new Date(data.traffic.updatedAt!).toLocaleDateString():new Date(data.traffic.updatedAt!).toLocaleString()}</time> ({Math.floor((data.traffic.ageSeconds??0)/3600)} hours ago). {!compact&&'Refreshed daily.'}</p>
   </>:<p role="status">{error||'Verified traffic data is not yet available. No traffic estimate is substituted.'}</p>}
   <p className="sponsor-availability">{data?`${data.available} of 10 positions available`:'Checking availability…'}</p>
-  <a className="sponsor-button" href="/advertise/portal">{data?.available===0?'Join the waitlist':data?.checkoutEnabled?'Submit your sponsorship':'Submit for review'}</a>
+  <a className="sponsor-button" href="/advertise/portal">{data?.available===0?'Join the waitlist':advertiseLabel??(data?.checkoutEnabled?'Submit your sponsorship':'Submit for review')}</a>
   {data?.available===0&&<WaitlistForm />}
-  <p className="sponsor-small">Payment opens only after approval. {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>
+  <p className="sponsor-small">{compact?'Approval required before checkout.':'Payment opens only after approval.'} {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>
   {error&&data?.traffic.available&&<p role="status">{error}</p>}
  </section>;
 }
@@ -85,15 +85,9 @@ export function SponsorAdmin(){
  <section><h2>Waitlist</h2><p>{data.waitlist.filter((w:WaitlistEntry)=>w.opted_in).length} opted-in entries in this page (up to 200).</p><button disabled={busy} onClick={()=>act('admin-notify')}>Notify up to 10 opted-in advertisers</button><ul>{data.waitlist.map((w:WaitlistEntry)=><li key={w.email}>{w.email} · {w.opted_in?'opted in':'unsubscribed'} · {w.notified_at?'notified':'not notified'}</li>)}</ul></section>
  <section><h2>Billing and job failures</h2><p>Unknown checkout outcomes retain inventory and require provider reconciliation before retrying.</p><pre>{JSON.stringify({events:data.failures,checkouts:data.attempts,jobs:data.jobs},null,2)}</pre></section></div>;
 }
-export function SponsoredUnit(){
- const [ad,setAd]=useState<{token:string;asset:string}|null>(null),[impressed,setImpressed]=useState(false);
- const ref=useRef<HTMLElement>(null);
- useEffect(()=>{
-  if(!matchMedia('(min-width: 1280px)').matches||document.visibilityState!=='visible'||navigator.webdriver)return;
-  let live=true;
-  sponsorApi('serve',{path:location.pathname,desktop:true}).then(r=>{if(live)setAd(r.ad);}).catch(()=>{});
-  return()=>{live=false;};
- },[]);
+export function SponsorBanner({ad,label='Visit sponsor website'}:{ad:{token:string;asset:string};label?:string}){
+ const [impressed,setImpressed]=useState(false);
+ const ref=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
   if(!ad||!ref.current)return;const element=ref.current;let timer:ReturnType<typeof setTimeout>|undefined;let visible=false,done=false;
   const stop=()=>{if(timer)clearTimeout(timer);timer=undefined;};
@@ -106,9 +100,20 @@ export function SponsoredUnit(){
   io.observe(element);document.addEventListener('visibilitychange',check);window.addEventListener('resize',check);
   return()=>{stop();image?.removeEventListener('load',check);io.disconnect();document.removeEventListener('visibilitychange',check);window.removeEventListener('resize',check);};
  },[ad]);
- if(!ad)return null;
- return <aside ref={ref} className="sponsored-unit" aria-label="Sponsored"><p>Sponsored</p><button aria-label="Visit sponsor website" disabled={!impressed} onClick={async e=>{
+ return <button ref={ref} className="sponsor-creative" aria-label={label} disabled={!impressed} onClick={async e=>{
   if(!e.isTrusted||document.visibilityState!=='visible'||!matchMedia('(min-width: 1280px)').matches)return;
   try{const r=await sponsorApi('click',{token:ad.token});if(r.url)location.assign(r.url);}catch{/* Fail closed. */}
- }}><img src={ad.asset} width="220" height="220" alt="Sponsor advertisement" decoding="async"/></button><a href="/advertise">Advertise here</a></aside>;
+ }}><img src={ad.asset} width="300" height="300" alt="Sponsor advertisement" decoding="async"/></button>;
+}
+export function SponsoredUnit(){
+ const [ad,setAd]=useState<{token:string;asset:string}|null>(null);
+ useEffect(()=>{
+  if(!matchMedia('(min-width: 1280px)').matches||document.visibilityState!=='visible'||navigator.webdriver)return;
+  let live=true;
+  sponsorApi('serve',{path:location.pathname,desktop:true}).then(r=>{if(live)setAd(r.ad);}).catch(()=>{});
+  return()=>{live=false;};
+ },[]);
+
+ if(!ad)return null;
+ return <aside className="sponsored-unit" aria-label="Sponsored"><p>Sponsored</p><SponsorBanner ad={ad}/><a href="/advertise">Advertise here</a></aside>;
 }
