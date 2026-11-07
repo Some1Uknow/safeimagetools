@@ -4,6 +4,7 @@ import { getDatabasePool } from '../../_lib/db.ts';
 import { getAccessSnapshot } from '../../_lib/entitlements.ts';
 import { consumeRateLimits } from '../../_lib/rate-limits.ts';
 import { createImageStorage } from '../../_lib/image-storage.ts';
+import { httpTrafficSnapshot } from '../../_lib/sponsorship/http-traffic.ts';
 import { trafficSnapshot } from '../../_lib/sponsorship/traffic.ts';
 import { digest, inventoryLock, issueAd, issueHomeAds, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
 import { eligiblePath, isAdmin, isAutomated, providerLink } from '../../_lib/sponsorship/policy.ts';
@@ -26,7 +27,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   if(req.method==='GET'&&action==='public'){
    const inventory=await pool.query('SELECT count(*) FILTER(WHERE campaign_id IS NULL)::int AS available FROM sponsor_slots');
    const settings=await pool.query('SELECT checkout_enabled FROM sponsor_settings');
-   return billingJson(res,200,{traffic:await trafficSnapshot(pool),available:inventory.rows[0].available,total:10,checkoutEnabled:settings.rows[0].checkout_enabled&&process.env.SPONSOR_CHECKOUT_ENABLED==='true'&&process.env.DODO_PAYMENTS_ENVIRONMENT==='test_mode'});
+   return billingJson(res,200,{traffic:await trafficSnapshot(pool),httpTraffic:await httpTrafficSnapshot(pool),available:inventory.rows[0].available,total:10,checkoutEnabled:settings.rows[0].checkout_enabled&&process.env.SPONSOR_CHECKOUT_ENABLED==='true'&&process.env.DODO_PAYMENTS_ENVIRONMENT==='test_mode'});
   }
   if(req.method==='POST'&&action==='unsubscribe'){
    const b=await body(req);if(typeof b.token!=='string'||!/^[\w-]{43}$/.test(b.token))throw new Error('invalid_token');

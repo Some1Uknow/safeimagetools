@@ -12,6 +12,7 @@ import {configurePremiumTestEnvironment} from '../support/premium-server.mjs';
 import {reserveSlot,issueAd,issueHomeAds,recordEvent,digest} from '../../api/_lib/sponsorship/store.ts';
 import {reviewCampaign,joinWaitlist,notifyWaitlist,submitCampaign} from '../../api/_lib/sponsorship/service.ts';
 import {reconcileSubscription,enqueueSponsorEvent,billingMaintenance,startCheckout} from '../../api/_lib/sponsorship/billing.ts';
+import {ingestHttpTraffic,httpTrafficSnapshot} from '../../api/_lib/sponsorship/http-traffic.ts';
 import {trafficSnapshot,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
 import {screeningRequest} from '../../api/_lib/sponsorship/moderation.ts';
 configurePremiumTestEnvironment();
@@ -163,9 +164,18 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
  await t.test('durable schedule runs traffic once daily and retains last successful snapshot on failure',async()=>{
   const {sponsorTick}=await import('../../api/_lib/sponsorship/maintenance.ts');
   await pool.query("UPDATE sponsor_jobs SET next_run_at=now()-interval '1 hour'");
-  let calls=0;const ops={billing:async()=>{},moderate:async()=>{},traffic:async()=>{calls++;throw Error('API outage');}};
-  await sponsorTick(pool,ops);await sponsorTick(pool,ops);assert.equal(calls,1);
+  let calls=0,httpCalls=0;const ops={billing:async()=>{},moderate:async()=>{},traffic:async()=>{calls++;throw Error('API outage');},httpTraffic:async()=>{httpCalls++;throw Error('HTTP API outage');}};
+  await sponsorTick(pool,ops);await sponsorTick(pool,ops);assert.equal(calls,1);assert.equal(httpCalls,1);
   const job=(await pool.query("SELECT safe_error,next_run_at FROM sponsor_jobs WHERE name='traffic'")).rows[0];assert.equal(job.safe_error,'traffic_refresh_failed');assert(new Date(job.next_run_at)>new Date());
+ });
+ await t.test('HTTP snapshots retain exact period uniques and survive a failed refresh',async()=>{
+  const now=new Date(Date.now()-3*86400000);
+  const fixture={total:[{uniq:{uniques:7}}],days:[],countries:[{sum:{requests:10,countryMap:[{clientCountryName:'US',requests:4},{clientCountryName:'IN',requests:6}]}}]};
+  const settings={settings:{httpRequests1dGroups:{enabled:true,maxDuration:31*86400,notOlderThan:31*86400,maxPageSize:100},httpRequests1hGroups:{enabled:true,maxDuration:86400,notOlderThan:86400,maxPageSize:100}}};
+  let calls=0;await ingestHttpTraffic(pool,{SPONSOR_CF_ANALYTICS_TOKEN:'test'},async()=>Response.json({data:{viewer:{zones:[++calls===1?settings:fixture]}},errors:null}),now);
+  const job=(await pool.query("SELECT last_success_at,safe_error FROM sponsor_jobs WHERE name='http-traffic'")).rows[0];assert.equal(job.last_success_at.toISOString(),now.toISOString());assert.equal(job.safe_error,null);
+  await assert.rejects(()=>ingestHttpTraffic(pool,{}));
+  const result=await httpTrafficSnapshot(pool);assert.equal(result.total,7);assert.equal(result.stale,true);assert.equal(result.updatedAt,now.toISOString());assert.equal(result.tier1.share,.4);assert.equal(result.countries[0].country,'IN');
  });
  await t.test('stale traffic survives a failed API refresh with its original timestamp and denominator',async()=>{
   await pool.query('TRUNCATE sponsor_traffic');

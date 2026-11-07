@@ -18,21 +18,27 @@ test('staging inquiry submits only email and message to Formspree without loadin
  expect(Object.fromEntries(submitted!)).toEqual({email:'inquiry@example.com',message:'Does the square banner rotate on guides?',_gotcha:''});
 });
 const snapshot={traffic:{available:true,total:3000,updatedAt:'2026-11-01T00:00:00Z',ageSeconds:259200,stale:true,sampled:true,days:Array.from({length:30},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,pageviews:100})),countries:[{country:'US',pageviews:1800,share:.6}]},available:3,total:10,checkoutEnabled:true};
+const httpFixture={...snapshot.traffic,maximum:160,minimum:0,start:'2026-10-01',end:'2026-10-31',countryStart:'2026-10-31T00:00:00Z',countryEnd:'2026-11-01T00:00:00Z',countryTotal:3000,days:snapshot.traffic.days.map(d=>({day:d.day,visitors:d.pageviews})),countries:[{country:'US',requests:1800,share:.6}],tier1:{countries:['US','CA','GB','AU','NZ'],requests:1800,share:.6}};
+const publicSnapshot={...snapshot,httpTraffic:httpFixture};
 test('advertise shows verified snapshot, stale age and exact terms without layout overflow',async({page},testInfo)=>{
- await page.route('**/api/sponsorship/public',route=>route.fulfill({json:snapshot}));
- await page.goto('/advertise');await expect(page.getByText('3,000',{exact:true})).toBeVisible();await expect(page.getByText('60.0%',{exact:true})).toBeVisible();await expect(page.getByText(/Data is stale/)).toBeVisible();await expect(page.getByText('3 of 10 positions available',{exact:true})).toBeVisible();
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:publicSnapshot}));
+ await page.goto('/advertise');await expect(page.getByText('3,000',{exact:true})).toBeVisible();await expect(page.getByText('(60.0%)',{exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:'Data is stale'})).toBeVisible();await expect(page.getByText('3 of 10 positions available',{exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{level:1})).toHaveText('Put your product beside useful work.');await expect(page.getByText(/renews automatically until cancelled/i)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('advertise.png'),fullPage:true});
  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/advertise$/);
 });
 test('sold-out page directs to waitlist and never offers checkout',async({page})=>{
- await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...snapshot,available:0}}));
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,available:0}}));
  await page.goto('/advertise');await expect(page.getByRole('link',{name:'Join the waitlist',exact:true})).toBeVisible();await expect(page.getByText('0 of 10 positions available')).toBeVisible();await expect(page.getByRole('link',{name:'Submit your sponsorship'})).toHaveCount(0);
 });
 test('API outage does not fabricate a zero or traffic estimate',async({page})=>{
  await page.route('**/api/sponsorship/public',route=>route.fulfill({status:503,json:{error:{message:'Verified data unavailable'}}}));
  await page.goto('/advertise');await expect(page.getByText('Verified data unavailable')).toBeVisible();await expect(page.locator('.sponsor-metric')).toHaveText('—');
+});
+test('missing HTTP snapshot never substitutes browser pageviews or fabricated country shares',async({page})=>{
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,httpTraffic:{available:false}}}));
+ await page.goto('/advertise');await expect(page.getByText('HTTP traffic statistics are not yet available. No other dataset is substituted.')).toBeVisible();await expect(page.locator('.sponsor-metric')).toHaveText('—');await expect(page.locator('.sponsor-countries li')).toHaveCount(0);
 });
 test('portal requires login and is noindex',async({page})=>{
  await page.goto('/advertise/portal');await expect(page.getByRole('link',{name:'Sign in',exact:true}).last()).toBeVisible();await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');await expect(page.getByText('Continue to $39/month checkout')).toHaveCount(0);
@@ -60,7 +66,7 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
  const campaign={id:'campaign',revision:1,destination:'https://good.com/',review:'approved',billing_status:'active',paid_until:'2027-01-01T00:00:00Z',cancel_at_period_end:false};
  await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'advertiser',name:'Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'session',userId:'advertiser',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign,email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'10',clicks:'1'},waitlist:null,admin:false}}));
- await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...snapshot,available:0}}));
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,available:0}}));
  let submitted:Record<string,unknown>|null=null;
  await page.route('**/api/sponsorship/submit',route=>{submitted=route.request().postDataJSON();return route.fulfill({json:{submitted:true}});});
  await page.goto('/advertise/portal');await expect(page.getByRole('heading',{name:'Update your creative'})).toBeVisible();await expect(page.getByText('All positions are occupied')).toHaveCount(0);
@@ -69,12 +75,13 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
  await page.reload();await expect(page.getByRole('button',{name:'Continue to $39/month checkout'})).toBeVisible();
 });
 test('homepage has ten plus boxes above search, with an accessible analytics popup',async({page},testInfo)=>{
- await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...snapshot,traffic:{...snapshot.traffic,countries:['US','IN','GB','CA','DE'].map((country,i)=>({country,pageviews:600-i*50,share:(600-i*50)/3000}))}}}));
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,httpTraffic:{...httpFixture,tier1:{countries:['US','CA','GB','AU','NZ'],requests:1500,share:.5},countries:['US','IN','GB','CA','DE'].map((country,i)=>({country,requests:600-i*50,share:(600-i*50)/3000}))}}}));
  await page.goto('/');const strip=page.locator('[data-home-sponsors]');await expect(strip).toBeVisible();
  await expect(strip.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);
  expect(await strip.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.sit-catalogue-search')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
  await strip.getByRole('button',{name:'Sponsor position 1',exact:true}).click();
  const popup=page.getByRole('dialog');await expect(popup).toBeVisible();await expect(popup.getByText('3,000',{exact:true})).toBeVisible();await expect(popup.locator('.sponsor-countries li')).toHaveCount(5);await expect(popup.getByRole('img',{name:'Cloudflare',exact:true})).toBeVisible();await expect(popup.getByRole('link',{name:'Advertise for $39/month',exact:true})).toBeVisible();
+ await expect(popup.getByText('50.0%',{exact:true})).toBeVisible();await expect(popup.locator('.sponsor-country-flag')).toHaveCount(5);await expect(popup.getByText(/share of all 24-hour HTTP requests/)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('homepage-sponsorship-popup.png'),fullPage:false});
  await page.keyboard.press('Escape');await expect(popup).not.toBeVisible();await expect(strip.getByRole('button',{name:'Sponsor position 1',exact:true})).toBeFocused();expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe('hidden');

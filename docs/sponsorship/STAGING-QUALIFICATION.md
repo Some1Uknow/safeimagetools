@@ -1,5 +1,13 @@
 # Staging qualification — 7 November 2026
 
+## HTTP dashboard and popup update — 7 November, 17:25 UTC
+
+The user added Zone Analytics Read to the existing staging token; no secret rotation was required. Verified zone `a9fa4cb403e5b5069c742e46af8ae4fa` has access to `httpRequests1dGroups` and `httpRequests1hGroups` with adequate window/retention limits. Migration 014 was applied only to the previously verified isolated staging database; 001–013 remained unchanged.
+
+Stored real Cloudflare aggregates: 10,703 period-level unique IPs for October 8–November 6 UTC, daily maximum 1,427 and minimum 0. Country window November 6 17:00–November 7 17:00 UTC contains 4,413 HTTP requests. Display only US 1,192, IN 894, SG 568, HK 189, FR 119. Tier 1 (explicitly US/CA/GB/AU/NZ) is 1,307 / 4,413 = 29.6%; countries outside the visible five are included. These are zone HTTP metrics, including automated/non-page traffic, and are not RUM pageviews or guaranteed sponsor reach. Snapshot timestamp: 2026-11-07T17:24:38.032Z. The original RUM snapshot remains separate.
+
+Local verification: 24 sponsorship tests with no skips; 22 existing monetization tests; 32 runtime tests; site logic and SEO checks; Astro build/type checking and focused lint; static output/content/tool-depth/resize checks with the exact staging origin and French review configuration. Sponsorship and localization browser checks: 31 passed, one intentionally skipped desktop-only visibility check on mobile. A new missing-HTTP-data check confirms no RUM substitution. Initial local runs exposed missing staging build/locale environment flags and the migration-manifest expectation; corrected these and reran successfully. Production French/German release policies and unrelated tool logic are unchanged. Provider checkout/lifecycle and transactional email gates below remain outstanding.
+
 ## Later qualification update — 7 November, 17:04 UTC
 
 This update supersedes the configuration and deployment status recorded below; the earlier pass remains historical evidence.

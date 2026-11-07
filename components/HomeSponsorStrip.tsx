@@ -33,8 +33,8 @@ export default function HomeSponsorStrip(){
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
     <p className="sponsor-eyebrow">Sponsor SafeImageTools</p><div className="sponsor-popup-heading"><h2 id="sponsor-popup-title">Sponsor a position</h2><p className="sponsor-popup-price">$39 <span>USD / month</span></p></div>
     <p>One square banner and a link to your website. Monthly recurring billing, plus applicable tax. Cancel renewal any time.</p>
-    <p className="sponsor-small">Up to 10 shared positions, with rotating desktop placements. Premium is ad-free. Impressions and clicks are not guaranteed. Every campaign is reviewed before publication.</p>
-    <div className="sponsor-cf-credit"><span>Analytics powered by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="128" height="44"/><span>Web Analytics</span></div>
+    <p className="sponsor-small">10 shared desktop positions. Premium is ad-free. Approval required; impressions and clicks are not guaranteed.</p>
+    <div className="sponsor-cf-credit"><span>Verified analytics by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="76" height="26"/></div>
     {open&&<SponsorshipTraffic compact advertiseLabel="Advertise for $39/month"/>}
     <p className="sponsor-small sponsor-popup-policy"><a href="/advertise">Placement details, rules and refund policy</a></p>
    </div>

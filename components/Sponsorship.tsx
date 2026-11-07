@@ -5,24 +5,28 @@ export async function sponsorApi(action:string,body?:unknown){
  const value=await r.json();if(!r.ok)throw new Error(value.error?.message??'Sponsorship is temporarily unavailable.');return value;
 }
 interface Traffic {available:boolean;total?:number;updatedAt?:string;ageSeconds?:number;stale?:boolean;sampled?:boolean;days?:Array<{day:string;pageviews:number}>;countries?:Array<{country:string;pageviews:number;share:number}>}
+interface HttpTraffic {available:boolean;total?:number;maximum?:number;minimum?:number;updatedAt?:string;ageSeconds?:number;stale?:boolean;start?:string;end?:string;countryStart?:string;countryEnd?:string;countryTotal?:number;days?:Array<{day:string;visitors:number}>;countries?:Array<{country:string;requests:number;share:number}>;tier1?:{countries:string[];requests:number;share:number}}
 export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabel?:string;compact?:boolean}={}){
- const [data,setData]=useState<{traffic:Traffic;available:number;checkoutEnabled:boolean}|null>(null);
+ const [data,setData]=useState<{traffic:Traffic;httpTraffic?:HttpTraffic;available:number;checkoutEnabled:boolean}|null>(null);
  const [error,setError]=useState('');
  const [unsubscribe,setUnsubscribe]=useState<string|null>(null);
  useEffect(()=>{sponsorApi('public').then(setData).catch(e=>setError(e.message));setUnsubscribe(new URLSearchParams(location.search).get('unsubscribe'));},[]);
+ const traffic=data?.httpTraffic;
  return <section className="sponsor-surface" aria-label="Verified audience">
   {unsubscribe&&<p><button onClick={()=>sponsorApi('unsubscribe',{token:unsubscribe}).then(()=>{setError('You have been unsubscribed from availability emails.');setUnsubscribe(null);history.replaceState({},'',location.pathname);}).catch(e=>setError(e.message))}>Unsubscribe from availability emails</button></p>}
-  {!compact&&<p className="sponsor-eyebrow">Cloudflare Web Analytics · production site</p>}
-  <p className="sponsor-metric">{data?.traffic.available?data.traffic.total?.toLocaleString():'—'}</p>
-  <p>Pageviews over the last 30 complete UTC days</p>
-  {data?.traffic.available?<>
-   <p className="sponsor-small">{data.traffic.days?.[0]?.day} – {data.traffic.days?.at(-1)?.day}. {compact?(data.traffic.sampled?'Sampled RUM estimates.':'Measured RUM page loads.'):<>{data.traffic.sampled?'Cloudflare sampling applies; these are estimates.':'Cloudflare reported a sampling interval of 1.'} RUM measures browser page loads; blockers and unsupported clients can reduce coverage. Known bots are excluded.</>}</p>
-   <TrafficLine days={data.traffic.days??[]} />
-   {!compact&&<details><summary>Daily pageview counts</summary><ul>{data.traffic.days?.map(d=><li key={d.day}>{d.day}: {d.pageviews.toLocaleString()}</li>)}</ul></details>}
-   <h3>Top countries · pageviews</h3><ul className="sponsor-countries">{data.traffic.countries?.map(c=><li key={c.country}><span>{countryLabel(c.country)}</span><span>{(c.share*100).toFixed(1)}%</span></li>)}</ul>
-   {!compact&&<p className="sponsor-small">Share of all measured pageviews, including unknown countries in the denominator.</p>}
-   <p role="status" className="sponsor-small">{data.traffic.stale?'Data is stale. ':''}{compact?'Updated:':'Last successful update:'} <time dateTime={data.traffic.updatedAt}>{compact?new Date(data.traffic.updatedAt!).toLocaleDateString():new Date(data.traffic.updatedAt!).toLocaleString()}</time> ({Math.floor((data.traffic.ageSeconds??0)/3600)} hours ago). {!compact&&'Refreshed daily.'}</p>
-  </>:<p role="status">{error||'Verified traffic data is not yet available. No traffic estimate is substituted.'}</p>}
+  <p className="sponsor-eyebrow">Cloudflare HTTP Traffic · production zone</p>
+  <div className="sponsor-http-metrics"><div><span>Total unique visitors</span><p className="sponsor-metric">{traffic?.available?traffic.total?.toLocaleString():'—'}</p><small>Previous 30 complete UTC days</small></div>
+  <div><span>Maximum per day</span><strong>{traffic?.available?traffic.maximum?.toLocaleString():'—'}</strong></div><div><span>Minimum per day</span><strong>{traffic?.available?traffic.minimum?.toLocaleString():'—'}</strong></div></div>
+  {traffic?.available?<>
+   <p className="sponsor-small">{traffic.start} – {traffic.end} (end exclusive). Unique IP estimates, including automated traffic; not browser pageviews or ad impressions.</p>
+   <div className="sponsor-audience-breakdown"><div className="sponsor-traffic-plot"><TrafficLine days={(traffic.days??[]).map(d=>({day:d.day,pageviews:d.visitors}))} metric="unique visitors" />
+   {!compact&&<details><summary>Daily unique visitors</summary><ul>{traffic.days?.map(d=><li key={d.day}>{d.day}: {d.visitors.toLocaleString()}</li>)}</ul></details>}
+   </div><div className="sponsor-geography"><h3>Top 5 countries</h3><p className="sponsor-small">HTTP requests · previous 24 hours</p><ul className="sponsor-countries">{traffic.countries?.slice(0,5).map(c=><li key={c.country}><span className="sponsor-country-name"><span className="sponsor-country-flag" aria-hidden="true">{countryFlag(c.country)}</span>{countryLabel(c.country)}</span><span>{c.requests.toLocaleString()} <small>({(c.share*100).toFixed(1)}%)</small></span></li>)}</ul>
+   {traffic.tier1&&<div className="sponsor-tier"><div><span>Tier 1 traffic</span><strong>{(traffic.tier1.share*100).toFixed(1)}%</strong></div><p className="sponsor-small">US, Canada, UK, Australia &amp; New Zealand · share of all 24-hour HTTP requests.</p></div>}
+   </div></div><p role="status" className="sponsor-small">{traffic.stale?'Data is stale. ':''}Updated: <time dateTime={traffic.updatedAt}>{new Date(traffic.updatedAt!).toLocaleString()}</time> ({Math.floor((traffic.ageSeconds??0)/3600)} hours ago). Refreshed daily.</p>
+   <details className="sponsor-data-notes"><summary>About these statistics</summary><p className="sponsor-small">Cloudflare zone: safeimagetools.com. Includes all HTTP requests, bots and non-page traffic. Unique visitors are Cloudflare’s period-level unique IP estimate; daily values are not added to calculate the total. Country shares and Tier 1 use all {traffic.countryTotal?.toLocaleString()} requests, including unknown locations, from {traffic.countryStart} to {traffic.countryEnd}. This 24-hour snapshot refreshes daily.</p></details>
+  </>:<p role="status">{error||'HTTP traffic statistics are not yet available. No other dataset is substituted.'}</p>}
+  {!compact&&data?.traffic.available&&<details className="sponsor-data-notes"><summary>Verified browser pageviews · 30 days</summary><p className="sponsor-small">{data.traffic.total?.toLocaleString()} browser page loads, {data.traffic.days?.[0]?.day} – {data.traffic.days?.at(-1)?.day}. {data.traffic.sampled?'Sampled RUM estimates.':'Measured RUM page loads.'} {data.traffic.stale?'Data is stale. ':''}Updated {new Date(data.traffic.updatedAt!).toLocaleString()}. Browser blockers can reduce coverage. These pageviews are separate from HTTP traffic.</p><TrafficLine days={data.traffic.days??[]} /></details>}
   <p className="sponsor-availability">{data?`${data.available} of 10 positions available`:'Checking availability…'}</p>
   <a className="sponsor-button" href="/advertise/portal">{data?.available===0?'Join the waitlist':advertiseLabel??(data?.checkoutEnabled?'Submit your sponsorship':'Submit for review')}</a>
   {data?.available===0&&<WaitlistForm />}
@@ -30,18 +34,18 @@ export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabe
   {error&&data?.traffic.available&&<p role="status">{error}</p>}
  </section>;
 }
-function TrafficLine({days}:{days:Array<{day:string;pageviews:number}>}){
- const width=560,height=150,left=36,right=8,top=10,bottom=24;
+function TrafficLine({days,metric="pageviews"}:{days:Array<{day:string;pageviews:number}>;metric?:string}){
+ const width=400,height=180,left=44,right=8,top=14,bottom=28;
  const peak=Math.max(1,...days.map(d=>d.pageviews));
  const ceiling=Math.max(4,Math.ceil(peak/4)*4);
  const x=(i:number)=>left+i/Math.max(1,days.length-1)*(width-left-right);
  const y=(n:number)=>height-bottom-n/ceiling*(height-top-bottom);
  const points=days.map((d,i)=>`${x(i)},${y(d.pageviews)}`).join(' ');
- return <svg className="sponsor-trend" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily pageview trend">
-  <title>Browser pageviews per day, UTC</title>
+ return <svg className="sponsor-trend" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Daily ${metric} trend`}>
+  <title>{metric} per day, UTC</title>
   {[0,1,2,3,4].map(i=>{const value=ceiling*i/4;return <g key={i}><line className="sponsor-chart-grid" x1={left} x2={width-right} y1={y(value)} y2={y(value)}/><text x={left-7} y={y(value)+3} textAnchor="end">{value.toLocaleString()}</text></g>;})}
   <polyline className="sponsor-chart-line" points={points} fill="none" strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>
-  {days.map((d,i)=><circle key={d.day} cx={x(i)} cy={y(d.pageviews)} r="5" fill="transparent"><title>{d.day}: {d.pageviews.toLocaleString()} pageviews</title></circle>)}
+  {days.map((d,i)=><circle key={d.day} cx={x(i)} cy={y(d.pageviews)} r="5" fill="transparent"><title>{d.day}: {d.pageviews.toLocaleString()} {metric}</title></circle>)}
   {days.filter((_,i)=>i===0||i===Math.floor((days.length-1)/2)||i===days.length-1).map(d=>{const i=days.indexOf(d);return <text key={d.day} x={x(i)} y={height-5} textAnchor={i===0?'start':i===days.length-1?'end':'middle'}>{new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en',{month:'short',day:'numeric',timeZone:'UTC'})}</text>;})}
  </svg>;
 }
@@ -53,6 +57,7 @@ function WaitlistForm(){
  <label>Email <input type="email" value={session.user.email} readOnly className="w-full border p-2"/></label>
  <label className="block"><input type="checkbox" required/> Email me when a sponsorship position is available</label><button disabled={busy}>Join waitlist</button><p role="status">{message}</p></form>;
 }
+function countryFlag(code:string){return /^[A-Z]{2}$/.test(code)?String.fromCodePoint(...Array.from(code,c=>127397+c.charCodeAt(0))):'—';}
 function countryLabel(code:string){try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code)??code;}catch{return code;}}
 interface Campaign {id:string;revision:number;destination:string;review:string;review_note:string|null;billing_status:string;paid_until:string|null;cancel_at_period_end:boolean;email?:string;findings?:unknown;subscription_id?:string}
 interface PortalData {campaign:Campaign|null;checkoutReserved:boolean;email:string;admin:boolean;metrics:{impressions:string;clicks:string};waitlist:{opted_in:boolean}|null}
