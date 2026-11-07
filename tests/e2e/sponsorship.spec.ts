@@ -1,4 +1,22 @@
 import {test,expect} from '@playwright/test';
+test('staging inquiry submits only email and message to Formspree without loading third-party scripts',async({page})=>{
+ let submitted:URLSearchParams|undefined;
+ await page.route('https://formspree.io/f/myeeapjd',async route=>{
+  expect(route.request().method()).toBe('POST');
+  submitted=new URLSearchParams(route.request().postData()??'');
+  await route.fulfill({contentType:'text/html',body:'<h1>Inquiry received</h1>'});
+ });
+ await page.goto('/advertise');
+ const inquiry=page.getByRole('form',{name:'Sponsorship inquiry'});
+ await expect(inquiry).toHaveAttribute('method','POST');
+ await expect(inquiry.getByText(/does not reserve a position/)).toBeVisible();
+ await expect(page.locator('script[src*="formspree"]')).toHaveCount(0);
+ await inquiry.getByLabel('Your email').fill('inquiry@example.com');
+ await inquiry.getByLabel('Your question').fill('Does the square banner rotate on guides?');
+ await inquiry.getByRole('button',{name:'Send inquiry'}).click();
+ await expect(page.getByRole('heading',{name:'Inquiry received'})).toBeVisible();
+ expect(Object.fromEntries(submitted!)).toEqual({email:'inquiry@example.com',message:'Does the square banner rotate on guides?',_gotcha:''});
+});
 const snapshot={traffic:{available:true,total:3000,updatedAt:'2026-11-01T00:00:00Z',ageSeconds:259200,stale:true,sampled:true,days:Array.from({length:30},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,pageviews:100})),countries:[{country:'US',pageviews:1800,share:.6}]},available:3,total:10,checkoutEnabled:true};
 test('advertise shows verified snapshot, stale age and exact terms without layout overflow',async({page},testInfo)=>{
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:snapshot}));

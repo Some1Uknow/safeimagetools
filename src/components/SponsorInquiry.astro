@@ -1,0 +1,21 @@
+<section class="sponsor-details sponsor-inquiry" aria-labelledby="sponsor-inquiry-title">
+  <h2 id="sponsor-inquiry-title">A question before you sponsor?</h2>
+  <p>Send a short inquiry. To submit a banner or manage billing, use the <a href="/advertise/portal">advertiser portal</a>.</p>
+  <form action="https://formspree.io/f/myeeapjd" method="POST" aria-label="Sponsorship inquiry" aria-describedby="sponsor-inquiry-privacy">
+    <label>Your email<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+    <label>Your question<textarea name="message" rows="4" maxlength="2000" required></textarea></label>
+    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" hidden />
+    <p id="sponsor-inquiry-privacy">Your email and message are processed by <a href="https://formspree.io/legal/privacy-policy/" rel="noopener noreferrer" target="_blank">Formspree</a> and sent to our team. Do not include payment details, passwords or private files. This form does not reserve a position or subscribe you to emails.</p>
+    <button type="submit">Send inquiry</button>
+  </form>
+</section>
+
+<style>
+  .sponsor-inquiry form { display:grid; gap:1rem; max-width:36rem; margin-top:1rem; }
+  .sponsor-inquiry label { display:grid; gap:.4rem; font-size:.875rem; font-weight:500; }
+  .sponsor-inquiry input:not([hidden]), .sponsor-inquiry textarea { width:100%; border:1px solid var(--sit-line); border-radius:6px; background:var(--sit-paper); color:var(--sit-ink); padding:.7rem; font:inherit; }
+  .sponsor-inquiry textarea { resize:vertical; }
+  .sponsor-inquiry form p { font-size:.75rem; line-height:1.6; color:var(--sit-muted); }
+  .sponsor-inquiry button { justify-self:start; border:1px solid var(--sit-ink); border-radius:6px; padding:.65rem 1rem; background:var(--sit-ink); color:var(--sit-paper); font:inherit; cursor:pointer; }
+  .sponsor-inquiry :is(input,textarea,button):focus-visible { outline:2px solid var(--sit-link); outline-offset:3px; }
+</style>
