@@ -16,11 +16,11 @@ Final pre-push verification uses the same staging build and existing format, uti
 
 ## Still needed before sales
 
-1. Apply migrations 012 and 013 to staging Neon; keep production untouched.
+1. Migrations 012 and 013 are applied to isolated staging Neon; production remains untouched. See `STAGING-QUALIFICATION.md`.
 2. Configure server-only Cloudflare Analytics Read and URL Scanner credentials plus a Google Web Risk key. Confirm the first complete successful 30-day snapshot and daily refresh.
-3. Add the owner's verified Better Auth user ID to the admin allowlist and verify existing email access/delivery.
-4. Configure a dedicated Dodo sandbox recurring USD $39/month product and signed webhook. Exercise real hosted sandbox checkout, portal, cancellation, failed renewal and expiry.
-5. Verify private storage permissions and real URL/banner moderation outcomes. Review and approve the test creative.
+3. The owner's admin allowlist is configured; verify portal authorization and configure/test the missing email sender.
+4. The dedicated Dodo sandbox USD $39/month product is configured and validated. Verify a real signed webhook and exercise hosted sandbox checkout, portal, cancellation, failed renewal and expiry.
+5. Staging storage read/write and anonymous denial passed for both sponsorship prefixes. Verify real URL/banner moderation outcomes and review the test creative.
 6. Deliberately enable staging checkout/delivery flags and admin toggles after qualification.
 7. Obtain explicit approval for any main merge or live-payment release. The current candidate explicitly blocks live Dodo mode; live enablement needs a separately reviewed change.
 
