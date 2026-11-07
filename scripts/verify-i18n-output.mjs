@@ -14,6 +14,9 @@ const escapedSiteOrigin = siteOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const sitemap = read("sitemap.xml");
 const productionLocales = ["fr", "de"];
+for (const locale of productionLocales) {
+  assert.equal(exists(`${locale}/advertise.html`), false, "Sponsorship remains English-only during locale review");
+}
 
 for (const locale of productionLocales) {
   assert.equal(sitemap.includes(`/${locale}/`), false, `${locale} must not enter production sitemap while draft`);

@@ -102,6 +102,8 @@ jobs:
         run: |
           pnpm test:runtime
           pnpm test:monetization
+          pnpm test:sponsorship
+          pnpm test:e2e:sponsorship
           node --test tests/analytics-output.test.mjs
           node --test tests/staging-deploy.test.mjs
       - name: Compute static artifact digest

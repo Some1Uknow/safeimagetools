@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { authClient } from '../lib/auth-client';
+export async function sponsorApi(action:string,body?:unknown){
+ const r=await fetch(`/api/sponsorship/${action}`,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),credentials:'same-origin'});
+ const value=await r.json();if(!r.ok)throw new Error(value.error?.message??'Sponsorship is temporarily unavailable.');return value;
+}
+interface Traffic {available:boolean;total?:number;updatedAt?:string;ageSeconds?:number;stale?:boolean;sampled?:boolean;days?:Array<{day:string;pageviews:number}>;countries?:Array<{country:string;pageviews:number;share:number}>}
+export function SponsorshipTraffic(){
+ const [data,setData]=useState<{traffic:Traffic;available:number;checkoutEnabled:boolean}|null>(null);
+ const [error,setError]=useState('');
+ const [unsubscribe,setUnsubscribe]=useState<string|null>(null);
+ useEffect(()=>{sponsorApi('public').then(setData).catch(e=>setError(e.message));setUnsubscribe(new URLSearchParams(location.search).get('unsubscribe'));},[]);
+ return <section className="sponsor-surface" aria-label="Verified audience">
+  {unsubscribe&&<p><button onClick={()=>sponsorApi('unsubscribe',{token:unsubscribe}).then(()=>{setError('You have been unsubscribed from availability emails.');setUnsubscribe(null);history.replaceState({},'',location.pathname);}).catch(e=>setError(e.message))}>Unsubscribe from availability emails</button></p>}
+  <p className="sponsor-eyebrow">Cloudflare Web Analytics · production site</p>
+  <p className="sponsor-metric">{data?.traffic.available?data.traffic.total?.toLocaleString():'—'}</p>
+  <p>Pageviews over the last 30 complete UTC days</p>
+  {data?.traffic.available?<>
+   <p className="sponsor-small">{data.traffic.days?.[0]?.day} – {data.traffic.days?.at(-1)?.day}. {data.traffic.sampled?'Cloudflare sampling applies; these are estimates.':'Cloudflare reported a sampling interval of 1.'} RUM measures browser page loads; blockers and unsupported clients can reduce coverage. Known bots are excluded.</p>
+   <div className="sponsor-trend" role="img" aria-label="Daily pageview trend">{data.traffic.days?.map(d=><span key={d.day} title={`${d.day}: ${d.pageviews} pageviews`} style={{height:`${Math.max(1,d.pageviews/Math.max(1,...data.traffic.days!.map(x=>x.pageviews))*100)}%`}} />)}</div>
+   <details><summary>Daily pageview counts</summary><ul>{data.traffic.days?.map(d=><li key={d.day}>{d.day}: {d.pageviews.toLocaleString()}</li>)}</ul></details>
+   <h3>Top visitor countries</h3><ul className="sponsor-countries">{data.traffic.countries?.map(c=><li key={c.country}><span>{countryLabel(c.country)}</span><span>{(c.share*100).toFixed(1)}%</span></li>)}</ul>
+   <p className="sponsor-small">Share of all measured pageviews, including unknown countries in the denominator.</p>
+   <p role="status" className="sponsor-small">{data.traffic.stale?'Data is stale. ':''}Last successful update: <time dateTime={data.traffic.updatedAt}>{new Date(data.traffic.updatedAt!).toLocaleString()}</time> ({Math.floor((data.traffic.ageSeconds??0)/3600)} hours ago). Refreshed daily.</p>
+  </>:<p role="status">{error||'Verified traffic data is not yet available. No traffic estimate is substituted.'}</p>}
+  <p className="sponsor-availability">{data?`${data.available} of 10 positions available`:'Checking availability…'}</p>
+  <a className="sponsor-button" href="/advertise/portal">{data?.available===0?'Join the waitlist':data?.checkoutEnabled?'Submit your sponsorship':'Submit for review'}</a>
+  {data?.available===0&&<WaitlistForm />}
+  <p className="sponsor-small">Payment opens only after approval. {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>
+  {error&&data?.traffic.available&&<p role="status">{error}</p>}
+ </section>;
+}
+function WaitlistForm(){
+ const {data:session,isPending}=authClient.useSession();const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ if(isPending)return <p>Checking your account…</p>;
+ if(!session)return <p className="sponsor-small">Sign in with a verified email to join the waitlist. We will never automatically charge you.</p>;
+ return <form onSubmit={async e=>{e.preventDefault();setBusy(true);try{await sponsorApi('waitlist',{optedIn:true});setMessage('You are on the waitlist. You can unsubscribe in your portal.');}catch(error){setMessage(error instanceof Error?error.message:'Unable to join.');}finally{setBusy(false);}}}>
+ <label>Email <input type="email" value={session.user.email} readOnly className="w-full border p-2"/></label>
+ <label className="block"><input type="checkbox" required/> Email me when a sponsorship position is available</label><button disabled={busy}>Join waitlist</button><p role="status">{message}</p></form>;
+}
+function countryLabel(code:string){try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code)??code;}catch{return code;}}
+interface Campaign {id:string;revision:number;destination:string;review:string;review_note:string|null;billing_status:string;paid_until:string|null;cancel_at_period_end:boolean;email?:string;findings?:unknown;subscription_id?:string}
+interface PortalData {campaign:Campaign|null;checkoutReserved:boolean;email:string;admin:boolean;metrics:{impressions:string;clicks:string};waitlist:{opted_in:boolean}|null}
+interface WaitlistEntry {email:string;opted_in:boolean;notified_at:string|null}
+interface AdminData {campaigns:Campaign[];settings:{delivery_enabled:boolean;checkout_enabled:boolean};waitlist:WaitlistEntry[];failures:unknown[];attempts:unknown[];jobs:unknown[]}
+export function SponsorPortal(){
+ const {data:session,isPending}=authClient.useSession();
+ const [data,setData]=useState<PortalData|null>(null),[inventory,setInventory]=useState<{available:number;checkoutEnabled:boolean}|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const [destination,setDestination]=useState('');
+ const load=()=>Promise.all([sponsorApi('me'),sponsorApi('public')]).then(([me,inv])=>{setData(me);setInventory(inv);setDestination(me.campaign?.destination??'');});
+ useEffect(()=>{if(session)load().catch(e=>setMessage(e.message));},[session]);
+ async function act(action:string,body:unknown={}){setBusy(true);setMessage('');try{const result=await sponsorApi(action,body);if(result.checkoutUrl||result.portalUrl){location.assign(result.checkoutUrl??result.portalUrl);return;}setMessage('Saved.');await load();}catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');}finally{setBusy(false);}}
+ async function submit(e:SubmitEvent<HTMLFormElement>){
+  e.preventDefault();const form=new FormData(e.currentTarget),file=form.get('banner');
+  if((!(file instanceof File)||!file.size)&&data?.campaign){await act('submit',{destination});return;}
+  if(!(file instanceof File)||!file.size||file.size>512*1024){setMessage('Choose a 300 × 300 PNG or JPEG, at most 512 KB.');return;}
+  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
+  await act('submit',{destination,banner:btoa(binary),mime:file.type});
+ }
+ if(isPending)return <p role="status">Loading your account…</p>;
+ if(!session)return <div><p>Use your verified SafeImageTools account to submit a sponsorship or join the waitlist.</p><p><a className="sponsor-button" href="/sign-in?returnTo=%2Fadvertise%2Fportal">Sign in</a> <a href="/sign-up?returnTo=%2Fadvertise%2Fportal">Create an account</a></p></div>;
+ return <div className="sponsor-portal">
+  <p>Signed in as {data?.email??session.user.email}. <a href="/advertise">Sponsorship details</a>{data?.admin&&<> · <a href="/advertise/admin">Administration</a></>}</p>
+  <p role="status">{message}</p>
+  {data?.campaign&&<section><h2>Your campaign</h2><img src={`/api/sponsorship/preview?id=${data.campaign.id}&v=${data.campaign.revision}`} alt="Your submitted banner" width="220" height="220"/><dl><dt>Approval</dt><dd>{data.campaign.review}</dd><dt>Subscription</dt><dd>{data.campaign.billing_status}{data.campaign.cancel_at_period_end?' · renewal cancelled':''}</dd><dt>Paid through</dt><dd>{data.campaign.paid_until?new Date(data.campaign.paid_until).toLocaleDateString():'Not yet confirmed'}</dd><dt>Measured impressions / clicks</dt><dd>{data.metrics.impressions} / {data.metrics.clicks}</dd></dl>{data.campaign.review_note&&<p>Review: {data.campaign.review_note}</p>}
+   {data.campaign.review==='approved'&&['none','cancelled','expired','failed'].includes(data.campaign.billing_status)&&inventory&&(inventory.available>0||data.checkoutReserved)&&inventory.checkoutEnabled&&<div><p>$39 USD per month, plus applicable tax. Renews monthly until cancelled. Rotating inventory; no guaranteed impressions or clicks.</p><button disabled={busy} onClick={()=>act('checkout')}>Continue to $39/month checkout</button></div>}
+   {data.campaign.billing_status!=='none'&&<p><button disabled={busy} onClick={()=>act('portal')}>Manage billing</button> <button disabled={busy||data.campaign.cancel_at_period_end} onClick={()=>act('cancel')}>Cancel renewal</button></p>}
+  </section>}
+  {inventory?.available===0&&!data?.campaign?<section><h2>All positions are occupied</h2><p>Join with {data?.email??session.user.email} for a one-time availability notification. This does not reserve a position or enroll you in billing.</p><label><input type="checkbox" checked={data?.waitlist?.opted_in??false} disabled={busy} onChange={e=>act('waitlist',{optedIn:e.target.checked})}/> Email me when a position becomes available</label></section>:<section><h2>{data?.campaign?'Update your creative':'Submit a sponsorship'}</h2><p>One destination website and one 300 × 300 square PNG/JPEG banner (512 KB maximum). Changes remove the campaign from rotation until reviewed. Billing continues until you cancel renewal.</p>
+  <form onSubmit={submit}><label>Destination website URL<input type="url" required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="https://your-website.com" maxLength={2048}/></label><label>Square banner{data?.campaign?" (optional; keep the current banner if unchanged)":""}<input name="banner" type="file" accept="image/png,image/jpeg" required={!data?.campaign}/></label><p className="sponsor-small">We send your public website URL to Cloudflare URL Scanner (unlisted scan) and Google Web Risk for safety checks. A reviewer checks your website and banner against our rules.</p><button disabled={busy}>{busy?'Saving…':'Submit for review'}</button></form></section>}
+  {data?.waitlist?.opted_in&&inventory?.available!==0&&<button disabled={busy} onClick={()=>act('waitlist',{optedIn:false})}>Unsubscribe from availability emails</button>}
+ </div>;
+}
+export function SponsorAdmin(){
+ const [data,setData]=useState<AdminData|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const load=()=>sponsorApi('admin').then(setData);
+ useEffect(()=>{load().catch(e=>setMessage(e.message));},[]);
+ const act=async(action:string,body:unknown={})=>{setBusy(true);try{await sponsorApi(action,body);await load();setMessage('Saved.');}catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');}finally{setBusy(false);}};
+ if(!data)return <p role="status">{message||'Checking administrator access…'}</p>;
+ return <div className="sponsor-portal"><p role="status">{message}</p><section><h2>Operations</h2><p>Changes affect staging only. Disabling delivery stops all units. Suspending an advertisement retains its paid inventory position.</p>
+ <label><input type="checkbox" checked={data.settings.delivery_enabled} disabled={busy} onChange={e=>act('admin-settings',{deliveryEnabled:e.target.checked,checkoutEnabled:data.settings.checkout_enabled})}/> Deliver advertisements</label>
+ <label><input type="checkbox" checked={data.settings.checkout_enabled} disabled={busy} onChange={e=>act('admin-settings',{deliveryEnabled:data.settings.delivery_enabled,checkoutEnabled:e.target.checked})}/> Allow checkout (also requires server configuration)</label></section>
+ <section><h2>Campaigns</h2>{data.campaigns.length===0&&<p>No submissions.</p>}{data.campaigns.map((c:Campaign)=><article key={c.id} className="sponsor-review"><h3>{c.email}</h3><p>{c.review} · {c.billing_status} · revision {c.revision}</p><a href={c.destination} rel="noopener noreferrer" target="_blank">Inspect destination website ↗</a><img src={`/api/sponsorship/preview?id=${c.id}&v=${c.revision}`} alt="Banner for review" width="220" height="220"/><pre>{JSON.stringify(c.findings,null,2)}</pre><p>{c.subscription_id??'No subscription'} · {c.paid_until??'No confirmed paid period'}</p>
+ <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act('admin-review',{id:c.id,revision:c.revision,review:f.get('review'),note:f.get('note'),websiteReviewed:f.has('website'),bannerReviewed:f.has('banner')});}}><label>Decision<select name="review"><option value="approved">Approve</option><option value="rejected">Reject</option><option value="suspended">Suspend</option></select></label><label><input type="checkbox" name="website"/> I inspected the website, redirects and claims for prohibited or misleading content</label><label><input type="checkbox" name="banner"/> I inspected this banner for adult, misleading and prohibited content</label><label>Review note (visible to advertiser)<textarea name="note" minLength={5} maxLength={1000} required/></label><button disabled={busy}>Save decision</button></form></article>)}</section>
+ <section><h2>Waitlist</h2><p>{data.waitlist.filter((w:WaitlistEntry)=>w.opted_in).length} opted-in entries in this page (up to 200).</p><button disabled={busy} onClick={()=>act('admin-notify')}>Notify up to 10 opted-in advertisers</button><ul>{data.waitlist.map((w:WaitlistEntry)=><li key={w.email}>{w.email} · {w.opted_in?'opted in':'unsubscribed'} · {w.notified_at?'notified':'not notified'}</li>)}</ul></section>
+ <section><h2>Billing and job failures</h2><p>Unknown checkout outcomes retain inventory and require provider reconciliation before retrying.</p><pre>{JSON.stringify({events:data.failures,checkouts:data.attempts,jobs:data.jobs},null,2)}</pre></section></div>;
+}
+export function SponsoredUnit(){
+ const [ad,setAd]=useState<{token:string;asset:string}|null>(null),[impressed,setImpressed]=useState(false);
+ const ref=useRef<HTMLElement>(null);
+ useEffect(()=>{
+  if(!matchMedia('(min-width: 1280px)').matches||document.visibilityState!=='visible'||navigator.webdriver)return;
+  let live=true;
+  sponsorApi('serve',{path:location.pathname,desktop:true}).then(r=>{if(live)setAd(r.ad);}).catch(()=>{});
+  return()=>{live=false;};
+ },[]);
+ useEffect(()=>{
+  if(!ad||!ref.current)return;const element=ref.current;let timer:ReturnType<typeof setTimeout>|undefined;let visible=false,done=false;
+  const stop=()=>{if(timer)clearTimeout(timer);timer=undefined;};
+  const check=()=>{stop();if(!visible||done||document.visibilityState!=='visible'||!matchMedia('(min-width: 1280px)').matches)return;timer=setTimeout(()=>{
+   const image=element.querySelector('img');if(!image?.complete||!image.naturalWidth)return;
+   sponsorApi('impression',{token:ad.token}).then(r=>{if(r.counted){done=true;setImpressed(true);}}).catch(()=>{});
+  },1100);};
+  const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting&&entry.intersectionRatio>=0.5;check();},{threshold:[0,0.5]});
+  const image=element.querySelector('img');image?.addEventListener('load',check);
+  io.observe(element);document.addEventListener('visibilitychange',check);window.addEventListener('resize',check);
+  return()=>{stop();image?.removeEventListener('load',check);io.disconnect();document.removeEventListener('visibilitychange',check);window.removeEventListener('resize',check);};
+ },[ad]);
+ if(!ad)return null;
+ return <aside ref={ref} className="sponsored-unit" aria-label="Sponsored"><p>Sponsored</p><button aria-label="Visit sponsor website" disabled={!impressed} onClick={async e=>{
+  if(!e.isTrusted||document.visibilityState!=='visible'||!matchMedia('(min-width: 1280px)').matches)return;
+  try{const r=await sponsorApi('click',{token:ad.token});if(r.url)location.assign(r.url);}catch{/* Fail closed. */}
+ }}><img src={ad.asset} width="220" height="220" alt="Sponsor advertisement" decoding="async"/></button><a href="/advertise">Advertise here</a></aside>;
+}

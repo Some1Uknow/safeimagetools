@@ -12,6 +12,7 @@ const policyLinks = [
   ["Terms & conditions", "/terms"],
   ["Contact SafeImageTools", "/contact"],
   ["Developers and agent resources", "/developers"],
+  ["Advertise on SafeImageTools", "/advertise"],
   ["OpenAPI discovery document", "/openapi.json"],
 ] as const;
 

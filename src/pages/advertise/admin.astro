@@ -1,0 +1,7 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import InfoPage from '../../components/InfoPage.astro';
+import { SponsorAdmin } from '../../../components/Sponsorship';
+import '../../styles/sponsorship.css';
+---
+<SiteLayout title="Sponsorship Administration | SafeImageTools" description="Protected sponsorship review and operations." canonicalPath="/advertise/admin" noindex noAds><InfoPage title="Sponsorship administration" path="/advertise/admin"><SponsorAdmin client:load /></InfoPage></SiteLayout>

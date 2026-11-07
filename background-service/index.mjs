@@ -294,6 +294,23 @@ await heartbeat();
 void startImageChild();
 process.stdout.write(`Premium parent health endpoint listening on ${healthPort}\n`);
 
+// Network-only sponsorship work must not hold tickInFlight, which gates image dispatch.
+let sponsorInFlight = false;
+async function sponsorshipMaintenance() {
+  if (sponsorInFlight || closing || process.env.SPONSOR_RUNTIME_ENABLED !== "true") return;
+  sponsorInFlight = true;
+  try {
+    const { sponsorTick } = await import("../api/_lib/sponsorship/maintenance.ts");
+    await sponsorTick(pool);
+  } catch {
+    // The durable job row retains a safe failure code; the next timer retries the claim.
+  } finally {
+    sponsorInFlight = false;
+  }
+}
+const sponsorTimer = setInterval(() => void sponsorshipMaintenance(), 60_000);
+void sponsorshipMaintenance();
+
 const heartbeatTimer = setInterval(() => void heartbeat().catch(() => undefined), 30_000);
 const maintenanceTimer = setInterval(() => void tick(), 15_000);
 void tick();
@@ -304,6 +321,7 @@ async function close() {
   stopResourceMetrics();
   clearInterval(heartbeatTimer);
   clearInterval(maintenanceTimer);
+  clearInterval(sponsorTimer);
   if (imagePollTimer) clearTimeout(imagePollTimer);
   imageChildClosing = true;
   clearImageWorkTimeout(imageInFlight);

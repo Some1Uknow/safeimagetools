@@ -1,4 +1,6 @@
 ---
+import { SponsoredUnit } from "../../components/Sponsorship";
+import "../styles/sponsorship.css";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteFooter from "./SiteFooter.astro";
 import SiteNav from "./SiteNav.astro";
@@ -11,13 +13,14 @@ interface Props {
   schemaType?: "AboutPage" | "ContactPage" | "WebPage";
   parentBreadcrumb?: { label: string; href: string };
   wide?: boolean;
+  sponsorship?: boolean;
 }
 interface BreadcrumbItem {
   label: string;
   href?: string;
 }
 
-const { title, path, schemaType = "WebPage", parentBreadcrumb, wide = false } = Astro.props;
+const { title, path, schemaType = "WebPage", parentBreadcrumb, wide = false, sponsorship = false } = Astro.props;
 const { locale, tx } = getPageTranslator(Astro.url);
 
 if (!Astro.site) {
@@ -61,12 +64,13 @@ const structuredData = {
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
   <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
   <SiteNav />
-  <article class:list={["mx-auto px-4 pb-16 pt-4 sm:px-6 sm:pt-5", wide ? "max-w-7xl" : "max-w-3xl"]}>
+  <article class:list={["relative mx-auto px-4 pb-16 pt-4 sm:px-6 sm:pt-5", wide ? "max-w-7xl" : "max-w-3xl"]}>
     <Breadcrumbs items={breadcrumbItems} />
     <h1 class:list={["font-semibold tracking-[-0.045em]", wide ? "mt-6 text-center text-5xl sm:text-6xl" : "text-3xl sm:text-4xl"]}>{tx(title)}</h1>
     <div class="mt-8 space-y-8 text-sm leading-7 text-[#555a54]">
       <slot />
     </div>
+    {sponsorship && locale === "en" && <SponsoredUnit client:idle />}
   </article>
   <SiteFooter />
 </main>

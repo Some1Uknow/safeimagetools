@@ -51,6 +51,13 @@ export default async function handler(request: IncomingMessage, response: Server
       ? event.data as Record<string, unknown>
       : {};
     const eventType = typeof event.type === "string" ? event.type : "";
+    if (process.env.SPONSOR_RUNTIME_ENABLED === "true") {
+      const { enqueueSponsorEvent } = await import("./_lib/sponsorship/billing.ts");
+      const { getDatabasePool } = await import("./_lib/db.ts");
+      if (await enqueueSponsorEvent(getDatabasePool(), webhookHeaders["webhook-id"], eventType, eventData)) {
+        return billingJson(response, 200, { received: true, queued: true });
+      }
+    }
     const billingQueued = await enqueueVerifiedBillingEvent({
       webhookId: webhookHeaders["webhook-id"],
       event: {

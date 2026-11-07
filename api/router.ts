@@ -28,7 +28,9 @@ export function normalizeRewrittenUrl(rawUrl: string): string {
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   req.url = process.env.RAILWAY_API_ENABLED === "1" ? req.url ?? "/" : normalizeRewrittenUrl(req.url ?? "/");
   const path = new URL(req.url, "http://localhost").pathname;
-  const load = path.startsWith("/api/auth/")
+  const load = path.startsWith("/api/sponsorship/")
+    ? () => import("./_handlers/sponsorship/index.ts")
+    : path.startsWith("/api/auth/")
     ? () => import("./_handlers/auth/[...all].ts")
     : routes[path as keyof typeof routes];
   if (!load) {
