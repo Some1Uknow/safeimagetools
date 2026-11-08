@@ -4,4 +4,4 @@ import InfoPage from '../../components/InfoPage.astro';
 import { SponsorPortal } from '../../../components/Sponsorship';
 import '../../styles/sponsorship.css';
 ---
-<SiteLayout title="Your Sponsorship | SafeImageTools" description="Submit and manage your SafeImageTools sponsorship and billing." canonicalPath="/advertise/portal" noindex noAds><InfoPage title="Your sponsorship" path="/advertise/portal"><SponsorPortal client:load /></InfoPage></SiteLayout>
+<SiteLayout title="Your Sponsorship | SafeImageTools" description="Submit and manage your SafeImageTools sponsorship and billing." canonicalPath="/advertise/portal" noindex noAds><InfoPage title="Your sponsorship" path="/advertise/portal">{import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging" ? <SponsorPortal client:load /> : <p>Sponsorships are not open yet. <a href="/advertise">View sponsorship information</a>.</p>}</InfoPage></SiteLayout>

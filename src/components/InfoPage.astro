@@ -70,7 +70,7 @@ const structuredData = {
     <div class="mt-8 space-y-8 text-sm leading-7 text-[#555a54]">
       <slot />
     </div>
-    {sponsorship && locale === "en" && <SponsoredUnit client:idle />}
+    {sponsorship && locale === "en" && import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging" && <SponsoredUnit client:idle />}
   </article>
   <SiteFooter />
 </main>

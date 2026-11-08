@@ -35,6 +35,8 @@ test("gateway preserves API routing and bounded bodies while authenticating the 
   assert.equal(calls.length, 1);
   assert.equal((await fetch(`${origin}/api/dodo-webhook`, { method: "POST", headers, body: "x".repeat(9000) })).status, 200);
   assert.equal(calls.length, 2); // A larger signed-webhook envelope reaches its signature-checking handler.
+  assert.equal((await fetch(`${origin}/api/sponsorship/apply`, { method: "POST", headers, body: "x".repeat(10000) })).status, 200);
+  assert.equal((await fetch(`${origin}/api/sponsorship/apply`, { method: "POST", headers, body: "x".repeat(720001) })).status, 413);
 });
 
 test("worker manifest declares every runtime import in its deployment bundle", async () => {
