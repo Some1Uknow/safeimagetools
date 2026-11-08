@@ -766,12 +766,21 @@
 .sponsor-checkout-form input { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--sit-line,#d8dcd6); border-radius:8px; background:var(--sit-surface,#fff); color:inherit; font:inherit; }
 .sponsor-checkout-form input[type=file] { font-size:13px; }
 .sponsor-checkout-form input[readonly] { color:var(--sit-muted,#626960); }
+.sponsor-checkout-form input::placeholder { color:var(--sit-muted,#626960); opacity:1; }
 .sponsor-form-fields,.sponsor-form-contact { align-items:start; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 .sponsor-checkout-form small { font-size:12px; color:var(--sit-muted,#626960); }
 .sponsor-checkout-form .sponsor-button { width:100%; margin:0; }
 .sponsor-checkout-form button:disabled { opacity:.55; cursor:not-allowed; }
-.sponsor-popup-traffic { margin-top:18px; }
-.sponsor-popup-traffic summary { cursor:pointer; font-size:14px; }
+.sponsor-traffic-toggle { margin:10px 0 16px; }
+.sponsor-traffic-toggle-button { align-items:center; background:none; border:none; border-radius:6px; color:inherit; cursor:pointer; display:inline-flex; font:inherit; font-size:14px; font-weight:600; gap:7px; padding:4px 2px; }
+.sponsor-traffic-toggle-button:focus-visible { outline:2px solid var(--sit-line,#d8dcd6); outline-offset:2px; }
+.sponsor-traffic-toggle-button svg { transition:transform .25s ease; }
+.sponsor-traffic-toggle-button[aria-expanded="true"] svg { transform:rotate(180deg); }
+.sponsor-traffic-panel { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease, visibility .3s ease; visibility:hidden; }
+.sponsor-traffic-panel[data-open="true"] { grid-template-rows:1fr; visibility:visible; }
+.sponsor-traffic-panel-inner { min-height:0; overflow:hidden; }
+.sponsor-traffic-panel-inner .sponsor-surface { margin-top:8px; }
+@media (prefers-reduced-motion:reduce) { .sponsor-traffic-panel,.sponsor-traffic-toggle-button svg { transition:none; } }
 .sponsor-popup { max-height:calc(100dvh - 32px); overflow-y:auto; }
 @media(max-width:600px){.sponsor-form-fields,.sponsor-form-contact{grid-template-columns:1fr;gap:12px;}}
 

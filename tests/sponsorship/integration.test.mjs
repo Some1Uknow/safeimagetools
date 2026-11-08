@@ -82,6 +82,21 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
    const updated=(await pool.query('SELECT revision,review,optimized_key FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0];assert.equal(updated.revision,3);assert.equal(updated.review,'pending');assert.equal(updated.optimized_key,row.optimized_key);assert.equal(storage.count(),2);
   }finally{setImageStorageForTest(undefined);}
  });
+ await t.test('listing details are required for new campaigns, validated and kept on update',async()=>{
+  const userId=randomUUID();await pool.query(`INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,'Sponsor',$2,true)`,[userId,`${userId}@test.invalid`]);
+  const storage=createImageMemoryStorage();setImageStorageForTest(storage);
+  try{
+   const bytes=await sharp({create:{width:300,height:300,channels:3,background:'blue'}}).png().toBuffer();const banner={banner:bytes.toString('base64'),mime:'image/png'};
+   await assert.rejects(()=>submitCampaign(pool,userId,{destination:'https://good.com/',...banner}),/listing_details_required/);
+   await assert.rejects(()=>submitCampaign(pool,userId,{destination:'https://good.com/',productName:'Good Tool',contactName:'Jo',contactEmail:'not-an-email',...banner}),/invalid_listing_details/);
+   await submitCampaign(pool,userId,{destination:'https://good.com/',productName:'  Good   Tool ',contactName:'Jo Lee',contactEmail:'JO@Example.COM',...banner});
+   let row=(await pool.query('SELECT product_name,contact_name,contact_email FROM sponsor_campaigns WHERE user_id=$1',[userId])).rows[0];
+   assert.equal(row.product_name,'Good Tool');assert.equal(row.contact_name,'Jo Lee');assert.equal(row.contact_email,'jo@example.com');
+   await submitCampaign(pool,userId,{destination:'https://good.com/pricing'});
+   row=(await pool.query('SELECT product_name,contact_name,contact_email FROM sponsor_campaigns WHERE user_id=$1',[userId])).rows[0];
+   assert.equal(row.product_name,'Good Tool');assert.equal(row.contact_email,'jo@example.com');
+  }finally{setImageStorageForTest(undefined);}
+ });
  await t.test('signed webhook is required, receipt is idempotent and reconciles current provider state',async()=>{
   const c=await campaign();const a=await reserveSlot(pool,c.id,randomUUID());const subId=`sub_${randomUUID()}`;
   const subscription={subscription_id:subId,product_id:process.env.SPONSOR_DODO_PRODUCT_ID,currency:'USD',quantity:1,recurring_pre_tax_amount:3900,trial_period_days:0,payment_frequency_interval:'Month',payment_frequency_count:1,status:'active',next_billing_date:new Date(Date.now()+86400000).toISOString(),previous_billing_date:new Date(Date.now()-60000).toISOString(),customer:{customer_id:'cus_sponsor'},metadata:{sponsor_campaign_id:c.id,sponsor_attempt_id:a.id,sponsor_user_id:c.userId},cancel_at_next_billing_date:false};

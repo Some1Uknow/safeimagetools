@@ -5,8 +5,22 @@ import { sendAuthEmail } from '../email.ts';
 import { digest, inventoryLock, transaction } from './store.ts';
 import { destinationUrl, isAdmin } from './policy.ts';
 import { optimizeBanner, screen, screeningClear } from './moderation.ts';
+function optionalListingText(value:unknown,max:number){
+ if(value===undefined||value===null||value==='')return undefined;
+ if(typeof value!=='string')return null;
+ const text=value.trim().replace(/\s+/g,' ');
+ return text&&text.length<=max?text:null;
+}
+function optionalListingEmail(value:unknown){
+ if(value===undefined||value===null||value==='')return undefined;
+ if(typeof value!=='string')return null;
+ const text=value.trim().toLowerCase();
+ return /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/.test(text)&&text.length<=254?text:null;
+}
 export async function submitCampaign(pool:Pool,userId:string,body:Record<string,unknown>){
  const url=destinationUrl(body.destination);
+ const productName=optionalListingText(body.productName,80),contactName=optionalListingText(body.contactName,100),contactEmail=optionalListingEmail(body.contactEmail);
+ if(productName===null||contactName===null||contactEmail===null)throw new Error('invalid_listing_details');
  const id=randomUUID();
  let original:string|null=null,asset:string|null=null;
  if(body.banner!==undefined){
@@ -25,9 +39,11 @@ export async function submitCampaign(pool:Pool,userId:string,body:Record<string,
   if(row?.review==='suspended')throw new Error('campaign_suspended');
   if(row){const checkout=await c.query("SELECT state FROM sponsor_checkouts WHERE id=$1 AND state IN ('creating','pending','unknown')",[row.current_attempt_id]);if(checkout.rowCount)throw new Error('checkout_in_progress');}
   if(!original&&!row)throw new Error('invalid_banner');
+  if(!row&&(productName===undefined||contactName===undefined||contactEmail===undefined))throw new Error('listing_details_required');
   const originalKey=original??row.original_key,optimizedKey=asset??row.optimized_key;
-  await c.query(`INSERT INTO sponsor_campaigns(id,user_id,destination,original_key,optimized_key) VALUES($1,$2,$3,$4,$5)
-   ON CONFLICT(user_id) DO UPDATE SET destination=excluded.destination,original_key=excluded.original_key,optimized_key=excluded.optimized_key,revision=sponsor_campaigns.revision+1,review='pending',findings='{}',screened_at=NULL,reviewed_by=NULL,review_note=NULL,updated_at=now()`,[id,userId,url,originalKey,optimizedKey]);
+  const listingProduct=productName??row?.product_name??null,listingContactName=contactName??row?.contact_name??null,listingContactEmail=contactEmail??row?.contact_email??null;
+  await c.query(`INSERT INTO sponsor_campaigns(id,user_id,destination,product_name,contact_name,contact_email,original_key,optimized_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+   ON CONFLICT(user_id) DO UPDATE SET destination=excluded.destination,product_name=excluded.product_name,contact_name=excluded.contact_name,contact_email=excluded.contact_email,original_key=excluded.original_key,optimized_key=excluded.optimized_key,revision=sponsor_campaigns.revision+1,review='pending',findings='{}',screened_at=NULL,reviewed_by=NULL,review_note=NULL,updated_at=now()`,[id,userId,url,listingProduct,listingContactName,listingContactEmail,originalKey,optimizedKey]);
   return {submitted:true};
  });
 }

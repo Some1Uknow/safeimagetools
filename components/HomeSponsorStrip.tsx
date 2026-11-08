@@ -3,6 +3,17 @@ import { useBillingState } from '../lib/billing-state';
 import SponsorCheckoutForm from './SponsorCheckoutForm';
 import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
 interface HomeAd {position:number;token:string;asset:string}
+function SponsorTrafficDisclosure(){
+ const [expanded,setExpanded]=useState(false);
+ return <div className="sponsor-traffic-toggle">
+  <button type="button" className="sponsor-traffic-toggle-button" aria-expanded={expanded} aria-controls="sponsor-traffic-panel" onClick={()=>setExpanded(value=>!value)}>View traffic
+   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  </button>
+  <div id="sponsor-traffic-panel" className="sponsor-traffic-panel" data-open={expanded}>
+   <div className="sponsor-traffic-panel-inner"><SponsorshipTraffic compact showAction={false}/></div>
+  </div>
+ </div>;
+}
 export default function HomeSponsorStrip(){
  const billing=useBillingState();
  const [ads,setAds]=useState<HomeAd[]>([]),[open,setOpen]=useState(false),[desktop,setDesktop]=useState(false);
@@ -41,7 +52,8 @@ export default function HomeSponsorStrip(){
     <p className="sponsor-popup-offer">Your square banner can appear in the homepage and English guide rotations.</p>
     <p className="sponsor-small sponsor-popup-disclosure">Ten shared desktop positions. Renews monthly until cancelled. Tax is added at checkout. Premium is ad-free.</p>
     <div className="sponsor-cf-credit"><span>Traffic data by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="64" height="22"/></div>
-    {open&&<><SponsorCheckoutForm/><details className="sponsor-popup-traffic"><summary>View traffic</summary><SponsorshipTraffic compact showAction={false}/></details></>}
+    {open&&<SponsorTrafficDisclosure/>}
+    {open&&<SponsorCheckoutForm/>}
     <p className="sponsor-small sponsor-popup-policy"><a href="/advertise#traffic-methodology">Traffic notes</a><span aria-hidden="true"> · </span><a href="/advertise#sponsorship-rules">Placement rules</a><span aria-hidden="true"> · </span><a href="/advertise#billing-and-refunds">Billing &amp; refunds</a></p>
    </div>
   </dialog>

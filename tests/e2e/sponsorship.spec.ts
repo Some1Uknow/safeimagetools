@@ -63,14 +63,14 @@ test('desktop counts only a visible loaded unit once and suppresses Premium resp
  await page.route('**/api/sponsorship/serve',route=>route.fulfill({json:{ad:null}}));await page.reload();await page.waitForTimeout(1500);await expect(page.locator('.sponsored-unit')).toHaveCount(0);
 });
 test('sold-out advertisers can edit their URL without replacing the banner',async({page})=>{
- const campaign={id:'campaign',revision:1,destination:'https://good.com/',review:'approved',billing_status:'active',paid_until:'2027-01-01T00:00:00Z',cancel_at_period_end:false};
+ const campaign={id:'campaign',revision:1,destination:'https://good.com/',product_name:'Good Widget',contact_name:'Jo Lee',contact_email:'jo@good.com',review:'approved',billing_status:'active',paid_until:'2027-01-01T00:00:00Z',cancel_at_period_end:false};
  await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'advertiser',name:'Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'session',userId:'advertiser',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign,email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'10',clicks:'1'},waitlist:null,admin:false}}));
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,available:0}}));
  let submitted:Record<string,unknown>|null=null;
  await page.route('**/api/sponsorship/submit',route=>{submitted=route.request().postDataJSON();return route.fulfill({json:{submitted:true}});});
  await page.goto('/advertise/portal');await expect(page.getByRole('heading',{name:'Update your creative'})).toBeVisible();await expect(page.getByText('All positions are occupied')).toHaveCount(0);
- await page.getByLabel('Destination website URL').fill('https://good.com/updated');await page.getByRole('button',{name:'Submit for review',exact:true}).click();await expect.poll(()=>submitted).toEqual({destination:'https://good.com/updated'});
+ await page.getByLabel('Product name').fill('Good Widget Renamed');await page.getByLabel('Destination website URL').fill('https://good.com/updated');await page.getByRole('button',{name:'Submit for review',exact:true}).click();await expect.poll(()=>submitted).toEqual({destination:'https://good.com/updated',productName:'Good Widget Renamed'});
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{...campaign,billing_status:'none'},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
  await page.reload();await expect(page.getByRole('button',{name:'Continue to $39/month checkout'})).toBeVisible();
 });
@@ -127,13 +127,17 @@ test('signed-in advertisers go directly from the popup form to hosted test check
  await page.route('**/api/billing/status',route=>route.fulfill({json:{data:{userId:'popup-advertiser',premiumActive:false,plan:null,checkoutBlocked:false,checkoutEnabled:false,aiCreditsRemaining:0,purchasedCredits:0,usage:{total:0,used:0,reserved:0,remaining:0}}}}));
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,checkoutEnabled:true}}));
  let submitted=false;
- await page.route('**/api/sponsorship/apply',route=>{const b=route.request().postDataJSON();expect(b.destination).toBe('https://example.com/');expect(b.mime).toBe('image/png');expect(Buffer.from(b.banner,'base64').length).toBeGreaterThan(0);submitted=true;return route.fulfill({json:{checkoutUrl:'https://test.checkout.dodopayments.com/session/popup-test'}});});
+ await page.route('**/api/sponsorship/apply',route=>{const b=route.request().postDataJSON();expect(b.destination).toBe('https://example.com/');expect(b.productName).toBe('Acme Compressor');expect(b.contactName).toBe('Jordan Lee');expect(b.contactEmail).toBe('billing@acme.test');expect(b.mime).toBe('image/png');expect(Buffer.from(b.banner,'base64').length).toBeGreaterThan(0);submitted=true;return route.fulfill({json:{checkoutUrl:'https://test.checkout.dodopayments.com/session/popup-test'}});});
  await page.route('https://test.checkout.dodopayments.com/session/popup-test',route=>route.fulfill({body:'Test hosted checkout'}));
  await page.goto('/');await page.getByRole('button',{name:'Sponsor position 1',exact:true}).click();
- const popup=page.getByRole('dialog');await popup.getByLabel('Website link').fill('https://example.com/');
+ const popup=page.getByRole('dialog');
+ await expect(popup.getByLabel('Your name')).toHaveValue('');await expect(popup.getByLabel('Receipt email')).toHaveValue('');
+ await popup.getByLabel('Product name').fill('Acme Compressor');
+ await popup.getByLabel('Website link').fill('https://example.com/');
+ await popup.getByLabel('Your name').fill('Jordan Lee');
+ await popup.getByLabel('Receipt email').fill('billing@acme.test');
  const sharp=(await import('sharp')).default;const banner=await sharp({create:{width:300,height:300,channels:3,background:'#4264d8'}}).png().toBuffer();
  await popup.getByLabel('Square banner',{exact:true}).setInputFiles({name:'banner.png',mimeType:'image/png',buffer:banner});
- await expect(popup.getByLabel('Receipt email')).toHaveValue('advertiser@test.invalid');
  await popup.getByRole('button',{name:'Continue to payment · $39/month'}).click();
  await expect(page).toHaveURL('https://test.checkout.dodopayments.com/session/popup-test');expect(submitted).toBe(true);
 });
