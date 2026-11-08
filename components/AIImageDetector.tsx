@@ -8,7 +8,7 @@ import { inspectImageMetadata } from "@/lib/image-metadata";
 
 type Stage = "empty" | "loading" | "ready";
 type WorkerReply =
-  | { type: "progress"; requestId: string; phase: "model" | "decode" | "inference"; progress: number; provider?: "webgpu" | "wasm" }
+  | { type: "progress"; requestId: string; phase: "model" | "decode" | "inference"; progress: number; provider?: "webgpu" | "wasm" | "backend" }
   | { type: "result"; requestId: string; result: DetectorResult }
   | { type: "error"; requestId: string; message: string }
   | { type: "cancelled"; requestId: string };
@@ -23,7 +23,7 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
   const [stage, setStage] = useState<Stage>("empty");
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState<"model" | "decode" | "inference" | "">("");
-  const [provider, setProvider] = useState<"webgpu" | "wasm" | null>(null);
+  const [provider, setProvider] = useState<"webgpu" | "wasm" | "backend" | null>(null);
   const [result, setResult] = useState<DetectorResult | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -149,7 +149,7 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
             <p className="mt-1 text-sm text-[var(--sit-muted)]">Estimated chance the image looks AI-generated</p>
             <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--sit-line)] pt-4 text-sm">
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Inference</dt><dd>{result.inferenceMs} ms</dd></div>
-              <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Runtime</dt><dd>{result.provider === "webgpu" ? "WebGPU" : "WASM fallback"}</dd></div>
+              <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Runtime</dt><dd>{result.provider === "webgpu" ? "WebGPU" : result.provider === "backend" ? "Cloud inference" : "WASM fallback"}</dd></div>
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Image</dt><dd>{result.width} × {result.height} px</dd></div>
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Format</dt><dd>{result.format === "jpeg" ? "JPG" : result.format.toUpperCase()}</dd></div>
               <div><dt className="text-xs font-semibold text-[var(--sit-muted)]">Raw model output</dt><dd>{Math.round(result.probabilityRaw * 100)}% · logit {result.rawLogit.toFixed(2)}</dd></div>

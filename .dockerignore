@@ -9,3 +9,11 @@
 background-service/node_modules
 !scripts/
 !scripts/staging-worker.mjs
+
+# Dedicated detector build inputs; private model symlinks stay outside context.
+!lib/ai-detector.ts
+!lib/ai-detector-benchmark.ts
+!scripts/detector-profiles/
+!scripts/detector-profiles/**
+background-service/models/detectra-v3-vits16-384.onnx
+background-service/models/frontier-community-forensics-2026-08.onnx
