@@ -23,7 +23,7 @@ const publicSnapshot={...snapshot,httpTraffic:httpFixture};
 test('advertise shows verified snapshot, stale age and exact terms without layout overflow',async({page},testInfo)=>{
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:publicSnapshot}));
  await page.goto('/advertise');await expect(page.getByText('3,000',{exact:true})).toBeVisible();await expect(page.getByText('(60.0%)',{exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:'Data is stale'})).toBeVisible();await expect(page.getByText('3 of 10 positions available',{exact:true})).toBeVisible();
- await expect(page.getByRole('heading',{level:1})).toHaveText('Put your product beside useful work.');await expect(page.getByText(/renews automatically until cancelled/i)).toBeVisible();
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Advertise on SafeImageTools');await expect(page.getByText(/renews automatically until cancelled/i)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('advertise.png'),fullPage:true});
  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/advertise$/);
