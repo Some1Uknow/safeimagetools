@@ -122,3 +122,12 @@ test('homepage paid banners count visible impressions on desktop and disappear b
  if(testInfo.project.name.includes('mobile')){await page.waitForTimeout(1300);expect(issued).toBe(0);expect(impressions).toBe(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
  else {await expect(page.getByRole('button',{name:'Visit sponsor in position 1',exact:true})).toBeEnabled();expect(issued).toBe(1);expect(impressions).toBe(1);await page.setViewportSize({width:412,height:800});await expect(page.getByRole('button',{name:'Visit sponsor in position 1',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
 });
+
+test('homepage positions are present before JavaScript and account requests',async({browser})=>{
+ const context=await browser.newContext({javaScriptEnabled:false});
+ const page=await context.newPage();
+ await page.goto('/');
+ await expect(page.locator('[data-home-sponsors]')).toBeVisible();
+ await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);
+ await context.close();
+});

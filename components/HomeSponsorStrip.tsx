@@ -22,7 +22,8 @@ export default function HomeSponsorStrip(){
   modal.showModal();document.body.style.overflow='hidden';
   return()=>{modal.close();document.body.style.overflow=previous;trigger.current?.focus();};
  },[open,permitted]);
- if(!permitted)return null;
+ // Render the empty positions in the initial HTML; paid delivery still waits for eligibility.
+ if(!billing.loading&&!permitted)return null;
  return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
   <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39/month</span></div>
   <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
