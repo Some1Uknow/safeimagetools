@@ -34,8 +34,9 @@ export default function SponsorCheckoutForm(){
   </div>
   {session.data?<div className="sponsor-form-contact">
    <label>Your name<input value={contactName} onChange={e=>setContactName(e.target.value)} placeholder="e.g. Jordan Lee" maxLength={100} required autoComplete="name" disabled={busy}/></label>
-   <label>Receipt email<input type="email" value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="you@company.com" maxLength={254} required autoComplete="email" disabled={busy}/></label>
+   <label>Contact email<input type="email" value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="you@company.com" maxLength={254} required autoComplete="email" disabled={busy}/><small>For questions about your ad.</small></label>
   </div>:<p className="sponsor-small">Fill in your ad, then <a href="/sign-in?returnTo=%2F%3Fsponsor%3D1" target="_blank" rel="noopener noreferrer">sign in to continue</a>. Your details stay in this tab.</p>}
+  {session.data&&<p className="sponsor-small">Receipts go to {session.data.user.email}.</p>}
   <p className="sponsor-small">Renews monthly until cancelled. Your ad starts after payment, safety checks and review. If we cannot publish it, contact us for a refund of the undelivered service.</p>
   {availability?.available===0?<p role="status">All positions are taken. <a href="/advertise/portal">Join the waitlist</a>.</p>:<button className="sponsor-button" type="submit" disabled={busy||session.isPending||!session.data||!availability?.checkoutEnabled}>{busy?'Opening checkout…':'Continue to payment · $39/month'}</button>}
   {availability&&!availability.checkoutEnabled&&<p className="sponsor-small" role="status">New sponsorships are paused. Please check back soon.</p>}

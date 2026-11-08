@@ -131,11 +131,12 @@ test('signed-in advertisers go directly from the popup form to hosted test check
  await page.route('https://test.checkout.dodopayments.com/session/popup-test',route=>route.fulfill({body:'Test hosted checkout'}));
  await page.goto('/');await page.getByRole('button',{name:'Sponsor position 1',exact:true}).click();
  const popup=page.getByRole('dialog');
- await expect(popup.getByLabel('Your name')).toHaveValue('');await expect(popup.getByLabel('Receipt email')).toHaveValue('');
+ await expect(popup.getByLabel('Your name')).toHaveValue('');await expect(popup.getByLabel('Contact email')).toHaveValue('');
  await popup.getByLabel('Product name').fill('Acme Compressor');
  await popup.getByLabel('Website link').fill('https://example.com/');
  await popup.getByLabel('Your name').fill('Jordan Lee');
- await popup.getByLabel('Receipt email').fill('billing@acme.test');
+ await popup.getByLabel('Contact email').fill('billing@acme.test');
+ await expect(popup.getByText('Receipts go to advertiser@test.invalid.',{exact:true})).toBeVisible();
  const sharp=(await import('sharp')).default;const banner=await sharp({create:{width:300,height:300,channels:3,background:'#4264d8'}}).png().toBuffer();
  await popup.getByLabel('Square banner',{exact:true}).setInputFiles({name:'banner.png',mimeType:'image/png',buffer:banner});
  await popup.getByRole('button',{name:'Continue to payment · $39/month'}).click();
