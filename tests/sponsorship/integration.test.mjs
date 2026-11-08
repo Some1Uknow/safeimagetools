@@ -50,6 +50,18 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   assert.equal((await pool.query('SELECT count(*) FROM sponsor_checkouts')).rows[0].count,'10');
  });
  await pool.query('TRUNCATE sponsor_campaigns CASCADE');await pool.query('INSERT INTO sponsor_slots(position) SELECT generate_series(1,10) ON CONFLICT DO NOTHING');
+ await t.test('payment can reserve an unreviewed campaign but cannot publish it',async()=>{
+  const c=await campaign('pending');
+  const reservation=await reserveSlot(pool,c.id,randomUUID());assert.equal(reservation.created,true);
+  await assert.rejects(()=>submitCampaign(pool,c.userId,{destination:'https://changed.com/'}),/checkout_in_progress/);
+  await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 month',last_verified_at=now() WHERE id=$1",[c.id]);
+  assert.equal(await issueAd(pool,'/guides/test'),null);
+  await pool.query('UPDATE sponsor_slots SET campaign_id=NULL,attempt_id=NULL,reserved_until=NULL WHERE campaign_id=$1',[c.id]);
+  await pool.query("UPDATE sponsor_campaigns SET review='rejected',billing_status='cancelled' WHERE id=$1",[c.id]);
+  for(const review of ['rejected','suspended']){
+   const blocked=await campaign(review);await assert.rejects(()=>reserveSlot(pool,blocked.id,randomUUID()),/campaign_not_eligible/);
+  }
+ });
  await t.test('manual review cannot bypass blocked screening or approve an old revision',async()=>{
   const c=await campaign('pending');process.env.SPONSOR_ADMIN_USER_IDS=c.userId;
   await assert.rejects(()=>reviewCampaign(pool,'intruder',{id:c.id,review:'approved',revision:1,note:'Reviewed website and image',websiteReviewed:true,bannerReviewed:true}),/forbidden/);

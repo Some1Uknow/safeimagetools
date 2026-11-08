@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBillingState } from '../lib/billing-state';
+import SponsorCheckoutForm from './SponsorCheckoutForm';
 import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
 interface HomeAd {position:number;token:string;asset:string}
 export default function HomeSponsorStrip(){
@@ -9,6 +10,7 @@ export default function HomeSponsorStrip(){
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
  const signedIn=Boolean(billing.session.data?.user);
  const permitted=!billing.loading&&!billing.error&&(!signedIn||Boolean(billing.data&&!billing.data.premiumActive));
+ useEffect(()=>{if(permitted&&new URLSearchParams(location.search).get('sponsor')==='1'){setOpen(true);const url=new URL(location.href);url.searchParams.delete('sponsor');history.replaceState({},'',url.pathname+url.search+url.hash);}},[permitted]);
  useEffect(()=>{
   if(!permitted||!desktop||document.visibilityState!=='visible'||navigator.webdriver)return;
   let live=true;
@@ -33,13 +35,13 @@ export default function HomeSponsorStrip(){
   <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
     <div className="sponsor-popup-heading">
-     <h2 id="sponsor-popup-title">Put your banner in rotation</h2>
+     <h2 id="sponsor-popup-title">Sponsor a position</h2>
      <p className="sponsor-popup-price">$39 <span>USD / month</span></p>
     </div>
     <p className="sponsor-popup-offer">Your square banner can appear in the homepage and English guide rotations.</p>
-    <p className="sponsor-small sponsor-popup-disclosure">Your subscription renews monthly until you cancel. Taxes are calculated at checkout. We review each banner before it can run. Ten desktop spots rotate among sponsors, so views and clicks aren’t guaranteed. Premium is ad-free.</p>
+    <p className="sponsor-small sponsor-popup-disclosure">Ten shared desktop positions. Renews monthly until cancelled. Tax is added at checkout. Premium is ad-free.</p>
     <div className="sponsor-cf-credit"><span>Traffic data by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="64" height="22"/></div>
-    {open&&<SponsorshipTraffic compact advertiseLabel="Apply for a spot"/>}
+    {open&&<><SponsorCheckoutForm/><details className="sponsor-popup-traffic"><summary>View traffic</summary><SponsorshipTraffic compact showAction={false}/></details></>}
     <p className="sponsor-small sponsor-popup-policy"><a href="/advertise#traffic-methodology">Traffic notes</a><span aria-hidden="true"> · </span><a href="/advertise#sponsorship-rules">Placement rules</a><span aria-hidden="true"> · </span><a href="/advertise#billing-and-refunds">Billing &amp; refunds</a></p>
    </div>
   </dialog>

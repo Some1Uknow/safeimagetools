@@ -23,6 +23,7 @@ export async function submitCampaign(pool:Pool,userId:string,body:Record<string,
   const existing=await c.query('SELECT * FROM sponsor_campaigns WHERE user_id=$1 FOR UPDATE',[userId]);
   const row=existing.rows[0];
   if(row?.review==='suspended')throw new Error('campaign_suspended');
+  if(row){const checkout=await c.query("SELECT state FROM sponsor_checkouts WHERE id=$1 AND state IN ('creating','pending','unknown')",[row.current_attempt_id]);if(checkout.rowCount)throw new Error('checkout_in_progress');}
   if(!original&&!row)throw new Error('invalid_banner');
   const originalKey=original??row.original_key,optimizedKey=asset??row.optimized_key;
   await c.query(`INSERT INTO sponsor_campaigns(id,user_id,destination,original_key,optimized_key) VALUES($1,$2,$3,$4,$5)
@@ -31,7 +32,7 @@ export async function submitCampaign(pool:Pool,userId:string,body:Record<string,
  });
 }
 export async function moderatePending(pool:Pool){
- const rows=await pool.query("SELECT id,revision,destination,review,findings FROM sponsor_campaigns WHERE review IN ('pending','approved') AND (screened_at IS NULL OR screened_at<now()-interval '24 hours') ORDER BY screened_at NULLS FIRST LIMIT 5");
+ const rows=await pool.query("SELECT id,revision,destination,review,findings FROM sponsor_campaigns WHERE billing_status='active' AND paid_until>now() AND review IN ('pending','approved') AND (screened_at IS NULL OR screened_at<now()-interval '24 hours') ORDER BY screened_at NULLS FIRST LIMIT 5");
  for(const row of rows.rows){
   const previous=row.review==='approved'&&row.findings.scanner==='clear'?{}:row.findings;
   const result=await screen(row.destination,previous);

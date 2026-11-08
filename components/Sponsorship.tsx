@@ -6,7 +6,7 @@ export async function sponsorApi(action:string,body?:unknown){
 }
 interface Traffic {available:boolean;total?:number;updatedAt?:string;ageSeconds?:number;stale?:boolean;sampled?:boolean;days?:Array<{day:string;pageviews:number}>;countries?:Array<{country:string;pageviews:number;share:number}>}
 interface HttpTraffic {available:boolean;total?:number;maximum?:number;minimum?:number;updatedAt?:string;ageSeconds?:number;stale?:boolean;start?:string;end?:string;countryStart?:string;countryEnd?:string;countryTotal?:number;days?:Array<{day:string;visitors:number}>;countries?:Array<{country:string;requests:number;share:number}>;tier1?:{countries:string[];requests:number;share:number}}
-export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabel?:string;compact?:boolean}={}){
+export function SponsorshipTraffic({advertiseLabel,compact=false,showAction=true}:{advertiseLabel?:string;compact?:boolean;showAction?:boolean}={}){
  const [data,setData]=useState<{traffic:Traffic;httpTraffic?:HttpTraffic;available:number;checkoutEnabled:boolean}|null>(null);
  const [error,setError]=useState('');
  const [unsubscribe,setUnsubscribe]=useState<string|null>(null);
@@ -28,10 +28,10 @@ export function SponsorshipTraffic({advertiseLabel,compact=false}:{advertiseLabe
   </>:<p role="status">{error||'HTTP traffic statistics are not yet available. No other dataset is substituted.'}</p>}
   <p className="sponsor-small">Availability includes reserved and paid positions, even when their banners are not displayed.</p>
   <p className="sponsor-availability">{data?`${data.available} of 10 positions available`:'Checking availability…'}</p>
-  <a className="sponsor-button" href="/advertise/portal">{data?.available===0?'Join the waitlist':advertiseLabel??(data?.checkoutEnabled?'Submit your sponsorship':'Submit for review')}</a>
+  {showAction&&<a className="sponsor-button" href={data?.available===0?"/advertise/portal":"/?sponsor=1"}>{data?.available===0?'Join the waitlist':advertiseLabel??(data?.checkoutEnabled?'Submit your sponsorship':'Submit for review')}</a>}
   {data?.available===0&&<WaitlistForm />}
-  {!compact&&<p className="sponsor-small">Payment opens only after approval. {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>}
-  {compact&&data&&!data.checkoutEnabled&&<p className="sponsor-small">Checkout is currently unavailable.</p>}
+  {!compact&&<p className="sponsor-small">Your ad starts after payment, safety checks and review. {data&&!data.checkoutEnabled?'Checkout is currently unavailable.':''}</p>}
+  {showAction&&compact&&data&&!data.checkoutEnabled&&<p className="sponsor-small">Checkout is currently unavailable.</p>}
   {error&&data?.traffic.available&&<p role="status">{error}</p>}
  </section>;
 }
@@ -68,6 +68,10 @@ export function SponsorPortal(){
  const {data:session,isPending}=authClient.useSession();
  const [data,setData]=useState<PortalData|null>(null),[inventory,setInventory]=useState<{available:number;checkoutEnabled:boolean}|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [destination,setDestination]=useState('');
+ const [checkoutReturn]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).has('payment_id'));
+ const confirming=checkoutReturn&&(!data?.campaign||['none','pending'].includes(data.campaign.billing_status));
+ useEffect(()=>{if(!session||!confirming)return;const timer=setInterval(()=>{void load().catch(()=>setMessage('Payment confirmation is taking longer than usual. Please refresh shortly.'));},3000);const stop=setTimeout(()=>{clearInterval(timer);setMessage('Payment is still being confirmed. Please refresh shortly.');},120000);return()=>{clearInterval(timer);clearTimeout(stop);};},[session,confirming]);
+
  const load=()=>Promise.all([sponsorApi('me'),sponsorApi('public')]).then(([me,inv])=>{setData(me);setInventory(inv);setDestination(me.campaign?.destination??'');});
  useEffect(()=>{if(session)load().catch(e=>setMessage(e.message));},[session]);
  async function act(action:string,body:unknown={}){setBusy(true);setMessage('');try{const result=await sponsorApi(action,body);if(result.checkoutUrl||result.portalUrl){location.assign(result.checkoutUrl??result.portalUrl);return;}setMessage('Saved.');await load();}catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');}finally{setBusy(false);}}
@@ -82,13 +86,13 @@ export function SponsorPortal(){
  if(!session)return <div><p>Use your verified SafeImageTools account to submit a sponsorship or join the waitlist.</p><p><a className="sponsor-button" href="/sign-in?returnTo=%2Fadvertise%2Fportal">Sign in</a> <a href="/sign-up?returnTo=%2Fadvertise%2Fportal">Create an account</a></p></div>;
  return <div className="sponsor-portal">
   <p>Signed in as {data?.email??session.user.email}. <a href="/advertise">Sponsorship details</a>{data?.admin&&<> · <a href="/advertise/admin">Administration</a></>}</p>
-  <p role="status">{message}</p>
-  {data?.campaign&&<section><h2>Your campaign</h2><img src={`/api/sponsorship/preview?id=${data.campaign.id}&v=${data.campaign.revision}`} alt="Your submitted banner" width="220" height="220"/><dl><dt>Approval</dt><dd>{data.campaign.review}</dd><dt>Subscription</dt><dd>{data.campaign.billing_status}{data.campaign.cancel_at_period_end?' · renewal cancelled':''}</dd><dt>Paid through</dt><dd>{data.campaign.paid_until?new Date(data.campaign.paid_until).toLocaleDateString():'Not yet confirmed'}</dd><dt>Measured impressions / clicks</dt><dd>{data.metrics.impressions} / {data.metrics.clicks}</dd></dl>{data.campaign.review_note&&<p>Review: {data.campaign.review_note}</p>}
-   {data.campaign.review==='approved'&&['none','cancelled','expired','failed'].includes(data.campaign.billing_status)&&inventory&&(inventory.available>0||data.checkoutReserved)&&inventory.checkoutEnabled&&<div><p>$39 USD per month, plus applicable tax. Renews monthly until cancelled. Rotating inventory; no guaranteed impressions or clicks.</p><button disabled={busy} onClick={()=>act('checkout')}>Continue to $39/month checkout</button></div>}
+  <p role="status">{message||(confirming?"Confirming your payment… Your ad will stay unpublished until payment and review are complete.":"")}</p>
+  {data?.campaign&&<section><h2>Your campaign</h2><img src={`/api/sponsorship/preview?id=${data.campaign.id}&v=${data.campaign.revision}`} alt="Your submitted banner" width="220" height="220"/><dl><dt>Approval</dt><dd>{data.campaign.review}</dd><dt>Subscription</dt><dd>{data.campaign.billing_status}{data.campaign.cancel_at_period_end?' · renewal cancelled':''}</dd><dt>Paid through</dt><dd>{data.campaign.paid_until?new Date(data.campaign.paid_until).toLocaleDateString():'Not yet confirmed'}</dd><dt>Measured impressions / clicks</dt><dd>{data.metrics.impressions} / {data.metrics.clicks}</dd></dl>{data.campaign.review_note&&<p>Review: {data.campaign.review_note}</p>}{data.campaign.billing_status==='active'&&data.campaign.review==='pending'&&<p role="status">Payment confirmed. Your ad is waiting for safety checks and review.</p>}
+   {['pending','approved'].includes(data.campaign.review)&&!confirming&&['none','cancelled','expired','failed'].includes(data.campaign.billing_status)&&inventory&&(inventory.available>0||data.checkoutReserved)&&inventory.checkoutEnabled&&<div><p>$39 USD per month, plus applicable tax. Renews monthly until cancelled. Rotating inventory; no guaranteed impressions or clicks.</p><button disabled={busy} onClick={()=>act('checkout')}>Continue to $39/month checkout</button></div>}
    {data.campaign.billing_status!=='none'&&<p><button disabled={busy} onClick={()=>act('portal')}>Manage billing</button> <button disabled={busy||data.campaign.cancel_at_period_end} onClick={()=>act('cancel')}>Cancel renewal</button></p>}
   </section>}
   {inventory?.available===0&&!data?.campaign?<section><h2>All positions are occupied</h2><p>Join with {data?.email??session.user.email} for a one-time availability notification. This does not reserve a position or enroll you in billing.</p><label><input type="checkbox" checked={data?.waitlist?.opted_in??false} disabled={busy} onChange={e=>act('waitlist',{optedIn:e.target.checked})}/> Email me when a position becomes available</label></section>:<section><h2>{data?.campaign?'Update your creative':'Submit a sponsorship'}</h2><p>One destination website and one 300 × 300 square PNG/JPEG banner (512 KB maximum). Changes remove the campaign from rotation until reviewed. Billing continues until you cancel renewal.</p>
-  <form onSubmit={submit}><label>Destination website URL<input type="url" required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="https://your-website.com" maxLength={2048}/></label><label>Square banner{data?.campaign?" (optional; keep the current banner if unchanged)":""}<input name="banner" type="file" accept="image/png,image/jpeg" required={!data?.campaign}/></label><p className="sponsor-small">We send your public website URL to Cloudflare URL Scanner (unlisted scan) and Google Web Risk for safety checks. A reviewer checks your website and banner against our rules.</p><button disabled={busy}>{busy?'Saving…':'Submit for review'}</button></form></section>}
+  <form onSubmit={submit}><label>Destination website URL<input type="url" required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="https://your-website.com" maxLength={2048}/></label><label>Square banner{data?.campaign?" (optional; keep the current banner if unchanged)":""}<input name="banner" type="file" accept="image/png,image/jpeg" required={!data?.campaign}/></label><p className="sponsor-small">After payment, we check your website with Cloudflare URL Scanner and Google Web Risk. We also review the site and banner before the ad starts.</p><button disabled={busy}>{busy?'Saving…':'Submit for review'}</button></form></section>}
   {data?.waitlist?.opted_in&&inventory?.available!==0&&<button disabled={busy} onClick={()=>act('waitlist',{optedIn:false})}>Unsubscribe from availability emails</button>}
  </div>;
 }

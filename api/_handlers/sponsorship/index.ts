@@ -91,6 +91,18 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   const limited=await consumeRateLimits([{scope:'sponsor-user',identity:user.id,limit:20,windowSeconds:3600}]);
   if(!limited.allowed)return billingJson(res,429,{error:{message:'Too many requests. Try again later.'}});
   const b=await body(req);
+  if(action==='apply'){
+   const settings=await pool.query('SELECT checkout_enabled FROM sponsor_settings');
+   if(process.env.SPONSOR_CHECKOUT_ENABLED!=='true'||!settings.rows[0]?.checkout_enabled)throw new Error('checkout_disabled');
+   const existing=await pool.query('SELECT c.id,c.billing_status,s.attempt_id FROM sponsor_campaigns c LEFT JOIN sponsor_slots s ON s.campaign_id=c.id WHERE c.user_id=$1',[user.id]);
+   const campaign=existing.rows[0];
+   if(campaign&&!['none','cancelled','expired','failed'].includes(campaign.billing_status))throw new Error('campaign_has_subscription');
+   // Resume an existing reservation rather than creating a second provider session.
+   if(campaign?.attempt_id)return billingJson(res,200,await startCheckout(pool,campaign.id,user));
+   await submitCampaign(pool,user.id,b);
+   const saved=await pool.query('SELECT id FROM sponsor_campaigns WHERE user_id=$1',[user.id]);
+   return billingJson(res,200,await startCheckout(pool,saved.rows[0].id,user));
+  }
   if(action==='submit')return billingJson(res,200,await submitCampaign(pool,user.id,b));
   if(action==='waitlist')return billingJson(res,200,await joinWaitlist(pool,user,b.optedIn));
   if(action==='checkout'){
@@ -116,7 +128,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   return billingJson(res,404,{error:{message:'Endpoint not found.'}});
  }catch(e){
   const code=e instanceof Error?e.message:'';
-  const known=['invalid_destination','invalid_banner','body_too_large','opt_in_required','review_not_ready','revision_conflict','sold_out','checkout_disabled','checkout_needs_review','campaign_not_eligible','campaign_suspended','billing_not_available','invalid_review'];
+  const known=['invalid_destination','invalid_banner','body_too_large','opt_in_required','review_not_ready','revision_conflict','sold_out','checkout_disabled','checkout_needs_review','checkout_in_progress','campaign_not_eligible','campaign_has_subscription','campaign_suspended','billing_not_available','invalid_review'];
   const authStatus=e&&typeof e==='object'&&'status' in e?Number(e.status):0;
   return billingJson(res,[401,403].includes(authStatus)?authStatus:known.includes(code)?409:503,{error:{code:known.includes(code)?code:'sponsorship_unavailable',message:known.includes(code)?code.replaceAll('_',' '):authStatus===401?'Sign in to continue.':'Sponsorship is temporarily unavailable. Please try again later.'}});
  }
