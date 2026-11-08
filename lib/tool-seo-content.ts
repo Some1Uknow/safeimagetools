@@ -73,7 +73,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What the neural detector does",
         paragraphs: [
-          "This page runs a ViT-S/16 image-classification model over resized pixels in a browser worker. It produces an estimated AI-generated likelihood from the image content itself; it does not rely on a filename, EXIF tag or C2PA credential.",
+          "Detectra and Frontier models check the image pixels and produce an estimated AI-generated likelihood. The result does not rely on the filename, EXIF tags or C2PA credentials.",
         ],
       },
       {
@@ -89,7 +89,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Model, browser runtime and privacy",
         paragraphs: [
-          "The detector uses the published Detectra v3 ViT-S/16 ONNX model, pinned to a specific revision and loaded only after you choose an image. The model card and linked Detectra project declare MIT licensing; retain that attribution when redistributing the model. ONNX Runtime Web tries WebGPU first and falls back to single-threaded WebAssembly. The model is cached by your browser; your image stays on the device and is not sent to analytics or an image API.",
+          "Both models are pinned to specific revisions. When our server is available, your image is uploaded and processed in memory without being saved. Otherwise, the models run in your browser and are cached there for later checks. The result shows the runtime used. Image contents are never sent to analytics.",
         ],
       },
       {

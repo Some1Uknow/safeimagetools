@@ -9,5 +9,5 @@ export function getSitemapUrls(site: URL): string[] {
     getPageRecords().map((page) => localePath(page.path, locale.code)),
   );
 
-  return [...new Set(paths)].map((path) => new URL(path, site).toString());
+  return [...new Set([...paths, "/advertise"])].map((path) => new URL(path, site).toString());
 }

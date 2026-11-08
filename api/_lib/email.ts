@@ -6,7 +6,7 @@ export interface AuthEmailMessage {
   to: string;
   subject: string;
   url: string;
-  kind: "verify" | "reset" | "change-email";
+  kind: "verify" | "reset" | "change-email" | "sponsorship";
 }
 
 interface EmailSenderConfiguration {
@@ -77,8 +77,8 @@ async function sendWithConfiguredSender(message: AuthEmailMessage): Promise<void
     from: configuration.from,
     to: message.to,
     subject: title,
-    text: `${title}\n\nOpen this link to continue: ${message.url}\n\nIf you did not request this, you can ignore this email.`,
-    html: `<p>${title}</p><p><a href="${safeUrl}">Continue</a></p><p>If you did not request this, you can ignore this email.</p>`,
+    text: `${title}\n\n${message.kind === "sponsorship" ? "Visit /advertise to apply. Availability is first-come, first-served after review; no position is reserved and you will not be charged. To unsubscribe: " : "Open this link to continue: "}${message.url}\n\nIf you did not request this, you can ignore this email.`,
+    html: `<p>${title}</p><p>${message.kind === "sponsorship" ? "Visit /advertise to apply. No position is reserved and you will not be charged." : ""}</p><p><a href="${safeUrl}">${message.kind === "sponsorship" ? "Unsubscribe" : "Continue"}</a></p><p>If you did not request this, you can ignore this email.</p>`,
   };
   const key = idempotencyKey(message);
 

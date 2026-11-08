@@ -1,0 +1,61 @@
+import { useEffect, useRef, useState } from 'react';
+import { useBillingState } from '../lib/billing-state';
+import SponsorCheckoutForm from './SponsorCheckoutForm';
+import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
+interface HomeAd {position:number;token:string;asset:string}
+function SponsorTrafficDisclosure(){
+ const [expanded,setExpanded]=useState(false);
+ return <div className="sponsor-traffic-toggle">
+  <button type="button" className="sponsor-traffic-toggle-button" aria-expanded={expanded} aria-controls="sponsor-traffic-panel" onClick={()=>setExpanded(value=>!value)}>View traffic
+   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  </button>
+  <div id="sponsor-traffic-panel" className="sponsor-traffic-panel" data-open={expanded}>
+   <div className="sponsor-traffic-panel-inner"><SponsorshipTraffic compact showAction={false}/></div>
+  </div>
+ </div>;
+}
+export default function HomeSponsorStrip(){
+ const billing=useBillingState();
+ const [ads,setAds]=useState<HomeAd[]>([]),[open,setOpen]=useState(false),[desktop,setDesktop]=useState(false);
+ useEffect(()=>{const media=matchMedia('(min-width: 1280px)');const update=()=>setDesktop(media.matches);update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
+ const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
+ const signedIn=Boolean(billing.session.data?.user);
+ const permitted=!billing.loading&&!billing.error&&(!signedIn||Boolean(billing.data&&!billing.data.premiumActive));
+ useEffect(()=>{if(permitted&&new URLSearchParams(location.search).get('sponsor')==='1'){setOpen(true);const url=new URL(location.href);url.searchParams.delete('sponsor');history.replaceState({},'',url.pathname+url.search+url.hash);}},[permitted]);
+ useEffect(()=>{
+  if(!permitted||!desktop||document.visibilityState!=='visible'||navigator.webdriver)return;
+  let live=true;
+  sponsorApi('home-slots',{path:'/',desktop:true}).then(r=>{if(live)setAds(Array.isArray(r.ads)?r.ads:[]);}).catch(()=>{});
+  return()=>{live=false;};
+ },[permitted,desktop]);
+ useEffect(()=>{
+  const modal=dialog.current;
+  if(!open||!permitted||!modal)return;
+  const previous=document.body.style.overflow;
+  modal.showModal();document.body.style.overflow='hidden';
+  return()=>{modal.close();document.body.style.overflow=previous;trigger.current?.focus();};
+ },[open,permitted]);
+ // Render the empty positions in the initial HTML; paid delivery still waits for eligibility.
+ if(!billing.loading&&!permitted)return null;
+ return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
+  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39/month</span></div>
+  <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
+   const ad=desktop?ads.find(a=>a.position===i+1):undefined;
+   return <div className="home-sponsor-box" key={i}>{ad?<SponsorBanner ad={ad} label={`Visit sponsor in position ${i+1}`}/>:<button type="button" aria-label={`Sponsor position ${i+1}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button>}</div>;
+  })}</div>
+  <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
+   <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
+    <div className="sponsor-popup-heading">
+     <h2 id="sponsor-popup-title">Sponsor a position</h2>
+     <p className="sponsor-popup-price">$39 <span>USD / month</span></p>
+    </div>
+    <p className="sponsor-popup-offer">Your square banner can appear in the homepage and English guide rotations.</p>
+    <p className="sponsor-small sponsor-popup-disclosure">Ten shared desktop positions. Renews monthly until cancelled. Tax is added at checkout. Premium is ad-free.</p>
+    <div className="sponsor-cf-credit"><span>Traffic data by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="64" height="22"/></div>
+    {open&&<SponsorTrafficDisclosure/>}
+    {open&&<SponsorCheckoutForm/>}
+    <p className="sponsor-small sponsor-popup-policy"><a href="/advertise#traffic-methodology">Traffic notes</a><span aria-hidden="true"> · </span><a href="/advertise#sponsorship-rules">Placement rules</a><span aria-hidden="true"> · </span><a href="/advertise#billing-and-refunds">Billing &amp; refunds</a></p>
+   </div>
+  </dialog>
+ </section>;
+}

@@ -15,6 +15,6 @@
     "run_worker_first": ["/*", "!/_astro/*", "!/tools/thumbnails/*", "!/brand/*", "!/fonts/*"]
   },
   "secrets": {
-    "required": ["API_PROXY_SECRET", "RAILWAY_API_ORIGIN"]
+    "required": ["API_PROXY_SECRET", "RAILWAY_API_ORIGIN", "DETECTOR_API_SECRET", "DETECTOR_RAILWAY_ORIGIN"]
   }
 }

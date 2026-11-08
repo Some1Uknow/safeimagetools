@@ -4,7 +4,7 @@ import { NodeHtmlMarkdown } from "node-html-markdown";
 
 const dist = path.resolve("dist");
 const site = new URL(process.env.PUBLIC_SITE_URL ?? "http://localhost:4321");
-const privatePage = /^(?:404|account|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html$|\/)|^billing\//;
+const privatePage = /^(?:404|account|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html$|\/)|^billing\/|^advertise\/(?:portal|admin)\.html$/;
 const converter = new NodeHtmlMarkdown({ useInlineLinks: true });
 
 async function* pages(directory) {

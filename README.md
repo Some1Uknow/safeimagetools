@@ -48,3 +48,7 @@ Browser batch resize, compress, convert, crop, and watermark include the first f
 Image download formats follow [the output format policy](docs/OUTPUT_FORMAT_POLICY.md). Run `pnpm test:formats` after adding or changing a tool; the suite automatically includes catalogue entries.
 
 Before promoting a change to staging, set `TEST_DATABASE_URL` to a loopback PostgreSQL database with `test` in its name and `application_name=premium-test`, then run `PUBLIC_SITE_URL=https://safeimagetools-staging.raghu250407.workers.dev PUBLIC_DEPLOYMENT_ENVIRONMENT=staging PUBLIC_RELEASE_VERSION=<candidate-sha> pnpm verify:prepush`. This runs the full build, database-backed monetization tests, regression, browser format and utility suites, runtime guards, and the staging Wrangler dry run against the same local `dist/` artifact.
+
+## Sponsorship marketplace (staging candidate)
+
+`/advertise` introduces ten rotating desktop guide sponsorship positions at $39/month. Checkout and delivery default off. The candidate accepts test-mode Dodo products only. See [implementation, configuration and qualification notes](docs/sponsorship/IMPLEMENTATION.md) before configuring a staging runtime. No production migration, live product or release is authorized by these changes. Run `pnpm test:sponsorship` with the local test database and `pnpm test:e2e:sponsorship` against the built artifact.

@@ -71,7 +71,7 @@ export function createApiGateway(env = process.env, handlers = {}) {
       response.writeHead(gate.status).end(await gate.text()); request.resume(); return;
     }
     const webhook = path === "/api/dodo-webhook";
-    const maxBytes = webhook ? 1024 * 1024 : 8 * 1024;
+    const maxBytes = webhook ? 1024 * 1024 : ["/api/sponsorship/submit", "/api/sponsorship/apply"].includes(path) ? 720000 : 8 * 1024;
     const declared = Number(request.headers["content-length"]);
     if (Number.isFinite(declared) && declared > maxBytes) {
       deny(413, webhook ? "webhook_too_large" : "request_body_too_large", "Request body is too large."); return;

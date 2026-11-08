@@ -1,0 +1,215 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID,createHmac} from 'node:crypto';
+import {Readable} from 'node:stream';
+import pg from 'pg';
+import sharp from 'sharp';
+import {createImageMemoryStorage} from '../support/image-memory-storage.mjs';
+import {setImageStorageForTest} from '../../api/_lib/image-storage.ts';
+import {applyMigrations} from '../../scripts/migrations.mjs';
+import {requireImageTestDatabase} from '../support/image-premium-test.mjs';
+import {configurePremiumTestEnvironment} from '../support/premium-server.mjs';
+import {reserveSlot,issueAd,issueHomeAds,recordEvent,digest} from '../../api/_lib/sponsorship/store.ts';
+import {reviewCampaign,joinWaitlist,notifyWaitlist,submitCampaign} from '../../api/_lib/sponsorship/service.ts';
+import {reconcileSubscription,enqueueSponsorEvent,billingMaintenance,startCheckout} from '../../api/_lib/sponsorship/billing.ts';
+import {ingestHttpTraffic,httpTrafficSnapshot} from '../../api/_lib/sponsorship/http-traffic.ts';
+import {trafficSnapshot,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
+import {screeningRequest} from '../../api/_lib/sponsorship/moderation.ts';
+configurePremiumTestEnvironment();
+Object.assign(process.env,{SPONSOR_RUNTIME_ENABLED:'true',SPONSOR_CHECKOUT_ENABLED:'true',SPONSOR_DODO_PRODUCT_ID:'test_sponsor_product',DODO_BUSINESS_ID:'test_sponsor_business',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test_key',DODO_PAYMENTS_WEBHOOK_KEY:'whsec_'+Buffer.from('sponsor-test-secret-123456789').toString('base64')});
+const pool=new pg.Pool({connectionString:requireImageTestDatabase(),max:20});
+async function campaign(review='approved'){
+ const id=randomUUID(),userId=randomUUID();await pool.query('INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,$2,$3,true)',[userId,'Sponsor',`${userId}@test.invalid`]);
+ await pool.query(`INSERT INTO sponsor_campaigns(id,user_id,destination,original_key,optimized_key,review,findings,screened_at) VALUES($1,$2,'https://good.com/','private/test','approved/test',$3,$4,now())`,[id,userId,review,JSON.stringify({webRisk:'clear',scanner:'clear',chain:['https://good.com/']})]);return{id,userId};
+}
+async function responseOf(handler,req){let status,headers={},body;const res={setHeader(k,v){headers[k.toLowerCase()]=v;},end(b){body=b;},set statusCode(v){status=v;}};await handler(req,res);return{status,headers,body:body?JSON.parse(body):null};}
+function request(path,body,headers={},method='POST'){const req=Readable.from(body?[Buffer.from(body)]:[]);Object.assign(req,{url:path,method,headers});return req;}
+async function cookieFor(userId){
+ const token=randomUUID();await pool.query(`INSERT INTO "session"(id,token,"userId","expiresAt","updatedAt") VALUES($1,$2,$3,now()+interval '1 day',now())`,[randomUUID(),token,userId]);
+ const signature=createHmac('sha256',process.env.BETTER_AUTH_SECRET).update(token).digest('base64');
+ return `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
+}
+const product={product_id:'test_sponsor_product',business_id:'test_sponsor_business',is_recurring:true,price:{type:'recurring_price',price:3900,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',discount:0,trial_period_days:0}};
+test('PostgreSQL inventory, portal, moderation, billing and traffic integration',async t=>{
+ try{
+ await applyMigrations(pool);await pool.query('TRUNCATE sponsor_events,sponsor_waitlist');
+ await t.test('concurrent screening workers share a bounded daily provider budget',async()=>{
+  await pool.query("DELETE FROM application_rate_limit WHERE scope='sponsor-screening-scanner-submit'");
+  let providerCalls=0;
+  const outcomes=await Promise.allSettled(Array.from({length:21},()=>screeningRequest('scanner-submit',async()=>{providerCalls++;return true;})));
+  assert.equal(providerCalls,20);assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,20);
+  assert.equal(outcomes.filter(r=>r.status==='rejected'&&r.reason.message==='screening_daily_limit').length,1);
+ });
+ await pool.query('TRUNCATE sponsor_campaigns CASCADE');await pool.query('INSERT INTO sponsor_slots(position) SELECT generate_series(1,10)');await pool.query('UPDATE sponsor_settings SET checkout_enabled=true,delivery_enabled=true');
+ await t.test('twenty concurrent reservations accept exactly ten and repeats reuse the existing reservation',async()=>{
+  const campaigns=await Promise.all(Array.from({length:20},()=>campaign()));
+  const results=await Promise.allSettled(campaigns.map(c=>reserveSlot(pool,c.id,randomUUID())));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,10);
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id IS NOT NULL')).rows[0].count,'10');
+  const first=results.findIndex(r=>r.status==='fulfilled');const repeated=await reserveSlot(pool,campaigns[first].id,randomUUID());assert.equal(repeated.created,false);
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_checkouts')).rows[0].count,'10');
+ });
+ await pool.query('TRUNCATE sponsor_campaigns CASCADE');await pool.query('INSERT INTO sponsor_slots(position) SELECT generate_series(1,10) ON CONFLICT DO NOTHING');
+ await t.test('payment can reserve an unreviewed campaign but cannot publish it',async()=>{
+  const c=await campaign('pending');
+  const reservation=await reserveSlot(pool,c.id,randomUUID());assert.equal(reservation.created,true);
+  await assert.rejects(()=>submitCampaign(pool,c.userId,{destination:'https://changed.com/'}),/checkout_in_progress/);
+  await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 month',last_verified_at=now() WHERE id=$1",[c.id]);
+  assert.equal(await issueAd(pool,'/guides/test'),null);
+  await pool.query('UPDATE sponsor_slots SET campaign_id=NULL,attempt_id=NULL,reserved_until=NULL WHERE campaign_id=$1',[c.id]);
+  await pool.query("UPDATE sponsor_campaigns SET review='rejected',billing_status='cancelled' WHERE id=$1",[c.id]);
+  for(const review of ['rejected','suspended']){
+   const blocked=await campaign(review);await assert.rejects(()=>reserveSlot(pool,blocked.id,randomUUID()),/campaign_not_eligible/);
+  }
+ });
+ await t.test('manual review cannot bypass blocked screening or approve an old revision',async()=>{
+  const c=await campaign('pending');process.env.SPONSOR_ADMIN_USER_IDS=c.userId;
+  await assert.rejects(()=>reviewCampaign(pool,'intruder',{id:c.id,review:'approved',revision:1,note:'Reviewed website and image',websiteReviewed:true,bannerReviewed:true}),/forbidden/);
+  await pool.query("UPDATE sponsor_campaigns SET findings='{}' WHERE id=$1",[c.id]);
+  await assert.rejects(()=>reviewCampaign(pool,c.userId,{id:c.id,review:'approved',revision:1,note:'Reviewed website and image',websiteReviewed:true,bannerReviewed:true}),/review_not_ready/);
+  await assert.rejects(()=>reviewCampaign(pool,c.userId,{id:c.id,review:'rejected',revision:2,note:'Unsafe advertisement'}),/revision_conflict/);
+  await reviewCampaign(pool,c.userId,{id:c.id,review:'rejected',revision:1,note:'Unsafe advertisement'});
+  assert.equal((await pool.query('SELECT review FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].review,'rejected');
+ });
+ await t.test('creative updates reset approval, increment revision and keep originals private',async()=>{
+  const c=await campaign();const storage=createImageMemoryStorage();setImageStorageForTest(storage);
+  try{
+   const bytes=await sharp({create:{width:300,height:300,channels:3,background:'blue'}}).png().toBuffer();
+   await submitCampaign(pool,c.userId,{destination:'https://good.com/updated',banner:bytes.toString('base64'),mime:'image/png'});
+   const row=(await pool.query('SELECT * FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0];
+   assert.equal(row.revision,2);assert.equal(row.review,'pending');assert.equal(row.screened_at,null);assert.match(row.original_key,/^sponsors\/private\//);assert.match(row.optimized_key,/^sponsors\/approved\//);assert.notEqual(row.original_key,row.optimized_key);assert.equal(storage.count(),2);
+   await submitCampaign(pool,c.userId,{destination:'https://good.com/url-only'});
+   const updated=(await pool.query('SELECT revision,review,optimized_key FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0];assert.equal(updated.revision,3);assert.equal(updated.review,'pending');assert.equal(updated.optimized_key,row.optimized_key);assert.equal(storage.count(),2);
+  }finally{setImageStorageForTest(undefined);}
+ });
+ await t.test('listing details are required for new campaigns, validated and kept on update',async()=>{
+  const userId=randomUUID();await pool.query(`INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,'Sponsor',$2,true)`,[userId,`${userId}@test.invalid`]);
+  const storage=createImageMemoryStorage();setImageStorageForTest(storage);
+  try{
+   const bytes=await sharp({create:{width:300,height:300,channels:3,background:'blue'}}).png().toBuffer();const banner={banner:bytes.toString('base64'),mime:'image/png'};
+   await assert.rejects(()=>submitCampaign(pool,userId,{destination:'https://good.com/',...banner}),/listing_details_required/);
+   await assert.rejects(()=>submitCampaign(pool,userId,{destination:'https://good.com/',productName:'Good Tool',contactName:'Jo',contactEmail:'not-an-email',...banner}),/invalid_listing_details/);
+   await submitCampaign(pool,userId,{destination:'https://good.com/',productName:'  Good   Tool ',contactName:'Jo Lee',contactEmail:'JO@Example.COM',...banner});
+   let row=(await pool.query('SELECT product_name,contact_name,contact_email FROM sponsor_campaigns WHERE user_id=$1',[userId])).rows[0];
+   assert.equal(row.product_name,'Good Tool');assert.equal(row.contact_name,'Jo Lee');assert.equal(row.contact_email,'jo@example.com');
+   await submitCampaign(pool,userId,{destination:'https://good.com/pricing'});
+   row=(await pool.query('SELECT product_name,contact_name,contact_email FROM sponsor_campaigns WHERE user_id=$1',[userId])).rows[0];
+   assert.equal(row.product_name,'Good Tool');assert.equal(row.contact_email,'jo@example.com');
+  }finally{setImageStorageForTest(undefined);}
+ });
+ await t.test('signed webhook is required, receipt is idempotent and reconciles current provider state',async()=>{
+  const c=await campaign();const a=await reserveSlot(pool,c.id,randomUUID());const subId=`sub_${randomUUID()}`;
+  const subscription={subscription_id:subId,product_id:process.env.SPONSOR_DODO_PRODUCT_ID,currency:'USD',quantity:1,recurring_pre_tax_amount:3900,trial_period_days:0,payment_frequency_interval:'Month',payment_frequency_count:1,status:'active',next_billing_date:new Date(Date.now()+86400000).toISOString(),previous_billing_date:new Date(Date.now()-60000).toISOString(),customer:{customer_id:'cus_sponsor'},metadata:{sponsor_campaign_id:c.id,sponsor_attempt_id:a.id,sponsor_user_id:c.userId},cancel_at_next_billing_date:false};
+  const provider={products:{retrieve:async()=>product},subscriptions:{retrieve:async()=>subscription},payments:{list:async()=>({items:[{payment_id:`pay_${c.id}`}]}),retrieve:async()=>({payment_id:`pay_${c.id}`,status:'succeeded',business_id:process.env.DODO_BUSINESS_ID,subscription_id:subId,currency:'USD',customer:{customer_id:'cus_sponsor'},created_at:new Date().toISOString(),disputes:[],refund_status:null})}};
+  const {default:handler}=await import('../../api/dodo-webhook.ts');
+  const raw=JSON.stringify({business_id:process.env.DODO_BUSINESS_ID,type:'subscription.active',timestamp:new Date().toISOString(),data:subscription});
+  const id=`wh_${randomUUID()}`,timestamp=String(Math.floor(Date.now()/1000));
+  const signature=createHmac('sha256',Buffer.from(process.env.DODO_PAYMENTS_WEBHOOK_KEY.slice(6),'base64')).update(`${id}.${timestamp}.${raw}`).digest('base64');
+  const headers={'webhook-id':id,'webhook-timestamp':timestamp,'webhook-signature':`v1,${signature}`};
+  assert.equal((await responseOf(handler,request('/api/dodo-webhook',raw,{...headers,'webhook-signature':'v1,bad'}))).status,401);
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_events')).rows[0].count,'0');
+  for(let i=0;i<2;i++)assert.equal((await responseOf(handler,request('/api/dodo-webhook',raw,headers))).status,200);
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_events')).rows[0].count,'1');
+  assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'none');
+  await billingMaintenance(pool,provider);
+  assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'active');
+  assert.equal(await enqueueSponsorEvent(pool,'wh_refund_sponsor','refund.succeeded',{payment_id:`pay_${c.id}`}),true);
+  assert.equal(await enqueueSponsorEvent(pool,'wh_refund_premium','refund.succeeded',{payment_id:'unrelated_premium_payment'}),false);
+  subscription.status='past_due';await reconcileSubscription(pool,subId,provider);assert.equal(await issueAd(pool,'/guides/test'),null);
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'1');
+  subscription.status='expired';await reconcileSubscription(pool,subId,provider);assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'0');
+  const next=await reserveSlot(pool,c.id,randomUUID());assert.equal(next.created,true);
+  await reconcileSubscription(pool,subId,provider); // late old terminal event must not clear the new reservation
+  assert.equal((await pool.query('SELECT current_attempt_id FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].current_attempt_id,next.id);
+  assert.equal((await pool.query('SELECT attempt_id FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].attempt_id,next.id);
+  assert.equal(await enqueueSponsorEvent(pool,'wh_premium','subscription.active',{subscription_id:'sub_premium',metadata:{}}),false);
+ });
+ await t.test('ambiguous checkout creation holds inventory and is never repeated',async()=>{
+  const c=await campaign();let calls=0;const provider={products:{retrieve:async()=>product},checkoutSessions:{create:async()=>{calls++;throw Error('network_timeout');}}};
+  await assert.rejects(()=>startCheckout(pool,c.id,{id:c.userId,email:'test@test.invalid',name:'Test'},provider),/checkout_needs_review/);
+  await assert.rejects(()=>startCheckout(pool,c.id,{id:c.userId,email:'test@test.invalid',name:'Test'},provider),/checkout_needs_review/);
+  assert.equal(calls,1);assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'1');
+ });
+ await t.test('expired abandoned checkouts release inventory while processing payments retain it',async()=>{
+  const abandoned=await campaign(),processing=await campaign();
+  const a=await reserveSlot(pool,abandoned.id,randomUUID()),b=await reserveSlot(pool,processing.id,randomUUID());
+  await pool.query("UPDATE sponsor_checkouts SET state='pending',session_id='session_'||id::text,created_at=now()-interval '26 hours' WHERE id=ANY($1::uuid[])",[[a.id,b.id]]);
+  const provider={subscriptions:{retrieve:async()=>{throw Error('old event unavailable');}},checkoutSessions:{retrieve:async id=>({id,payment_id:id===`session_${b.id}`?'payment_processing':null})},payments:{retrieve:async()=>({status:'processing',subscription_id:null})}};
+  await billingMaintenance(pool,provider);
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE attempt_id=$1',[a.id])).rows[0].count,'0');
+  assert.equal((await pool.query('SELECT state FROM sponsor_checkouts WHERE id=$1',[a.id])).rows[0].state,'closed');
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE attempt_id=$1',[b.id])).rows[0].count,'1');
+ });
+ await t.test('fair rotation, single-use visible permits, stale screens and global kill switch',async()=>{
+  const campaigns=await Promise.all(Array.from({length:3},()=>campaign()));
+  for(const c of campaigns){await reserveSlot(pool,c.id,randomUUID());await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now() WHERE id=$1",[c.id]);}
+  const homeAds=await issueHomeAds(pool);assert.equal(homeAds.length,3);assert.equal(new Set(homeAds.map(a=>a.position)).size,3);assert(homeAds.every(a=>a.position>=1&&a.position<=10&&a.token.length===43));
+  const counts=new Map();let token;
+  for(let i=0;i<30;i++){const a=await issueAd(pool,'/guides/test');assert(a);token=a.token;const r=await pool.query('SELECT campaign_id FROM sponsor_permits WHERE token_hash=$1',[digest(token)]);const id=r.rows[0].campaign_id;counts.set(id,(counts.get(id)??0)+1);}
+  assert.deepEqual([...counts.values()],[10,10,10]);
+  assert.equal(await recordEvent(pool,token,'click'),null);assert.equal(await recordEvent(pool,token,'impression'),null);
+  await pool.query("UPDATE sponsor_permits SET issued_at=now()-interval '2 seconds' WHERE token_hash=$1",[digest(token)]);
+  assert(await recordEvent(pool,token,'impression'));assert.equal(await recordEvent(pool,token,'impression'),null);assert(await recordEvent(pool,token,'click'));assert.equal(await recordEvent(pool,token,'click'),null);
+  await pool.query("UPDATE sponsor_campaigns SET screened_at=now()-interval '27 hours' WHERE id=ANY($1::uuid[])",[campaigns.map(c=>c.id)]);assert.equal(await issueAd(pool,'/guides/test'),null);
+  await pool.query('UPDATE sponsor_settings SET delivery_enabled=false');assert.equal(await issueAd(pool,'/guides/test'),null);assert.deepEqual(await issueHomeAds(pool),[]);
+ });
+ await t.test('portal/admin require authentication, mutation origin and campaign ownership',async()=>{
+  const {default:handler}=await import('../../api/_handlers/sponsorship/index.ts');
+  const anon=await responseOf(handler,request('/api/sponsorship/me',null,{},'GET'));assert.equal(anon.status,401);
+  const forged=await responseOf(handler,request('/api/sponsorship/admin-settings','{}',{origin:'https://evil.com'}));assert.equal(forged.status,403); // no mutation
+  const c=await campaign();
+  const cookie=await cookieFor(c.userId);
+  const me=await responseOf(handler,request('/api/sponsorship/me',null,{cookie},'GET'));assert.equal(me.status,200);assert.equal(me.body.campaign.id,c.id);
+  const other=await campaign();
+  const denied=await responseOf(handler,request(`/api/sponsorship/preview?id=${other.id}`,null,{cookie},'GET'));assert.notEqual(denied.status,200);
+  const admin=await responseOf(handler,request('/api/sponsorship/admin',null,{cookie},'GET'));assert.equal(admin.status,403);
+  const premiumCustomer=`premium_${randomUUID()}`;
+  await pool.query("INSERT INTO billing_customers(user_id,customer_id,creation_state,billing_cycle_anchor_at) VALUES($1,$2,'ready',now()-interval '1 day')",[c.userId,premiumCustomer]);
+  await pool.query(`INSERT INTO billing_subscriptions(provider_subscription_id,user_id,customer_id,product_id,plan,currency,provider_status,last_confirmed_paid_from,last_confirmed_paid_through,last_verified_at) VALUES($1,$2,$3,'premium_test_product','monthly','USD','active',now()-interval '1 day',now()+interval '1 month',now())`,[`premium_sub_${randomUUID()}`,c.userId,premiumCustomer]);
+  const ad=await responseOf(handler,request('/api/sponsorship/serve',JSON.stringify({path:'/guides/test',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/guides/test`,'user-agent':'Mozilla/5.0'}));assert.equal(ad.status,200);assert.equal(ad.body.ad,null);
+
+ });
+ await t.test('verified waitlist is unique, explicit opt-in and supports token unsubscribe',async()=>{
+  const c=await campaign();const u={id:c.userId,email:`${c.userId}@test.invalid`};
+  await joinWaitlist(pool,u,true);await joinWaitlist(pool,u,true);assert.equal((await pool.query('SELECT count(*) FROM sponsor_waitlist WHERE user_id=$1',[u.id])).rows[0].count,'1');
+  await assert.rejects(()=>joinWaitlist(pool,u,'yes'));
+  await joinWaitlist(pool,u,false);assert.equal((await pool.query('SELECT opted_in FROM sponsor_waitlist WHERE user_id=$1',[u.id])).rows[0].opted_in,false);
+  await joinWaitlist(pool,u,true);
+  const originalFetch=globalThis.fetch;let email;
+  try{
+   globalThis.fetch=async(input,init)=>{assert.equal(new URL(input).origin,'https://mail.test.invalid');email=JSON.parse(init.body);return Response.json({id:'test-sponsor-mail'});};
+   const before=(await pool.query('SELECT count(*) FROM sponsor_checkouts')).rows[0].count;
+   assert.equal((await notifyWaitlist(pool)).notified,1);assert.equal(email.to,u.email);
+   const link=email.text.match(/To unsubscribe: (https?:\/\/\S+)/)[1];const token=new URL(link).searchParams.get('unsubscribe');
+   const {default:handler}=await import('../../api/_handlers/sponsorship/index.ts');
+   const result=await responseOf(handler,request('/api/sponsorship/unsubscribe',JSON.stringify({token}),{origin:process.env.BETTER_AUTH_URL}));assert.equal(result.status,200);
+   assert.equal((await pool.query('SELECT opted_in FROM sponsor_waitlist WHERE user_id=$1',[u.id])).rows[0].opted_in,false);
+   assert.equal((await notifyWaitlist(pool)).notified,0);assert.equal((await pool.query('SELECT count(*) FROM sponsor_checkouts')).rows[0].count,before);
+  }finally{globalThis.fetch=originalFetch;}
+
+ });
+ await t.test('durable schedule runs traffic once daily and retains last successful snapshot on failure',async()=>{
+  const {sponsorTick}=await import('../../api/_lib/sponsorship/maintenance.ts');
+  await pool.query("UPDATE sponsor_jobs SET next_run_at=now()-interval '1 hour'");
+  let calls=0,httpCalls=0;const ops={billing:async()=>{},moderate:async()=>{},traffic:async()=>{calls++;throw Error('API outage');},httpTraffic:async()=>{httpCalls++;throw Error('HTTP API outage');}};
+  await sponsorTick(pool,ops);await sponsorTick(pool,ops);assert.equal(calls,1);assert.equal(httpCalls,1);
+  const job=(await pool.query("SELECT safe_error,next_run_at FROM sponsor_jobs WHERE name='traffic'")).rows[0];assert.equal(job.safe_error,'traffic_refresh_failed');assert(new Date(job.next_run_at)>new Date());
+ });
+ await t.test('HTTP snapshots retain exact period uniques and survive a failed refresh',async()=>{
+  const now=new Date(Date.now()-3*86400000);
+  const fixture={total:[{uniq:{uniques:7}}],days:[],countries:[{sum:{requests:10,countryMap:[{clientCountryName:'US',requests:4},{clientCountryName:'IN',requests:6}]}}]};
+  const settings={settings:{httpRequests1dGroups:{enabled:true,maxDuration:31*86400,notOlderThan:31*86400,maxPageSize:100},httpRequests1hGroups:{enabled:true,maxDuration:86400,notOlderThan:86400,maxPageSize:100}}};
+  let calls=0;await ingestHttpTraffic(pool,{SPONSOR_CF_ANALYTICS_TOKEN:'test'},async()=>Response.json({data:{viewer:{zones:[++calls===1?settings:fixture]}},errors:null}),now);
+  const job=(await pool.query("SELECT last_success_at,safe_error FROM sponsor_jobs WHERE name='http-traffic'")).rows[0];assert.equal(job.last_success_at.toISOString(),now.toISOString());assert.equal(job.safe_error,null);
+  await assert.rejects(()=>ingestHttpTraffic(pool,{}));
+  const result=await httpTrafficSnapshot(pool);assert.equal(result.total,7);assert.equal(result.stale,true);assert.equal(result.updatedAt,now.toISOString());assert.equal(result.tier1.share,.4);assert.equal(result.countries[0].country,'IN');
+ });
+ await t.test('stale traffic survives a failed API refresh with its original timestamp and denominator',async()=>{
+  await pool.query('TRUNCATE sponsor_traffic');
+  const at=new Date(Date.now()-3*86400000);
+  for(let i=1;i<=30;i++)await pool.query(`INSERT INTO sponsor_traffic VALUES((($1::timestamptz AT TIME ZONE 'UTC')::date-$2::int),100,'{"US":60,"Unknown":40}',1,$1,'rumPageloadEventsAdaptiveGroups','safeimagetools.com','09d46d7f43e845a2bf8575829b1551cb')`,[at,i]);
+  await pool.query("UPDATE sponsor_jobs SET last_success_at=$1 WHERE name='traffic'",[at]);
+  await assert.rejects(()=>ingestTraffic(pool,{}));const snapshot=await trafficSnapshot(pool);assert.equal(snapshot.total,3000);assert.equal(snapshot.stale,true);assert.equal(snapshot.countries[0].share,.6);assert.equal(snapshot.updatedAt,at.toISOString());
+ });
+ }finally{await pool.end();const {closeDatabasePool}=await import('../../api/_lib/db.ts');await closeDatabasePool();}
+});

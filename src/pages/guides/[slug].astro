@@ -21,7 +21,7 @@ const linksToFramingGuide = guide.relatedTools.some((tool) => tool === "resize-i
 
 ---
 <SiteLayout title={guide.seoTitle} description={guide.description} canonicalPath={path}>
-  <InfoPage title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
+  <InfoPage sponsorship title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
     <GuideAttribution title={guide.title} description={guide.description} path={path} updated={updated} />
     <p class="text-base leading-7 text-[#343934]">{guide.answer}</p>
     <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={guide.tool.href}>{guide.tool.label}</a></p>

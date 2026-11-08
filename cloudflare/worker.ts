@@ -3,13 +3,18 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   API_PROXY_SECRET?: string;
   RAILWAY_API_ORIGIN?: string;
+  // Batch 4D.9: staging-only detector backend. Absent in production => route disabled.
+  DETECTOR_RAILWAY_ORIGIN?: string;
+  DETECTOR_API_SECRET?: string;
 }
 
 const contentSignal = "ai-train=no, search=yes, ai-input=yes";
 const discoveryLink = '</llms.txt>; rel="describedby", </openapi.json>; rel="service-desc", </developers>; rel="service-doc"';
-const privatePage = /^\/(?:api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
+const privatePage = /^\/(?:advertise\/(?:admin|portal)|api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
 const detectorModelPath = "/models/detectra-v3-vits16-384-d8709d3c39aa69ab862748badce0d4a06e90bf4c.onnx";
 const detectorModelSource = "https://huggingface.co/Vontra/detectra-v1/resolve/d8709d3c39aa69ab862748badce0d4a06e90bf4c/model.onnx";
+const frontierModelPath = "/models/frontier-community-forensics-2026-08-16db135220b318d811b207db576d90368980b595.onnx";
+const frontierModelSource = "https://huggingface.co/Thermostatic/community-forensics-frontier-detector-2026-08/resolve/16db135220b318d811b207db576d90368980b595/community_forensics_frontier_fp16.onnx";
 
 function acceptsMarkdown(accept: string | null): boolean {
   return accept?.split(",").some((entry) => {
@@ -18,6 +23,88 @@ function acceptsMarkdown(accept: string | null): boolean {
     const quality = parameters.find((parameter) => parameter.trim().startsWith("q="));
     return !quality || Number(quality.trim().slice(2)) > 0;
   }) ?? false;
+}
+
+// Batch 4D.9 — staging-only AI detector backend route (Cloudflare -> Railway).
+// Active only when DETECTOR_RAILWAY_ORIGIN / DETECTOR_API_SECRET are deployed
+// (staging). Production keeps the client-side WASM path: with no variables the
+// route answers 503 and the browser falls back to local inference.
+const detectorPath = "/api/ai-detector/detect";
+const detectorUploadLimit = 25 * 1024 * 1024;
+const detectorRate = { windowMs: 60_000, max: 10, burst: 20 };
+const detectorBuckets = new Map<string, { tokens: number; updated: number }>();
+
+function detectorRateLimited(ip: string, now: number): boolean {
+  const refillPerMs = detectorRate.max / detectorRate.windowMs;
+  const bucket = detectorBuckets.get(ip) ?? { tokens: detectorRate.burst, updated: now };
+  bucket.tokens = Math.min(detectorRate.burst, bucket.tokens + (now - bucket.updated) * refillPerMs);
+  bucket.updated = now;
+  if (bucket.tokens < 1) {
+    detectorBuckets.set(ip, bucket);
+    return true;
+  }
+  bucket.tokens -= 1;
+  detectorBuckets.set(ip, bucket);
+  if (detectorBuckets.size > 10_000) detectorBuckets.clear();
+  return false;
+}
+
+async function handleDetector(request: Request, incoming: URL, env: Env): Promise<Response | null> {
+  if (incoming.pathname !== detectorPath || request.method !== "POST") return null;
+  const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
+    new Response(JSON.stringify({ error: { code, message } }), {
+      status,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", ...extra },
+    });
+  if (!env.DETECTOR_API_SECRET || env.DETECTOR_API_SECRET.length < 32 || !env.DETECTOR_RAILWAY_ORIGIN) {
+    return json(503, "detector_unavailable", "The detector service is not available.");
+  }
+  let origin: URL;
+  try {
+    origin = new URL(env.DETECTOR_RAILWAY_ORIGIN);
+  } catch {
+    return json(503, "detector_unavailable", "The detector service is not available.");
+  }
+  if (origin.protocol !== "https:" || origin.origin !== env.DETECTOR_RAILWAY_ORIGIN || origin.username || origin.password) {
+    return json(503, "detector_unavailable", "The detector service is not available.");
+  }
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > detectorUploadLimit) {
+    return json(413, "upload_too_large", "This image is larger than the 25 MB limit.");
+  }
+  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  if (detectorRateLimited(ip, Date.now())) {
+    return json(429, "rate_limited", "Too many detector requests. Try again shortly.", { "Retry-After": "30" });
+  }
+  try {
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    const reader = request.body?.getReader();
+    if (!reader) return json(400, "empty_upload", "An image is required.");
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      bytes += part.value.byteLength;
+      if (bytes > detectorUploadLimit) { await reader.cancel(); return json(413, "upload_too_large", "This image is larger than the 25 MB limit."); }
+      chunks.push(part.value);
+    }
+    const body = new Uint8Array(bytes);
+    let offset = 0;
+    for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
+    const response = await fetch(origin.origin + "/detect", {
+      method: "POST",
+      headers: { "x-sit-proxy-secret": env.DETECTOR_API_SECRET, "content-type": request.headers.get("content-type") ?? "application/octet-stream", "x-sit-client-ip": ip },
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.headers.get("content-type")?.includes("application/json") || (response.status >= 300 && response.status < 400)) return json(502, "detector_invalid_response", "The detector returned an invalid response.");
+    const outgoing = new Response(response.body, response);
+    outgoing.headers.set("Cache-Control", "private, no-store");
+    return outgoing;
+  } catch {
+    return json(504, "detector_timeout", "The detector service did not respond in time.");
+  }
 }
 
 function varyByAccept(response: Response): Response {
@@ -71,17 +158,19 @@ function addPublicContentSignal(response: Response, pathname: string): Response 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const incoming = new URL(request.url);
-    if (incoming.pathname === detectorModelPath) {
+    if (incoming.pathname === detectorModelPath || incoming.pathname === frontierModelPath) {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
       }
-      const model = await fetch(detectorModelSource, { redirect: "follow" });
+      const model = await fetch(incoming.pathname === detectorModelPath ? detectorModelSource : frontierModelSource, { redirect: "follow" });
       const headers = new Headers(model.headers);
       headers.set("Content-Type", "application/octet-stream");
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
       headers.set("X-Content-Type-Options", "nosniff");
       return new Response(request.method === "HEAD" ? null : model.body, { status: model.status, headers });
     }
+    const detectorResponse = await handleDetector(request, incoming, env);
+    if (detectorResponse) return detectorResponse;
     if (!incoming.pathname.startsWith("/api/")) {
       if (
         (request.method === "GET" || request.method === "HEAD") &&

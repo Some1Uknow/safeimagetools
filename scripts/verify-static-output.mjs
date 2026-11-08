@@ -13,7 +13,7 @@ const isStagingBuild = process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 function assertNoAdSense(html) {
   assert.doesNotMatch(html, /<script\b[^>]*(?:pagead2\.googlesyndication\.com|adsbygoogle\.js)/i, "AdSense scripts must not be injected");
 }
-const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq", "/developers"];
+const trustRoutes = ["/about", "/privacy", "/contact", "/brand", "/terms", "/faq", "/developers", "/advertise"];
 const guideArticles = JSON.parse(fs.readFileSync("lib/guide-articles.json", "utf8"));
 const guideRoutes = [
   "/guides",
@@ -292,7 +292,7 @@ assert.match(homepageMarkdown, /^# Free online image editor without watermark$/m
 assert.match(homepageMarkdown, new RegExp(`^source: "${expectedSiteOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/"$`, "m"));
 assert.doesNotMatch(homepageMarkdown, /<script|<nav|<footer|astro-island/i);
 assert.ok(homepageMarkdown.length < homepage.length / 3, "Markdown must be substantially leaner than HTML");
-for (const route of ["account", "sign-in", "sign-up", "subscribe", "forgot-password", "reset-password", "billing/success", "404"]) {
+for (const route of ["account", "sign-in", "sign-up", "subscribe", "forgot-password", "reset-password", "billing/success", "404", "advertise/portal", "advertise/admin"]) {
   assert.equal(exists(`agent-markdown/${route}.md`), false, `${route} must not have a public Markdown asset`);
 }
 assert.match(read("agent-markdown/pricing.md"), /200 credits each month/);
@@ -870,6 +870,7 @@ for (const { route, file } of pageEntries) {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
   }
   if (expectedToolRoutes.includes(route)) {
+    assert.doesNotMatch(html, /component-export="SponsoredUnit"/, "Tools must not mount sponsorship units");
     assert.equal(title, expectedTitles.get(route), route + " title does not match the requested value");
     assert.match(html, /"@type":"WebApplication"/, route + " is missing WebApplication JSON-LD");
     assert.doesNotMatch(html, /"@type":"FAQPage"/, route + " must not emit unsupported FAQPage JSON-LD");
@@ -978,8 +979,11 @@ for (const [route, [title, h1]] of guidePageExpectations) {
   assert.match(html, /"@type":"WebPage"/, `${route} is missing WebPage schema`);
   assert.match(html, /"@type":"BreadcrumbList"/, `${route} is missing breadcrumb schema`);
   assert.doesNotMatch(html, /ImageEditor/, `${route} must remain static without editor hydration`);
-  for (const [, component] of html.matchAll(/<astro-island\b[^>]*component-url="([^"]+)"/g)) {
-    assert.match(component, /\/NavAccount\.[^/]+\.js$/, `${route} may hydrate account navigation only`);
+  for (const [tag] of html.matchAll(/<astro-island\b[^>]*>/g)) {
+    const component = tag.match(/component-url="([^"]+)"/)?.[1] ?? "";
+    const editorialSponsor = guideArticles.some(guide => route === `/guides/${guide.slug}`) &&
+      /component-export="SponsoredUnit"/.test(tag) && /\/Sponsorship\.[^/]+\.js$/.test(component);
+    assert.ok(editorialSponsor || /\/NavAccount\.[^/]+\.js$/.test(component), `${route} may hydrate account navigation and its editorial sponsor only`);
   }
 }
 

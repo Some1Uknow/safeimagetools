@@ -1,5 +1,5 @@
 import { UUID_PATTERN } from "./premium-flow.ts";
-const paths = new Set(["/background-remover", "/blur-background", "/account", "/pricing", "/batch-compress", "/batch-convert", "/batch-resize"]);
+const paths = new Set(["/background-remover", "/blur-background", "/account", "/advertise/portal", "/advertise/admin", "/pricing", "/batch-compress", "/batch-convert", "/batch-resize"]);
 export function validateAuthReturn(requested: string | null, origin: string): string {
   if (!requested || !requested.startsWith("/") || requested.startsWith("//") || requested.includes("\\") || /%(?:2f|5c|25)/i.test(requested)) return "/account";
   try {
