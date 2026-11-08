@@ -149,6 +149,7 @@ jobs:
           PUBLIC_DEPLOYMENT_ENVIRONMENT: production
           PUBLIC_RELEASE_VERSION: ${{ github.sha }}
           PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
+          PUBLIC_CLARITY_PROJECT_ID: zakhwjzy4v
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             test -n "$PUBLIC_MIXPANEL_TOKEN" || { echo "::error::PUBLIC_MIXPANEL_TOKEN is required for production analytics."; exit 1; }
