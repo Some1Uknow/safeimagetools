@@ -84,8 +84,8 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
     const id = createAnalyticsId();
     requestId.current = id;
     setStage("loading");
-    captureAnalyticsEvent("upload_started", { ...context, task_attempt_id: id, processing_mode: "client" });
-    captureAnalyticsEvent("file_uploaded", { ...context, task_attempt_id: id, input_format: file.type || "unknown", processing_mode: "client", result: "success" });
+    captureAnalyticsEvent("upload_started", { ...context, task_attempt_id: id, processing_mode: "server" });
+    captureAnalyticsEvent("file_uploaded", { ...context, task_attempt_id: id, input_format: file.type || "unknown", processing_mode: "server", result: "success" });
     let worker: Worker;
     try {
       worker = new Worker(new URL("../lib/ai-detector.worker.ts", import.meta.url), { type: "module" });
@@ -116,11 +116,11 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
         setProvider(event.data.result.provider);
         setProgress(100);
         setStage("ready");
-        captureAnalyticsEvent("image_loaded", { ...context, task_attempt_id: id, input_format: event.data.result.format, processing_mode: "client", result: "success" });
+        captureAnalyticsEvent("image_loaded", { ...context, task_attempt_id: id, input_format: event.data.result.format, processing_mode: event.data.result.provider === "backend" ? "server" : "client", result: "success" });
       } else if (event.data.type === "error") {
         setStage("empty");
         setError(event.data.message);
-        captureAnalyticsEvent("upload_failed", { ...context, task_attempt_id: id, processing_mode: "client", failure_category: "invalid_image", result: "failure" });
+        captureAnalyticsEvent("upload_failed", { ...context, task_attempt_id: id, processing_mode: "server", failure_category: "invalid_image", result: "failure" });
       } else {
         setStage("empty");
         setError("Detection canceled.");
@@ -163,15 +163,15 @@ export function AIImageDetector({ task }: { task: ToolDefinition }) {
         <div className="flex min-h-[320px] flex-col items-center justify-center p-5 text-center sm:min-h-[400px] sm:p-8">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mb-4 h-10 w-10 text-[#0f766e]"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
           <h2 data-upload-heading className="text-xl font-semibold sm:text-2xl">{busy ? "Analyzing your image…" : dragging ? "Drop your image here" : task.uploadHeading}</h2>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--sit-muted)]">JPG, PNG or WebP. The image is analyzed locally in a browser worker. The first run downloads a {Math.round(43_684_258 / 1024 / 1024)} MB detector model; it is cached by your browser for later runs.</p>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--sit-muted)]">JPG, PNG or WebP. We check your image on our server when available, with browser processing as a fallback.</p>
           {busy && <div className="mt-6 w-full max-w-sm"><div className="h-2 overflow-hidden rounded-full bg-[#e6e8e1]"><div className="h-full bg-[var(--sit-accent)] transition-[width]" style={{ width: `${progress}%` }} /></div><p role="status" className="mt-2 text-xs text-[var(--sit-muted)]">{phase === "model" ? `Loading detector model (${progress}%)` : phase === "decode" ? "Preparing pixels locally" : "Running neural inference"}{provider ? ` · ${provider === "webgpu" ? "WebGPU" : "WASM"}` : ""}</p></div>}
           <button type="button" disabled={busy} onClick={() => input.current?.click()} className="mt-6 inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{busy ? "Analyzing…" : "Select image"}</button>
           {busy && <button type="button" onClick={reset} className="mt-2 min-h-11 text-sm underline underline-offset-4">Cancel</button>}
-          <p className="mt-4 text-xs text-[var(--sit-muted)]">No image bytes are uploaded or sent to analytics. Results are not authenticity certificates.</p>
+          <p className="mt-4 text-xs text-[var(--sit-muted)]">Server checks process your image in memory without saving it. Browser checks download and cache the models. Image contents are never sent to analytics.</p>
           {error && <p role="alert" className="mt-4 max-w-md text-sm leading-6 text-[#a33b33]">{error}</p>}
         </div>
       )}
-      <noscript><p className="p-5 text-sm">Enable JavaScript to run the local image detector.</p></noscript>
+      <noscript><p className="p-5 text-sm">Enable JavaScript to use the image detector.</p></noscript>
     </section>
   );
 }
