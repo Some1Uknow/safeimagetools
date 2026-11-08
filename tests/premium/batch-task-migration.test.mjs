@@ -61,6 +61,7 @@ test("011 extends batch task support on a schema migrated through 009 and preser
       "012-sponsorship.sql",
       "013-sponsor-payment-routing.sql",
       "014-sponsor-http-traffic.sql",
+      "015-sponsor-listing-details.sql",
     ]);
     assert.ok(upgraded.filter((migration) => migration.name.startsWith("00") && Number(migration.name.slice(0, 3)) <= 9).every((migration) => migration.status === "unchanged"));
 
