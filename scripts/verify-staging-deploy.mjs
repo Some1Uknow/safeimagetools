@@ -13,10 +13,12 @@ const STAGING_WORKER_HOST = "safeimagetools-staging.raghu250407.workers.dev";
 const STAGING_SITE_ORIGIN = `https://${STAGING_WORKER_HOST}`;
 const STAGING_RAILWAY_ORIGIN = "https://premium-worker-staging-staging.up.railway.app";
 const EXPECTED_ACCOUNT_ID = "46fae98a8edbe57c0f2845990c3a4f59";
-const EXPECTED_SECRETS = ["API_PROXY_SECRET", "RAILWAY_API_ORIGIN"];
+const EXPECTED_SECRETS = ["API_PROXY_SECRET", "RAILWAY_API_ORIGIN", "DETECTOR_API_SECRET", "DETECTOR_RAILWAY_ORIGIN"];
 const EXPECTED_BINDINGS = [
   { name: "API_PROXY_SECRET", type: "secret_text" },
   { name: "ASSETS", type: "assets" },
+  { name: "DETECTOR_API_SECRET", type: "secret_text" },
+  { name: "DETECTOR_RAILWAY_ORIGIN", type: "secret_text" },
   { name: "RAILWAY_API_ORIGIN", type: "secret_text" },
 ];
 const ALLOWED_CONFIG_KEYS = new Set([
@@ -85,7 +87,7 @@ export function validateStagingConfig(config) {
   const requiredSecrets = config.secrets?.required;
   if (!Array.isArray(requiredSecrets) ||
       JSON.stringify([...requiredSecrets].sort()) !== JSON.stringify([...EXPECTED_SECRETS].sort())) {
-    errors.push("Staging must require only its API proxy and Railway origin bindings.");
+    errors.push("Staging must require only its reviewed API and detector proxy bindings.");
   }
   const serialized = JSON.stringify(config).toLowerCase();
   for (const resource of PRODUCTION_RESOURCES) {
