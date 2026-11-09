@@ -29,7 +29,7 @@ async function cookieFor(userId){
  const signature=createHmac('sha256',process.env.BETTER_AUTH_SECRET).update(token).digest('base64');
  return `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
 }
-const product={product_id:'test_sponsor_product',business_id:'test_sponsor_business',is_recurring:true,price:{type:'recurring_price',price:3900,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',discount:0,trial_period_days:0}};
+const product={product_id:'test_sponsor_product',business_id:'test_sponsor_business',is_recurring:true,price:{type:'recurring_price',price:3999,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',subscription_period_count:3,subscription_period_interval:'Year',discount:0,discount_bps:0,purchasing_power_parity:false,tax_inclusive:false,trial_period_days:0}};
 test('PostgreSQL inventory, portal, moderation, billing and traffic integration',async t=>{
  try{
  await applyMigrations(pool);await pool.query('TRUNCATE sponsor_events,sponsor_waitlist');
@@ -99,8 +99,9 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
  });
  await t.test('signed webhook is required, receipt is idempotent and reconciles current provider state',async()=>{
   const c=await campaign();const a=await reserveSlot(pool,c.id,randomUUID());const subId=`sub_${randomUUID()}`;
-  const subscription={subscription_id:subId,product_id:process.env.SPONSOR_DODO_PRODUCT_ID,currency:'USD',quantity:1,recurring_pre_tax_amount:3900,trial_period_days:0,payment_frequency_interval:'Month',payment_frequency_count:1,status:'active',next_billing_date:new Date(Date.now()+86400000).toISOString(),previous_billing_date:new Date(Date.now()-60000).toISOString(),customer:{customer_id:'cus_sponsor'},metadata:{sponsor_campaign_id:c.id,sponsor_attempt_id:a.id,sponsor_user_id:c.userId},cancel_at_next_billing_date:false};
+  const subscription={subscription_id:subId,product_id:process.env.SPONSOR_DODO_PRODUCT_ID,currency:'USD',quantity:1,recurring_pre_tax_amount:3999,trial_period_days:0,payment_frequency_interval:'Month',payment_frequency_count:1,subscription_period_count:3,subscription_period_interval:'Year',tax_inclusive:false,status:'active',next_billing_date:new Date(Date.now()+86400000).toISOString(),previous_billing_date:new Date(Date.now()-60000).toISOString(),customer:{customer_id:'cus_sponsor'},metadata:{sponsor_campaign_id:c.id,sponsor_attempt_id:a.id,sponsor_user_id:c.userId},cancel_at_next_billing_date:false};
   const provider={products:{retrieve:async()=>product},subscriptions:{retrieve:async()=>subscription},payments:{list:async()=>({items:[{payment_id:`pay_${c.id}`}]}),retrieve:async()=>({payment_id:`pay_${c.id}`,status:'succeeded',business_id:process.env.DODO_BUSINESS_ID,subscription_id:subId,currency:'USD',customer:{customer_id:'cus_sponsor'},created_at:new Date().toISOString(),disputes:[],refund_status:null})}};
+  for(const mismatch of [{recurring_pre_tax_amount:3900},{subscription_period_count:2},{subscription_period_interval:'Month'},{tax_inclusive:true}])assert.rejects(()=>reconcileSubscription(pool,subId,{...provider,subscriptions:{retrieve:async()=>({...subscription,...mismatch})}}),/subscription_contract_mismatch/);
   const {default:handler}=await import('../../api/dodo-webhook.ts');
   const raw=JSON.stringify({business_id:process.env.DODO_BUSINESS_ID,type:'subscription.active',timestamp:new Date().toISOString(),data:subscription});
   const id=`wh_${randomUUID()}`,timestamp=String(Math.floor(Date.now()/1000));

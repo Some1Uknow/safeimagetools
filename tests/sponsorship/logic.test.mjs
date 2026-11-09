@@ -61,8 +61,9 @@ test('placement, bots, admin and live-payment guards',()=>{
  assert.throws(()=>sponsorProvider({PREMIUM_DEPLOYMENT_ENVIRONMENT:'production',DODO_PAYMENTS_ENVIRONMENT:'test_mode'}),/sponsor_payment_environment_mismatch/);
  assert.throws(()=>sponsorProvider({PREMIUM_DEPLOYMENT_ENVIRONMENT:'preview',DODO_PAYMENTS_ENVIRONMENT:'test_mode'}),/sponsor_payment_environment_mismatch/);
  const env={SPONSOR_DODO_PRODUCT_ID:'test_product',DODO_BUSINESS_ID:'test_business'};
- const product={product_id:'test_product',business_id:'test_business',is_recurring:true,price:{type:'recurring_price',price:3900,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',discount:0,trial_period_days:0}};
- validateSponsorProduct(product,env);assert.throws(()=>validateSponsorProduct({...product,price:{...product.price,price:390}},env));
+ const product={product_id:'test_product',business_id:'test_business',is_recurring:true,price:{type:'recurring_price',price:3999,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',subscription_period_count:3,subscription_period_interval:'Year',discount:0,discount_bps:0,purchasing_power_parity:false,tax_inclusive:false,trial_period_days:0}};
+ validateSponsorProduct(product,env);
+ for(const price of [{price:3900},{subscription_period_count:1},{subscription_period_interval:'Month'},{discount_bps:100},{purchasing_power_parity:true},{tax_inclusive:true},{trial_period_days:7}])assert.throws(()=>validateSponsorProduct({...product,price:{...product.price,...price}},env));
 });
 test('sponsorship billing mode and hosted checkout links are bound to deployment environment',()=>{
  assert.equal(expectedSponsorDodoMode('staging'),'test_mode');

@@ -4,7 +4,7 @@
 
 Work on `staging` only. No main merge, production deployment, live product creation, real charge, mail campaign or production migration is part of this change.
 
-- Homepage has a single horizontal row of ten sponsor boxes above the tool search. Empty boxes open a native accessible dialog with $39/month pricing, cached RUM traffic, top five countries and the official locally hosted Cloudflare PNG wordmark. No traffic values are invented while configuration is missing.
+- Homepage has a single horizontal row of ten sponsor boxes above the tool search. Empty boxes open a native accessible dialog with $39.99/month pricing for up to three years, cached RUM traffic, top five countries and the official locally hosted Cloudflare PNG wordmark. No traffic values are invented while configuration is missing.
 - Static Astro `/advertise`, with a client-loaded snapshot and exact recurring price disclosures. `/advertise/portal` and `/advertise/admin` are noindex, excluded from sitemap and generated Markdown. `/advertise` is English-only; existing French review and German exclusion policies stay intact.
 - Better Auth verified sessions and existing email/password or Google access, origin checks, PostgreSQL-backed rate limits. Admin permission is a server-side user-ID allowlist, never an email submitted by a browser.
 - Existing Worker -> authenticated Railway gateway -> API router. No new service. An independent bounded timer in the existing Railway process runs durable daily traffic work, billing reconciliation and safety checks. It does not hold the image-maintenance dispatch gate, and loads sponsorship modules only when enabled. It must remain awake for scheduled refreshes; a stopped staging service catches up at its next start. Data age remains visible.
@@ -31,7 +31,7 @@ Official references: [Cloudflare dataset settings](https://developers.cloudflare
 
 Ten preallocated slot rows are authoritative. Reservation, rotation selection, billing inventory changes and admin moderation share one transaction lock. Approved unpaid campaigns can reserve once; retries reuse the same checkout URL. The checkout request has an attempt UUID for provider idempotency. Unknown outcomes retain inventory and require reconciliation; they are never blindly retried. Dodo documents 24-hour hosted-session validity. After 25 hours, maintenance retrieves the session and payment before releasing an abandoned reservation. Processing/unknown payments retain the position. No expiry alone releases a potentially paying checkout.
 
-Only a provider-retrieved, matching monthly USD 3900 subscription with verified successful current-period payment, a reserved position, fresh checks and an approved current revision can serve. Browser return navigation never activates a campaign. Past-due/on-hold/paused subscriptions retain their position and stop delivery. Terminal canceled/failed/expired subscriptions release their position. Scheduled cancellation retains delivery through the current confirmed paid period while the provider still reports active. Safety suspension stops delivery but deliberately does not release a paid slot or cancel billing.
+Only a provider-retrieved USD 3999 monthly subscription with a three-year term, no trial, discount, PPP or tax-inclusive price, and a verified successful current-period payment can serve; it also needs a reserved position, fresh checks and an approved current revision. Browser return navigation never activates a campaign. Past-due/on-hold/paused subscriptions retain their position and stop delivery. Terminal canceled/failed/expired subscriptions release their position. Scheduled cancellation retains delivery through the current confirmed paid period while the provider still reports active. Safety suspension stops delivery but deliberately does not release a paid slot or cancel billing.
 
 URL screening: HTTPS-only public DNS names, DNS-pinned IPv4 HEAD probes with a bounded redirect chain, Google Web Risk checks for every redirect target, unlisted Cloudflare URL Scanner, category/malicious verdicts, final-destination consistency, then required human website/banner review. IPv6-only destinations currently remain unavailable for review. Missing credentials, errors and uncertain verdicts fail closed. Changes increment a revision and reset approval. Admin approval requires fresh successful screening and explicit website/banner attestations; it cannot override failed safety checks.
 
@@ -54,7 +54,7 @@ Railway staging environment:
 | `SPONSOR_CF_ANALYTICS_TOKEN` | Least-privilege account Analytics Read token capable of the verified GraphQL queries |
 | `SPONSOR_CF_SCANNER_TOKEN` | Token with account URL Scanner permissions |
 | `SPONSOR_WEB_RISK_KEY` | Restricted Google Cloud key with Web Risk API enabled |
-| `SPONSOR_DODO_PRODUCT_ID` | Dedicated **test** recurring USD $39 monthly product, no trial/discount/PPP |
+| `SPONSOR_DODO_PRODUCT_ID` | Dedicated **test** recurring USD $39.99 monthly product with a three-year term; no trial/discount/PPP |
 | `DODO_PAYMENTS_ENVIRONMENT` | Existing `test_mode` |
 | `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_BUSINESS_ID` | Existing staging Dodo test account credentials; signed events go to existing `/api/dodo-webhook` |
 | `AUTH_EMAIL_PASSWORD_ENABLED` | Existing `true` if email/password sign-in is desired |

@@ -23,7 +23,7 @@ const publicSnapshot={...snapshot,httpTraffic:httpFixture};
 test('advertise shows verified snapshot, stale age and exact terms without layout overflow',async({page},testInfo)=>{
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:publicSnapshot}));
  await page.goto('/advertise');await expect(page.getByText('3,000',{exact:true})).toBeVisible();await expect(page.getByText('(60.0%)',{exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:'Data is stale'})).toBeVisible();await expect(page.getByText('3 of 10 positions available',{exact:true})).toBeVisible();
- await expect(page.getByRole('heading',{level:1})).toHaveText('Advertise on SafeImageTools');await expect(page.getByText(/renews automatically until cancelled/i)).toBeVisible();
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Advertise on SafeImageTools');await expect(page.getByText(/billed monthly for up to 3 years; the term then ends/i)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('advertise.png'),fullPage:true});
  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/\/advertise$/);
@@ -41,7 +41,7 @@ test('missing HTTP snapshot never substitutes browser pageviews or fabricated co
  await page.goto('/advertise');await expect(page.getByText('HTTP traffic statistics are not yet available. No other dataset is substituted.')).toBeVisible();await expect(page.locator('.sponsor-metric')).toHaveText('—');await expect(page.locator('.sponsor-countries li')).toHaveCount(0);
 });
 test('portal requires login and is noindex',async({page})=>{
- await page.goto('/advertise/portal');await expect(page.getByRole('link',{name:'Sign in',exact:true}).last()).toBeVisible();await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');await expect(page.getByText('Continue to $39/month checkout')).toHaveCount(0);
+ await page.goto('/advertise/portal');await expect(page.getByRole('link',{name:'Sign in',exact:true}).last()).toBeVisible();await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');await expect(page.getByText('Continue to $39.99/month checkout')).toHaveCount(0);
 });
 test('editor, billing and mobile never request a sponsorship',async({page},testInfo)=>{
  let requests=0;await page.route('**/api/sponsorship/serve',route=>{requests++;return route.fulfill({json:{ad:null}});});
@@ -72,7 +72,7 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
  await page.goto('/advertise/portal');await expect(page.getByRole('heading',{name:'Update your creative'})).toBeVisible();await expect(page.getByText('All positions are occupied')).toHaveCount(0);
  await page.getByLabel('Product name').fill('Good Widget Renamed');await page.getByLabel('Destination website URL').fill('https://good.com/updated');await page.getByRole('button',{name:'Submit for review',exact:true}).click();await expect.poll(()=>submitted).toEqual({destination:'https://good.com/updated',productName:'Good Widget Renamed'});
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{...campaign,billing_status:'none'},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
- await page.reload();await expect(page.getByRole('button',{name:'Continue to $39/month checkout'})).toBeVisible();
+ await page.reload();await expect(page.getByRole('button',{name:'Continue to $39.99/month checkout'})).toBeVisible();
 });
 test('homepage popup presents the ad form and keeps traffic optional',async({page},testInfo)=>{
  const mobile=testInfo.project.name.includes('mobile');
@@ -85,12 +85,12 @@ test('homepage popup presents the ad form and keeps traffic optional',async({pag
  await expect(popup.getByLabel('Website link')).toBeVisible();
  await expect(popup.getByLabel('Square banner')).toBeVisible();
  await expect(popup.getByText('sign in to continue',{exact:true})).toBeVisible();
- await expect(popup.getByRole('button',{name:'Continue to payment · $39/month'})).toBeDisabled();
+ await expect(popup.getByRole('button',{name:'Continue to payment · $39.99/month'})).toBeDisabled();
  await expect(popup.getByText('Checkout is currently unavailable.',{exact:true})).toHaveCount(0);
  await expect(popup.locator('.sponsor-trend')).not.toBeVisible();
  await popup.getByText('View traffic',{exact:true}).click();await expect(popup.locator('.sponsor-trend')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- const cta=popup.getByRole('button',{name:'Continue to payment · $39/month'});await cta.scrollIntoViewIfNeeded();
+ const cta=popup.getByRole('button',{name:'Continue to payment · $39.99/month'});await cta.scrollIntoViewIfNeeded();
  const bounds=await cta.boundingBox();expect(bounds).not.toBeNull();expect(bounds!.y).toBeGreaterThanOrEqual(0);expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(mobile?568:720);
  await page.screenshot({path:testInfo.outputPath('homepage-sponsorship-form.png')});
  await page.keyboard.press('Escape');await expect(popup).not.toBeVisible();await expect(trigger).toBeFocused();
@@ -102,7 +102,7 @@ test('sponsorship information stays open through an account outage and checkout 
  const popup=page.getByRole('dialog');await expect(popup).toBeVisible();
  await expect(popup.getByRole('heading',{name:'Sponsor a position'})).toBeVisible();
  await expect(popup.getByText(/could not verify your account/i)).toBeVisible();
- await expect(popup.getByRole('button',{name:'Continue to payment · $39/month'})).toBeDisabled();
+ await expect(popup.getByRole('button',{name:'Continue to payment · $39.99/month'})).toBeDisabled();
  await expect(popup.getByText('Availability is temporarily unavailable.')).toBeVisible();
  await expect(popup.getByText(/of 10 positions available/)).toHaveCount(0);
 });
@@ -114,7 +114,7 @@ test('billing and availability outages show retry states and never enable checko
  await page.goto('/?sponsor=1');const popup=page.getByRole('dialog');await expect(popup).toBeVisible();
  await expect(popup.getByText(/could not verify your billing status/i)).toBeVisible();
  await expect(popup.getByText('Availability is temporarily unavailable.')).toBeVisible();
- const checkout=popup.getByRole('button',{name:'Continue to payment · $39/month'});await expect(checkout).toBeDisabled();
+ const checkout=popup.getByRole('button',{name:'Continue to payment · $39.99/month'});await expect(checkout).toBeDisabled();
  await popup.getByRole('button',{name:'Retry billing check'}).click();
  await expect.poll(()=>billingRequests).toBeGreaterThanOrEqual(2);await expect.poll(()=>sponsorRequests).toBeGreaterThanOrEqual(2);
  await expect(checkout).toBeDisabled();
@@ -125,7 +125,7 @@ test('popup handles a simulated sponsor availability request timeout',async({pag
  await page.goto('/?sponsor=1');const popup=page.getByRole('dialog');await expect(popup).toBeVisible();
  await expect(popup.getByText('Availability is temporarily unavailable.')).toBeVisible();
  await expect(popup.getByRole('button',{name:'Retry availability'})).toBeVisible();
- await expect(popup.getByRole('button',{name:'Continue to payment · $39/month'})).toBeDisabled();
+ await expect(popup.getByRole('button',{name:'Continue to payment · $39.99/month'})).toBeDisabled();
 });
 test('Premium homepage suppresses the sponsor row and performs no home ad request',async({page})=>{
  const id='premium-viewer';
@@ -171,7 +171,7 @@ test('signed-in advertisers go directly from the popup form to hosted test check
  await expect(popup.getByText('Billing receipts go to your signed-in account: advertiser@test.invalid.',{exact:true})).toBeVisible();
  const sharp=(await import('sharp')).default;const banner=await sharp({create:{width:300,height:300,channels:3,background:'#4264d8'}}).png().toBuffer();
  await popup.getByLabel('Square banner',{exact:true}).setInputFiles({name:'banner.png',mimeType:'image/png',buffer:banner});
- await popup.getByRole('button',{name:'Continue to payment · $39/month'}).click();
+ await popup.getByRole('button',{name:'Continue to payment · $39.99/month'}).click();
  await expect(page).toHaveURL('https://test.checkout.dodopayments.com/session/popup-test');expect(submitted).toBe(true);
 });
 
@@ -182,7 +182,7 @@ test('checkout return waits for server payment confirmation before showing revie
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{id:'campaign',revision:1,destination:'https://example.com/',review:'pending',billing_status:confirmed?'active':'none',paid_until:confirmed?'2027-01-01T00:00:00Z':null,cancel_at_period_end:false},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
  await page.goto('/advertise/portal?payment_id=untrusted-return-parameter');
  await expect(page.getByRole('status').filter({hasText:'Confirming your payment'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Continue to $39/month checkout'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Continue to $39.99/month checkout'})).toHaveCount(0);
  confirmed=true;
  await expect(page.getByRole('status').filter({hasText:'Payment confirmed. Your ad is waiting for safety checks and review.'})).toBeVisible();
 });

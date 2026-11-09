@@ -5,6 +5,7 @@ import { createDodoClient } from '../dodo-client.ts';
 import { inventoryLock, reserveSlot, transaction } from './store.ts';
 import { providerLink } from './policy.ts';
 import { expectedSponsorDodoMode } from '../../../lib/sponsorship-policy.ts';
+import { SPONSORSHIP_CONTRACT } from '../../../lib/sponsorship-contract.ts';
 
 export function sponsorCheckoutConfigured(env=process.env) {
  const expectedMode=expectedSponsorDodoMode(env.PREMIUM_DEPLOYMENT_ENVIRONMENT);
@@ -19,8 +20,11 @@ export function sponsorProvider(env=process.env) {
 export function validateSponsorProduct(product: DodoPayments.Products.Product, env=process.env) {
  const price=product.price;
  if(product.product_id!==env.SPONSOR_DODO_PRODUCT_ID||product.business_id!==env.DODO_BUSINESS_ID||!product.is_recurring||price.type!=='recurring_price'||
- price.price!==3900||price.currency!=='USD'||price.payment_frequency_count!==1||price.payment_frequency_interval!=='Month'||
- price.purchasing_power_parity||price.tax_inclusive||(typeof price.discount==='number'&&price.discount!==0)||(price.trial_period_days??0)!==0)throw new Error('sponsor_product_mismatch');
+ price.price!==SPONSORSHIP_CONTRACT.priceCents||price.currency!==SPONSORSHIP_CONTRACT.currency||
+ price.payment_frequency_count!==SPONSORSHIP_CONTRACT.paymentFrequencyCount||price.payment_frequency_interval!==SPONSORSHIP_CONTRACT.paymentFrequencyInterval||
+ price.subscription_period_count!==SPONSORSHIP_CONTRACT.subscriptionPeriodCount||price.subscription_period_interval!==SPONSORSHIP_CONTRACT.subscriptionPeriodInterval||
+ Boolean(price.purchasing_power_parity)!==SPONSORSHIP_CONTRACT.purchasingPowerParity||price.tax_inclusive!==SPONSORSHIP_CONTRACT.taxInclusive||
+ (price.discount_bps??0)!==SPONSORSHIP_CONTRACT.discountBps||(price.discount??0)!==0||(price.trial_period_days??0)!==SPONSORSHIP_CONTRACT.trialPeriodDays)throw new Error('sponsor_product_mismatch');
 }
 export async function startCheckout(pool:Pool,campaignId:string,user:{id:string;email:string;name:string},provider=sponsorProvider()) {
  if(!sponsorCheckoutConfigured())throw new Error('checkout_disabled');
@@ -65,7 +69,11 @@ export async function enqueueSponsorEvent(pool:Pool,webhookId:string,type:string
 export async function reconcileSubscription(pool:Pool,subId:string,provider=sponsorProvider()){
  const s=await provider.subscriptions.retrieve(subId);
  const campaignId=s.metadata.sponsor_campaign_id,attemptId=s.metadata.sponsor_attempt_id;
- if(!campaignId||!attemptId||s.product_id!==process.env.SPONSOR_DODO_PRODUCT_ID||s.currency!=='USD'||s.quantity!==1||s.recurring_pre_tax_amount!==3900||s.trial_period_days!==0||s.payment_frequency_interval!=='Month'||s.payment_frequency_count!==1)throw new Error('subscription_contract_mismatch');
+ if(!campaignId||!attemptId||s.product_id!==process.env.SPONSOR_DODO_PRODUCT_ID||s.currency!==SPONSORSHIP_CONTRACT.currency||s.quantity!==1||
+ s.recurring_pre_tax_amount!==SPONSORSHIP_CONTRACT.priceCents||s.trial_period_days!==SPONSORSHIP_CONTRACT.trialPeriodDays||
+ s.payment_frequency_interval!==SPONSORSHIP_CONTRACT.paymentFrequencyInterval||s.payment_frequency_count!==SPONSORSHIP_CONTRACT.paymentFrequencyCount||
+ s.subscription_period_interval!==SPONSORSHIP_CONTRACT.subscriptionPeriodInterval||s.subscription_period_count!==SPONSORSHIP_CONTRACT.subscriptionPeriodCount||
+ s.tax_inclusive!==SPONSORSHIP_CONTRACT.taxInclusive)throw new Error('subscription_contract_mismatch');
  const end=new Date(s.next_billing_date),start=new Date(s.previous_billing_date);
  if(!Number.isFinite(end.getTime())||!Number.isFinite(start.getTime())||end<=start)throw new Error('subscription_period_invalid');
  let paid=false;let paymentId:string|null=null;

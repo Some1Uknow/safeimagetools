@@ -26,12 +26,6 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
   workflow_dispatch:
-    inputs:
-      enable_sponsorship_ui:
-        description: Build and publish the public sponsorship UI after production backend readiness
-        required: true
-        type: boolean
-        default: false
   push:
     branches:
       - main
@@ -154,7 +148,8 @@ jobs:
         env:
           PUBLIC_SITE_URL: https://safeimagetools.com
           PUBLIC_DEPLOYMENT_ENVIRONMENT: production
-          PUBLIC_SPONSORSHIP_RELEASE_ENABLED: ${{ inputs.enable_sponsorship_ui && 'true' || 'false' }}
+          # A repository variable keeps the release state across ordinary main pushes.
+          PUBLIC_SPONSORSHIP_RELEASE_ENABLED: ${{ vars.PUBLIC_SPONSORSHIP_RELEASE_ENABLED == 'true' && 'true' || 'false' }}
           PUBLIC_RELEASE_VERSION: ${{ github.sha }}
           PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
           PUBLIC_CLARITY_PROJECT_ID: zakhwjzy4v

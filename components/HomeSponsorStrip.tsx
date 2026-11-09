@@ -41,7 +41,7 @@ export default function HomeSponsorStrip(){
  // Render the empty positions in the initial HTML; paid delivery still waits for eligibility.
  if(knownPremium)return null;
  return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
-  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39/month</span></div>
+  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39.99/month</span></div>
   <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
    const ad=desktop?ads.find(a=>a.position===i+1):undefined;
    return <div className="home-sponsor-box" key={i}>{ad?<SponsorBanner ad={ad} label={`Visit sponsor in position ${i+1}`}/>:<button type="button" aria-label={`Sponsor position ${i+1}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button>}</div>;
@@ -50,10 +50,10 @@ export default function HomeSponsorStrip(){
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
     <div className="sponsor-popup-heading">
      <h2 id="sponsor-popup-title">Sponsor a position</h2>
-     <p className="sponsor-popup-price">$39 <span>USD / month</span></p>
+     <p className="sponsor-popup-price">$39.99 <span>USD / month</span></p>
     </div>
     <p className="sponsor-popup-offer">Your square banner can appear in the homepage and English guide rotations.</p>
-    <p className="sponsor-small sponsor-popup-disclosure">Ten shared desktop positions. Renews monthly until cancelled. Tax is added at checkout. Premium is ad-free.</p>
+    <p className="sponsor-small sponsor-popup-disclosure">Ten shared desktop positions. Billed monthly for up to 3 years; the term then ends. Cancel renewal anytime. Tax is added at checkout. Premium is ad-free.</p>
     <div className="sponsor-cf-credit"><span>Traffic data by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="64" height="22"/></div>
     {open&&<SponsorTrafficDisclosure/>}
     {open&&<SponsorCheckoutForm/>}

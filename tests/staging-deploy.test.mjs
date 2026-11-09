@@ -60,6 +60,12 @@ test("staging runs on every change and production runs when database migrations 
   assert.equal(migrationFilters.length, 2, "production-checks.yml must include migrations in its PR and push path filters");
 });
 
+test("production sponsorship UI release state persists across ordinary main builds", async () => {
+  const production = await readFile(new URL("../.github/workflows/production-checks.yml", import.meta.url), "utf8");
+  assert.match(production, /PUBLIC_SPONSORSHIP_RELEASE_ENABLED:\s*\$\{\{\s*vars\.PUBLIC_SPONSORSHIP_RELEASE_ENABLED\s*==\s*'true'/);
+  assert.doesNotMatch(production, /inputs\.enable_sponsorship_ui/, "a one-run dispatch input would reset the UI on the next main push");
+});
+
 test("staging public site URL is fixed to the new Worker", () => {
   assert.deepEqual(validateStagingPublicSiteUrl("https://safeimagetools-staging.raghu250407.workers.dev"), []);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools-candidate.raghu250407.workers.dev").length > 0);

@@ -95,7 +95,7 @@ export default function SponsorCheckoutForm() {
    <label>Contact email<input type="email" value={contactEmail} onChange={event => setContactEmail(event.target.value)} placeholder="you@company.com" maxLength={254} required autoComplete="email" disabled={busy}/><small>For questions about your ad.</small></label>
   </div> : <p className="sponsor-small">Fill in your ad, then <a href="/sign-in?returnTo=%2F%3Fsponsor%3D1" target="_blank" rel="noopener noreferrer">sign in to continue</a>. Your details stay in this tab.</p>}
   {session.data && <p className="sponsor-small">Billing receipts go to your signed-in account: {session.data.user.email}.</p>}
-  <p className="sponsor-small">Renews monthly until cancelled. Your ad starts after payment, safety checks and review. If we cannot publish it, contact us for a refund of the undelivered service.</p>
+  <p className="sponsor-small">Billed at $39.99 monthly for up to 3 years; the term then ends. Cancel renewal anytime. Your ad starts after payment, safety checks and review. If we cannot publish it, contact us for a refund of the undelivered service.</p>
   {session.isPending && <p className="sponsor-small" role="status">Checking your account…</p>}
   {session.error && <p className="sponsor-small" role="alert">We could not verify your account. Retry before checkout. <button type="button" onClick={() => void retryChecks()}>Retry account check</button></p>}
   {!session.isPending && !session.error && !signedIn && <p className="sponsor-small">Sign in with a verified account before checkout. <a href="/sign-in?returnTo=%2F%3Fsponsor%3D1" target="_blank" rel="noopener noreferrer">Sign in to continue</a>.</p>}
@@ -105,7 +105,7 @@ export default function SponsorCheckoutForm() {
   {availabilityState === 'error' && <p className="sponsor-small" role="alert">Availability is temporarily unavailable. <button type="button" onClick={() => void loadAvailability()}>Retry availability</button></p>}
   {availabilityState === 'ready' && availability?.available === 0
    ? <p role="status">All positions are taken. <a href="/advertise/portal">Join the waitlist</a>.</p>
-   : <button className="sponsor-button" type="submit" disabled={busy || !checkoutReady}>{busy ? 'Opening checkout…' : 'Continue to payment · $39/month'}</button>}
+   : <button className="sponsor-button" type="submit" disabled={busy || !checkoutReady}>{busy ? 'Opening checkout…' : 'Continue to payment · $39.99/month'}</button>}
   {availabilityState === 'ready' && availability && !availability.checkoutEnabled && <p className="sponsor-small" role="status">New sponsorships are paused. Please check back soon.</p>}
   {message && <p role="alert">{message}</p>}
  </form>;
