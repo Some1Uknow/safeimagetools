@@ -1,10 +1,11 @@
 // Build an explicit, tracked-file-only API bundle. Local models and other untracked files are excluded.
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { injectReleaseProvenanceDockerfile, PREMIUM_DOCKERFILE_PATH } from "./release-provenance-dockerfile.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 function git(args) {
@@ -38,15 +39,8 @@ for (const path of tracked.sort()) {
   const bytes = await readFile(target);
   files.push({ path, bytes: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex") });
 }
-const dockerfilePath = join(output, "Dockerfile");
-await copyFile(join(output, "background-service/Dockerfile"), dockerfilePath);
-const releaseDockerfile = (await readFile(dockerfilePath, "utf8")).replace(
-  "COPY background-service ./background-service",
-  "COPY background-service ./background-service\nCOPY release-provenance.json ./release-provenance.json",
-);
-if (!releaseDockerfile.includes("COPY release-provenance.json ./release-provenance.json")) {
-  throw new Error("Premium API Dockerfile no longer has the expected tracked source layout.");
-}
+const dockerfilePath = join(output, PREMIUM_DOCKERFILE_PATH);
+const releaseDockerfile = injectReleaseProvenanceDockerfile(await readFile(dockerfilePath, "utf8"));
 await writeFile(dockerfilePath, releaseDockerfile);
 const sourceTreeSha256 = createHash("sha256")
   .update(files.map(file => `${file.path}\0${file.sha256}\n`).join(""))

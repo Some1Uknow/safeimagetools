@@ -18,6 +18,10 @@ import {
   validateStagingRailwayOrigin,
   verifyRemoteStagingTarget,
 } from "../scripts/verify-staging-deploy.mjs";
+import {
+  injectReleaseProvenanceDockerfile,
+  PREMIUM_DOCKERFILE_PATH,
+} from "../scripts/release-provenance-dockerfile.mjs";
 
 const config = JSON.parse(await readFile(new URL("../wrangler.staging.jsonc", import.meta.url), "utf8"));
 const plansPayload = {
@@ -80,6 +84,14 @@ test("staging API provenance must match the exact source commit and complete bun
     { total: 10, available: 0, checkoutEnabled: "false" },
     { total: 9, available: 0, checkoutEnabled: false },
   ]) assert.equal(hasSponsorshipPublicStatus(status), false);
+});
+
+test("release provenance is injected into the Dockerfile Railway builds", async () => {
+  const source = await readFile(new URL("../background-service/Dockerfile", import.meta.url), "utf8");
+  const bundled = injectReleaseProvenanceDockerfile(source);
+  assert.equal(PREMIUM_DOCKERFILE_PATH, "background-service/Dockerfile");
+  assert.match(bundled, /COPY background-service \.\/background-service\nCOPY release-provenance\.json \/app\/release-provenance\.json/);
+  assert.throws(() => injectReleaseProvenanceDockerfile("FROM node:24\n"), /background-service copy step/);
 });
 
 test("staging API proxy origin is fixed to the Railway staging service", () => {
