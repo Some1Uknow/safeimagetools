@@ -73,6 +73,7 @@ test("staging API provenance must match the exact source commit and complete bun
     ok: true,
     release: { sourceCommit, sourceTreeSha256, releaseId },
   }), { status: 200 }), sourceCommit);
+  assert.equal(release.sourceCommit, sourceCommit);
   assert.equal(release.releaseId, releaseId);
   await assert.rejects(assertStagingApiRelease(new Response(JSON.stringify({
     ok: true,

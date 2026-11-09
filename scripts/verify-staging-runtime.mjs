@@ -308,7 +308,7 @@ async function main() {
     await assertUnauthenticatedStagingSessionResponse(session);
     console.log("staging_auth_endpoint_ok=unauthenticated-read-only");
 
-    console.log(`Staging smoke passed: pages=${pages.length}, billing=${billingMode}, api_source=${apiRelease.release.sourceCommit}.`);
+    console.log(`Staging smoke passed: pages=${pages.length}, billing=${billingMode}, api_source=${apiRelease.sourceCommit}.`);
   } catch (error) {
     console.error("::error::Staging post-deploy smoke failed.");
     console.error(error instanceof Error ? error.message : "staging post-deploy assertion failed");
