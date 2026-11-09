@@ -22,7 +22,7 @@ export default function HomeSponsorStrip(){
  const signedIn=Boolean(billing.session.data?.user);
  const sessionReady=!billing.session.isPending&&!billing.session.error;
  const knownPremium=Boolean(signedIn&&billing.data?.userId===billing.session.data?.user.id&&billing.data?.premiumActive===true);
- const paidEligibilityKnown=!signedIn||Boolean(billing.data&&billing.data.userId===billing.session.data?.user.id&&!billing.error);
+ const paidEligibilityKnown=!signedIn||Boolean(billing.data&&billing.data.userId===billing.session.data?.user.id&&!billing.error&&(billing.data.subscriptionState===null||billing.data.accessFresh===true));
  const canDeliverAds=sessionReady&&!billing.error&&paidEligibilityKnown&&(!signedIn||!billing.data?.premiumActive);
  useEffect(()=>{if(new URLSearchParams(location.search).get('sponsor')==='1'){setOpen(true);const url=new URL(location.href);url.searchParams.delete('sponsor');history.replaceState({},'',url.pathname+url.search+url.hash);}},[]);
  useEffect(()=>{

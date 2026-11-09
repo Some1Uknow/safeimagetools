@@ -166,8 +166,13 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   const admin=await responseOf(handler,request('/api/sponsorship/admin',null,{cookie},'GET'));assert.equal(admin.status,403);
   const premiumCustomer=`premium_${randomUUID()}`;
   await pool.query("INSERT INTO billing_customers(user_id,customer_id,creation_state,billing_cycle_anchor_at) VALUES($1,$2,'ready',now()-interval '1 day')",[c.userId,premiumCustomer]);
-  await pool.query(`INSERT INTO billing_subscriptions(provider_subscription_id,user_id,customer_id,product_id,plan,currency,provider_status,last_confirmed_paid_from,last_confirmed_paid_through,last_verified_at) VALUES($1,$2,$3,'premium_test_product','monthly','USD','active',now()-interval '1 day',now()+interval '1 month',now())`,[`premium_sub_${randomUUID()}`,c.userId,premiumCustomer]);
+  const subscriptionId=`premium_sub_${randomUUID()}`;
+  await pool.query(`INSERT INTO billing_subscriptions(provider_subscription_id,user_id,customer_id,product_id,plan,currency,provider_status,last_confirmed_paid_from,last_confirmed_paid_through,last_verified_at) VALUES($1,$2,$3,'premium_test_product','monthly','USD','active',now()-interval '1 day',now()+interval '1 month',now())`,[subscriptionId,c.userId,premiumCustomer]);
   const ad=await responseOf(handler,request('/api/sponsorship/serve',JSON.stringify({path:'/guides/test',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/guides/test`,'user-agent':'Mozilla/5.0'}));assert.equal(ad.status,200);assert.equal(ad.body.ad,null);
+  await pool.query("UPDATE sponsor_settings SET delivery_enabled=true");
+  await pool.query("UPDATE billing_subscriptions SET access_block_reason='test_refund',last_verified_at=now()-interval '25 hours' WHERE provider_subscription_id=$1",[subscriptionId]);
+  const staleServe=await responseOf(handler,request('/api/sponsorship/serve',JSON.stringify({path:'/guides/test',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/guides/test`,'user-agent':'Mozilla/5.0'}));assert.equal(staleServe.status,200);assert.equal(staleServe.body.ad,null);
+  const staleHome=await responseOf(handler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/`,'user-agent':'Mozilla/5.0'}));assert.equal(staleHome.status,200);assert.deepEqual(staleHome.body.ads,[]);
 
  });
  await t.test('verified waitlist is unique, explicit opt-in and supports token unsubscribe',async()=>{

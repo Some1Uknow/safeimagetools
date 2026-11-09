@@ -37,7 +37,12 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    if(isAutomated(req.headers))return billingJson(res,200,{ad:null});
    // Server-side Premium check fails closed when auth or entitlements are unavailable.
    let user=null;try{user=await requireVerifiedUser(req);}catch(e){if(!(e instanceof Error)||!('status' in e)||e.status!==401)throw e;}
-   if(user&&(await getAccessSnapshot(pool,user.id)).premiumActive)return billingJson(res,200,{ad:null});
+   if(user){
+    const access=await getAccessSnapshot(pool,user.id);
+    // A stale subscription record could have changed since its last verified provider event.
+    // Keep the user out of paid placements until Premium eligibility is current.
+    if(access.premiumActive||(!access.accessFresh&&access.subscriptionState!==null))return billingJson(res,200,action==='home-slots'?{ads:[]}:{ad:null});
+   }
    if(action==='home-slots'&&req.method==='POST'){
     const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
     if(b.path!=='/'||b.desktop!==true||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[]});

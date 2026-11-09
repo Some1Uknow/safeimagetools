@@ -134,6 +134,13 @@ test('Premium homepage suppresses the sponsor row and performs no home ad reques
  let requested=false;await page.route('**/api/sponsorship/home-slots',route=>{requested=true;return route.fulfill({json:{ads:[]}});});
  await page.goto('/');await expect(page.locator('a[href="/account#premium"]').filter({hasText:'Manage Premium'})).toHaveCount(1);await expect(page.locator('[data-home-sponsors]')).toHaveCount(0);expect(requested).toBe(false);
 });
+test('homepage suppresses paid delivery while a subscription record is stale',async({page})=>{
+ const id='stale-subscription-viewer';
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id,name:'Account holder',email:'account@test.invalid',emailVerified:true},session:{id:'s',userId:id,token:'t',expiresAt:'2027-01-01T00:00:00Z'}}}));
+ await page.route('**/api/billing/status',route=>route.fulfill({json:{data:{userId:id,premiumActive:false,subscriptionState:'active',accessFresh:false,plan:'yearly',paidThrough:'2027-10-11T11:06:34.809Z',cancelAtPeriodEnd:true,checkoutBlocked:true,checkoutEnabled:true,purchasedCredits:0,aiCreditsRemaining:0,usage:{total:0,used:0,reserved:0,remaining:0}}}}));
+ let requested=false;await page.route('**/api/sponsorship/home-slots',route=>{requested=true;return route.fulfill({json:{ads:[]}});});
+ await page.goto('/');await expect(page.locator('[data-home-sponsors]')).toBeVisible();await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);expect(requested).toBe(false);
+});
 test('homepage paid banners count visible impressions on desktop and disappear below desktop width',async({page},testInfo)=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  let issued=0,impressions=0;
