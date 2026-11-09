@@ -144,6 +144,16 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install website dependencies
         run: pnpm install --frozen-lockfile
+      - name: Compute exact ONNX WASM cache key
+        id: onnx-wasm-key
+        run: |
+          node --test tests/onnx-wasm-cache.test.mjs
+          echo "key=$(node scripts/optimize-onnx-wasm.mjs --cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore optimized ONNX WASM
+        uses: actions/cache@v4
+        with:
+          path: .cache/onnx-wasm/${{ steps.onnx-wasm-key.outputs.key }}
+          key: ${{ steps.onnx-wasm-key.outputs.key }}
       - name: Build and verify website
         env:
           PUBLIC_SITE_URL: https://safeimagetools.com
