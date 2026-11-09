@@ -20,7 +20,8 @@ export function isDodoProviderLink(
   if (typeof value !== "string") return false;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
+    const authority = url.href.slice(url.href.indexOf("://") + 3).split(/[/?#]/, 1)[0];
+    if (url.protocol !== "https:" || authority.includes("@") || url.port) return false;
     if (kind === "checkout") return Boolean(sponsorCheckoutHost(environment) && url.hostname === sponsorCheckoutHost(environment));
     return /^(?:[a-z0-9-]+\.)*dodopayments\.com$/i.test(url.hostname);
   } catch {
