@@ -44,6 +44,30 @@ async function captureMixpanelEvents(page: Page) {
   return events;
 }
 
+for (const route of ["/", "/advertise"]) {
+  test(`defers landing analytics during the first render on ${route}`, async ({ page }) => {
+    const events = await captureMixpanelEvents(page);
+    await page.route("**/api/sponsorship/public", route => route.fulfill({
+      json: {
+        available: 9,
+        total: 10,
+        checkoutEnabled: false,
+        traffic: { available: false, days: [], countries: [] },
+        httpTraffic: { available: false },
+      },
+    }));
+    await page.goto(route);
+    await page.waitForTimeout(1_500);
+    expect(events).toHaveLength(0);
+
+    if (route === "/") {
+      await page.locator('[data-related-tool="true"]').first().click();
+      await expect.poll(() => events.some(event => event.event === "related_tool_clicked")).toBe(true);
+      await expect.poll(() => events.some(event => event.event === "page_viewed" && event.properties.page_path === "/")).toBe(true);
+    }
+  });
+}
+
 function expectOrderedLifecycle(events: CapturedEvent[], expected: string[]) {
   const names = events.map(event => event.event);
   let cursor = -1;

@@ -598,8 +598,9 @@ export function initializeAnalytics(options: AnalyticsInitializationOptions = {}
     };
     scheduledAnalyticsStart = start;
 
-    // Let the first render settle while still sending page views promptly.
-    const timeoutId = window.setTimeout(start, 1200);
+    // Keep the SDK off the initial render path on landing pages. A user action
+    // or page exit promotes the queued page view immediately.
+    const timeoutId = window.setTimeout(start, 3000);
     scheduledAnalyticsCancel = () => window.clearTimeout(timeoutId);
   }).catch(() => {
     // A transient SDK load failure must not disable tracking for the rest of the visit.
