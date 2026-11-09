@@ -111,7 +111,9 @@ test("release provenance is injected into the Dockerfile Railway builds", async 
   const source = await readFile(new URL("../background-service/Dockerfile", import.meta.url), "utf8");
   const bundled = injectReleaseProvenanceDockerfile(source);
   assert.equal(PREMIUM_DOCKERFILE_PATH, "background-service/Dockerfile");
-  assert.match(bundled, /COPY lib\/premium-pricing\.ts lib\/image-preview-settings\.ts lib\/sponsorship-policy\.ts \.\/lib\//);
+  assert.match(bundled, /COPY lib\/premium-pricing\.ts lib\/image-preview-settings\.ts lib\/sponsorship-policy\.ts lib\/sponsorship-contract\.ts \.\/lib\//);
+  const releaseScript = await readFile(new URL("../scripts/prepare-premium-release.mjs", import.meta.url), "utf8");
+  assert.match(releaseScript, /lib\/sponsorship-contract\.ts/);
   assert.match(bundled, /COPY background-service \.\/background-service\nCOPY release-provenance\.json \/app\/release-provenance\.json/);
   assert.throws(() => injectReleaseProvenanceDockerfile("FROM node:24\n"), /background-service copy step/);
 });

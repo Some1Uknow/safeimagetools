@@ -14,7 +14,7 @@ function git(args) {
   return result.stdout;
 }
 
-const tracked = git(["ls-files", "-z", "--", "api", "background-service", "lib/premium-pricing.ts", "lib/image-preview-settings.ts", "lib/sponsorship-policy.ts", "scripts/staging-worker.mjs"])
+const tracked = git(["ls-files", "-z", "--", "api", "background-service", "lib/premium-pricing.ts", "lib/image-preview-settings.ts", "lib/sponsorship-policy.ts", "lib/sponsorship-contract.ts", "scripts/staging-worker.mjs"])
   .split("\0")
   .filter(Boolean)
   .filter(path => ![
@@ -23,7 +23,9 @@ const tracked = git(["ls-files", "-z", "--", "api", "background-service", "lib/p
     "background-service/detector-service.mjs",
     "background-service/detector.railway.json",
   ].includes(path));
-if (!tracked.includes("lib/sponsorship-policy.ts")) throw new Error("Tracked sponsorship policy is missing from the API release source set.");
+for (const required of ["lib/sponsorship-policy.ts", "lib/sponsorship-contract.ts"]) {
+  if (!tracked.includes(required)) throw new Error(`Tracked API dependency is missing from the release source set: ${required}`);
+}
 
 const dirty = git(["status", "--porcelain", "--untracked-files=no", "--", ...tracked]);
 if (dirty.trim()) throw new Error("API release source files must be committed before preparing the bundle.");
