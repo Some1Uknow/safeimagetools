@@ -72,7 +72,7 @@ function WaitlistForm(){
 function countryFlag(code:string){return /^[A-Z]{2}$/.test(code)?String.fromCodePoint(...Array.from(code,c=>127397+c.charCodeAt(0))):'—';}
 function countryLabel(code:string){try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code)??code;}catch{return code;}}
 interface Campaign {id:string;revision:number;destination:string;product_name?:string|null;contact_name?:string|null;contact_email?:string|null;review:string;review_note:string|null;billing_status:string;paid_until:string|null;cancel_at_period_end:boolean;email?:string;findings?:unknown;subscription_id?:string;can_restore_pending?:boolean}
-interface PortalData {campaign:Campaign|null;checkoutReserved:boolean;email:string;admin:boolean;metrics:{impressions:string;clicks:string};waitlist:{opted_in:boolean}|null}
+interface PortalData {campaign:Campaign|null;checkoutReserved:boolean;checkoutPaymentStatus?:string|null;email:string;admin:boolean;metrics:{impressions:string;clicks:string};waitlist:{opted_in:boolean}|null}
 interface WaitlistEntry {email:string;opted_in:boolean;notified_at:string|null}
 interface AdminData {campaigns:Campaign[];settings:{delivery_enabled:boolean;checkout_enabled:boolean};waitlist:WaitlistEntry[];failures:unknown[];attempts:unknown[];jobs:unknown[]}
 export function SponsorPortal(){
@@ -80,7 +80,8 @@ export function SponsorPortal(){
  const [data,setData]=useState<PortalData|null>(null),[inventory,setInventory]=useState<{available:number;checkoutEnabled:boolean}|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [destination,setDestination]=useState(''),[productName,setProductName]=useState('');
  const [checkoutReturn]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).has('payment_id'));
- const confirming=checkoutReturn&&(!data?.campaign||['none','pending'].includes(data.campaign.billing_status));
+ const paymentFailed=data?.checkoutPaymentStatus==='failed';
+ const confirming=!paymentFailed&&checkoutReturn&&(!data?.campaign||['none','pending'].includes(data.campaign.billing_status));
  useEffect(()=>{if(!session||!confirming)return;const timer=setInterval(()=>{void load().catch(()=>setMessage('Payment confirmation is taking longer than usual. Please refresh shortly.'));},3000);const stop=setTimeout(()=>{clearInterval(timer);setMessage('Payment is still being confirmed. Please refresh shortly.');},120000);return()=>{clearInterval(timer);clearTimeout(stop);};},[session,confirming]);
 
  const load=()=>Promise.all([sponsorApi<PortalData>('me'),sponsorApi<SponsorshipPublic>('public')]).then(([me,inv])=>{setData(me);setInventory(inv);setDestination(me.campaign?.destination??'');setProductName(me.campaign?.product_name??'');});
@@ -97,7 +98,7 @@ export function SponsorPortal(){
  if(!session)return <div><p>Use your verified SafeImageTools account to submit a sponsorship or join the waitlist.</p><p><a className="sponsor-button" href="/sign-in?returnTo=%2Fadvertise%2Fportal">Sign in</a> <a href="/sign-up?returnTo=%2Fadvertise%2Fportal">Create an account</a></p></div>;
  return <div className="sponsor-portal">
   <p>Signed in as {data?.email??session.user.email}. <a href="/advertise">Sponsorship details</a>{data?.admin&&<> · <a href="/advertise/admin">Administration</a></>}</p>
-  <p role="status">{message||(confirming?"Confirming your payment… Your ad will stay unpublished until payment and review are complete.":"")}</p>
+  <p role="status">{message||(paymentFailed?"Payment failed. Your ad has not been activated. You can try checkout again.":confirming?"Confirming your payment… Your ad will stay unpublished until payment and review are complete.":"")}</p>
   {data?.campaign&&<section><h2>Your campaign</h2><img src={`/api/sponsorship/preview?id=${data.campaign.id}&v=${data.campaign.revision}`} alt="Your submitted banner" width="220" height="220"/><dl><dt>Product</dt><dd>{data.campaign.product_name??'—'}</dd><dt>Approval</dt><dd>{data.campaign.review}</dd><dt>Subscription</dt><dd>{data.campaign.billing_status}{data.campaign.cancel_at_period_end?' · renewal cancelled':''}</dd><dt>Paid through</dt><dd>{data.campaign.paid_until?new Date(data.campaign.paid_until).toLocaleDateString():'Not yet confirmed'}</dd><dt>Measured impressions / clicks</dt><dd>{data.metrics.impressions} / {data.metrics.clicks}</dd></dl>{data.campaign.review_note&&<p>Review: {data.campaign.review_note}</p>}{data.campaign.billing_status==='active'&&data.campaign.review==='pending'&&<p role="status">Payment confirmed. Your ad is waiting for safety checks and review.</p>}
    {['pending','approved'].includes(data.campaign.review)&&!confirming&&['none','cancelled','expired','failed'].includes(data.campaign.billing_status)&&inventory&&(inventory.available>0||data.checkoutReserved)&&inventory.checkoutEnabled&&<div><p>$39.99 USD per month for up to 3 years, plus applicable tax. Cancel renewal anytime; the term then ends. Rotating inventory; no guaranteed impressions or clicks.</p><button disabled={busy} onClick={()=>act('checkout')}>Continue to $39.99/month checkout</button></div>}
    {data.campaign.billing_status!=='none'&&<p><button disabled={busy} onClick={()=>act('portal')}>Manage billing</button> <button disabled={busy||data.campaign.cancel_at_period_end} onClick={()=>act('cancel')}>Cancel renewal</button></p>}

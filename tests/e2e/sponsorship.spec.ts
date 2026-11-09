@@ -217,3 +217,13 @@ test('admin can restore an eligible suspended campaign to pending without changi
  await expect(page.getByLabel('Decision')).toHaveValue('approved');
  expect(restoreRequest).toMatchObject({id:'qa-campaign',revision:7,review:'pending',note:'Staging QA reset authorized; cancelled sandbox billing preserved.'});
 });
+
+test('failed checkout return shows failure and allows retry without claiming payment confirmation',async({page})=>{
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'failed-advertiser',name:'Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'session',userId:'failed-advertiser',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,checkoutEnabled:true}}));
+ await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{id:'campaign',revision:1,destination:'https://example.com/',review:'pending',billing_status:'none',paid_until:null,cancel_at_period_end:false},checkoutPaymentStatus:'failed',email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
+ await page.goto('/advertise/portal?payment_id=untrusted-return-parameter');
+ await expect(page.getByRole('status').filter({hasText:'Payment failed. Your ad has not been activated.'})).toBeVisible();
+ await expect(page.getByText('Confirming your payment…',{exact:false})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Continue to $39.99/month checkout'})).toBeVisible();
+});

@@ -76,8 +76,13 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    const campaign=r.rows[0]??null;
    const totals=campaign?await pool.query('SELECT coalesce(sum(impressions),0)::text AS impressions,coalesce(sum(clicks),0)::text AS clicks FROM sponsor_daily WHERE campaign_id=$1',[campaign.id]):null;
    const reservation=campaign?await pool.query('SELECT position FROM sponsor_slots WHERE campaign_id=$1',[campaign.id]):null;
+   let checkoutPaymentStatus:string|null=null;
+   if(campaign&&['none','pending'].includes(campaign.billing_status)){
+    const attempt=await pool.query('SELECT session_id FROM sponsor_checkouts WHERE campaign_id=$1 AND id=(SELECT current_attempt_id FROM sponsor_campaigns WHERE id=$1)',[campaign.id]);
+    if(attempt.rows[0]?.session_id)try{const status=await sponsorProvider().checkoutSessions.retrieve(attempt.rows[0].session_id);if(status.id===attempt.rows[0].session_id)checkoutPaymentStatus=status.payment_status??null;}catch{/* Unknown provider outcome must remain unconfirmed. */}
+   }
    const waitlist=await pool.query('SELECT opted_in,notified_at FROM sponsor_waitlist WHERE user_id=$1',[user.id]);
-   return billingJson(res,200,{campaign,checkoutReserved:Boolean(reservation?.rowCount),metrics:totals?.rows[0]??{impressions:'0',clicks:'0'},waitlist:waitlist.rows[0]??null,email:user.email,admin:isAdmin(user.id)});
+   return billingJson(res,200,{campaign,checkoutReserved:Boolean(reservation?.rowCount),checkoutPaymentStatus,metrics:totals?.rows[0]??{impressions:'0',clicks:'0'},waitlist:waitlist.rows[0]??null,email:user.email,admin:isAdmin(user.id)});
   }
   if(action==='preview'&&req.method==='GET'){
    const r=await pool.query(`SELECT optimized_key FROM sponsor_campaigns WHERE id=$1 AND (user_id=$2 OR $3)`,[url.searchParams.get('id'),user.id,isAdmin(user.id)]);

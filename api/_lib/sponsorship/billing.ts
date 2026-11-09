@@ -32,7 +32,16 @@ export async function startCheckout(pool:Pool,campaignId:string,user:{id:string;
  if(!productId)throw new Error('checkout_disabled');
  validateSponsorProduct(await provider.products.retrieve(productId));
  const claim=await reserveSlot(pool,campaignId,randomUUID());
- if(!claim.created){if(claim.state==='pending'&&claim.checkout_url)return {checkoutUrl:claim.checkout_url};throw new Error('checkout_needs_review');}
+ if(!claim.created){
+  if(claim.state==='pending'&&claim.session_id){
+   const status=await provider.checkoutSessions.retrieve(claim.session_id);
+   if(status.id===claim.session_id&&status.payment_status==='failed'){
+    await transaction(pool,async c=>{await inventoryLock(c);await c.query("UPDATE sponsor_slots SET campaign_id=NULL,attempt_id=NULL,reserved_until=NULL WHERE attempt_id=$1 AND EXISTS(SELECT 1 FROM sponsor_checkouts WHERE id=$1 AND state='pending' AND session_id=$2)",[claim.id,claim.session_id]);await c.query("UPDATE sponsor_checkouts SET state='closed',checkout_url=NULL WHERE id=$1 AND state='pending' AND session_id=$2",[claim.id,claim.session_id]);});
+    return startCheckout(pool,campaignId,user,provider);
+   }
+  }
+  if(claim.state==='pending'&&claim.checkout_url)return {checkoutUrl:claim.checkout_url};throw new Error('checkout_needs_review');
+ }
  try{
   const origin=new URL(process.env.BETTER_AUTH_URL!).origin;
   const session=await provider.checkoutSessions.create({

@@ -14,7 +14,7 @@ export async function reserveSlot(pool:Pool,campaignId:string,attemptId:string){
   if(!settings.rows[0]?.checkout_enabled)throw new Error('checkout_disabled');
   const campaign=await c.query("SELECT review,subscription_id,billing_status FROM sponsor_campaigns WHERE id=$1 FOR UPDATE",[campaignId]);
   if(!['pending','approved'].includes(campaign.rows[0]?.review)||(campaign.rows[0]?.subscription_id&&!['cancelled','expired','failed'].includes(campaign.rows[0].billing_status)))throw new Error('campaign_not_eligible');
-  const existing=await c.query('SELECT a.id,a.state,a.checkout_url FROM sponsor_slots s JOIN sponsor_checkouts a ON a.id=s.attempt_id WHERE s.campaign_id=$1',[campaignId]);
+  const existing=await c.query('SELECT a.id,a.state,a.checkout_url,a.session_id FROM sponsor_slots s JOIN sponsor_checkouts a ON a.id=s.attempt_id WHERE s.campaign_id=$1',[campaignId]);
   if(existing.rows[0])return {created:false,...existing.rows[0]};
   const free=await c.query('SELECT position FROM sponsor_slots WHERE campaign_id IS NULL ORDER BY position LIMIT 1 FOR UPDATE');
   if(!free.rows[0])throw new Error('sold_out');
