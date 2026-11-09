@@ -95,6 +95,38 @@ test('homepage popup presents the ad form and keeps traffic optional',async({pag
  await page.screenshot({path:testInfo.outputPath('homepage-sponsorship-form.png')});
  await page.keyboard.press('Escape');await expect(popup).not.toBeVisible();await expect(trigger).toBeFocused();
 });
+test('sponsorship information stays open through an account outage and checkout recovers after retry',async({page})=>{
+ await page.route('**/api/auth/**',route=>route.fulfill({status:503,json:{error:{message:'temporary auth outage'}}}));
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({status:503,json:{error:{message:'temporary sponsorship outage'}}}));
+ await page.goto('/?sponsor=1');
+ const popup=page.getByRole('dialog');await expect(popup).toBeVisible();
+ await expect(popup.getByRole('heading',{name:'Sponsor a position'})).toBeVisible();
+ await expect(popup.getByText(/could not verify your account/i)).toBeVisible();
+ await expect(popup.getByRole('button',{name:'Continue to payment · $39/month'})).toBeDisabled();
+ await expect(popup.getByText('Availability is temporarily unavailable.')).toBeVisible();
+ await expect(popup.getByText(/of 10 positions available/)).toHaveCount(0);
+});
+test('billing and availability outages show retry states and never enable checkout',async({page})=>{
+ const id='retry-advertiser';let billingRequests=0,sponsorRequests=0;
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id,name:'Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'s',userId:id,token:'t',expiresAt:'2027-01-01T00:00:00Z'}}}));
+ await page.route('**/api/billing/status',route=>{billingRequests++;return route.fulfill({status:503,json:{error:{message:'billing outage'}}});});
+ await page.route('**/api/sponsorship/public',route=>{sponsorRequests++;return route.fulfill({status:503,json:{error:{message:'sponsorship outage'}}});});
+ await page.goto('/?sponsor=1');const popup=page.getByRole('dialog');await expect(popup).toBeVisible();
+ await expect(popup.getByText(/could not verify your billing status/i)).toBeVisible();
+ await expect(popup.getByText('Availability is temporarily unavailable.')).toBeVisible();
+ const checkout=popup.getByRole('button',{name:'Continue to payment · $39/month'});await expect(checkout).toBeDisabled();
+ await popup.getByRole('button',{name:'Retry billing check'}).click();
+ await expect.poll(()=>billingRequests).toBeGreaterThanOrEqual(2);await expect.poll(()=>sponsorRequests).toBeGreaterThanOrEqual(2);
+ await expect(checkout).toBeDisabled();
+});
+test('popup handles a simulated sponsor availability request timeout',async({page})=>{
+ await page.addInitScript(()=>{const timeout=AbortSignal.timeout.bind(AbortSignal);AbortSignal.timeout=milliseconds=>timeout(Math.min(milliseconds,25));});
+ await page.route('**/api/sponsorship/public',async route=>{await new Promise(resolve=>setTimeout(resolve,100));try{await route.fulfill({json:publicSnapshot});}catch{/* The simulated client timeout already aborted this response. */}});
+ await page.goto('/?sponsor=1');const popup=page.getByRole('dialog');await expect(popup).toBeVisible();
+ await expect(popup.getByText('Availability is temporarily unavailable.')).toBeVisible();
+ await expect(popup.getByRole('button',{name:'Retry availability'})).toBeVisible();
+ await expect(popup.getByRole('button',{name:'Continue to payment · $39/month'})).toBeDisabled();
+});
 test('Premium homepage suppresses the sponsor row and performs no home ad request',async({page})=>{
  const id='premium-viewer';
  await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id,name:'Premium',email:'premium@test.invalid',emailVerified:true},session:{id:'s',userId:id,token:'t',expiresAt:'2027-01-01T00:00:00Z'}}}));
@@ -136,7 +168,7 @@ test('signed-in advertisers go directly from the popup form to hosted test check
  await popup.getByLabel('Website link').fill('https://example.com/');
  await popup.getByLabel('Your name').fill('Jordan Lee');
  await popup.getByLabel('Contact email').fill('billing@acme.test');
- await expect(popup.getByText('Receipts go to advertiser@test.invalid.',{exact:true})).toBeVisible();
+ await expect(popup.getByText('Billing receipts go to your signed-in account: advertiser@test.invalid.',{exact:true})).toBeVisible();
  const sharp=(await import('sharp')).default;const banner=await sharp({create:{width:300,height:300,channels:3,background:'#4264d8'}}).png().toBuffer();
  await popup.getByLabel('Square banner',{exact:true}).setInputFiles({name:'banner.png',mimeType:'image/png',buffer:banner});
  await popup.getByRole('button',{name:'Continue to payment · $39/month'}).click();

@@ -4,9 +4,16 @@ import type DodoPayments from 'dodopayments';
 import { createDodoClient } from '../dodo-client.ts';
 import { inventoryLock, reserveSlot, transaction } from './store.ts';
 import { providerLink } from './policy.ts';
+import { expectedSponsorDodoMode } from '../../../lib/sponsorship-policy.ts';
+
+export function sponsorCheckoutConfigured(env=process.env) {
+ const expectedMode=expectedSponsorDodoMode(env.PREMIUM_DEPLOYMENT_ENVIRONMENT);
+ return Boolean(expectedMode&&env.DODO_PAYMENTS_ENVIRONMENT===expectedMode&&env.SPONSOR_CHECKOUT_ENABLED==='true'&&
+  env.SPONSOR_DODO_PRODUCT_ID?.trim()&&env.DODO_BUSINESS_ID?.trim()&&env.DODO_PAYMENTS_API_KEY?.trim()&&env.DODO_PAYMENTS_WEBHOOK_KEY?.trim());
+}
 export function sponsorProvider(env=process.env) {
-  // This implementation is intentionally sandbox-only. Live enablement is a separate release decision.
-  if(env.DODO_PAYMENTS_ENVIRONMENT!=='test_mode'||env.PREMIUM_DEPLOYMENT_ENVIRONMENT==='production')throw new Error('sponsor_test_mode_required');
+  const expectedMode=expectedSponsorDodoMode(env.PREMIUM_DEPLOYMENT_ENVIRONMENT);
+  if(!expectedMode||env.DODO_PAYMENTS_ENVIRONMENT!==expectedMode)throw new Error('sponsor_payment_environment_mismatch');
   return createDodoClient(env);
 }
 export function validateSponsorProduct(product: DodoPayments.Products.Product, env=process.env) {
@@ -16,14 +23,16 @@ export function validateSponsorProduct(product: DodoPayments.Products.Product, e
  price.purchasing_power_parity||price.tax_inclusive||(typeof price.discount==='number'&&price.discount!==0)||(price.trial_period_days??0)!==0)throw new Error('sponsor_product_mismatch');
 }
 export async function startCheckout(pool:Pool,campaignId:string,user:{id:string;email:string;name:string},provider=sponsorProvider()) {
- if(process.env.SPONSOR_CHECKOUT_ENABLED!=='true'||!process.env.SPONSOR_DODO_PRODUCT_ID)throw new Error('checkout_disabled');
- validateSponsorProduct(await provider.products.retrieve(process.env.SPONSOR_DODO_PRODUCT_ID));
+ if(!sponsorCheckoutConfigured())throw new Error('checkout_disabled');
+ const productId=process.env.SPONSOR_DODO_PRODUCT_ID;
+ if(!productId)throw new Error('checkout_disabled');
+ validateSponsorProduct(await provider.products.retrieve(productId));
  const claim=await reserveSlot(pool,campaignId,randomUUID());
  if(!claim.created){if(claim.state==='pending'&&claim.checkout_url)return {checkoutUrl:claim.checkout_url};throw new Error('checkout_needs_review');}
  try{
   const origin=new URL(process.env.BETTER_AUTH_URL!).origin;
   const session=await provider.checkoutSessions.create({
-   product_cart:[{product_id:process.env.SPONSOR_DODO_PRODUCT_ID,quantity:1}],
+   product_cart:[{product_id:productId,quantity:1}],
    customer:{email:user.email,name:user.name},billing_currency:'USD',subscription_data:{trial_period_days:0},
    metadata:{sponsor_campaign_id:campaignId,sponsor_attempt_id:claim.id,sponsor_user_id:user.id},
    return_url:`${origin}/advertise/portal`,cancel_url:`${origin}/advertise/portal`,

@@ -27,14 +27,20 @@ export async function controlSession(action, minutes = 60, { request, now = Date
   // Persist expiry before waking compute, so the watchdog can recover interrupted starts.
   await set(LEASE, decision.expires);
   const active = instance.activeDeployments.find(d => d.status === 'SUCCESS' && !d.deploymentStopped);
-  if (active) await set(IMAGE, active.id);
+  if (active) {
+    await set(IMAGE, active.id);
+    log(`Staging deployment active: ${active.id}`);
+  }
   else {
     const id = vars[IMAGE] || instance.latestDeployment?.id;
     if (!id) throw new Error('No staging image available to resume');
     const verified = await request('query($id:String!){deployment(id:$id){id projectId environmentId serviceId}}', { id });
     assertScope(verified.deployment);
     const result = await request('mutation($id:String!){deploymentRedeploy(id:$id,usePreviousImageTag:true){id}}', { id });
-    log(`Staging deployment started: ${result.deploymentRedeploy.id}`);
+    const deploymentId = result.deploymentRedeploy?.id;
+    if (typeof deploymentId !== 'string' || !deploymentId) throw new Error('Railway did not return the staging deployment ID');
+    await set(IMAGE, deploymentId);
+    log(`Staging deployment started: ${deploymentId}`);
   }
   log(`Staging session expires at ${decision.expires}`);
 }

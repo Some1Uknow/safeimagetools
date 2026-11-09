@@ -16,7 +16,7 @@ import {ingestHttpTraffic,httpTrafficSnapshot} from '../../api/_lib/sponsorship/
 import {trafficSnapshot,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
 import {screeningRequest} from '../../api/_lib/sponsorship/moderation.ts';
 configurePremiumTestEnvironment();
-Object.assign(process.env,{SPONSOR_RUNTIME_ENABLED:'true',SPONSOR_CHECKOUT_ENABLED:'true',SPONSOR_DODO_PRODUCT_ID:'test_sponsor_product',DODO_BUSINESS_ID:'test_sponsor_business',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test_key',DODO_PAYMENTS_WEBHOOK_KEY:'whsec_'+Buffer.from('sponsor-test-secret-123456789').toString('base64')});
+Object.assign(process.env,{PREMIUM_DEPLOYMENT_ENVIRONMENT:'staging',SPONSOR_RUNTIME_ENABLED:'true',SPONSOR_CHECKOUT_ENABLED:'true',SPONSOR_DODO_PRODUCT_ID:'test_sponsor_product',DODO_BUSINESS_ID:'test_sponsor_business',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test_key',DODO_PAYMENTS_WEBHOOK_KEY:'whsec_'+Buffer.from('sponsor-test-secret-123456789').toString('base64')});
 const pool=new pg.Pool({connectionString:requireImageTestDatabase(),max:20});
 async function campaign(review='approved'){
  const id=randomUUID(),userId=randomUUID();await pool.query('INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,$2,$3,true)',[userId,'Sponsor',`${userId}@test.invalid`]);

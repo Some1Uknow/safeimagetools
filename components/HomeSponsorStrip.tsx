@@ -20,23 +20,26 @@ export default function HomeSponsorStrip(){
  useEffect(()=>{const media=matchMedia('(min-width: 1280px)');const update=()=>setDesktop(media.matches);update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
  const signedIn=Boolean(billing.session.data?.user);
- const permitted=!billing.loading&&!billing.error&&(!signedIn||Boolean(billing.data&&!billing.data.premiumActive));
- useEffect(()=>{if(permitted&&new URLSearchParams(location.search).get('sponsor')==='1'){setOpen(true);const url=new URL(location.href);url.searchParams.delete('sponsor');history.replaceState({},'',url.pathname+url.search+url.hash);}},[permitted]);
+ const sessionReady=!billing.session.isPending&&!billing.session.error;
+ const knownPremium=Boolean(signedIn&&billing.data?.userId===billing.session.data?.user.id&&billing.data?.premiumActive===true);
+ const paidEligibilityKnown=!signedIn||Boolean(billing.data&&billing.data.userId===billing.session.data?.user.id&&!billing.error);
+ const canDeliverAds=sessionReady&&!billing.error&&paidEligibilityKnown&&(!signedIn||!billing.data?.premiumActive);
+ useEffect(()=>{if(new URLSearchParams(location.search).get('sponsor')==='1'){setOpen(true);const url=new URL(location.href);url.searchParams.delete('sponsor');history.replaceState({},'',url.pathname+url.search+url.hash);}},[]);
  useEffect(()=>{
-  if(!permitted||!desktop||document.visibilityState!=='visible'||navigator.webdriver)return;
+  if(!canDeliverAds||!desktop||document.visibilityState!=='visible'||navigator.webdriver)return;
   let live=true;
-  sponsorApi('home-slots',{path:'/',desktop:true}).then(r=>{if(live)setAds(Array.isArray(r.ads)?r.ads:[]);}).catch(()=>{});
+  sponsorApi<{ads:HomeAd[]}>('home-slots',{path:'/',desktop:true}).then(r=>{if(live)setAds(Array.isArray(r.ads)?r.ads:[]);}).catch(()=>{});
   return()=>{live=false;};
- },[permitted,desktop]);
+ },[canDeliverAds,desktop]);
  useEffect(()=>{
   const modal=dialog.current;
-  if(!open||!permitted||!modal)return;
+  if(!open||!modal)return;
   const previous=document.body.style.overflow;
   modal.showModal();document.body.style.overflow='hidden';
   return()=>{modal.close();document.body.style.overflow=previous;trigger.current?.focus();};
- },[open,permitted]);
+ },[open]);
  // Render the empty positions in the initial HTML; paid delivery still waits for eligibility.
- if(!billing.loading&&!permitted)return null;
+ if(knownPremium)return null;
  return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
   <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39/month</span></div>
   <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{

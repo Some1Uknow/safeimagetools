@@ -3,9 +3,11 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   assertStagingImageAssetResponse,
+  assertStagingApiRelease,
   assertStagingPageResponse,
   assertStagingRuntimeResponse,
   assertUnauthenticatedStagingSessionResponse,
+  hasSponsorshipPublicStatus,
   hasStagingPlansPayload,
   validateStagingBackendEnv,
 } from "../scripts/verify-staging-runtime.mjs";
@@ -57,6 +59,27 @@ test("staging public site URL is fixed to the new Worker", () => {
   assert.deepEqual(validateStagingPublicSiteUrl("https://safeimagetools-staging.raghu250407.workers.dev"), []);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools-candidate.raghu250407.workers.dev").length > 0);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools.com").length > 0);
+});
+
+test("staging API provenance must match the exact source commit and complete bundle digest", async () => {
+  const sourceCommit = "a".repeat(40);
+  const sourceTreeSha256 = "b".repeat(64);
+  const releaseId = `${sourceCommit.slice(0, 12)}-${sourceTreeSha256.slice(0, 12)}`;
+  const release = await assertStagingApiRelease(new Response(JSON.stringify({
+    ok: true,
+    release: { sourceCommit, sourceTreeSha256, releaseId },
+  }), { status: 200 }), sourceCommit);
+  assert.equal(release.releaseId, releaseId);
+  await assert.rejects(assertStagingApiRelease(new Response(JSON.stringify({
+    ok: true,
+    release: { sourceCommit: "c".repeat(40), sourceTreeSha256, releaseId },
+  }), { status: 200 }), sourceCommit), /exact deployed source SHA/);
+  assert.equal(hasSponsorshipPublicStatus({ total: 10, available: 10, checkoutEnabled: false }), true);
+  for (const status of [
+    { total: 10, available: 11, checkoutEnabled: true },
+    { total: 10, available: 0, checkoutEnabled: "false" },
+    { total: 9, available: 0, checkoutEnabled: false },
+  ]) assert.equal(hasSponsorshipPublicStatus(status), false);
 });
 
 test("staging API proxy origin is fixed to the Railway staging service", () => {

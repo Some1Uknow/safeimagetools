@@ -9,7 +9,7 @@ import { trafficSnapshot } from '../../_lib/sponsorship/traffic.ts';
 import { digest, inventoryLock, issueAd, issueHomeAds, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
 import { eligiblePath, isAdmin, isAutomated, providerLink } from '../../_lib/sponsorship/policy.ts';
 import { joinWaitlist, notifyWaitlist, reviewCampaign, submitCampaign } from '../../_lib/sponsorship/service.ts';
-import { sponsorProvider, startCheckout } from '../../_lib/sponsorship/billing.ts';
+import { sponsorCheckoutConfigured, sponsorProvider, startCheckout } from '../../_lib/sponsorship/billing.ts';
 async function body(req:IncomingMessage):Promise<Record<string,unknown>>{
  const chunks:Buffer[]=[];let size=0;
  for await(const chunk of req){const b=Buffer.from(chunk);size+=b.length;if(size>720000)throw new Error('body_too_large');chunks.push(b);}
@@ -27,7 +27,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   if(req.method==='GET'&&action==='public'){
    const inventory=await pool.query('SELECT count(*) FILTER(WHERE campaign_id IS NULL)::int AS available FROM sponsor_slots');
    const settings=await pool.query('SELECT checkout_enabled FROM sponsor_settings');
-   return billingJson(res,200,{traffic:await trafficSnapshot(pool),httpTraffic:await httpTrafficSnapshot(pool),available:inventory.rows[0].available,total:10,checkoutEnabled:settings.rows[0].checkout_enabled&&process.env.SPONSOR_CHECKOUT_ENABLED==='true'&&process.env.DODO_PAYMENTS_ENVIRONMENT==='test_mode'});
+   return billingJson(res,200,{traffic:await trafficSnapshot(pool),httpTraffic:await httpTrafficSnapshot(pool),available:inventory.rows[0].available,total:10,checkoutEnabled:Boolean(settings.rows[0]?.checkout_enabled&&sponsorCheckoutConfigured())});
   }
   if(req.method==='POST'&&action==='unsubscribe'){
    const b=await body(req);if(typeof b.token!=='string'||!/^[\w-]{43}$/.test(b.token))throw new Error('invalid_token');
@@ -93,7 +93,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   const b=await body(req);
   if(action==='apply'){
    const settings=await pool.query('SELECT checkout_enabled FROM sponsor_settings');
-   if(process.env.SPONSOR_CHECKOUT_ENABLED!=='true'||!settings.rows[0]?.checkout_enabled)throw new Error('checkout_disabled');
+   if(!sponsorCheckoutConfigured()||!settings.rows[0]?.checkout_enabled)throw new Error('checkout_disabled');
    const existing=await pool.query('SELECT c.id,c.billing_status,s.attempt_id FROM sponsor_campaigns c LEFT JOIN sponsor_slots s ON s.campaign_id=c.id WHERE c.user_id=$1',[user.id]);
    const campaign=existing.rows[0];
    if(campaign&&!['none','cancelled','expired','failed'].includes(campaign.billing_status))throw new Error('campaign_has_subscription');
