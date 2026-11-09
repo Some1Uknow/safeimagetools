@@ -193,3 +193,27 @@ test('checkout return waits for server payment confirmation before showing revie
  confirmed=true;
  await expect(page.getByRole('status').filter({hasText:'Payment confirmed. Your ad is waiting for safety checks and review.'})).toBeVisible();
 });
+
+test('admin can restore an eligible suspended campaign to pending without changing cancelled billing',async({page})=>{
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'sponsor-admin',name:'Sponsor Admin',email:'admin@test.invalid',emailVerified:true},session:{id:'session',userId:'sponsor-admin',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
+ let campaign={id:'qa-campaign',revision:7,destination:'https://example.com/',product_name:'Staging QA listing',contact_name:'QA Contact',contact_email:'team@example.com',email:'advertiser@test.invalid',review:'suspended',review_note:'Staging QA: verify suspension.',billing_status:'cancelled',subscription_id:'sub_cancelled_test',paid_until:null,cancel_at_period_end:false,findings:{},can_restore_pending:true};
+ let restoreRequest:Record<string,unknown>|null=null;
+ await page.route('**/api/sponsorship/admin',route=>route.fulfill({json:{campaigns:[campaign],settings:{delivery_enabled:true,checkout_enabled:true},waitlist:[],failures:[],attempts:[],jobs:[]}}));
+ await page.route('**/api/sponsorship/preview?*',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=','base64')}));
+ await page.route('**/api/sponsorship/admin-review',async route=>{
+  const requestBody=route.request().postDataJSON() as Record<string,unknown>;
+  restoreRequest=requestBody;
+  campaign={...campaign,review:'pending',review_note:String(requestBody.note),findings:{},can_restore_pending:false};
+  await route.fulfill({json:{updated:true}});
+ });
+ await page.goto('/advertise/admin');
+ await expect(page.getByRole('heading',{name:'Sponsorship administration'})).toBeVisible();
+ await expect(page.getByText('Billing stays unchanged; a new payment, fresh screening and approval are still required before an ad can run.')).toBeVisible();
+ await page.getByLabel('Decision').selectOption('pending');
+ await page.getByLabel('Review note (visible to advertiser)').fill('Staging QA reset authorized; cancelled sandbox billing preserved.');
+ await page.getByRole('button',{name:'Save decision'}).click();
+ await expect(page.getByText('pending · cancelled · revision 7')).toBeVisible();
+ await expect(page.getByText('sub_cancelled_test · No confirmed paid period')).toBeVisible();
+ await expect(page.getByLabel('Decision')).toHaveValue('approved');
+ expect(restoreRequest).toMatchObject({id:'qa-campaign',revision:7,review:'pending',note:'Staging QA reset authorized; cancelled sandbox billing preserved.'});
+});

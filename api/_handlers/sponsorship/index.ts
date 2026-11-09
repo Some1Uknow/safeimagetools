@@ -85,7 +85,12 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    res.setHeader('Content-Type','image/png');res.end(await createImageStorage().get(r.rows[0].optimized_key,512*1024));return;
   }
   if(action==='admin'&&req.method==='GET'){
-   const campaigns=await pool.query(`SELECT c.id,c.user_id,u.email,c.revision,c.destination,c.product_name,c.contact_name,c.contact_email,c.review,c.findings,c.screened_at,c.review_note,c.billing_status,c.subscription_id,c.paid_until,c.cancel_at_period_end FROM sponsor_campaigns c JOIN "user" u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200`);
+   const campaigns=await pool.query(`SELECT c.id,c.user_id,u.email,c.revision,c.destination,c.product_name,c.contact_name,c.contact_email,c.review,c.findings,c.screened_at,c.review_note,c.billing_status,c.subscription_id,c.paid_until,c.cancel_at_period_end,
+    (c.review='suspended' AND c.billing_status IN ('none','cancelled','expired','failed') AND (c.paid_until IS NULL OR c.paid_until<=now())
+     AND NOT EXISTS(SELECT 1 FROM sponsor_slots s WHERE s.campaign_id=c.id)
+     AND NOT EXISTS(SELECT 1 FROM sponsor_checkouts a WHERE a.campaign_id=c.id AND a.state IN ('creating','pending','unknown'))
+     AND NOT EXISTS(SELECT 1 FROM sponsor_events e WHERE e.campaign_id=c.id AND e.state<>'done')) AS can_restore_pending
+    FROM sponsor_campaigns c JOIN "user" u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200`);
    const settings=await pool.query('SELECT * FROM sponsor_settings');
    const waitlist=await pool.query('SELECT email,opted_in,notified_at FROM sponsor_waitlist ORDER BY created_at LIMIT 200');
    const failures=await pool.query("SELECT webhook_id,subscription_id,state,attempts,safe_error FROM sponsor_events WHERE state<>'done' ORDER BY received_at DESC LIMIT 100");
