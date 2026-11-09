@@ -4,9 +4,9 @@ Both staging and production CI cache only the optimized ONNX Runtime asyncify WA
 
 The exact cache key includes the original WASM and matching runtime glue hashes, ONNX package metadata, Binaryen version and executable hash, optimization flags, optimizer script hash, OS, architecture and Node major version. Unrelated application edits do not invalidate it. There are no broad restore keys.
 
-On a hit, the script checks the source identity, manifest, optimized output checksum, WASM header and size below 25 MiB, then installs the cached output at the asset path emitted by the current build. Browser inference tests remain responsible for runtime behavior. The cache is not proof that inference is correct.
+On a hit, the script checks the source identity, manifest, optimized output checksum, WASM header, runtime validation and size below 25 MiB, then installs the cached output at the asset path emitted by the current build. Browser inference tests remain responsible for runtime behavior. The cache is not proof that inference is correct.
 
-On a miss, the existing `-Oz --all-features` optimizer runs and writes a manifest after the output. Astro must emit a fresh source asset before this step; calling the optimizer twice against an already modified dist file intentionally fails.
+On a miss, the `-Oz --all-features --disable-compact-imports` optimizer runs and writes a manifest after the output. Astro must emit a fresh source asset before this step; calling the optimizer twice against an already modified dist file intentionally fails.
 
 Local builds use the same cache under `.cache/onnx-wasm/` (gitignored). GitHub saves the exact key's directory after a successful job. No models, user images, secrets or environment-specific frontend builds are cached.
 
@@ -23,3 +23,7 @@ Corrupt entries are rejected and regenerated locally. GitHub cache entries are i
 - Inspect cold and warm GitHub run step durations; unchanged browser/test durations are expected. This change removes repeated optimization, not tests.
 
 The earlier slow staging run 42636159805 spent about 14m33s optimizing WASM, while Astro itself took about eight seconds. Savings depend on runner speed and cache availability; do not report a fixed pipeline duration until measured.
+
+## Compatibility guard
+
+Binaryen 132 with unrestricted `--all-features` emits compact imports. The tested Chromium rejects that output unless an experimental flag is enabled; the standard detector fallback hid this pre-existing issue. Compact imports are now explicitly disabled, and both fresh and restored outputs must pass `WebAssembly.validate` before publication. No models, scoring or calibration changed. Browser fallback is also tested separately.

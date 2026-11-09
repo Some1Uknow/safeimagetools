@@ -100,3 +100,9 @@ test("ambiguous build output is rejected instead of selecting the wrong asset", 
   await writeFile(join(f.root, "dist/_astro", `${sourceName}-another.wasm`), original);
   await assert.rejects(optimizeWasm(f), /found 2/);
 });
+
+test("a valid header is insufficient: malformed WASM sections are rejected", async t => {
+  const f = await fixture(t);
+  await assert.rejects(optimizeWasm({ ...f, optimize: async (_input, output) => writeFile(output, Buffer.concat([wasm, Buffer.from([2, 1, 127])])) }), /runtime validation/);
+  assert.deepEqual(await readFile(f.input), original);
+});

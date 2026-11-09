@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const optimizationFlags = ["-Oz", "--all-features"];
+export const optimizationFlags = ["-Oz", "--all-features", "--disable-compact-imports"];
 export const maxAssetBytes = 25 * 1024 * 1024;
 const sourceName = "ort-wasm-simd-threaded.asyncify";
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -43,6 +43,7 @@ function assertWasm(bytes) {
     throw new Error("Invalid WebAssembly header.");
   }
   if (bytes.length >= maxAssetBytes) throw new Error(`Optimized WASM is ${bytes.length} bytes, not below the 25 MiB asset limit.`);
+  if (!WebAssembly.validate(bytes)) throw new Error("Optimized WebAssembly fails runtime validation; refusing to cache or deploy it.");
 }
 
 async function runOptimizer(input, output, root) {
