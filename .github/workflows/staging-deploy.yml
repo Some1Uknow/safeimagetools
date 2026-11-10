@@ -113,6 +113,7 @@ jobs:
         run: |
           pnpm test:runtime
           pnpm test:monetization
+          node --experimental-strip-types --test tests/premium/auth-default-callback.test.mjs
           pnpm test:sponsorship
           pnpm test:e2e:sponsorship
           node --test tests/analytics-output.test.mjs
