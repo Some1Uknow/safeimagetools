@@ -61,14 +61,27 @@ export async function moderatePending(pool:Pool){
 }
 export async function reviewCampaign(pool:Pool,actor:string,body:Record<string,unknown>){
  if(!isAdmin(actor))throw new Error('forbidden');
- if(!['approved','rejected','suspended'].includes(String(body.review))||typeof body.id!=='string'||!Number.isInteger(body.revision)||typeof body.note!=='string'||body.note.trim().length<5||body.note.length>1000)throw new Error('invalid_review');
+ if(!['approved','rejected','suspended','pending'].includes(String(body.review))||typeof body.id!=='string'||!Number.isInteger(body.revision)||typeof body.note!=='string'||body.note.trim().length<5||body.note.length>1000)throw new Error('invalid_review');
  const note=body.note.trim();
  return transaction(pool,async c=>{
   await inventoryLock(c);
   const r=await c.query('SELECT * FROM sponsor_campaigns WHERE id=$1 AND revision=$2 FOR UPDATE',[body.id,body.revision]);
   const row=r.rows[0];if(!row)throw new Error('revision_conflict');
+  if(body.review==='pending'){
+   const inactiveBilling=['none','cancelled','expired','failed'].includes(String(row.billing_status));
+   const paidThrough=row.paid_until?new Date(row.paid_until).getTime():0;
+   if(row.review!=='suspended'||!inactiveBilling||(paidThrough&&paidThrough>Date.now()))throw new Error('campaign_not_eligible');
+   const state=await c.query(`SELECT
+    EXISTS(SELECT 1 FROM sponsor_slots WHERE campaign_id=$1) AS has_reserved_slot,
+    EXISTS(SELECT 1 FROM sponsor_checkouts WHERE campaign_id=$1 AND state IN ('creating','pending','unknown')) AS has_open_checkout,
+    EXISTS(SELECT 1 FROM sponsor_events WHERE campaign_id=$1 AND state<>'done') AS has_unresolved_event`,[body.id]);
+   const blockers=state.rows[0];
+   if(blockers?.has_reserved_slot||blockers?.has_open_checkout||blockers?.has_unresolved_event)throw new Error('campaign_not_eligible');
+  }
   if(body.review==='approved'&&(!screeningClear(row.findings)||!row.screened_at||new Date(row.screened_at).getTime()<Date.now()-86400000||body.websiteReviewed!==true||body.bannerReviewed!==true))throw new Error('review_not_ready');
-  await c.query('UPDATE sponsor_campaigns SET review=$2,reviewed_by=$3,review_note=$4,updated_at=now() WHERE id=$1',[body.id,body.review,actor,note]);
+  await c.query(`UPDATE sponsor_campaigns SET review=$2,reviewed_by=$3,review_note=$4,
+   findings=CASE WHEN $2='pending' THEN '{}'::jsonb ELSE findings END,
+   screened_at=CASE WHEN $2='pending' THEN NULL ELSE screened_at END,updated_at=now() WHERE id=$1`,[body.id,body.review,actor,note]);
   await c.query('INSERT INTO sponsor_audit(actor,action,campaign_id,revision,note) VALUES($1,$2,$3,$4,$5)',[actor,body.review,body.id,body.revision,note]);
   return {updated:true};
  });

@@ -1,19 +1,19 @@
 import { captureAnalyticsEvent, initializeAnalytics, type ToolAnalyticsContext } from "../../lib/analytics";
 
+const deferInitialLandingAnalytics = window.location.pathname === "/" || window.location.pathname === "/advertise";
 let lastPageViewPath: string | null = null;
 function trackPageView() {
   const pagePath = window.location.pathname;
   if (lastPageViewPath === pagePath) return;
   const isFirstPageView = lastPageViewPath === null;
   lastPageViewPath = pagePath;
-  const deferInitialHomepageLoad = isFirstPageView && pagePath === "/";
-  void captureAnalyticsEvent("page_viewed", { page_path: pagePath }, true, { defer: deferInitialHomepageLoad });
+  const deferInitialPageView = isFirstPageView && deferInitialLandingAnalytics;
+  void captureAnalyticsEvent("page_viewed", { page_path: pagePath }, true, { defer: deferInitialPageView });
 }
 
-// Persist the homepage view synchronously, then load the SDK after the first
-// render settles. Tool pages initialize immediately; any interaction captured
-// before the homepage delay promotes initialization immediately.
-void initializeAnalytics({ defer: window.location.pathname === "/" });
+// Persist the initial landing page view synchronously, then load the SDK after
+// the first render settles. User actions and page exits promote initialization.
+void initializeAnalytics({ defer: deferInitialLandingAnalytics });
 trackPageView();
 document.addEventListener("astro:page-load", trackPageView);
 document.addEventListener("astro:after-swap", trackPageView);

@@ -25,6 +25,7 @@ on:
       - "src/pages/llms.txt.ts"
       - "package.json"
       - "pnpm-lock.yaml"
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -143,20 +144,32 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install website dependencies
         run: pnpm install --frozen-lockfile
+      - name: Compute exact ONNX WASM cache key
+        id: onnx-wasm-key
+        run: |
+          node --test tests/onnx-wasm-cache.test.mjs
+          echo "key=$(node scripts/optimize-onnx-wasm.mjs --cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore optimized ONNX WASM
+        uses: actions/cache@v4
+        with:
+          path: .cache/onnx-wasm/${{ steps.onnx-wasm-key.outputs.key }}
+          key: ${{ steps.onnx-wasm-key.outputs.key }}
       - name: Build and verify website
         env:
           PUBLIC_SITE_URL: https://safeimagetools.com
           PUBLIC_DEPLOYMENT_ENVIRONMENT: production
+          # A repository variable keeps the release state across ordinary main pushes.
+          PUBLIC_SPONSORSHIP_RELEASE_ENABLED: ${{ vars.PUBLIC_SPONSORSHIP_RELEASE_ENABLED == 'true' && 'true' || 'false' }}
           PUBLIC_RELEASE_VERSION: ${{ github.sha }}
           PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
           PUBLIC_CLARITY_PROJECT_ID: zakhwjzy4v
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if { [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; } && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             test -n "$PUBLIC_MIXPANEL_TOKEN" || { echo "::error::PUBLIC_MIXPANEL_TOKEN is required for production analytics."; exit 1; }
           fi
           pnpm build:ci
       - name: Verify production analytics assets
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           PUBLIC_MIXPANEL_TOKEN: ${{ secrets.PUBLIC_MIXPANEL_TOKEN }}
         run: node scripts/verify-analytics-output.mjs
@@ -166,7 +179,7 @@ jobs:
           pnpm test:runtime
           node --test tests/analytics-output.test.mjs
       - name: Upload production assets
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: safeimagetools-site-dist
@@ -178,7 +191,7 @@ jobs:
     name: Cloudflare production deploy
     if: >-
       always() &&
-      github.event_name == 'push' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == 'refs/heads/main' &&
       needs.changes.result == 'success' &&
       needs.changes.outputs.site == 'true' &&

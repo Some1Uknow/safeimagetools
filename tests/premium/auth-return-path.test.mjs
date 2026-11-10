@@ -20,9 +20,12 @@ test("normal Google sign-in return paths are allowed and unsupported paths stay 
   assert.equal(payload.provider, "google");
   assert.equal(isAllowedAuthReturnPath(payload.callbackURL), true);
   assert.equal(isAllowedAuthReturnPath(payload.errorCallbackURL), true);
+  assert.equal(isAllowedAuthReturnPath("/"), true, "Better Auth's default verification return must work");
 
   for (const unsupported of [
     "/not-allowlisted",
+    "/?next=https://attacker.example",
+    "/#https://attacker.example",
     "https://attacker.example",
     "//attacker.example",
     "/%2f%2fattacker.example",

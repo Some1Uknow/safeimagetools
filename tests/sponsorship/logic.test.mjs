@@ -4,7 +4,8 @@ import sharp from 'sharp';
 import {parseDay,summarizeTraffic,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
 import {destinationUrl,eligiblePath,isAutomated,isAdmin,SPONSOR_HOST,SPONSOR_SITE_TAG} from '../../api/_lib/sponsorship/policy.ts';
 import {optimizeBanner,redirectChain,screen,screeningClear,publicIPv4,webRisk,scanner} from '../../api/_lib/sponsorship/moderation.ts';
-import {sponsorProvider,validateSponsorProduct} from '../../api/_lib/sponsorship/billing.ts';
+import {sponsorCheckoutConfigured,sponsorProvider,validateSponsorProduct} from '../../api/_lib/sponsorship/billing.ts';
+import {expectedSponsorDodoMode,isDodoProviderLink,publicSponsorshipReleaseEnabled} from '../../lib/sponsorship-policy.ts';
 const group=(count=12,country='US',sampleInterval=1)=>({count,avg:{sampleInterval},dimensions:{date:'2026-11-05',countryName:country,requestHost:SPONSOR_HOST,siteTag:SPONSOR_SITE_TAG}});
 test('exhausted shared screening budgets prevent provider requests and publication',async()=>{
  let calls=0;const fetcher=async()=>{calls++;throw Error('must not call provider');};
@@ -56,8 +57,30 @@ test('placement, bots, admin and live-payment guards',()=>{
  for(const p of ['/resize-image','/billing/success','/fr/guides/test','/guides','/account'])assert.equal(eligiblePath(p),false);
  assert(isAutomated({'user-agent':'Googlebot'}));assert(isAutomated({'user-agent':'Mozilla',purpose:'prefetch'}));assert.equal(isAutomated({'user-agent':'Mozilla'}),false);
  assert.equal(isAdmin('u',{SPONSOR_ADMIN_USER_IDS:'other'}),false);assert.equal(isAdmin('u',{SPONSOR_ADMIN_USER_IDS:'u'}),true);
- assert.throws(()=>sponsorProvider({DODO_PAYMENTS_ENVIRONMENT:'live_mode'}));
+ assert.throws(()=>sponsorProvider({PREMIUM_DEPLOYMENT_ENVIRONMENT:'staging',DODO_PAYMENTS_ENVIRONMENT:'live_mode'}),/sponsor_payment_environment_mismatch/);
+ assert.throws(()=>sponsorProvider({PREMIUM_DEPLOYMENT_ENVIRONMENT:'production',DODO_PAYMENTS_ENVIRONMENT:'test_mode'}),/sponsor_payment_environment_mismatch/);
+ assert.throws(()=>sponsorProvider({PREMIUM_DEPLOYMENT_ENVIRONMENT:'preview',DODO_PAYMENTS_ENVIRONMENT:'test_mode'}),/sponsor_payment_environment_mismatch/);
  const env={SPONSOR_DODO_PRODUCT_ID:'test_product',DODO_BUSINESS_ID:'test_business'};
- const product={product_id:'test_product',business_id:'test_business',is_recurring:true,price:{type:'recurring_price',price:3900,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',discount:0,trial_period_days:0}};
- validateSponsorProduct(product,env);assert.throws(()=>validateSponsorProduct({...product,price:{...product.price,price:390}},env));
+ const product={product_id:'test_product',business_id:'test_business',is_recurring:true,price:{type:'recurring_price',price:3999,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',subscription_period_count:3,subscription_period_interval:'Year',discount:0,discount_bps:0,purchasing_power_parity:false,tax_inclusive:false,trial_period_days:0}};
+ validateSponsorProduct(product,env);
+ for(const price of [{price:3900},{subscription_period_count:1},{subscription_period_interval:'Month'},{discount_bps:100},{purchasing_power_parity:true},{tax_inclusive:true},{trial_period_days:7}])assert.throws(()=>validateSponsorProduct({...product,price:{...product.price,...price}},env));
+});
+test('sponsorship billing mode and hosted checkout links are bound to deployment environment',()=>{
+ assert.equal(expectedSponsorDodoMode('staging'),'test_mode');
+ assert.equal(expectedSponsorDodoMode('production'),'live_mode');
+ assert.equal(expectedSponsorDodoMode('preview'),null);
+ const configured={PREMIUM_DEPLOYMENT_ENVIRONMENT:'staging',DODO_PAYMENTS_ENVIRONMENT:'test_mode',SPONSOR_CHECKOUT_ENABLED:'true',SPONSOR_DODO_PRODUCT_ID:'product',DODO_BUSINESS_ID:'business',DODO_PAYMENTS_API_KEY:'key',DODO_PAYMENTS_WEBHOOK_KEY:'webhook'};
+ assert.equal(sponsorCheckoutConfigured(configured),true);
+ assert.equal(sponsorCheckoutConfigured({...configured,PREMIUM_DEPLOYMENT_ENVIRONMENT:'production'}),false);
+ assert.equal(sponsorCheckoutConfigured({...configured,SPONSOR_CHECKOUT_ENABLED:'false'}),false);
+ assert.equal(isDodoProviderLink('https://test.checkout.dodopayments.com/session/abc','checkout','staging'),true);
+ assert.equal(isDodoProviderLink('https://checkout.dodopayments.com/session/abc','checkout','production'),true);
+ for(const url of ['https://test.checkout.dodopayments.com.evil.test/session/abc','https://sub.test.checkout.dodopayments.com/session/abc','http://checkout.dodopayments.com/session/abc','https://user@checkout.dodopayments.com/session/abc','https://checkout.dodopayments.com:444/session/abc']) {
+  assert.equal(isDodoProviderLink(url,'checkout','production'),false,url);
+ }
+ assert.equal(isDodoProviderLink('https://checkout.dodopayments.com/session/abc','checkout','staging'),false);
+ assert.equal(isDodoProviderLink('https://customer.dodopayments.com/portal/abc','portal','production'),true);
+ assert.equal(isDodoProviderLink('https://dodopayments.com.evil.test/portal','portal','production'),false);
+ assert.equal(publicSponsorshipReleaseEnabled('true'),true);
+ for(const value of [undefined,'false','TRUE',true,1])assert.equal(publicSponsorshipReleaseEnabled(value),false);
 });

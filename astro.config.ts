@@ -1,10 +1,13 @@
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
+import { applyVercelPreviewDefaults } from "./lib/build-environment";
 import { validateToolDefinitions } from "./lib/tools";
 import { localeDefinitions } from "./lib/i18n/locales";
 
 const localSiteUrl = "http://localhost:4321";
+
+applyVercelPreviewDefaults(process.env);
 
 function resolveSiteUrl(isProductionBuild: boolean): string {
   const configuredSiteUrl = process.env.PUBLIC_SITE_URL?.trim();

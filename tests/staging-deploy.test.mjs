@@ -3,9 +3,11 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   assertStagingImageAssetResponse,
+  assertStagingApiRelease,
   assertStagingPageResponse,
   assertStagingRuntimeResponse,
   assertUnauthenticatedStagingSessionResponse,
+  hasSponsorshipPublicStatus,
   hasStagingPlansPayload,
   validateStagingBackendEnv,
 } from "../scripts/verify-staging-runtime.mjs";
@@ -16,6 +18,11 @@ import {
   validateStagingRailwayOrigin,
   verifyRemoteStagingTarget,
 } from "../scripts/verify-staging-deploy.mjs";
+import {
+  injectReleaseProvenanceDockerfile,
+  PREMIUM_DOCKERFILE_PATH,
+} from "../scripts/release-provenance-dockerfile.mjs";
+import { applyVercelPreviewDefaults } from "../lib/build-environment.ts";
 
 const config = JSON.parse(await readFile(new URL("../wrangler.staging.jsonc", import.meta.url), "utf8"));
 const plansPayload = {
@@ -53,10 +60,62 @@ test("staging runs on every change and production runs when database migrations 
   assert.equal(migrationFilters.length, 2, "production-checks.yml must include migrations in its PR and push path filters");
 });
 
+test("production sponsorship UI release state persists across ordinary main builds", async () => {
+  const production = await readFile(new URL("../.github/workflows/production-checks.yml", import.meta.url), "utf8");
+  assert.match(production, /PUBLIC_SPONSORSHIP_RELEASE_ENABLED:\s*\$\{\{\s*vars\.PUBLIC_SPONSORSHIP_RELEASE_ENABLED\s*==\s*'true'/);
+  assert.doesNotMatch(production, /inputs\.enable_sponsorship_ui/, "a one-run dispatch input would reset the UI on the next main push");
+});
+
 test("staging public site URL is fixed to the new Worker", () => {
   assert.deepEqual(validateStagingPublicSiteUrl("https://safeimagetools-staging.raghu250407.workers.dev"), []);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools-candidate.raghu250407.workers.dev").length > 0);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools.com").length > 0);
+});
+
+test("Vercel previews use their own origin and stay noindex with sponsorship disabled", () => {
+  const preview = { VERCEL_ENV: "preview", VERCEL_URL: "iluvimg-staging-abc.vercel.app" };
+  applyVercelPreviewDefaults(preview);
+  assert.equal(preview.PUBLIC_SITE_URL, "https://iluvimg-staging-abc.vercel.app");
+  assert.equal(preview.PUBLIC_DEPLOYMENT_ENVIRONMENT, "staging");
+  assert.equal(preview.PUBLIC_SPONSORSHIP_RELEASE_ENABLED, "false");
+
+  const production = { VERCEL_ENV: "production", PUBLIC_SITE_URL: "https://safeimagetools.com" };
+  applyVercelPreviewDefaults(production);
+  assert.equal(production.PUBLIC_SITE_URL, "https://safeimagetools.com");
+  assert.equal(production.PUBLIC_DEPLOYMENT_ENVIRONMENT, undefined);
+});
+
+test("staging API provenance must match the exact source commit and complete bundle digest", async () => {
+  const sourceCommit = "a".repeat(40);
+  const sourceTreeSha256 = "b".repeat(64);
+  const releaseId = `${sourceCommit.slice(0, 12)}-${sourceTreeSha256.slice(0, 12)}`;
+  const release = await assertStagingApiRelease(new Response(JSON.stringify({
+    ok: true,
+    release: { sourceCommit, sourceTreeSha256, releaseId },
+  }), { status: 200 }), sourceCommit);
+  assert.equal(release.sourceCommit, sourceCommit);
+  assert.equal(release.releaseId, releaseId);
+  await assert.rejects(assertStagingApiRelease(new Response(JSON.stringify({
+    ok: true,
+    release: { sourceCommit: "c".repeat(40), sourceTreeSha256, releaseId },
+  }), { status: 200 }), sourceCommit), /exact deployed source SHA/);
+  assert.equal(hasSponsorshipPublicStatus({ total: 10, available: 10, checkoutEnabled: false }), true);
+  for (const status of [
+    { total: 10, available: 11, checkoutEnabled: true },
+    { total: 10, available: 0, checkoutEnabled: "false" },
+    { total: 9, available: 0, checkoutEnabled: false },
+  ]) assert.equal(hasSponsorshipPublicStatus(status), false);
+});
+
+test("release provenance is injected into the Dockerfile Railway builds", async () => {
+  const source = await readFile(new URL("../background-service/Dockerfile", import.meta.url), "utf8");
+  const bundled = injectReleaseProvenanceDockerfile(source);
+  assert.equal(PREMIUM_DOCKERFILE_PATH, "background-service/Dockerfile");
+  assert.match(bundled, /COPY lib\/premium-pricing\.ts lib\/image-preview-settings\.ts lib\/sponsorship-policy\.ts lib\/sponsorship-contract\.ts \.\/lib\//);
+  const releaseScript = await readFile(new URL("../scripts/prepare-premium-release.mjs", import.meta.url), "utf8");
+  assert.match(releaseScript, /lib\/sponsorship-contract\.ts/);
+  assert.match(bundled, /COPY background-service \.\/background-service\nCOPY release-provenance\.json \/app\/release-provenance\.json/);
+  assert.throws(() => injectReleaseProvenanceDockerfile("FROM node:24\n"), /background-service copy step/);
 });
 
 test("staging API proxy origin is fixed to the Railway staging service", () => {

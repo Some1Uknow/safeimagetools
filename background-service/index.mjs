@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 import { fork } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -35,6 +36,15 @@ try {
 }
 
 const safeVersion = (process.env.PREMIUM_BUILD_VERSION ?? "local").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 80) || "local";
+let releaseProvenance = { sourceCommit: null, releaseId: null, sourceTreeSha256: null };
+try {
+  const manifest = JSON.parse(await readFile(new URL("../release-provenance.json", import.meta.url), "utf8"));
+  releaseProvenance = {
+    sourceCommit: typeof manifest.sourceCommit === "string" ? manifest.sourceCommit : null,
+    releaseId: typeof manifest.releaseId === "string" ? manifest.releaseId : null,
+    sourceTreeSha256: typeof manifest.sourceTreeSha256 === "string" ? manifest.sourceTreeSha256 : null,
+  };
+} catch { /* Local development and older releases have no bundle manifest. */ }
 const healthPort = Number(process.env.PORT ?? process.env.PREMIUM_WORKER_HEALTH_PORT ?? 4346);
 const healthHost = process.env.PREMIUM_WORKER_HEALTH_HOST?.trim() || (process.env.NODE_ENV === "test" ? "127.0.0.1" : "0.0.0.0");
 if (!new Set(["127.0.0.1", "::1", "0.0.0.0"]).has(healthHost)) throw new Error("premium_health_host_invalid");
@@ -275,6 +285,7 @@ const server = createServer(async (request, response) => {
       imageReady: row?.image_ready === true,
       imageCircuitOpen: row?.image_circuit_open === true,
       version: row?.safe_version ?? safeVersion,
+      release: releaseProvenance,
     }));
   } catch {
     response.writeHead(503, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({ ok: false, parent: "unavailable" }));

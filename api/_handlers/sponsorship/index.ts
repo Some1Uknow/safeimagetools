@@ -9,7 +9,7 @@ import { trafficSnapshot } from '../../_lib/sponsorship/traffic.ts';
 import { digest, inventoryLock, issueAd, issueHomeAds, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
 import { eligiblePath, isAdmin, isAutomated, providerLink } from '../../_lib/sponsorship/policy.ts';
 import { joinWaitlist, notifyWaitlist, reviewCampaign, submitCampaign } from '../../_lib/sponsorship/service.ts';
-import { sponsorProvider, startCheckout } from '../../_lib/sponsorship/billing.ts';
+import { sponsorCheckoutConfigured, sponsorProvider, startCheckout } from '../../_lib/sponsorship/billing.ts';
 async function body(req:IncomingMessage):Promise<Record<string,unknown>>{
  const chunks:Buffer[]=[];let size=0;
  for await(const chunk of req){const b=Buffer.from(chunk);size+=b.length;if(size>720000)throw new Error('body_too_large');chunks.push(b);}
@@ -27,7 +27,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   if(req.method==='GET'&&action==='public'){
    const inventory=await pool.query('SELECT count(*) FILTER(WHERE campaign_id IS NULL)::int AS available FROM sponsor_slots');
    const settings=await pool.query('SELECT checkout_enabled FROM sponsor_settings');
-   return billingJson(res,200,{traffic:await trafficSnapshot(pool),httpTraffic:await httpTrafficSnapshot(pool),available:inventory.rows[0].available,total:10,checkoutEnabled:settings.rows[0].checkout_enabled&&process.env.SPONSOR_CHECKOUT_ENABLED==='true'&&process.env.DODO_PAYMENTS_ENVIRONMENT==='test_mode'});
+   return billingJson(res,200,{traffic:await trafficSnapshot(pool),httpTraffic:await httpTrafficSnapshot(pool),available:inventory.rows[0].available,total:10,checkoutEnabled:Boolean(settings.rows[0]?.checkout_enabled&&sponsorCheckoutConfigured())});
   }
   if(req.method==='POST'&&action==='unsubscribe'){
    const b=await body(req);if(typeof b.token!=='string'||!/^[\w-]{43}$/.test(b.token))throw new Error('invalid_token');
@@ -37,10 +37,15 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    if(isAutomated(req.headers))return billingJson(res,200,{ad:null});
    // Server-side Premium check fails closed when auth or entitlements are unavailable.
    let user=null;try{user=await requireVerifiedUser(req);}catch(e){if(!(e instanceof Error)||!('status' in e)||e.status!==401)throw e;}
-   if(user&&(await getAccessSnapshot(pool,user.id)).premiumActive)return billingJson(res,200,{ad:null});
+   if(user){
+    const access=await getAccessSnapshot(pool,user.id);
+    // A stale subscription record could have changed since its last verified provider event.
+    // Keep the user out of paid placements until Premium eligibility is current.
+    if(access.premiumActive||(!access.accessFresh&&access.subscriptionState!==null))return billingJson(res,200,action==='home-slots'?{ads:[]}:{ad:null});
+   }
    if(action==='home-slots'&&req.method==='POST'){
     const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
-    if(b.path!=='/'||b.desktop!==true||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[]});
+    if(b.path!=='/'||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[]});
     const limited=await consumeRateLimits([{scope:'sponsor-home-global',identity:'all',limit:600,windowSeconds:60}]);
     return billingJson(res,200,{ads:limited.allowed?await issueHomeAds(pool):[]});
    }
@@ -71,8 +76,13 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    const campaign=r.rows[0]??null;
    const totals=campaign?await pool.query('SELECT coalesce(sum(impressions),0)::text AS impressions,coalesce(sum(clicks),0)::text AS clicks FROM sponsor_daily WHERE campaign_id=$1',[campaign.id]):null;
    const reservation=campaign?await pool.query('SELECT position FROM sponsor_slots WHERE campaign_id=$1',[campaign.id]):null;
+   let checkoutPaymentStatus:string|null=null;
+   if(campaign&&['none','pending'].includes(campaign.billing_status)){
+    const attempt=await pool.query('SELECT session_id FROM sponsor_checkouts WHERE campaign_id=$1 AND id=(SELECT current_attempt_id FROM sponsor_campaigns WHERE id=$1)',[campaign.id]);
+    if(attempt.rows[0]?.session_id)try{const status=await sponsorProvider().checkoutSessions.retrieve(attempt.rows[0].session_id);if(status.id===attempt.rows[0].session_id)checkoutPaymentStatus=status.payment_status??null;}catch{/* Unknown provider outcome must remain unconfirmed. */}
+   }
    const waitlist=await pool.query('SELECT opted_in,notified_at FROM sponsor_waitlist WHERE user_id=$1',[user.id]);
-   return billingJson(res,200,{campaign,checkoutReserved:Boolean(reservation?.rowCount),metrics:totals?.rows[0]??{impressions:'0',clicks:'0'},waitlist:waitlist.rows[0]??null,email:user.email,admin:isAdmin(user.id)});
+   return billingJson(res,200,{campaign,checkoutReserved:Boolean(reservation?.rowCount),checkoutPaymentStatus,metrics:totals?.rows[0]??{impressions:'0',clicks:'0'},waitlist:waitlist.rows[0]??null,email:user.email,admin:isAdmin(user.id)});
   }
   if(action==='preview'&&req.method==='GET'){
    const r=await pool.query(`SELECT optimized_key FROM sponsor_campaigns WHERE id=$1 AND (user_id=$2 OR $3)`,[url.searchParams.get('id'),user.id,isAdmin(user.id)]);
@@ -80,7 +90,12 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    res.setHeader('Content-Type','image/png');res.end(await createImageStorage().get(r.rows[0].optimized_key,512*1024));return;
   }
   if(action==='admin'&&req.method==='GET'){
-   const campaigns=await pool.query(`SELECT c.id,c.user_id,u.email,c.revision,c.destination,c.product_name,c.contact_name,c.contact_email,c.review,c.findings,c.screened_at,c.review_note,c.billing_status,c.subscription_id,c.paid_until,c.cancel_at_period_end FROM sponsor_campaigns c JOIN "user" u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200`);
+   const campaigns=await pool.query(`SELECT c.id,c.user_id,u.email,c.revision,c.destination,c.product_name,c.contact_name,c.contact_email,c.review,c.findings,c.screened_at,c.review_note,c.billing_status,c.subscription_id,c.paid_until,c.cancel_at_period_end,
+    (c.review='suspended' AND c.billing_status IN ('none','cancelled','expired','failed') AND (c.paid_until IS NULL OR c.paid_until<=now())
+     AND NOT EXISTS(SELECT 1 FROM sponsor_slots s WHERE s.campaign_id=c.id)
+     AND NOT EXISTS(SELECT 1 FROM sponsor_checkouts a WHERE a.campaign_id=c.id AND a.state IN ('creating','pending','unknown'))
+     AND NOT EXISTS(SELECT 1 FROM sponsor_events e WHERE e.campaign_id=c.id AND e.state<>'done')) AS can_restore_pending
+    FROM sponsor_campaigns c JOIN "user" u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200`);
    const settings=await pool.query('SELECT * FROM sponsor_settings');
    const waitlist=await pool.query('SELECT email,opted_in,notified_at FROM sponsor_waitlist ORDER BY created_at LIMIT 200');
    const failures=await pool.query("SELECT webhook_id,subscription_id,state,attempts,safe_error FROM sponsor_events WHERE state<>'done' ORDER BY received_at DESC LIMIT 100");
@@ -93,7 +108,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   const b=await body(req);
   if(action==='apply'){
    const settings=await pool.query('SELECT checkout_enabled FROM sponsor_settings');
-   if(process.env.SPONSOR_CHECKOUT_ENABLED!=='true'||!settings.rows[0]?.checkout_enabled)throw new Error('checkout_disabled');
+   if(!sponsorCheckoutConfigured()||!settings.rows[0]?.checkout_enabled)throw new Error('checkout_disabled');
    const existing=await pool.query('SELECT c.id,c.billing_status,s.attempt_id FROM sponsor_campaigns c LEFT JOIN sponsor_slots s ON s.campaign_id=c.id WHERE c.user_id=$1',[user.id]);
    const campaign=existing.rows[0];
    if(campaign&&!['none','cancelled','expired','failed'].includes(campaign.billing_status))throw new Error('campaign_has_subscription');

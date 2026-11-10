@@ -68,3 +68,6 @@ yarn-error.log*
 # Cloudflare local credentials and generated state
 .dev.vars*
 .wrangler/
+
+# Reproducible optimized ONNX build output
+/.cache/onnx-wasm/

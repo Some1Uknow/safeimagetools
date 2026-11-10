@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect, inViewport } from "./helpers";
 import { startSessionHttpFixture } from "../support/session-http-fixture";
-import type { Page } from "@playwright/test";
+import { test as outageTest, type Page } from "@playwright/test";
 
 const user = { id: "dashboard-user", name: "Alex Morgan", email: "alex.morgan.with.a.long.address@example.test", emailVerified: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
 async function account(page: Page, emailPassword = false) {
@@ -134,4 +134,14 @@ test("wordmark artwork is centered and batch tools are easy to find", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(nav.getByRole("link", { name: "Bulk Image Resizer", exact: true })).toBeVisible();
   await screenshot(page, info.project.name, "navigation");
+});
+
+outageTest('account menu remains navigable during a session service outage', async ({page}) => {
+  await page.route('**/api/auth/get-session', route => route.fulfill({status:503,json:{error:'temporarily unavailable'}}));
+  await page.goto('/');
+  const nav=page.getByRole('navigation',{name:'Primary'});
+  await nav.getByLabel('Your account',{exact:true}).click();
+  await expect(nav.getByText('We couldn’t check your account. Please retry.')).toBeVisible();
+  await expect(nav.getByRole('link',{name:'Account settings',exact:true})).toHaveAttribute('href','/account#profile');
+  await expect(nav.getByRole('button',{name:'Retry account check'})).toBeVisible();
 });

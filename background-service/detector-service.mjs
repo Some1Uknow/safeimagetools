@@ -81,10 +81,12 @@ const [detectraBytes, frontierBytes] = await Promise.all([
   loadVerifiedModel(FRONTIER_MODEL_PATH, FRONTIER_MODEL_SHA256),
 ]);
 const detectraInitT0 = performance.now();
-const detectra = await ort.InferenceSession.create(detectraBytes, { executionProviders: ["cpu"], graphOptimizationLevel: "all" });
+// Match the dedicated one-vCPU service; host-sized thread pools contend under its CPU quota.
+const sessionOptions = { executionProviders: ["cpu"], graphOptimizationLevel: "all", intraOpNumThreads: 1, interOpNumThreads: 1 };
+const detectra = await ort.InferenceSession.create(detectraBytes, sessionOptions);
 const detectraInitMs = Math.round(performance.now() - detectraInitT0);
 const frontierInitT0 = performance.now();
-const frontier = await ort.InferenceSession.create(frontierBytes, { executionProviders: ["cpu"], graphOptimizationLevel: "all" });
+const frontier = await ort.InferenceSession.create(frontierBytes, sessionOptions);
 const frontierInitMs = Math.round(performance.now() - frontierInitT0);
 const bootMs = Math.round(performance.now() - bootT0);
 

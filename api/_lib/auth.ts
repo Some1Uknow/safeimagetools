@@ -39,6 +39,7 @@ if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
 }
 
 const allowedReturnPaths = new Set([
+  "/",
   "/advertise/portal",
   "/advertise/admin",
   "/background-remover",

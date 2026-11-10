@@ -315,10 +315,14 @@
 }
 
 .sponsor-creative {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   aspect-ratio: 1;
-  padding: 0;
+  padding: 10px 6px;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -330,8 +334,10 @@
 
 .sponsor-creative img {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 7px;
   object-fit: contain;
 }
 
@@ -404,7 +410,7 @@
   outline-offset: -3px;
 }
 
-.home-sponsor-box > button > span {
+.home-sponsor-box > button:not(.sponsor-creative) > span {
   font-size: 26px;
   font-weight: 300;
 }
@@ -785,3 +791,15 @@
 @media(max-width:600px){.sponsor-form-fields,.sponsor-form-contact{grid-template-columns:1fr;gap:12px;}}
 
 .sponsor-checkout-form a { text-decoration:underline; text-underline-offset:3px; }
+
+.sponsor-creative .sponsor-product-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sit-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}

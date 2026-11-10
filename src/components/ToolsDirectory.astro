@@ -8,9 +8,11 @@ import ToolCatalogueCard from "./ToolCatalogueCard.astro";
 import ToolIcon from "./ToolIcon.astro";
 import { getLocaleFromPath } from "../../lib/i18n/locales";
 import { localizeHref } from "../../lib/i18n/routes";
+import { publicSponsorshipReleaseEnabled } from "../../lib/sponsorship-policy.ts";
 
 interface Props { showSponsors?: boolean }
 const { showSponsors = false } = Astro.props;
+const sponsorshipReleaseEnabled = publicSponsorshipReleaseEnabled(import.meta.env.PUBLIC_SPONSORSHIP_RELEASE_ENABLED);
 const allCatalogueTools = getCatalogueToolDefinitions();
 let catalogueOrder = 0;
 const locale = getLocaleFromPath(Astro.url.pathname);
@@ -68,7 +70,7 @@ const popularEntries = popularSlugs
       Working with multiple images? <a href={localizeHref("/bulk-tools", locale)} class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
     </p>
 
-    {showSponsors && import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging" && <HomeSponsorStrip client:load />}
+    {showSponsors && sponsorshipReleaseEnabled && <HomeSponsorStrip client:load />}
     <div class="sit-catalogue-search">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <circle cx="10.8" cy="10.8" r="6.3"></circle>

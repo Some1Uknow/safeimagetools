@@ -34,7 +34,7 @@ The reference layouts informed the lightweight flow; they do not establish safet
 
 - Apply migrations 012/013 to staging Neon, configure the server-only analytics/scanner/Web Risk credentials, and confirm the durable daily refresh in the deployed process.
 - Add the owner's verified account ID to `SPONSOR_ADMIN_USER_IDS`; configure and test existing email sign-in/delivery.
-- Create/configure a dedicated Dodo **sandbox** monthly USD $39 product and test webhook secret. Run actual hosted sandbox checkout, payment pending/active/failure, renewal, cancellation/expiry and billing portal flows.
+- Configure a dedicated Dodo **sandbox** USD $39.99 monthly product with a three-year subscription term and a test webhook secret. Run hosted sandbox checkout, payment pending/active/failure, renewal, cancellation/expiry and billing portal flows.
 - Qualify Cloudflare Scanner and Google Web Risk responses, including unsafe URLs/redirects; confirm private originals and reviewed optimized assets on staging storage.
 - Confirm authenticated advertiser/admin behavior against deployed auth, then enable database checkout/delivery toggles deliberately.
 

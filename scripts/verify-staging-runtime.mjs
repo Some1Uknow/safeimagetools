@@ -138,6 +138,23 @@ export async function assertUnauthenticatedStagingSessionResponse(response) {
   return true;
 }
 
+export async function assertStagingApiRelease(response, expectedSourceCommit) {
+  if (response.status !== 200) throw new Error(`Staging API health returned HTTP ${response.status}.`);
+  let body;
+  try { body = await response.json(); } catch { throw new Error("Staging API health returned unreadable JSON."); }
+  const release = body?.release;
+  if (body?.ok !== true || release?.sourceCommit !== expectedSourceCommit ||
+      !/^[a-f0-9]{64}$/i.test(release?.sourceTreeSha256 ?? "") ||
+      release?.releaseId !== `${expectedSourceCommit.slice(0, 12)}-${release.sourceTreeSha256.slice(0, 12)}`) {
+    throw new Error("Staging API health did not report the exact deployed source SHA and source tree digest.");
+  }
+  return release;
+}
+
+export function hasSponsorshipPublicStatus(value) {
+  return Boolean(value && value.total === 10 && Number.isInteger(value.available) && value.available >= 0 && value.available <= 10 && typeof value.checkoutEnabled === "boolean");
+}
+
 function originHost(value) {
   try {
     return new URL(value).hostname;
@@ -275,11 +292,23 @@ async function main() {
     logStagingProbe(plansHeaders);
     const billingMode = await assertStagingRuntimeResponse(plans);
 
+    const apiHealth = await fetch(new URL("/health", STAGING_RAILWAY_ORIGIN), { signal: AbortSignal.timeout(15_000) });
+    const apiRelease = await assertStagingApiRelease(apiHealth, process.env.GITHUB_SHA);
+    console.log(`staging_api_release=${apiRelease.releaseId} source=${apiRelease.sourceCommit}`);
+
+    const sponsorship = await fetchStaging("/api/sponsorship/public", { accept: "application/json" });
+    if (!sponsorship.ok) throw new Error(`Staging sponsorship public status returned HTTP ${sponsorship.status}.`);
+    const publicStatus = await sponsorship.json();
+    if (!hasSponsorshipPublicStatus(publicStatus)) {
+      throw new Error("Staging sponsorship public status returned an invalid inventory or checkout contract.");
+    }
+    console.log(`staging_sponsorship_public=ok available=${publicStatus.available}/10 checkout_enabled=${publicStatus.checkoutEnabled}`);
+
     const session = await fetchStaging("/api/auth/get-session", { accept: "application/json" });
     await assertUnauthenticatedStagingSessionResponse(session);
     console.log("staging_auth_endpoint_ok=unauthenticated-read-only");
 
-    console.log(`Staging smoke passed: pages=${pages.length}, billing=${billingMode}, commit=${process.env.GITHUB_SHA ?? "unknown"}.`);
+    console.log(`Staging smoke passed: pages=${pages.length}, billing=${billingMode}, api_source=${apiRelease.sourceCommit}.`);
   } catch (error) {
     console.error("::error::Staging post-deploy smoke failed.");
     console.error(error instanceof Error ? error.message : "staging post-deploy assertion failed");

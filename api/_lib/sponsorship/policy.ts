@@ -1,3 +1,5 @@
+import { isDodoProviderLink } from '../../../lib/sponsorship-policy.ts';
+
 export const SPONSOR_HOST = 'safeimagetools.com';
 export const SPONSOR_SITE_TAG = '09d46d7f43e845a2bf8575829b1551cb';
 export const SLOT_COUNT = 10;
@@ -24,11 +26,6 @@ export function destinationUrl(input: unknown): string {
 export function isAdmin(userId: string, env = process.env): boolean {
   return (env.SPONSOR_ADMIN_USER_IDS ?? '').split(',').map(v => v.trim()).filter(Boolean).includes(userId);
 }
-export function providerLink(value: unknown, kind: 'checkout' | 'portal'): value is string {
-  if (typeof value !== 'string') return false;
-  try {
-    const u = new URL(value);
-    return u.protocol === 'https:' && !u.username && !u.password && !u.port &&
-      (kind === 'checkout' ? u.hostname === 'test.checkout.dodopayments.com' : /^(?:[a-z0-9-]+\.)*dodopayments\.com$/.test(u.hostname));
-  } catch { return false; }
+export function providerLink(value: unknown, kind: 'checkout' | 'portal', env=process.env): value is string {
+  return isDodoProviderLink(value, kind, env.PREMIUM_DEPLOYMENT_ENVIRONMENT);
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useBillingState } from '../lib/billing-state';
 import SponsorCheckoutForm from './SponsorCheckoutForm';
 import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
-interface HomeAd {position:number;token:string;asset:string}
+interface HomeAd {position:number;token:string;asset:string;productName:string}
 function SponsorTrafficDisclosure(){
  const [expanded,setExpanded]=useState(false);
  return <div className="sponsor-traffic-toggle">
@@ -16,41 +16,48 @@ function SponsorTrafficDisclosure(){
 }
 export default function HomeSponsorStrip(){
  const billing=useBillingState();
- const [ads,setAds]=useState<HomeAd[]>([]),[open,setOpen]=useState(false),[desktop,setDesktop]=useState(false);
- useEffect(()=>{const media=matchMedia('(min-width: 1280px)');const update=()=>setDesktop(media.matches);update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
+ const [ads,setAds]=useState<HomeAd[]>([]),[open,setOpen]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
  const signedIn=Boolean(billing.session.data?.user);
- const permitted=!billing.loading&&!billing.error&&(!signedIn||Boolean(billing.data&&!billing.data.premiumActive));
- useEffect(()=>{if(permitted&&new URLSearchParams(location.search).get('sponsor')==='1'){setOpen(true);const url=new URL(location.href);url.searchParams.delete('sponsor');history.replaceState({},'',url.pathname+url.search+url.hash);}},[permitted]);
+ const sessionReady=!billing.session.isPending&&!billing.session.error;
+ const knownPremium=Boolean(signedIn&&billing.data?.userId===billing.session.data?.user.id&&billing.data?.premiumActive===true);
+ const paidEligibilityKnown=!signedIn||Boolean(billing.data&&billing.data.userId===billing.session.data?.user.id&&!billing.error&&(billing.data.subscriptionState===null||billing.data.accessFresh===true));
+ const canDeliverAds=sessionReady&&!billing.error&&paidEligibilityKnown&&(!signedIn||!billing.data?.premiumActive);
+ useEffect(()=>{if(new URLSearchParams(location.search).get('sponsor')==='1'){setOpen(true);const url=new URL(location.href);url.searchParams.delete('sponsor');history.replaceState({},'',url.pathname+url.search+url.hash);}},[]);
  useEffect(()=>{
-  if(!permitted||!desktop||document.visibilityState!=='visible'||navigator.webdriver)return;
-  let live=true;
-  sponsorApi('home-slots',{path:'/',desktop:true}).then(r=>{if(live)setAds(Array.isArray(r.ads)?r.ads:[]);}).catch(()=>{});
-  return()=>{live=false;};
- },[permitted,desktop]);
+  if(!canDeliverAds)return;
+  let live=true,requested=false;
+  const load=()=>{
+   if(!live||requested||document.visibilityState!=='visible'||navigator.webdriver)return;
+   requested=true;
+   sponsorApi<{ads:HomeAd[]}>('home-slots',{path:'/'}).then(r=>{if(live)setAds(Array.isArray(r.ads)?r.ads:[]);}).catch(()=>{requested=false;});
+  };
+  load();document.addEventListener('visibilitychange',load);window.addEventListener('focus',load);
+  return()=>{live=false;document.removeEventListener('visibilitychange',load);window.removeEventListener('focus',load);};
+ },[canDeliverAds]);
  useEffect(()=>{
   const modal=dialog.current;
-  if(!open||!permitted||!modal)return;
+  if(!open||!modal)return;
   const previous=document.body.style.overflow;
   modal.showModal();document.body.style.overflow='hidden';
   return()=>{modal.close();document.body.style.overflow=previous;trigger.current?.focus();};
- },[open,permitted]);
+ },[open]);
  // Render the empty positions in the initial HTML; paid delivery still waits for eligibility.
- if(!billing.loading&&!permitted)return null;
+ if(knownPremium)return null;
  return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
-  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39/month</span></div>
+  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39.99/month</span></div>
   <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
-   const ad=desktop?ads.find(a=>a.position===i+1):undefined;
-   return <div className="home-sponsor-box" key={i}>{ad?<SponsorBanner ad={ad} label={`Visit sponsor in position ${i+1}`}/>:<button type="button" aria-label={`Sponsor position ${i+1}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button>}</div>;
+   const ad=ads.find(a=>a.position===i+1);
+   return <div className="home-sponsor-box" key={i}>{ad?<SponsorBanner ad={ad} desktopOnly={false} label={`Visit sponsor in position ${i+1}`}/>:<button type="button" aria-label={`Sponsor position ${i+1}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button>}</div>;
   })}</div>
   <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
     <div className="sponsor-popup-heading">
      <h2 id="sponsor-popup-title">Sponsor a position</h2>
-     <p className="sponsor-popup-price">$39 <span>USD / month</span></p>
+     <p className="sponsor-popup-price">$39.99 <span>USD / month</span></p>
     </div>
     <p className="sponsor-popup-offer">Your square banner can appear in the homepage and English guide rotations.</p>
-    <p className="sponsor-small sponsor-popup-disclosure">Ten shared desktop positions. Renews monthly until cancelled. Tax is added at checkout. Premium is ad-free.</p>
+    <p className="sponsor-small sponsor-popup-disclosure">Ten shared positions. Billed monthly for up to 3 years; the term then ends. Cancel renewal anytime. Tax is added at checkout. Premium is ad-free.</p>
     <div className="sponsor-cf-credit"><span>Traffic data by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="64" height="22"/></div>
     {open&&<SponsorTrafficDisclosure/>}
     {open&&<SponsorCheckoutForm/>}

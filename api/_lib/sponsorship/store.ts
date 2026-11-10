@@ -14,7 +14,7 @@ export async function reserveSlot(pool:Pool,campaignId:string,attemptId:string){
   if(!settings.rows[0]?.checkout_enabled)throw new Error('checkout_disabled');
   const campaign=await c.query("SELECT review,subscription_id,billing_status FROM sponsor_campaigns WHERE id=$1 FOR UPDATE",[campaignId]);
   if(!['pending','approved'].includes(campaign.rows[0]?.review)||(campaign.rows[0]?.subscription_id&&!['cancelled','expired','failed'].includes(campaign.rows[0].billing_status)))throw new Error('campaign_not_eligible');
-  const existing=await c.query('SELECT a.id,a.state,a.checkout_url FROM sponsor_slots s JOIN sponsor_checkouts a ON a.id=s.attempt_id WHERE s.campaign_id=$1',[campaignId]);
+  const existing=await c.query('SELECT a.id,a.state,a.checkout_url,a.session_id FROM sponsor_slots s JOIN sponsor_checkouts a ON a.id=s.attempt_id WHERE s.campaign_id=$1',[campaignId]);
   if(existing.rows[0])return {created:false,...existing.rows[0]};
   const free=await c.query('SELECT position FROM sponsor_slots WHERE campaign_id IS NULL ORDER BY position LIMIT 1 FOR UPDATE');
   if(!free.rows[0])throw new Error('sold_out');
@@ -31,12 +31,12 @@ export async function issueAd(pool:Pool,path:string){
   await inventoryLock(c);
   const setting=await c.query('SELECT delivery_enabled FROM sponsor_settings');
   if(!setting.rows[0]?.delivery_enabled)return null;
-  const r=await c.query(`SELECT c.id,c.revision FROM sponsor_campaigns c JOIN sponsor_slots s ON s.campaign_id=c.id WHERE ${paidEligibleSql} ORDER BY c.last_served_at NULLS FIRST,c.id LIMIT 1 FOR UPDATE OF c`);
+  const r=await c.query(`SELECT c.id,c.revision,c.product_name FROM sponsor_campaigns c JOIN sponsor_slots s ON s.campaign_id=c.id WHERE ${paidEligibleSql} ORDER BY c.last_served_at NULLS FIRST,c.id LIMIT 1 FOR UPDATE OF c`);
   const row=r.rows[0];if(!row)return null;
   const token=permit();await c.query("INSERT INTO sponsor_permits(token_hash,campaign_id,revision,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[digest(token),row.id,row.revision]);
   await c.query('UPDATE sponsor_campaigns SET served=served+1,last_served_at=clock_timestamp() WHERE id=$1',[row.id]);
   void path;
-  return {token,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`};
+  return {token,productName:row.product_name,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`};
  });
 }
 export async function recordEvent(pool:Pool,token:string,kind:'impression'|'click'){
@@ -54,11 +54,11 @@ export async function issueHomeAds(pool:Pool){
   await inventoryLock(c);
   const settings=await c.query('SELECT delivery_enabled FROM sponsor_settings');
   if(!settings.rows[0]?.delivery_enabled)return [];
-  const campaigns=await c.query(`SELECT c.id,c.revision,s.position FROM sponsor_campaigns c JOIN sponsor_slots s ON s.campaign_id=c.id WHERE ${paidEligibleSql} ORDER BY s.position LIMIT 10 FOR UPDATE OF c`);
+  const campaigns=await c.query(`SELECT c.id,c.revision,c.product_name,s.position FROM sponsor_campaigns c JOIN sponsor_slots s ON s.campaign_id=c.id WHERE ${paidEligibleSql} ORDER BY s.position LIMIT 10 FOR UPDATE OF c`);
   const ads=[];
   for(const row of campaigns.rows){
    const token=permit();await c.query("INSERT INTO sponsor_permits(token_hash,campaign_id,revision,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[digest(token),row.id,row.revision]);
-   ads.push({position:row.position,token,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`});
+   ads.push({position:row.position,token,productName:row.product_name,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`});
   }
   return ads;
  });

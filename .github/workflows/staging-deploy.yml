@@ -38,6 +38,7 @@ jobs:
     env:
       PUBLIC_SITE_URL: https://safeimagetools-staging.raghu250407.workers.dev
       PUBLIC_DEPLOYMENT_ENVIRONMENT: staging
+      PUBLIC_SPONSORSHIP_RELEASE_ENABLED: "true"
       PUBLIC_RELEASE_VERSION: ${{ github.sha }}
       TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/safeimagetools_test?application_name=premium-test
       I18N_REVIEW_LOCALES: fr
@@ -62,6 +63,16 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Compute exact ONNX WASM cache key
+        id: onnx-wasm-key
+        run: |
+          node --test tests/onnx-wasm-cache.test.mjs
+          echo "key=$(node scripts/optimize-onnx-wasm.mjs --cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore optimized ONNX WASM
+        uses: actions/cache@v4
+        with:
+          path: .cache/onnx-wasm/${{ steps.onnx-wasm-key.outputs.key }}
+          key: ${{ steps.onnx-wasm-key.outputs.key }}
       - name: Run browser-independent logic tests
         run: |
           pnpm test:logic
@@ -101,8 +112,18 @@ jobs:
       - name: Verify API runtime and regression guards
         run: |
           pnpm test:runtime
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const url = new URL(process.env.TEST_DATABASE_URL);
+          if (url.hostname !== '127.0.0.1' || url.searchParams.get('application_name') !== 'premium-test') throw new Error('Expected local CI test database');
+          const pool = new pg.Pool({connectionString:url.href});
+          try { await pool.query('CREATE DATABASE safeimagetools_auth_test'); } finally { await pool.end(); }
+          NODE
+          TEST_DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/safeimagetools_auth_test?application_name=premium-test' pnpm test:premium:01
           pnpm test:monetization
+          node --experimental-strip-types --test tests/premium/auth-default-callback.test.mjs
           pnpm test:sponsorship
+          pnpm exec playwright test tests/e2e/sponsorship.spec.ts --project=desktop-chrome --project=mobile-chrome --grep="homepage"
           pnpm test:e2e:sponsorship
           node --test tests/analytics-output.test.mjs
           node --test tests/staging-deploy.test.mjs
@@ -126,7 +147,7 @@ jobs:
     concurrency:
       group: staging-backend-session
       cancel-in-progress: false
-    timeout-minutes: 15
+    timeout-minutes: 30
     name: Cloudflare staging deployment
     if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
     needs: verify
@@ -139,6 +160,7 @@ jobs:
     env:
       PUBLIC_SITE_URL: https://safeimagetools-staging.raghu250407.workers.dev
       PUBLIC_DEPLOYMENT_ENVIRONMENT: staging
+      PUBLIC_SPONSORSHIP_RELEASE_ENABLED: "true"
       PUBLIC_RELEASE_VERSION: ${{ github.sha }}
       RAILWAY_API_ORIGIN: https://premium-worker-staging-staging.up.railway.app
     steps:
@@ -172,8 +194,26 @@ jobs:
         env:
           RAILWAY_STAGING_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
         run: node scripts/staging-session.mjs start 10
+      - name: Prepare tracked API release bundle
+        id: api-bundle
+        run: echo "path=$(node scripts/prepare-premium-release.mjs)" >> "$GITHUB_OUTPUT"
+      - name: Install pinned Railway CLI
+        run: npm install --global @railway/cli@5.30.1
+      - name: Deploy the reviewed Premium API release to staging
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+        run: >-
+          railway up "${{ steps.api-bundle.outputs.path }}"
+          --project de0f4398-baa6-4d1a-8d8c-9a36b41fafff
+          --environment d2a83126-3231-4514-b267-e9678b63da27
+          --service 59b697fc-6483-408e-848b-225a6b5b0f60
+          --path-as-root --ci --message "Staging API $GITHUB_SHA"
       - name: Wait for staging backend readiness
-        run: node scripts/wait-staging-backend.mjs
+        run: node scripts/wait-staging-backend.mjs "$GITHUB_SHA"
+      - name: Reconcile bounded staging session with deployed API
+        env:
+          RAILWAY_STAGING_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+        run: node scripts/staging-session.mjs start 10
       - name: Verify staging target and remote isolation
         id: preflight
         env:

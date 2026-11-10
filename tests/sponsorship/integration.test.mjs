@@ -16,7 +16,7 @@ import {ingestHttpTraffic,httpTrafficSnapshot} from '../../api/_lib/sponsorship/
 import {trafficSnapshot,ingestTraffic} from '../../api/_lib/sponsorship/traffic.ts';
 import {screeningRequest} from '../../api/_lib/sponsorship/moderation.ts';
 configurePremiumTestEnvironment();
-Object.assign(process.env,{SPONSOR_RUNTIME_ENABLED:'true',SPONSOR_CHECKOUT_ENABLED:'true',SPONSOR_DODO_PRODUCT_ID:'test_sponsor_product',DODO_BUSINESS_ID:'test_sponsor_business',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test_key',DODO_PAYMENTS_WEBHOOK_KEY:'whsec_'+Buffer.from('sponsor-test-secret-123456789').toString('base64')});
+Object.assign(process.env,{PREMIUM_DEPLOYMENT_ENVIRONMENT:'staging',SPONSOR_RUNTIME_ENABLED:'true',SPONSOR_CHECKOUT_ENABLED:'true',SPONSOR_DODO_PRODUCT_ID:'test_sponsor_product',DODO_BUSINESS_ID:'test_sponsor_business',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_API_KEY:'test_key',DODO_PAYMENTS_WEBHOOK_KEY:'whsec_'+Buffer.from('sponsor-test-secret-123456789').toString('base64')});
 const pool=new pg.Pool({connectionString:requireImageTestDatabase(),max:20});
 async function campaign(review='approved'){
  const id=randomUUID(),userId=randomUUID();await pool.query('INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,$2,$3,true)',[userId,'Sponsor',`${userId}@test.invalid`]);
@@ -29,7 +29,7 @@ async function cookieFor(userId){
  const signature=createHmac('sha256',process.env.BETTER_AUTH_SECRET).update(token).digest('base64');
  return `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
 }
-const product={product_id:'test_sponsor_product',business_id:'test_sponsor_business',is_recurring:true,price:{type:'recurring_price',price:3900,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',discount:0,trial_period_days:0}};
+const product={product_id:'test_sponsor_product',business_id:'test_sponsor_business',is_recurring:true,price:{type:'recurring_price',price:3999,currency:'USD',payment_frequency_count:1,payment_frequency_interval:'Month',subscription_period_count:3,subscription_period_interval:'Year',discount:0,discount_bps:0,purchasing_power_parity:false,tax_inclusive:false,trial_period_days:0}};
 test('PostgreSQL inventory, portal, moderation, billing and traffic integration',async t=>{
  try{
  await applyMigrations(pool);await pool.query('TRUNCATE sponsor_events,sponsor_waitlist');
@@ -99,8 +99,10 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
  });
  await t.test('signed webhook is required, receipt is idempotent and reconciles current provider state',async()=>{
   const c=await campaign();const a=await reserveSlot(pool,c.id,randomUUID());const subId=`sub_${randomUUID()}`;
-  const subscription={subscription_id:subId,product_id:process.env.SPONSOR_DODO_PRODUCT_ID,currency:'USD',quantity:1,recurring_pre_tax_amount:3900,trial_period_days:0,payment_frequency_interval:'Month',payment_frequency_count:1,status:'active',next_billing_date:new Date(Date.now()+86400000).toISOString(),previous_billing_date:new Date(Date.now()-60000).toISOString(),customer:{customer_id:'cus_sponsor'},metadata:{sponsor_campaign_id:c.id,sponsor_attempt_id:a.id,sponsor_user_id:c.userId},cancel_at_next_billing_date:false};
+  const subscription={subscription_id:subId,product_id:process.env.SPONSOR_DODO_PRODUCT_ID,currency:'USD',quantity:1,recurring_pre_tax_amount:3999,trial_period_days:0,payment_frequency_interval:'Month',payment_frequency_count:1,subscription_period_count:3,subscription_period_interval:'Year',tax_inclusive:false,status:'active',next_billing_date:new Date(Date.now()+86400000).toISOString(),previous_billing_date:new Date(Date.now()-60000).toISOString(),customer:{customer_id:'cus_sponsor'},metadata:{sponsor_campaign_id:c.id,sponsor_attempt_id:a.id,sponsor_user_id:c.userId},cancel_at_next_billing_date:false};
   const provider={products:{retrieve:async()=>product},subscriptions:{retrieve:async()=>subscription},payments:{list:async()=>({items:[{payment_id:`pay_${c.id}`}]}),retrieve:async()=>({payment_id:`pay_${c.id}`,status:'succeeded',business_id:process.env.DODO_BUSINESS_ID,subscription_id:subId,currency:'USD',customer:{customer_id:'cus_sponsor'},created_at:new Date().toISOString(),disputes:[],refund_status:null})}};
+  for(const mismatch of [{recurring_pre_tax_amount:3900},{subscription_period_count:2},{subscription_period_interval:'Month'},{tax_inclusive:true}])assert.rejects(()=>reconcileSubscription(pool,subId,{...provider,subscriptions:{retrieve:async()=>({...subscription,...mismatch})}}),/subscription_contract_mismatch/);
+  await assert.rejects(()=>reconcileSubscription(pool,subId,{...provider,subscriptions:{retrieve:async()=>({...subscription,next_billing_date:subscription.previous_billing_date})}}),/subscription_period_invalid/);
   const {default:handler}=await import('../../api/dodo-webhook.ts');
   const raw=JSON.stringify({business_id:process.env.DODO_BUSINESS_ID,type:'subscription.active',timestamp:new Date().toISOString(),data:subscription});
   const id=`wh_${randomUUID()}`,timestamp=String(Math.floor(Date.now()/1000));
@@ -115,6 +117,12 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'active');
   assert.equal(await enqueueSponsorEvent(pool,'wh_refund_sponsor','refund.succeeded',{payment_id:`pay_${c.id}`}),true);
   assert.equal(await enqueueSponsorEvent(pool,'wh_refund_premium','refund.succeeded',{payment_id:'unrelated_premium_payment'}),false);
+  const {default:homeHandler}=await import('../../api/_handlers/sponsorship/index.ts');
+  const homeHeaders={origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/`,'user-agent':'Mozilla/5.0'};
+  const home=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/'}),homeHeaders));
+  assert.equal(home.status,200);assert.ok(home.body.ads.length>0,'homepage delivery must not require a desktop flag');
+  const wrongPath=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/pricing'}),homeHeaders));
+  assert.deepEqual(wrongPath.body.ads,[]);
   subscription.status='past_due';await reconcileSubscription(pool,subId,provider);assert.equal(await issueAd(pool,'/guides/test'),null);
   assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'1');
   subscription.status='expired';await reconcileSubscription(pool,subId,provider);assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'0');
@@ -122,6 +130,13 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   await reconcileSubscription(pool,subId,provider); // late old terminal event must not clear the new reservation
   assert.equal((await pool.query('SELECT current_attempt_id FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].current_attempt_id,next.id);
   assert.equal((await pool.query('SELECT attempt_id FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].attempt_id,next.id);
+  subscription.status='failed';subscription.next_billing_date=subscription.previous_billing_date;
+  await reconcileSubscription(pool,subId,provider); // zero-period failed old mandate must be consumed without disturbing the retry
+  assert.equal((await pool.query('SELECT attempt_id FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].attempt_id,next.id);
+  const failedSubId=`sub_failed_${randomUUID()}`;
+  await reconcileSubscription(pool,failedSubId,{...provider,subscriptions:{retrieve:async()=>({...subscription,subscription_id:failedSubId,metadata:{...subscription.metadata,sponsor_attempt_id:next.id}})}});
+  assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'failed');
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'0');
   assert.equal(await enqueueSponsorEvent(pool,'wh_premium','subscription.active',{subscription_id:'sub_premium',metadata:{}}),false);
  });
  await t.test('ambiguous checkout creation holds inventory and is never repeated',async()=>{
@@ -165,8 +180,13 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   const admin=await responseOf(handler,request('/api/sponsorship/admin',null,{cookie},'GET'));assert.equal(admin.status,403);
   const premiumCustomer=`premium_${randomUUID()}`;
   await pool.query("INSERT INTO billing_customers(user_id,customer_id,creation_state,billing_cycle_anchor_at) VALUES($1,$2,'ready',now()-interval '1 day')",[c.userId,premiumCustomer]);
-  await pool.query(`INSERT INTO billing_subscriptions(provider_subscription_id,user_id,customer_id,product_id,plan,currency,provider_status,last_confirmed_paid_from,last_confirmed_paid_through,last_verified_at) VALUES($1,$2,$3,'premium_test_product','monthly','USD','active',now()-interval '1 day',now()+interval '1 month',now())`,[`premium_sub_${randomUUID()}`,c.userId,premiumCustomer]);
+  const subscriptionId=`premium_sub_${randomUUID()}`;
+  await pool.query(`INSERT INTO billing_subscriptions(provider_subscription_id,user_id,customer_id,product_id,plan,currency,provider_status,last_confirmed_paid_from,last_confirmed_paid_through,last_verified_at) VALUES($1,$2,$3,'premium_test_product','monthly','USD','active',now()-interval '1 day',now()+interval '1 month',now())`,[subscriptionId,c.userId,premiumCustomer]);
   const ad=await responseOf(handler,request('/api/sponsorship/serve',JSON.stringify({path:'/guides/test',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/guides/test`,'user-agent':'Mozilla/5.0'}));assert.equal(ad.status,200);assert.equal(ad.body.ad,null);
+  await pool.query("UPDATE sponsor_settings SET delivery_enabled=true");
+  await pool.query("UPDATE billing_subscriptions SET access_block_reason='test_refund',last_verified_at=now()-interval '25 hours' WHERE provider_subscription_id=$1",[subscriptionId]);
+  const staleServe=await responseOf(handler,request('/api/sponsorship/serve',JSON.stringify({path:'/guides/test',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/guides/test`,'user-agent':'Mozilla/5.0'}));assert.equal(staleServe.status,200);assert.equal(staleServe.body.ad,null);
+  const staleHome=await responseOf(handler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/`,'user-agent':'Mozilla/5.0'}));assert.equal(staleHome.status,200);assert.deepEqual(staleHome.body.ads,[]);
 
  });
  await t.test('verified waitlist is unique, explicit opt-in and supports token unsubscribe',async()=>{
