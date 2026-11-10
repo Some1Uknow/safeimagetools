@@ -117,6 +117,12 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'active');
   assert.equal(await enqueueSponsorEvent(pool,'wh_refund_sponsor','refund.succeeded',{payment_id:`pay_${c.id}`}),true);
   assert.equal(await enqueueSponsorEvent(pool,'wh_refund_premium','refund.succeeded',{payment_id:'unrelated_premium_payment'}),false);
+  const {default:homeHandler}=await import('../../api/_handlers/sponsorship/index.ts');
+  const homeHeaders={origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/`,'user-agent':'Mozilla/5.0'};
+  const home=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/'}),homeHeaders));
+  assert.equal(home.status,200);assert.ok(home.body.ads.length>0,'homepage delivery must not require a desktop flag');
+  const wrongPath=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/pricing'}),homeHeaders));
+  assert.deepEqual(wrongPath.body.ads,[]);
   subscription.status='past_due';await reconcileSubscription(pool,subId,provider);assert.equal(await issueAd(pool,'/guides/test'),null);
   assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'1');
   subscription.status='expired';await reconcileSubscription(pool,subId,provider);assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'0');

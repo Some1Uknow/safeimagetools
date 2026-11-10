@@ -124,13 +124,13 @@ export function SponsorAdmin({deploymentEnvironment='unknown'}:{deploymentEnviro
  <section><h2>Waitlist</h2><p>{data.waitlist.filter((w:WaitlistEntry)=>w.opted_in).length} opted-in entries in this page (up to 200).</p><button disabled={busy} onClick={()=>act('admin-notify')}>Notify up to 10 opted-in advertisers</button><ul>{data.waitlist.map((w:WaitlistEntry)=><li key={w.email}>{w.email} · {w.opted_in?'opted in':'unsubscribed'} · {w.notified_at?'notified':'not notified'}</li>)}</ul></section>
  <section><h2>Billing and job failures</h2><p>Unknown checkout outcomes retain inventory and require provider reconciliation before retrying.</p><pre>{JSON.stringify({events:data.failures,checkouts:data.attempts,jobs:data.jobs},null,2)}</pre></section></div>;
 }
-export function SponsorBanner({ad,label='Visit sponsor website'}:{ad:{token:string;asset:string;productName:string};label?:string}){
+export function SponsorBanner({ad,label='Visit sponsor website',desktopOnly=true}:{ad:{token:string;asset:string;productName:string};label?:string;desktopOnly?:boolean}){
  const [impressed,setImpressed]=useState(false);
  const ref=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
   if(!ad||!ref.current)return;const element=ref.current;let timer:ReturnType<typeof setTimeout>|undefined;let visible=false,done=false;
   const stop=()=>{if(timer)clearTimeout(timer);timer=undefined;};
-  const check=()=>{stop();if(!visible||done||document.visibilityState!=='visible'||!matchMedia('(min-width: 1280px)').matches)return;timer=setTimeout(()=>{
+  const check=()=>{stop();if(!visible||done||document.visibilityState!=='visible'||(desktopOnly&&!matchMedia('(min-width: 1280px)').matches))return;timer=setTimeout(()=>{
    const image=element.querySelector('img');if(!image?.complete||!image.naturalWidth)return;
    sponsorApi<{counted:boolean}>('impression',{token:ad.token}).then(r=>{if(r.counted){done=true;setImpressed(true);}}).catch(()=>{});
   },1100);};
@@ -138,9 +138,9 @@ export function SponsorBanner({ad,label='Visit sponsor website'}:{ad:{token:stri
   const image=element.querySelector('img');image?.addEventListener('load',check);
   io.observe(element);document.addEventListener('visibilitychange',check);window.addEventListener('resize',check);
   return()=>{stop();image?.removeEventListener('load',check);io.disconnect();document.removeEventListener('visibilitychange',check);window.removeEventListener('resize',check);};
- },[ad]);
+ },[ad,desktopOnly]);
  return <button ref={ref} className="sponsor-creative" aria-label={`${ad.productName || label} (sponsor, opens in a new tab)`} disabled={!impressed} onClick={async e=>{
-  if(!e.isTrusted||document.visibilityState!=='visible'||!matchMedia('(min-width: 1280px)').matches)return;
+  if(!e.isTrusted||document.visibilityState!=='visible'||(desktopOnly&&!matchMedia('(min-width: 1280px)').matches))return;
   // Reserve the tab during the trusted gesture so async tracking does not trigger a popup blocker.
   const tab=window.open('about:blank','_blank');if(!tab)return;tab.opener=null;
   try{const r=await sponsorApi<{url:string|null}>('click',{token:ad.token});if(r.url&&new URL(r.url).protocol==='https:')tab.location.replace(r.url);else tab.close();}catch{tab.close();/* Fail closed. */}

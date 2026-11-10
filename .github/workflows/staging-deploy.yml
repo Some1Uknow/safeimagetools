@@ -123,6 +123,7 @@ jobs:
           pnpm test:monetization
           node --experimental-strip-types --test tests/premium/auth-default-callback.test.mjs
           pnpm test:sponsorship
+          pnpm exec playwright test tests/e2e/sponsorship.spec.ts --project=desktop-chrome --project=mobile-chrome --grep="homepage"
           pnpm test:e2e:sponsorship
           node --test tests/analytics-output.test.mjs
           node --test tests/staging-deploy.test.mjs

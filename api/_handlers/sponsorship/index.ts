@@ -45,7 +45,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    }
    if(action==='home-slots'&&req.method==='POST'){
     const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
-    if(b.path!=='/'||b.desktop!==true||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[]});
+    if(b.path!=='/'||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[]});
     const limited=await consumeRateLimits([{scope:'sponsor-home-global',identity:'all',limit:600,windowSeconds:60}]);
     return billingJson(res,200,{ads:limited.allowed?await issueHomeAds(pool):[]});
    }

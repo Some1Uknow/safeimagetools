@@ -141,7 +141,7 @@ test('homepage suppresses paid delivery while a subscription record is stale',as
  let requested=false;await page.route('**/api/sponsorship/home-slots',route=>{requested=true;return route.fulfill({json:{ads:[]}});});
  await page.goto('/');await expect(page.locator('[data-home-sponsors]')).toBeVisible();await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);expect(requested).toBe(false);
 });
-test('homepage paid banners count visible impressions on desktop and disappear below desktop width',async({page},testInfo)=>{
+test('homepage paid banners stay visible and clickable across screen widths',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  let issued=0,impressions=0;
  await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,productName:'Acme Tools',token:'h'.repeat(43),asset:'/api/sponsorship/asset?token=home-test'}]}});});
@@ -150,8 +150,37 @@ test('homepage paid banners count visible impressions on desktop and disappear b
  await page.route('**/api/sponsorship/click',route=>route.fulfill({json:{url:'https://example.com/sponsor'}}));
  await page.context().route('https://example.com/sponsor',route=>route.fulfill({body:'Sponsor destination'}));
  await page.goto('/');await expect(page.locator('[data-home-sponsors]')).toBeVisible();
- if(testInfo.project.name.includes('mobile')){await page.waitForTimeout(1300);expect(issued).toBe(0);expect(impressions).toBe(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
- else {await expect(page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true})).toBeEnabled();expect(issued).toBe(1);expect(impressions).toBe(1);const tile=page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true});await expect(tile.getByText('Acme Tools',{exact:true})).toBeVisible();await expect(tile.locator('img')).toHaveCSS('width','32px');const opened=page.waitForEvent('popup');await tile.click();const sponsor=await opened;await expect(sponsor).toHaveURL('https://example.com/sponsor');expect(await sponsor.evaluate(()=>window.opener)).toBeNull();expect(new URL(page.url()).pathname).toBe('/');await sponsor.close();await page.setViewportSize({width:412,height:800});await expect(page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
+ await expect(page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true})).toBeEnabled();
+ expect(issued).toBe(1);expect(impressions).toBe(1);
+ const tile=page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true});
+ for(const width of [1440,1280,1024,768,390,320]){
+  await page.setViewportSize({width,height:800});
+  await expect(tile).toBeVisible();await expect(tile).toBeEnabled();
+  await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(9);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ expect(issued).toBe(1);expect(impressions).toBe(1);
+ const opened=page.waitForEvent('popup');await tile.click();const sponsor=await opened;
+ await expect(sponsor).toHaveURL('https://example.com/sponsor');expect(await sponsor.evaluate(()=>window.opener)).toBeNull();
+ expect(new URL(page.url()).pathname).toBe('/');await sponsor.close();
+});
+
+test('homepage loads its ad when a background tab becomes visible',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'webdriver',{get:()=>false});
+  let visibility='hidden';
+  Object.defineProperty(document,'visibilityState',{get:()=>visibility});
+  window.addEventListener('test-show-tab',()=>{visibility='visible';document.dispatchEvent(new Event('visibilitychange'));});
+ });
+ let issued=0;
+ await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,productName:'Background Sponsor',token:'b'.repeat(43),asset:'/brand/cloudflare/cloudflare-wordmark.png'}]}});});
+ await page.route('**/api/sponsorship/impression',route=>route.fulfill({json:{counted:true}}));
+ await page.goto('/');
+ await page.locator('astro-island[component-url*="HomeSponsorStrip"]:not([ssr])').waitFor();
+ expect(issued).toBe(0);
+ await page.evaluate(()=>window.dispatchEvent(new Event('test-show-tab')));
+ await expect(page.getByRole('button',{name:'Background Sponsor (sponsor, opens in a new tab)',exact:true})).toBeEnabled();
+ expect(issued).toBeGreaterThan(0);
 });
 
 test('homepage positions are present before JavaScript and account requests',async({browser})=>{
