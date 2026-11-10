@@ -25,6 +25,11 @@ function requireDisposableTestDatabase() {
   return raw;
 }
 
+// Anchor the historical event sequence to this run's wall clock. PostgreSQL
+// queue due_at and checkout verification use real time; fixed dates would expire.
+const scenarioOffsetMs = Date.now() - Date.UTC(2026, 9, 15);
+function scenarioIso(value) { return new Date(Date.parse(value) + scenarioOffsetMs).toISOString(); }
+
 const databaseUrl = requireDisposableTestDatabase();
 const baseURL = process.env.BETTER_AUTH_URL;
 const { Pool } = pg;
@@ -288,8 +293,8 @@ function makeSubscription({
   customerId,
   plan = "monthly",
   status = "active",
-  previousBillingDate = "2026-10-01T00:00:00.000Z",
-  nextBillingDate = "2026-11-01T00:00:00.000Z",
+  previousBillingDate = scenarioIso("2026-10-01T00:00:00.000Z"),
+  nextBillingDate = scenarioIso("2026-11-01T00:00:00.000Z"),
   cancelAtNext = false,
   attemptId,
   userId,
@@ -321,7 +326,7 @@ function makeSubscription({
   };
 }
 
-function makePayment({ id, subscriptionId, createdAt = "2026-10-01T00:01:00.000Z", refundStatus = null, disputes = [], status = "succeeded" } = {}) {
+function makePayment({ id, subscriptionId, createdAt = scenarioIso("2026-10-01T00:01:00.000Z"), refundStatus = null, disputes = [], status = "succeeded" } = {}) {
   return {
     payment_id: id,
     subscription_id: subscriptionId,
@@ -336,7 +341,7 @@ function makePayment({ id, subscriptionId, createdAt = "2026-10-01T00:01:00.000Z
   };
 }
 
-async function reconcile(subscriptionId, eventTimestamp, now = new Date("2026-10-15T00:00:00.000Z")) {
+async function reconcile(subscriptionId, eventTimestamp, now = new Date(scenarioIso("2026-10-15T00:00:00.000Z"))) {
   return billingEvents.reconcileBillingEvent({
     event: {
       event_type: "subscription.active",
@@ -487,7 +492,7 @@ test("Premium specification 02 integration gate", async (t) => {
       const event = {
         business_id: businessId,
         type: "subscription.active",
-        timestamp: "2026-10-10T00:00:00.000Z",
+        timestamp: scenarioIso("2026-10-10T00:00:00.000Z"),
         data: { subscription_id: "sub_webhook_minimal" },
       };
       const first = await billingEvents.enqueueVerifiedBillingEvent({
@@ -536,7 +541,7 @@ test("Premium specification 02 integration gate", async (t) => {
       const event = {
         business_id: businessId,
         type: "subscription.active",
-        timestamp: "2026-10-10T00:00:00.000Z",
+        timestamp: scenarioIso("2026-10-10T00:00:00.000Z"),
         data: { subscription_id: "sub_bad_product" },
       };
       const badSignature = await apiRequest("/api/dodo-webhook", { method: "POST", raw: JSON.stringify(event), signature: "bad" });
@@ -563,8 +568,8 @@ test("Premium specification 02 integration gate", async (t) => {
         ...makeSubscription({ id: "sub_bad_product", customerId: mappedCustomer.customer_id }),
         product_id: "pdt_unapproved",
       });
-      await assert.rejects(() => reconcile("sub_bad_product", "2026-10-11T00:00:00.000Z"), (error) => error instanceof billingEvents.PermanentBillingEventError);
-      const noGrant = await entitlements.getAccessSnapshot(pool, user.id, new Date("2026-10-15T00:00:00.000Z"));
+      await assert.rejects(() => reconcile("sub_bad_product", scenarioIso("2026-10-11T00:00:00.000Z")), (error) => error instanceof billingEvents.PermanentBillingEventError);
+      const noGrant = await entitlements.getAccessSnapshot(pool, user.id, new Date(scenarioIso("2026-10-15T00:00:00.000Z")));
       assert.equal(noGrant.premiumActive, false);
       assert.equal(noGrant.usage.total, 0);
     });
@@ -576,7 +581,7 @@ test("Premium specification 02 integration gate", async (t) => {
       const mapping = await pool.query("SELECT customer_id FROM billing_customers WHERE user_id = $1", [user.id]);
       const id = "sub_declined_initial";
       providerState.subscriptions.set(id, { ...makeSubscription({ id, customerId: mapping.rows[0].customer_id, attemptId, userId: user.id }), status: "failed" });
-      await reconcile(id, "2026-10-11T00:00:00.000Z");
+      await reconcile(id, scenarioIso("2026-10-11T00:00:00.000Z"));
       const saved = await pool.query("SELECT status FROM checkout_attempts WHERE id = $1", [attemptId]);
       assert.equal(saved.rows[0].status, "failed");
       const status = await apiRequest(`/api/billing/checkout-status?attemptId=${attemptId}`, { method: "GET", cookie: user.cookie });
@@ -627,7 +632,7 @@ test("Premium specification 02 integration gate", async (t) => {
       assert.equal(topUpData.checkoutEnabled, true, "active subscribers can buy credit packs");
       assert.equal(topUpData.checkoutBlocked, true, "another subscription remains blocked");
       const anchor = await pool.query("SELECT billing_cycle_anchor_at FROM billing_customers WHERE user_id = $1", [premiumOwner.id]);
-      assert.equal(new Date(anchor.rows[0].billing_cycle_anchor_at).toISOString(), "2026-10-01T00:00:00.000Z");
+      assert.equal(new Date(anchor.rows[0].billing_cycle_anchor_at).toISOString(), scenarioIso("2026-10-01T00:00:00.000Z"));
       const attemptRow = await pool.query("SELECT status FROM checkout_attempts WHERE id = $1", [ownerAttemptId]);
       assert.equal(attemptRow.rows[0].status, "confirmed");
 
@@ -636,7 +641,7 @@ test("Premium specification 02 integration gate", async (t) => {
       assert.match((await readJson(portal)).data.portalUrl, /^https:\/\/customer\.dodopayments\.com\//);
 
       await pool.query("UPDATE entitlement_periods SET consumed = 7 WHERE user_id = $1 AND period_index = 0", [premiumOwner.id]);
-      await reconcile(subscriptionId, "2026-10-09T23:59:00.000Z");
+      await reconcile(subscriptionId, scenarioIso("2026-10-09T23:59:00.000Z"));
       snapshot = await entitlements.getAccessSnapshot(pool, premiumOwner.id, new Date());
       assert.equal(snapshot.usage.used, 7);
       assert.equal(snapshot.usage.remaining, 193);
@@ -658,26 +663,26 @@ test("Premium specification 02 integration gate", async (t) => {
         id: subscriptionId,
         customerId: [...providerState.customers.values()].find((customer) => customer.metadata.iloveimg_user_id === premiumOwner.id).customer_id,
         status: "expired",
-        previousBillingDate: "2026-10-01T00:00:00.000Z",
-        nextBillingDate: "2026-11-01T00:00:00.000Z",
+        previousBillingDate: scenarioIso("2026-10-01T00:00:00.000Z"),
+        nextBillingDate: scenarioIso("2026-11-01T00:00:00.000Z"),
       }));
-      await reconcile(subscriptionId, "2026-11-02T00:00:00.000Z", new Date("2026-11-02T00:00:00.000Z"));
+      await reconcile(subscriptionId, scenarioIso("2026-11-02T00:00:00.000Z"), new Date(scenarioIso("2026-11-02T00:00:00.000Z")));
       const newId = "sub_b07_repurchase";
       const customerId = [...providerState.customers.values()].find((customer) => customer.metadata.iloveimg_user_id === premiumOwner.id).customer_id;
       providerState.subscriptions.set(newId, makeSubscription({
         id: newId,
         customerId,
-        previousBillingDate: "2026-11-02T00:00:00.000Z",
-        nextBillingDate: "2026-12-02T00:00:00.000Z",
+        previousBillingDate: scenarioIso("2026-11-02T00:00:00.000Z"),
+        nextBillingDate: scenarioIso("2026-12-02T00:00:00.000Z"),
       }));
-      providerState.payments.set(`pay_${newId}`, makePayment({ id: `pay_${newId}`, subscriptionId: newId, createdAt: "2026-11-02T00:01:00.000Z" }));
-      await reconcile(newId, "2026-11-02T00:02:00.000Z", new Date("2026-11-02T00:02:00.000Z"));
+      providerState.payments.set(`pay_${newId}`, makePayment({ id: `pay_${newId}`, subscriptionId: newId, createdAt: scenarioIso("2026-11-02T00:01:00.000Z") }));
+      await reconcile(newId, scenarioIso("2026-11-02T00:02:00.000Z"), new Date(scenarioIso("2026-11-02T00:02:00.000Z")));
       subscriptionId = newId;
       const anchorAfter = await pool.query("SELECT billing_cycle_anchor_at FROM billing_customers WHERE user_id = $1", [premiumOwner.id]);
       assert.equal(anchorAfter.rows[0].billing_cycle_anchor_at.toISOString(), anchorBefore.rows[0].billing_cycle_anchor_at.toISOString());
       const periods = await pool.query("SELECT period_index, consumed FROM entitlement_periods WHERE user_id = $1 ORDER BY period_index", [premiumOwner.id]);
       assert.deepEqual(periods.rows.map((row) => [row.period_index, row.consumed]), [[0, 7]]);
-      assert.equal((await entitlements.getAccessSnapshot(pool, premiumOwner.id, new Date("2026-11-15T00:00:00.000Z"))).premiumActive, true);
+      assert.equal((await entitlements.getAccessSnapshot(pool, premiumOwner.id, new Date(scenarioIso("2026-11-15T00:00:00.000Z")))).premiumActive, true);
     });
 
     await t.test("B08 respects cancel-through dates and does not extend access after a failed renewal", async () => {
@@ -687,26 +692,26 @@ test("Premium specification 02 integration gate", async (t) => {
         customerId,
         status: "cancelled",
         cancelAtNext: true,
-        previousBillingDate: "2026-11-02T00:00:00.000Z",
-        nextBillingDate: "2026-12-02T00:00:00.000Z",
+        previousBillingDate: scenarioIso("2026-11-02T00:00:00.000Z"),
+        nextBillingDate: scenarioIso("2026-12-02T00:00:00.000Z"),
       }));
-      await reconcile(subscriptionId, "2026-11-20T00:00:00.000Z", new Date("2026-11-20T00:00:00.000Z"));
-      let snapshot = await entitlements.getAccessSnapshot(pool, premiumOwner.id, new Date("2026-11-20T00:00:00.000Z"));
+      await reconcile(subscriptionId, scenarioIso("2026-11-20T00:00:00.000Z"), new Date(scenarioIso("2026-11-20T00:00:00.000Z")));
+      let snapshot = await entitlements.getAccessSnapshot(pool, premiumOwner.id, new Date(scenarioIso("2026-11-20T00:00:00.000Z")));
       assert.equal(snapshot.premiumActive, true);
       assert.equal(snapshot.cancelAtPeriodEnd, true);
-      assert.equal(snapshot.paidThrough, "2026-12-02T00:00:00.000Z");
+      assert.equal(snapshot.paidThrough, scenarioIso("2026-12-02T00:00:00.000Z"));
 
       providerState.subscriptions.set(subscriptionId, makeSubscription({
         id: subscriptionId,
         customerId,
         status: "past_due",
-        previousBillingDate: "2026-12-02T00:00:00.000Z",
-        nextBillingDate: "2027-01-02T00:00:00.000Z",
+        previousBillingDate: scenarioIso("2026-12-02T00:00:00.000Z"),
+        nextBillingDate: scenarioIso("2027-01-02T00:00:00.000Z"),
       }));
-      await reconcile(subscriptionId, "2026-12-03T00:00:00.000Z", new Date("2026-12-03T00:00:00.000Z"));
-      snapshot = await entitlements.getAccessSnapshot(pool, premiumOwner.id, new Date("2026-12-03T00:00:00.000Z"));
+      await reconcile(subscriptionId, scenarioIso("2026-12-03T00:00:00.000Z"), new Date(scenarioIso("2026-12-03T00:00:00.000Z")));
+      snapshot = await entitlements.getAccessSnapshot(pool, premiumOwner.id, new Date(scenarioIso("2026-12-03T00:00:00.000Z")));
       assert.equal(snapshot.premiumActive, false);
-      assert.equal(snapshot.paidThrough, "2026-12-02T00:00:00.000Z");
+      assert.equal(snapshot.paidThrough, scenarioIso("2026-12-02T00:00:00.000Z"));
     });
 
     await t.test("B09 applies full-refund and dispute policy without revoking partial refunds", async () => {
@@ -714,21 +719,21 @@ test("Premium specification 02 integration gate", async (t) => {
       providerState.subscriptions.set(subscriptionId, makeSubscription({
         id: subscriptionId,
         customerId: status.rows[0].customer_id,
-        previousBillingDate: "2026-12-02T00:00:00.000Z",
-        nextBillingDate: "2027-01-02T00:00:00.000Z",
+        previousBillingDate: scenarioIso("2026-12-02T00:00:00.000Z"),
+        nextBillingDate: scenarioIso("2027-01-02T00:00:00.000Z"),
       }));
       const paymentId = `pay_${subscriptionId}_december`;
       providerState.payments.set(paymentId, makePayment({
         id: paymentId,
         subscriptionId,
-        createdAt: "2026-12-02T00:01:00.000Z",
+        createdAt: scenarioIso("2026-12-02T00:01:00.000Z"),
       }));
-      await reconcile(subscriptionId, "2026-12-04T00:00:00.000Z", new Date("2026-12-10T00:00:00.000Z"));
-      await setAccessBlockTests(premiumOwner, subscriptionId, paymentId, "2026-12-10T00:00:00.000Z", {
-        full: "2026-12-05T00:00:00.000Z",
-        partial: "2026-12-06T00:00:00.000Z",
-        open: "2026-12-07T00:00:00.000Z",
-        won: "2026-12-08T00:00:00.000Z",
+      await reconcile(subscriptionId, scenarioIso("2026-12-04T00:00:00.000Z"), new Date(scenarioIso("2026-12-10T00:00:00.000Z")));
+      await setAccessBlockTests(premiumOwner, subscriptionId, paymentId, scenarioIso("2026-12-10T00:00:00.000Z"), {
+        full: scenarioIso("2026-12-05T00:00:00.000Z"),
+        partial: scenarioIso("2026-12-06T00:00:00.000Z"),
+        open: scenarioIso("2026-12-07T00:00:00.000Z"),
+        won: scenarioIso("2026-12-08T00:00:00.000Z"),
       });
     });
 
@@ -739,7 +744,7 @@ test("Premium specification 02 integration gate", async (t) => {
       const customerId = (await pool.query("SELECT customer_id FROM billing_customers WHERE user_id = $1", [user.id])).rows[0].customer_id;
       const oldId = "sub_repurchase_cancelled";
       providerState.subscriptions.set(oldId, makeSubscription({ id: oldId, customerId, status: "cancelled", attemptId: firstAttempt, userId: user.id }));
-      await reconcile(oldId, "2026-10-12T00:00:00.000Z");
+      await reconcile(oldId, scenarioIso("2026-10-12T00:00:00.000Z"));
       await pool.query("UPDATE checkout_attempts SET status = 'expired' WHERE id = $1", [firstAttempt]);
       await pool.query("UPDATE billing_subscriptions SET last_confirmed_paid_through = now() + interval '1 hour' WHERE provider_subscription_id = $1", [oldId]);
       const stillPaid = await apiRequest("/api/billing/checkout", { body: { plan: "yearly" }, cookie: user.cookie, idempotencyKey: randomUUID() });
@@ -751,11 +756,11 @@ test("Premium specification 02 integration gate", async (t) => {
       const newId = "sub_repurchase_yearly";
       providerState.subscriptions.set(newId, makeSubscription({ id: newId, customerId, plan: "yearly", attemptId, userId: user.id }));
       providerState.payments.set(`pay_${newId}`, makePayment({ id: `pay_${newId}`, subscriptionId: newId }));
-      await reconcile(newId, "2026-10-13T00:00:00.000Z");
+      await reconcile(newId, scenarioIso("2026-10-13T00:00:00.000Z"));
       assert.equal((await pool.query("SELECT status FROM checkout_attempts WHERE id=$1", [attemptId])).rows[0].status, "confirmed");
       assert.equal((await pool.query("SELECT count(*)::int AS count FROM billing_subscriptions WHERE user_id=$1", [user.id])).rows[0].count, 2, "cancelled history is retained");
       await pool.query("UPDATE billing_subscriptions SET updated_at = now() + interval '1 hour' WHERE provider_subscription_id = $1", [oldId]);
-      const current = await entitlements.getAccessSnapshot(pool, user.id, new Date("2026-10-15T00:00:00.000Z"));
+      const current = await entitlements.getAccessSnapshot(pool, user.id, new Date(scenarioIso("2026-10-15T00:00:00.000Z")));
       assert.equal(current.plan, "yearly", "later updates to cancelled history do not hide the active yearly plan");
       assert.equal(current.premiumActive, true);
       assert.equal(current.usage.total, 200);
@@ -836,7 +841,7 @@ test("Premium specification 02 integration gate", async (t) => {
         const subscription={...makeSubscription({id,customerId,attemptId,userId:user.id}),recurring_pre_tax_amount:0,discount_id:"dsc_owner_zero"};
         providerState.subscriptions.set(id,subscription);
         const config={...checkoutConfig,ownerTestDiscount};
-        const run=()=>billingEvents.reconcileBillingEvent({event:{event_type:"subscription.active",provider_event_at:new Date("2026-10-15T00:00:00Z"),resource_type:"subscription",resource_id:id,subscription_id:id},provider:fakeProvider,config,pool,now:new Date("2026-10-15T00:00:00Z")});
+        const run=()=>billingEvents.reconcileBillingEvent({event:{event_type:"subscription.active",provider_event_at:new Date(scenarioIso("2026-10-15T00:00:00Z")),resource_type:"subscription",resource_id:id,subscription_id:id},provider:fakeProvider,config,pool,now:new Date(scenarioIso("2026-10-15T00:00:00Z"))});
         await assert.rejects(run,/subscription_payment_not_confirmed/);
         providerState.payments.set("pay_owner_zero",{...makePayment({id:"pay_owner_zero",subscriptionId:id}),total_amount:0});
         subscription.discount_id="dsc_wrong";
@@ -846,7 +851,7 @@ test("Premium specification 02 integration gate", async (t) => {
         await assert.rejects(run,/subscription_contract_mismatch/);
         config.ownerTestDiscount=ownerTestDiscount;
         await run();
-        assert.equal((await entitlements.getAccessSnapshot(pool,user.id,new Date("2026-10-15T00:00:00Z"))).premiumActive,true);
+        assert.equal((await entitlements.getAccessSnapshot(pool,user.id,new Date(scenarioIso("2026-10-15T00:00:00Z")))).premiumActive,true);
       } finally {delete process.env.PREMIUM_OWNER_TEST_DISCOUNT;billing.setBillingProviderForTests(fakeProvider);}
     });
 

@@ -93,7 +93,8 @@ export async function reconcileSubscription(pool:Pool,subId:string,provider=spon
   if(payments.items.length>=5)throw new Error('payment_history_needs_review');
   for(const item of payments.items){
    const p=await provider.payments.retrieve(item.payment_id);
-   if(p.status==='succeeded'&&p.business_id===process.env.DODO_BUSINESS_ID&&p.subscription_id===subId&&p.currency==='USD'&&p.customer.customer_id===s.customer.customer_id&& !p.refund_status&&p.disputes.length===0&&new Date(p.created_at)>=new Date(start.getTime()-60000)){paid=true;paymentId=p.payment_id;break;}
+   const createdAt=new Date(p.created_at);
+   if(p.status==='succeeded'&&p.business_id===process.env.DODO_BUSINESS_ID&&p.subscription_id===subId&&p.currency==='USD'&&p.customer.customer_id===s.customer.customer_id&& !p.refund_status&&p.disputes.length===0&&createdAt>=new Date(start.getTime()-60000)&&createdAt<end){paid=true;paymentId=p.payment_id;break;}
   }
  }
  return transaction(pool,async c=>{
