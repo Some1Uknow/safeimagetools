@@ -13,14 +13,20 @@ test("default signup verification callback works once without allowing external 
     throw new Error("Set TEST_DATABASE_URL to a loopback test database with application_name=premium-test.");
   }
   const admin = new pg.Pool({ connectionString: url.href, max: 1 });
+  admin.on("error", () => {});
   const database = `auth_callback_test_${randomUUID().replaceAll("-", "")}`;
-  let pool, runtime;
+  if (!/^auth_callback_test_[a-f0-9]{32}$/.test(database)) {
+    throw new Error("Invalid disposable test database name generated.");
+  }
+  let pool, runtime, databaseCreated = false;
   try {
     await admin.query(`CREATE DATABASE "${database}"`);
+    databaseCreated = true;
     url.pathname = `/${database}`;
     process.env.TEST_DATABASE_URL = url.href;
     configurePremiumTestEnvironment({ origin: "http://127.0.0.1:4359" });
     pool = new pg.Pool({ connectionString: url.href, max: 1 });
+    pool.on("error", () => {});
     await applyMigrations(pool);
     runtime = await startPremiumServer({ port: 4359 });
     const { auth } = await import("../../api/_lib/auth.ts");
@@ -47,11 +53,31 @@ test("default signup verification callback works once without allowing external 
     hostile.searchParams.set("callbackURL", "https://attacker.example");
     assert.equal((await fetch(hostile, { redirect: "manual" })).status, 400);
   } finally {
-    await runtime?.close();
-    const { closeDatabasePool } = await import("../../api/_lib/db.ts");
-    await closeDatabasePool();
-    await pool?.end();
-    await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
+    try {
+      await runtime?.close();
+    } catch {}
+    try {
+      const { closeDatabasePool } = await import("../../api/_lib/db.ts");
+      await closeDatabasePool();
+    } catch {}
+    try {
+      await pool?.end();
+    } catch {}
+    if (databaseCreated && /^auth_callback_test_[a-f0-9]{32}$/.test(database)) {
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        const remaining = await admin.query(
+          "SELECT pid FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()",
+          [database],
+        );
+        if (remaining.rowCount === 0) break;
+        await admin.query(
+          "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()",
+          [database],
+        );
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
+    }
     await admin.end();
   }
 });
