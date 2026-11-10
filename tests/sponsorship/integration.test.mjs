@@ -102,6 +102,7 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   const subscription={subscription_id:subId,product_id:process.env.SPONSOR_DODO_PRODUCT_ID,currency:'USD',quantity:1,recurring_pre_tax_amount:3999,trial_period_days:0,payment_frequency_interval:'Month',payment_frequency_count:1,subscription_period_count:3,subscription_period_interval:'Year',tax_inclusive:false,status:'active',next_billing_date:new Date(Date.now()+86400000).toISOString(),previous_billing_date:new Date(Date.now()-60000).toISOString(),customer:{customer_id:'cus_sponsor'},metadata:{sponsor_campaign_id:c.id,sponsor_attempt_id:a.id,sponsor_user_id:c.userId},cancel_at_next_billing_date:false};
   const provider={products:{retrieve:async()=>product},subscriptions:{retrieve:async()=>subscription},payments:{list:async()=>({items:[{payment_id:`pay_${c.id}`}]}),retrieve:async()=>({payment_id:`pay_${c.id}`,status:'succeeded',business_id:process.env.DODO_BUSINESS_ID,subscription_id:subId,currency:'USD',customer:{customer_id:'cus_sponsor'},created_at:new Date().toISOString(),disputes:[],refund_status:null})}};
   for(const mismatch of [{recurring_pre_tax_amount:3900},{subscription_period_count:2},{subscription_period_interval:'Month'},{tax_inclusive:true}])assert.rejects(()=>reconcileSubscription(pool,subId,{...provider,subscriptions:{retrieve:async()=>({...subscription,...mismatch})}}),/subscription_contract_mismatch/);
+  await assert.rejects(()=>reconcileSubscription(pool,subId,{...provider,subscriptions:{retrieve:async()=>({...subscription,next_billing_date:subscription.previous_billing_date})}}),/subscription_period_invalid/);
   const {default:handler}=await import('../../api/dodo-webhook.ts');
   const raw=JSON.stringify({business_id:process.env.DODO_BUSINESS_ID,type:'subscription.active',timestamp:new Date().toISOString(),data:subscription});
   const id=`wh_${randomUUID()}`,timestamp=String(Math.floor(Date.now()/1000));
@@ -123,6 +124,13 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   await reconcileSubscription(pool,subId,provider); // late old terminal event must not clear the new reservation
   assert.equal((await pool.query('SELECT current_attempt_id FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].current_attempt_id,next.id);
   assert.equal((await pool.query('SELECT attempt_id FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].attempt_id,next.id);
+  subscription.status='failed';subscription.next_billing_date=subscription.previous_billing_date;
+  await reconcileSubscription(pool,subId,provider); // zero-period failed old mandate must be consumed without disturbing the retry
+  assert.equal((await pool.query('SELECT attempt_id FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].attempt_id,next.id);
+  const failedSubId=`sub_failed_${randomUUID()}`;
+  await reconcileSubscription(pool,failedSubId,{...provider,subscriptions:{retrieve:async()=>({...subscription,subscription_id:failedSubId,metadata:{...subscription.metadata,sponsor_attempt_id:next.id}})}});
+  assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'failed');
+  assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'0');
   assert.equal(await enqueueSponsorEvent(pool,'wh_premium','subscription.active',{subscription_id:'sub_premium',metadata:{}}),false);
  });
  await t.test('ambiguous checkout creation holds inventory and is never repeated',async()=>{

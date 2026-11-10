@@ -84,7 +84,9 @@ export async function reconcileSubscription(pool:Pool,subId:string,provider=spon
  s.subscription_period_interval!==SPONSORSHIP_CONTRACT.subscriptionPeriodInterval||s.subscription_period_count!==SPONSORSHIP_CONTRACT.subscriptionPeriodCount||
  s.tax_inclusive!==SPONSORSHIP_CONTRACT.taxInclusive)throw new Error('subscription_contract_mismatch');
  const end=new Date(s.next_billing_date),start=new Date(s.previous_billing_date);
- if(!Number.isFinite(end.getTime())||!Number.isFinite(start.getTime())||end<=start)throw new Error('subscription_period_invalid');
+ // Failed mandates have no paid period: Dodo legitimately returns equal dates.
+ const terminal=['failed','cancelled','expired'].includes(s.status);
+ if(!Number.isFinite(end.getTime())||!Number.isFinite(start.getTime())||end<start||(!terminal&&end<=start))throw new Error('subscription_period_invalid');
  let paid=false;let paymentId:string|null=null;
  if(s.status==='active'){
   const payments=await provider.payments.list({subscription_id:subId,status:'succeeded',page_size:5,page_number:0,created_at_gte:new Date(start.getTime()-60000).toISOString()});
