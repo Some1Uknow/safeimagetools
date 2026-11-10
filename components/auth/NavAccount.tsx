@@ -46,7 +46,14 @@ export default function NavAccount() {
     </a>}
     {account}
   </div>;
-  if (session.error) return withCredits(<button type="button" onClick={() => void session.refetch()} aria-label="Retry account check" className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--sit-line)] bg-[var(--sit-blue-surface)] text-[var(--sit-link)]"><AccountIcon kind="user" /></button>);
+  if (session.error) return withCredits(<details ref={detail} className="relative">
+    <summary aria-label="Your account" className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-[var(--sit-line)] bg-[var(--sit-blue-surface)] text-[var(--sit-link)] [&::-webkit-details-marker]:hidden"><AccountIcon kind="user" /></summary>
+    <div className="absolute right-0 top-[calc(100%+0.75rem)] z-50 w-64 rounded-2xl border border-[var(--sit-line)] bg-white p-5 shadow-lg">
+      <p role="status" className="text-sm">We couldn’t check your account. Please retry.</p>
+      <a href="/account#profile" className="mt-3 flex min-h-11 items-center text-sm font-semibold">Account settings</a>
+      <button type="button" onClick={() => void session.refetch()} className="min-h-11 text-sm font-semibold text-[var(--sit-link)]">Retry account check</button>
+    </div>
+  </details>);
   if (session.isPending) return withCredits(<span className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--sit-line)] bg-[var(--sit-blue-surface)] text-[var(--sit-link)]" role="status" aria-label="Checking account"><AccountIcon kind="user" /></span>);
   const user = session.data?.user;
   if (!user) return withCredits(<div className="flex items-center gap-1 sm:gap-3"><a href="/sign-in" className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap px-2 text-sm font-semibold text-[var(--sit-ink)] hover:text-[var(--sit-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8]" aria-label="Login"><AccountIcon kind="login" /><span className="hidden sm:inline">Login</span></a><a href="/sign-up" className="hidden min-h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-[var(--sit-accent)] px-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8] sm:inline-flex sm:px-4"><span className="hidden sm:inline-flex"><AccountIcon kind="user" /></span>Sign up</a></div>);
