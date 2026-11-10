@@ -144,12 +144,14 @@ test('homepage suppresses paid delivery while a subscription record is stale',as
 test('homepage paid banners count visible impressions on desktop and disappear below desktop width',async({page},testInfo)=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  let issued=0,impressions=0;
- await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,token:'h'.repeat(43),asset:'/api/sponsorship/asset?token=home-test'}]}});});
+ await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,productName:'Acme Tools',token:'h'.repeat(43),asset:'/api/sponsorship/asset?token=home-test'}]}});});
  await page.route('**/api/sponsorship/asset?*',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=','base64')}));
  await page.route('**/api/sponsorship/impression',route=>{impressions++;return route.fulfill({json:{counted:true}});});
+ await page.route('**/api/sponsorship/click',route=>route.fulfill({json:{url:'https://example.com/sponsor'}}));
+ await page.context().route('https://example.com/sponsor',route=>route.fulfill({body:'Sponsor destination'}));
  await page.goto('/');await expect(page.locator('[data-home-sponsors]')).toBeVisible();
  if(testInfo.project.name.includes('mobile')){await page.waitForTimeout(1300);expect(issued).toBe(0);expect(impressions).toBe(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
- else {await expect(page.getByRole('button',{name:'Visit sponsor in position 1',exact:true})).toBeEnabled();expect(issued).toBe(1);expect(impressions).toBe(1);await page.setViewportSize({width:412,height:800});await expect(page.getByRole('button',{name:'Visit sponsor in position 1',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
+ else {await expect(page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true})).toBeEnabled();expect(issued).toBe(1);expect(impressions).toBe(1);const tile=page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true});await expect(tile.getByText('Acme Tools',{exact:true})).toBeVisible();await expect(tile.locator('img')).toHaveCSS('width','32px');const opened=page.waitForEvent('popup');await tile.click();const sponsor=await opened;await expect(sponsor).toHaveURL('https://example.com/sponsor');expect(await sponsor.evaluate(()=>window.opener)).toBeNull();expect(new URL(page.url()).pathname).toBe('/');await sponsor.close();await page.setViewportSize({width:412,height:800});await expect(page.getByRole('button',{name:'Acme Tools (sponsor, opens in a new tab)',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);}
 });
 
 test('homepage positions are present before JavaScript and account requests',async({browser})=>{

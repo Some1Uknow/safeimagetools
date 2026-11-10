@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useBillingState } from '../lib/billing-state';
 import SponsorCheckoutForm from './SponsorCheckoutForm';
 import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
-interface HomeAd {position:number;token:string;asset:string}
+interface HomeAd {position:number;token:string;asset:string;productName:string}
 function SponsorTrafficDisclosure(){
  const [expanded,setExpanded]=useState(false);
  return <div className="sponsor-traffic-toggle">

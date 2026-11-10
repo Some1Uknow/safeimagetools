@@ -124,7 +124,7 @@ export function SponsorAdmin({deploymentEnvironment='unknown'}:{deploymentEnviro
  <section><h2>Waitlist</h2><p>{data.waitlist.filter((w:WaitlistEntry)=>w.opted_in).length} opted-in entries in this page (up to 200).</p><button disabled={busy} onClick={()=>act('admin-notify')}>Notify up to 10 opted-in advertisers</button><ul>{data.waitlist.map((w:WaitlistEntry)=><li key={w.email}>{w.email} · {w.opted_in?'opted in':'unsubscribed'} · {w.notified_at?'notified':'not notified'}</li>)}</ul></section>
  <section><h2>Billing and job failures</h2><p>Unknown checkout outcomes retain inventory and require provider reconciliation before retrying.</p><pre>{JSON.stringify({events:data.failures,checkouts:data.attempts,jobs:data.jobs},null,2)}</pre></section></div>;
 }
-export function SponsorBanner({ad,label='Visit sponsor website'}:{ad:{token:string;asset:string};label?:string}){
+export function SponsorBanner({ad,label='Visit sponsor website'}:{ad:{token:string;asset:string;productName:string};label?:string}){
  const [impressed,setImpressed]=useState(false);
  const ref=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
@@ -139,17 +139,19 @@ export function SponsorBanner({ad,label='Visit sponsor website'}:{ad:{token:stri
   io.observe(element);document.addEventListener('visibilitychange',check);window.addEventListener('resize',check);
   return()=>{stop();image?.removeEventListener('load',check);io.disconnect();document.removeEventListener('visibilitychange',check);window.removeEventListener('resize',check);};
  },[ad]);
- return <button ref={ref} className="sponsor-creative" aria-label={label} disabled={!impressed} onClick={async e=>{
+ return <button ref={ref} className="sponsor-creative" aria-label={`${ad.productName || label} (sponsor, opens in a new tab)`} disabled={!impressed} onClick={async e=>{
   if(!e.isTrusted||document.visibilityState!=='visible'||!matchMedia('(min-width: 1280px)').matches)return;
-  try{const r=await sponsorApi<{url:string|null}>('click',{token:ad.token});if(r.url)location.assign(r.url);}catch{/* Fail closed. */}
- }}><img src={ad.asset} width="300" height="300" alt="Sponsor advertisement" decoding="async"/></button>;
+  // Reserve the tab during the trusted gesture so async tracking does not trigger a popup blocker.
+  const tab=window.open('about:blank','_blank');if(!tab)return;tab.opener=null;
+  try{const r=await sponsorApi<{url:string|null}>('click',{token:ad.token});if(r.url&&new URL(r.url).protocol==='https:')tab.location.replace(r.url);else tab.close();}catch{tab.close();/* Fail closed. */}
+ }}><img src={ad.asset} width="32" height="32" alt="" decoding="async"/><span className="sponsor-product-name" title={ad.productName}>{ad.productName || 'Sponsor'}</span></button>;
 }
 export function SponsoredUnit(){
- const [ad,setAd]=useState<{token:string;asset:string}|null>(null);
+ const [ad,setAd]=useState<{token:string;asset:string;productName:string}|null>(null);
  useEffect(()=>{
   if(!matchMedia('(min-width: 1280px)').matches||document.visibilityState!=='visible'||navigator.webdriver)return;
   let live=true;
-  sponsorApi<{ad:{token:string;asset:string}|null}>('serve',{path:location.pathname,desktop:true}).then(r=>{if(live)setAd(r.ad);}).catch(()=>{});
+  sponsorApi<{ad:{token:string;asset:string;productName:string}|null}>('serve',{path:location.pathname,desktop:true}).then(r=>{if(live)setAd(r.ad);}).catch(()=>{});
   return()=>{live=false;};
  },[]);
 
