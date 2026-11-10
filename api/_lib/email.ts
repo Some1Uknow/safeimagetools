@@ -38,7 +38,8 @@ function senderConfiguration(): EmailSenderConfiguration | undefined {
   }
   if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.hash) return undefined;
   if (!isTestHarness() && (endpoint.hostname === "localhost" || endpoint.hostname.endsWith(".invalid"))) return undefined;
-  if (senderAddressDomain(from) !== "iloveimg.fun") return undefined;
+  // Accept the current brand and preserve the verified legacy sender domain.
+  if (!["safeimagetools.com", "iloveimg.fun"].includes(senderAddressDomain(from) ?? "")) return undefined;
   return { endpoint, apiKey, from };
 }
 
