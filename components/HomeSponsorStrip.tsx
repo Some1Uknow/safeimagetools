@@ -3,7 +3,16 @@ import { useBillingState } from '../lib/billing-state';
 import SponsorCheckoutForm from './SponsorCheckoutForm';
 import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
 interface HomeAd {position:number;token:string;asset:string;productName:string}
-interface HomeSlot {position:number;state:'free'|'reserved'|'published'}
+type HomeSlot=
+ |{position:number;state:'free'|'reserved'|'published'}
+ |{position:number;state:'verifying';productName:string}
+function sponsorLettermark(name:string){
+ const words=name.trim().split(/\s+/).filter(Boolean);
+ const initials=words.map(word=>Array.from(word).find(char=>/[\p{L}\p{N}]/u.test(char))).filter((char):char is string=>Boolean(char));
+ if(initials.length>1)return initials.slice(0,2).join('').toUpperCase();
+ const characters=Array.from(name).filter(char=>/[\p{L}\p{N}]/u.test(char));
+ return characters.slice(0,2).join('').toUpperCase();
+}
 function SponsorTrafficDisclosure(){
  const [expanded,setExpanded]=useState(false);
  return <div className="sponsor-traffic-toggle">
@@ -50,8 +59,9 @@ export default function HomeSponsorStrip(){
   <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
    const position=i+1,ad=ads.find(a=>a.position===position),slot=slots.find(s=>s.position===position);
    if(ad)return <div className="home-sponsor-box is-published" key={position}><SponsorBanner ad={ad} desktopOnly={false} label={`Visit sponsor in position ${position}`}/></div>;
+   if(slot?.state==='verifying')return slot.productName?<div className="home-sponsor-box is-verifying" key={position} role="note" aria-label={`${slot.productName} — URL verification in progress`}><span className="home-sponsor-lettermark" aria-hidden="true">{sponsorLettermark(slot.productName)}</span><span className="home-sponsor-brand" title={slot.productName}>{slot.productName}</span><span className="home-sponsor-verifying"><span className="home-sponsor-verifying-dot" aria-hidden="true"/>Verifying</span></div>:<div className="home-sponsor-box is-reserved" key={position} role="note" aria-label={`Sponsor position ${position} is reserved`}><span>Reserved</span></div>;
    // Occupied inventory is never rendered as a free invitation and never exposes unapproved creative.
-   if(slot?.state==='reserved'||slot?.state==='published')return <div className="home-sponsor-box is-reserved" key={position} role="note" aria-label={`Sponsor position ${position} is reserved`}><span aria-hidden="true">Reserved</span></div>;
+   if(slot?.state==='reserved'||slot?.state==='published')return <div className="home-sponsor-box is-reserved" key={position} role="note" aria-label={`Sponsor position ${position} is reserved`}><span>Reserved</span></div>;
    return <div className="home-sponsor-box" key={position}><button type="button" aria-label={`Sponsor position ${position}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button></div>;
   })}</div>
   <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>

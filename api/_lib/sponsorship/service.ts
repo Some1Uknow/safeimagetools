@@ -64,8 +64,7 @@ export async function submitCampaign(pool:Pool,userId:string,body:Record<string,
 export async function moderatePending(pool:Pool,screening=screen){
  const rows=await pool.query(`SELECT id,revision,destination,review,findings,screened_at FROM sponsor_campaigns
   WHERE review IN ('pending','approved') AND billing_status='active' AND paid_until>now()
-  AND (screened_at IS NULL OR (review='approved' AND screened_at<now()-interval '23 hours') OR
-       (review='pending' AND findings->>'urlSecurity'='clear' AND findings->>'scanner'='clear' AND findings->>'webRisk'='clear'))
+  AND (screened_at IS NULL OR (review='approved' AND screened_at<now()-interval '23 hours') OR review='pending')
   AND (COALESCE(findings#>>'{rescreenState,nextAttemptAt}',findings->>'nextAttemptAt','')='' OR COALESCE(findings#>>'{rescreenState,nextAttemptAt}',findings->>'nextAttemptAt','')!~'^\\d{4}-\\d{2}-\\d{2}T' OR (COALESCE(findings#>>'{rescreenState,nextAttemptAt}',findings->>'nextAttemptAt'))::timestamptz<=now())
   ORDER BY screened_at NULLS FIRST,updated_at ASC LIMIT 5`);
  for(const row of rows.rows){

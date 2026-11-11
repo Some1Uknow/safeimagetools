@@ -95,6 +95,22 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
    const updated=(await pool.query('SELECT revision,review,optimized_key,findings,screened_at FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0];assert.equal(updated.revision,2);assert.equal(updated.review,'pending');assert.equal(updated.optimized_key,row.optimized_key);assert.deepEqual(updated.findings,{});assert.equal(updated.screened_at,null);assert.equal(storage.count(),2);
   }finally{setImageStorageForTest(undefined);}
  });
+ await t.test('paid pending campaigns retry stale screening failures after the stored backoff',async()=>{
+  await resetSponsorship();
+  const c=await campaign('pending'),reservation=await reserveSlot(pool,c.id,randomUUID());
+  await pool.query("UPDATE sponsor_checkouts SET state='confirmed' WHERE id=$1",[reservation.id]);
+  const findings={urlSecurity:'error',webRisk:'clear',scanner:'error',screenedUrl:'https://good.com/',chain:['https://good.com/'],error:'screening_daily_limit',attemptedAt:new Date().toISOString(),nextAttemptAt:new Date(Date.now()+10*60*1000).toISOString(),attempts:1};
+  await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 month',last_verified_at=now(),screened_at=now()-interval '25 hours',findings=$2::jsonb WHERE id=$1",[c.id,JSON.stringify(findings)]);
+  let calls=0;
+  const safe=async(url)=>{calls++;assert.equal(url,'https://good.com/');return{findings:{urlSecurity:'clear',webRisk:'clear',scanner:'clear',screenedUrl:url,chain:[url],error:undefined},blocked:false,ready:true};};
+  await moderatePending(pool,safe);
+  assert.equal(calls,0,'a persisted retry deadline must prevent early provider requests');
+  await pool.query("UPDATE sponsor_campaigns SET findings=jsonb_set(findings,'{nextAttemptAt}',to_jsonb((now()-interval '1 second')::text)) WHERE id=$1",[c.id]);
+  await moderatePending(pool,safe);
+  assert.equal(calls,1,'paid pending campaigns with an old error must remain eligible for a safe retry');
+  const row=(await pool.query('SELECT review,screened_at FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0];
+  assert.equal(row.review,'approved');assert(row.screened_at);assert(await issueAd(pool,'/guides/test'));
+ });
  await t.test('a paid new advertiser publishes automatically only after clear screening; failed payment and suspension stay unpublished',async()=>{
   await resetSponsorship();
   const unpaid=await campaign('pending');await pool.query('UPDATE sponsor_campaigns SET screened_at=NULL WHERE id=$1',[unpaid.id]);
@@ -290,20 +306,44 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   await pool.query("UPDATE sponsor_campaigns SET screened_at=now()-interval '27 hours' WHERE id=ANY($1::uuid[])",[campaigns.map(c=>c.id)]);assert.equal(await issueAd(pool,'/guides/test'),null);
   await pool.query('UPDATE sponsor_settings SET delivery_enabled=false');assert.equal(await issueAd(pool,'/guides/test'),null);assert.deepEqual(await issueHomeAds(pool),[]);
  });
- await t.test('homepage returns all ten positions with free, reserved and published states',async()=>{
+ await t.test('homepage exposes only free, reserved, verifying and fully cleared published states',async()=>{
   await resetSponsorship();
   const reserved=await campaign('pending');await reserveSlot(pool,reserved.id,randomUUID());
   const published=await campaign();await reserveSlot(pool,published.id,randomUUID());
   await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now() WHERE id=$1",[published.id]);
+  const verifying=await campaign('pending');await reserveSlot(pool,verifying.id,randomUUID());
+  await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now(),screened_at=now()-interval '25 hours',findings=$2::jsonb WHERE id=$1",[verifying.id,JSON.stringify({error:'screening_daily_limit'})]);
+  const rejected=await campaign('pending');await reserveSlot(pool,rejected.id,randomUUID());
+  await pool.query("UPDATE sponsor_campaigns SET review='rejected',billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now(),findings=$2::jsonb WHERE id=$1",[rejected.id,JSON.stringify({urlSecurity:'blocked',webRisk:'clear',scanner:'clear'})]);
+  const suspended=await campaign('pending');await reserveSlot(pool,suspended.id,randomUUID());
+  await pool.query("UPDATE sponsor_campaigns SET review='suspended',billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now() WHERE id=$1",[suspended.id]);
+  const blockedRescreen=await campaign('approved');await reserveSlot(pool,blockedRescreen.id,randomUUID());
+  await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now(),findings=$2::jsonb WHERE id=$1",[blockedRescreen.id,JSON.stringify({urlSecurity:'clear',webRisk:'clear',scanner:'clear',screenedUrl:'https://good.com/',rescreenState:{urlSecurity:'blocked',webRisk:'clear',scanner:'blocked'}})]);
   const snapshot=await issueHomeSlots(pool);
   assert.equal(snapshot.slots.length,10);assert.deepEqual(snapshot.slots.map(s=>s.position),Array.from({length:10},(_,i)=>i+1));
-  const states=new Map(snapshot.slots.map(s=>[s.position,s.state]));
-  assert.equal(states.get(1),'reserved');assert.equal(states.get(2),'published');assert.equal(states.get(3),'free');
+  const byPosition=new Map(snapshot.slots.map(s=>[s.position,s]));
+  assert.deepEqual(byPosition.get(1),{position:1,state:'reserved'});
+  assert.deepEqual(byPosition.get(2),{position:2,state:'published'});
+  assert.deepEqual(byPosition.get(3),{position:3,state:'verifying',productName:'Safe Sponsor'});
+  assert.deepEqual(byPosition.get(4),{position:4,state:'reserved'},'unsafe campaigns must not expose brand data');
+  assert.deepEqual(byPosition.get(5),{position:5,state:'reserved'},'suspended campaigns must not expose brand data');
+  assert.deepEqual(byPosition.get(6),{position:6,state:'reserved'},'an unsafe in-flight rescreen must hide brand data');
+  assert.deepEqual(byPosition.get(7),{position:7,state:'free'});
+  assert.deepEqual(Object.keys(byPosition.get(3)).sort(),['position','productName','state']);
   assert.equal(snapshot.ads.length,1);assert.equal(snapshot.ads[0].position,2);assert.equal(snapshot.ads[0].productName,'Safe Sponsor');
+  assert.deepEqual(Object.keys(snapshot.ads[0]).sort(),['asset','position','productName','token']);
   await pool.query('UPDATE sponsor_settings SET delivery_enabled=false');
   const disabled=await issueHomeSlots(pool);
-  assert.equal(disabled.ads.length,0);assert.equal(disabled.slots.find(s=>s.position===1).state,'reserved');assert.equal(disabled.slots.find(s=>s.position===2).state,'reserved');assert.equal(disabled.slots.find(s=>s.position===3).state,'free');
+  assert.equal(disabled.ads.length,0);assert.equal(disabled.slots.find(s=>s.position===1).state,'reserved');assert.equal(disabled.slots.find(s=>s.position===2).state,'reserved');assert.equal(disabled.slots.find(s=>s.position===3).state,'reserved');assert.equal('productName' in disabled.slots.find(s=>s.position===3),false);
   await pool.query('UPDATE sponsor_settings SET delivery_enabled=true');
+ });
+ await t.test('unsafe in-flight rescreen evidence suppresses every ad delivery path',async()=>{
+  await resetSponsorship();
+  const c=await campaign('approved');await reserveSlot(pool,c.id,randomUUID());
+  await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 day',last_verified_at=now(),findings=$2::jsonb WHERE id=$1",[c.id,JSON.stringify({webRisk:'clear',scanner:'clear',urlSecurity:'clear',screenedUrl:'https://good.com/',chain:['https://good.com/'],rescreenState:{webRisk:'clear',scanner:'blocked',urlSecurity:'blocked'}})]);
+  assert.equal(await issueAd(pool,'/guides/test'),null);
+  const home=await issueHomeSlots(pool);
+  assert.deepEqual(home.ads,[]);assert.deepEqual(home.slots[0],{position:1,state:'reserved'});
  });
  await t.test('portal/admin require authentication, mutation origin and campaign ownership',async()=>{
   const {default:handler}=await import('../../api/_handlers/sponsorship/index.ts');

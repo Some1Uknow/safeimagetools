@@ -24,7 +24,7 @@ export async function reserveSlot(pool:Pool,campaignId:string,attemptId:string){
   return {created:true,id:attemptId,state:'creating',checkout_url:null};
  });
 }
-export const paidEligibleSql="c.review='approved' AND c.findings->>'urlSecurity'='clear' AND c.findings->>'webRisk'='clear' AND c.findings->>'scanner'='clear' AND c.findings->>'error' IS NULL AND c.findings->>'screenedUrl'=c.destination AND c.billing_status='active' AND c.paid_until>now() AND c.last_verified_at>now()-interval '26 hours' AND c.screened_at>now()-interval '24 hours'";
+export const paidEligibleSql="c.review='approved' AND c.findings->>'urlSecurity'='clear' AND c.findings->>'webRisk'='clear' AND c.findings->>'scanner'='clear' AND c.findings->>'error' IS NULL AND c.findings#>>'{rescreenState,urlSecurity}' IS DISTINCT FROM 'blocked' AND c.findings#>>'{rescreenState,webRisk}' IS DISTINCT FROM 'blocked' AND c.findings#>>'{rescreenState,scanner}' IS DISTINCT FROM 'blocked' AND c.findings->>'screenedUrl'=c.destination AND c.billing_status='active' AND c.paid_until>now() AND c.last_verified_at>now()-interval '26 hours' AND c.screened_at>now()-interval '24 hours'";
 export async function issueAd(pool:Pool,path:string){
  return transaction(pool,async c=>{
   // Serial selection gives round robin across all processes, without storing visitor identity.
@@ -49,23 +49,34 @@ export async function recordEvent(pool:Pool,token:string,kind:'impression'|'clic
  });
 }
 
-export type HomeSlotState='free'|'reserved'|'published';
+export type HomeSlotState='free'|'reserved'|'verifying'|'published';
 async function homeSlots(pool:Pool){
  return transaction(pool,async c=>{
   await inventoryLock(c);
   const settings=await c.query('SELECT delivery_enabled FROM sponsor_settings');
   const deliveryEnabled=Boolean(settings.rows[0]?.delivery_enabled);
   // One locked snapshot keeps grid occupancy and issued permits consistent.
-  const slots=await c.query(`SELECT s.position,s.campaign_id,c.id,c.revision,c.product_name,CASE WHEN ${paidEligibleSql} THEN true ELSE false END AS eligible FROM sponsor_slots s LEFT JOIN sponsor_campaigns c ON c.id=s.campaign_id ORDER BY s.position LIMIT 10`);
+  const slots=await c.query(`SELECT s.position,s.campaign_id,c.id,c.revision,c.product_name,c.review,
+   c.billing_status,c.paid_until,c.last_verified_at,
+   COALESCE(c.findings->>'urlSecurity'='blocked',false) OR COALESCE(c.findings->>'webRisk'='blocked',false) OR
+    COALESCE(c.findings->>'scanner'='blocked',false) OR COALESCE(c.findings#>>'{rescreenState,urlSecurity}'='blocked',false) OR
+    COALESCE(c.findings#>>'{rescreenState,webRisk}'='blocked',false) OR COALESCE(c.findings#>>'{rescreenState,scanner}'='blocked',false) AS unsafe,
+   CASE WHEN ${paidEligibleSql} THEN true ELSE false END AS eligible,
+   (c.billing_status='active' AND c.paid_until>now() AND c.last_verified_at>now()-interval '26 hours') AS paid_current
+   FROM sponsor_slots s LEFT JOIN sponsor_campaigns c ON c.id=s.campaign_id ORDER BY s.position LIMIT 10`);
   const ads:Array<{position:number;token:string;productName:string;asset:string}>=[];
-  const states:Array<{position:number;state:HomeSlotState}>=[];
+  const states:Array<{position:number;state:HomeSlotState;productName?:string}>=[];
   for(const row of slots.rows){
-   const published=deliveryEnabled&&row.campaign_id!==null&&row.eligible===true;
+   const occupied=row.campaign_id!==null;
+   const published=deliveryEnabled&&occupied&&row.eligible===true&&row.unsafe!==true;
+   const verifying=deliveryEnabled&&occupied&&row.paid_current===true&&['pending','approved'].includes(row.review)&&row.unsafe!==true&&Boolean(row.product_name);
    if(published){
     const token=permit();await c.query("INSERT INTO sponsor_permits(token_hash,campaign_id,revision,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[digest(token),row.id,row.revision]);
     ads.push({position:row.position,token,productName:row.product_name,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`});
     states.push({position:row.position,state:'published'});
-   }else states.push({position:row.position,state:row.campaign_id===null?'free':'reserved'});
+   }else if(verifying){
+    states.push({position:row.position,state:'verifying',productName:row.product_name});
+   }else states.push({position:row.position,state:occupied?'reserved':'free'});
   }
   return {ads,slots:states};
  });

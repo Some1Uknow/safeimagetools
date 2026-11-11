@@ -165,19 +165,42 @@ test('homepage paid banners stay visible and clickable across screen widths',asy
  expect(new URL(page.url()).pathname).toBe('/');await sponsor.close();
 });
 
-test('homepage renders occupied positions as reserved and never exposes unapproved creative',async({page})=>{
+test('homepage distinguishes reservations, paid verification and safe published creative',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  let assets=0;
- await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[{position:2,productName:'Approved Sponsor',token:'a'.repeat(43),asset:'/api/sponsorship/asset?token=approved'}],slots:[{position:1,state:'reserved'},{position:2,state:'published'},...Array.from({length:8},(_,i)=>({position:i+3,state:'free'}))]}}));
- await page.route('**/api/sponsorship/asset?*',route=>{assets++;return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=','base64')});});
+ const slots=[{position:1,state:'reserved'},{position:2,state:'published'},{position:3,state:'verifying',productName:'Northstar Compressor'},{position:4,state:'reserved'},{position:5,state:'reserved'},...Array.from({length:5},(_,i)=>({position:i+6,state:'free'}))];
+ const sharp=(await import('sharp')).default;
+ const creative=await sharp({create:{width:300,height:300,channels:3,background:'#4264d8'}}).png().toBuffer();
+ await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[{position:2,productName:'Approved Sponsor',token:'a'.repeat(43),asset:'/api/sponsorship/asset?token=approved'}],slots}}));
+ await page.route('**/api/sponsorship/asset?*',route=>{assets++;return route.fulfill({contentType:'image/png',body:creative});});
  await page.route('**/api/sponsorship/impression',route=>route.fulfill({json:{counted:true}}));
  await page.goto('/');
  await expect(page.getByRole('note',{name:'Sponsor position 1 is reserved'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Sponsor position 1',exact:true})).toHaveCount(0);
+ const reserved=page.getByRole('note',{name:'Sponsor position 1 is reserved'});
+ await expect(reserved).toHaveCSS('background-image','none');
  await expect(page.getByRole('button',{name:'Approved Sponsor (sponsor, opens in a new tab)',exact:true})).toBeEnabled();
- await expect(page.getByRole('note',{name:'Sponsor position 2 is reserved'})).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Sponsor position 3',exact:true})).toBeVisible();
+ await expect(page.locator('.home-sponsor-box.is-published img')).toHaveJSProperty('naturalWidth',300);
+ await expect(page.locator('.home-sponsor-box.is-published img')).toHaveJSProperty('naturalHeight',300);
+ const verifying=page.getByRole('note',{name:'Northstar Compressor — URL verification in progress'});
+ await expect(verifying).toBeVisible();
+ await expect(verifying.getByText('Northstar Compressor',{exact:true})).toBeVisible();
+ await expect(verifying.locator('.home-sponsor-lettermark')).toHaveText('NC');
+ await expect(verifying.getByText('Verifying',{exact:true})).toBeVisible();
+ await expect(verifying.locator('button, a')).toHaveCount(0);
+ await expect(page.locator('.home-sponsor-box.is-verifying img')).toHaveCount(0);
+ await expect(page.getByRole('note',{name:'Sponsor position 4 is reserved'})).toBeVisible();
+ await expect(page.getByRole('note',{name:'Sponsor position 5 is reserved'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Sponsor position 3',exact:true})).toHaveCount(0);
  expect(assets).toBe(1);
+ for(const width of [1440,1024,768,390,320]){
+  await page.setViewportSize({width,height:800});
+  await expect(verifying).toBeVisible();
+  const brandHeight=await verifying.locator('.home-sponsor-brand').evaluate(el=>el.getBoundingClientRect().height);
+  expect(brandHeight).toBeGreaterThan(8);
+  await expect(page.locator('.home-sponsors-row > .home-sponsor-box')).toHaveCount(10);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
 });
 test('homepage loads its ad when a background tab becomes visible',async({page})=>{
  await page.addInitScript(()=>{
