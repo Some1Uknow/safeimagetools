@@ -6,8 +6,9 @@ import { consumeRateLimits } from '../../_lib/rate-limits.ts';
 import { createImageStorage } from '../../_lib/image-storage.ts';
 import { httpTrafficSnapshot } from '../../_lib/sponsorship/http-traffic.ts';
 import { trafficSnapshot } from '../../_lib/sponsorship/traffic.ts';
-import { digest, inventoryLock, issueAd, issueHomeAds, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
+import { digest, inventoryLock, issueAd, issueHomeSlots, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
 import { eligiblePath, isAdmin, isAutomated, providerLink } from '../../_lib/sponsorship/policy.ts';
+import { screeningSummary } from '../../_lib/sponsorship/moderation.ts';
 import { joinWaitlist, notifyWaitlist, reviewCampaign, submitCampaign } from '../../_lib/sponsorship/service.ts';
 import { sponsorCheckoutConfigured, sponsorProvider, startCheckout } from '../../_lib/sponsorship/billing.ts';
 async function body(req:IncomingMessage):Promise<Record<string,unknown>>{
@@ -41,13 +42,13 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
     const access=await getAccessSnapshot(pool,user.id);
     // A stale subscription record could have changed since its last verified provider event.
     // Keep the user out of paid placements until Premium eligibility is current.
-    if(access.premiumActive||(!access.accessFresh&&access.subscriptionState!==null))return billingJson(res,200,action==='home-slots'?{ads:[]}:{ad:null});
+    if(access.premiumActive||(!access.accessFresh&&access.subscriptionState!==null))return billingJson(res,200,action==='home-slots'?{ads:[],slots:[]}:{ad:null});
    }
    if(action==='home-slots'&&req.method==='POST'){
     const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
-    if(b.path!=='/'||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[]});
+    if(b.path!=='/'||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[],slots:[]});
     const limited=await consumeRateLimits([{scope:'sponsor-home-global',identity:'all',limit:600,windowSeconds:60}]);
-    return billingJson(res,200,{ads:limited.allowed?await issueHomeAds(pool):[]});
+    return billingJson(res,200,limited.allowed?await issueHomeSlots(pool):{ads:[],slots:[]});
    }
    if(action==='serve'&&req.method==='POST'){
     const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
@@ -72,8 +73,11 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   const admin=action.startsWith('admin');
   if(admin&&!isAdmin(user.id))return billingJson(res,403,{error:{message:'Administrator access required.'}});
   if(action==='me'&&req.method==='GET'){
-   const r=await pool.query(`SELECT id,revision,destination,product_name,contact_name,contact_email,review,review_note,billing_status,paid_until,cancel_at_period_end,created_at FROM sponsor_campaigns WHERE user_id=$1`,[user.id]);
-   const campaign=r.rows[0]??null;
+   const r=await pool.query(`SELECT id,revision,destination,product_name,contact_name,contact_email,review,review_note,billing_status,paid_until,cancel_at_period_end,created_at,findings FROM sponsor_campaigns WHERE user_id=$1`,[user.id]);
+   const row=r.rows[0]??null;
+   const campaign=row?{...row}:null;
+   if(campaign)delete campaign.findings;
+   const screening=row?screeningSummary(row.findings):null;
    const totals=campaign?await pool.query('SELECT coalesce(sum(impressions),0)::text AS impressions,coalesce(sum(clicks),0)::text AS clicks FROM sponsor_daily WHERE campaign_id=$1',[campaign.id]):null;
    const reservation=campaign?await pool.query('SELECT position FROM sponsor_slots WHERE campaign_id=$1',[campaign.id]):null;
    let checkoutPaymentStatus:string|null=null;
@@ -82,7 +86,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
     if(attempt.rows[0]?.session_id)try{const status=await sponsorProvider().checkoutSessions.retrieve(attempt.rows[0].session_id);if(status.id===attempt.rows[0].session_id)checkoutPaymentStatus=status.payment_status??null;}catch{/* Unknown provider outcome must remain unconfirmed. */}
    }
    const waitlist=await pool.query('SELECT opted_in,notified_at FROM sponsor_waitlist WHERE user_id=$1',[user.id]);
-   return billingJson(res,200,{campaign,checkoutReserved:Boolean(reservation?.rowCount),checkoutPaymentStatus,metrics:totals?.rows[0]??{impressions:'0',clicks:'0'},waitlist:waitlist.rows[0]??null,email:user.email,admin:isAdmin(user.id)});
+   return billingJson(res,200,{campaign,screening,checkoutReserved:Boolean(reservation?.rowCount),checkoutPaymentStatus,metrics:totals?.rows[0]??{impressions:'0',clicks:'0'},waitlist:waitlist.rows[0]??null,email:user.email,admin:isAdmin(user.id)});
   }
   if(action==='preview'&&req.method==='GET'){
    const r=await pool.query(`SELECT optimized_key FROM sponsor_campaigns WHERE id=$1 AND (user_id=$2 OR $3)`,[url.searchParams.get('id'),user.id,isAdmin(user.id)]);

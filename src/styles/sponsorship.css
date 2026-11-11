@@ -388,6 +388,30 @@
   background: var(--sit-surface);
 }
 
+.home-sponsor-box.is-published {
+  border-style: solid;
+}
+
+.home-sponsor-box.is-reserved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: solid;
+  background: repeating-linear-gradient(135deg, var(--sit-wash), var(--sit-wash) 6px, var(--sit-surface) 6px, var(--sit-surface) 12px);
+  color: var(--sit-muted);
+  cursor: default;
+}
+
+.home-sponsor-box.is-reserved > span {
+  padding: 2px 3px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .home-sponsor-box > button {
   display: flex;
   width: 100%;

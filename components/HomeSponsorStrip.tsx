@@ -3,6 +3,7 @@ import { useBillingState } from '../lib/billing-state';
 import SponsorCheckoutForm from './SponsorCheckoutForm';
 import { SponsorBanner, SponsorshipTraffic, sponsorApi } from './Sponsorship';
 interface HomeAd {position:number;token:string;asset:string;productName:string}
+interface HomeSlot {position:number;state:'free'|'reserved'|'published'}
 function SponsorTrafficDisclosure(){
  const [expanded,setExpanded]=useState(false);
  return <div className="sponsor-traffic-toggle">
@@ -16,7 +17,7 @@ function SponsorTrafficDisclosure(){
 }
 export default function HomeSponsorStrip(){
  const billing=useBillingState();
- const [ads,setAds]=useState<HomeAd[]>([]),[open,setOpen]=useState(false);
+ const [ads,setAds]=useState<HomeAd[]>([]),[slots,setSlots]=useState<HomeSlot[]>([]),[open,setOpen]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
  const signedIn=Boolean(billing.session.data?.user);
  const sessionReady=!billing.session.isPending&&!billing.session.error;
@@ -30,7 +31,7 @@ export default function HomeSponsorStrip(){
   const load=()=>{
    if(!live||requested||document.visibilityState!=='visible'||navigator.webdriver)return;
    requested=true;
-   sponsorApi<{ads:HomeAd[]}>('home-slots',{path:'/'}).then(r=>{if(live)setAds(Array.isArray(r.ads)?r.ads:[]);}).catch(()=>{requested=false;});
+   sponsorApi<{ads:HomeAd[];slots?:HomeSlot[]}>('home-slots',{path:'/'}).then(r=>{if(live){setAds(Array.isArray(r.ads)?r.ads:[]);setSlots(Array.isArray(r.slots)?r.slots:[]);}}).catch(()=>{requested=false;});
   };
   load();document.addEventListener('visibilitychange',load);window.addEventListener('focus',load);
   return()=>{live=false;document.removeEventListener('visibilitychange',load);window.removeEventListener('focus',load);};
@@ -47,8 +48,11 @@ export default function HomeSponsorStrip(){
  return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
   <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39.99/month</span></div>
   <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
-   const ad=ads.find(a=>a.position===i+1);
-   return <div className="home-sponsor-box" key={i}>{ad?<SponsorBanner ad={ad} desktopOnly={false} label={`Visit sponsor in position ${i+1}`}/>:<button type="button" aria-label={`Sponsor position ${i+1}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button>}</div>;
+   const position=i+1,ad=ads.find(a=>a.position===position),slot=slots.find(s=>s.position===position);
+   if(ad)return <div className="home-sponsor-box is-published" key={position}><SponsorBanner ad={ad} desktopOnly={false} label={`Visit sponsor in position ${position}`}/></div>;
+   // Occupied inventory is never rendered as a free invitation and never exposes unapproved creative.
+   if(slot?.state==='reserved'||slot?.state==='published')return <div className="home-sponsor-box is-reserved" key={position} role="note" aria-label={`Sponsor position ${position} is reserved`}><span aria-hidden="true">Reserved</span></div>;
+   return <div className="home-sponsor-box" key={position}><button type="button" aria-label={`Sponsor position ${position}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button></div>;
   })}</div>
   <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>

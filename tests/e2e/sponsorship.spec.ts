@@ -70,7 +70,7 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
  let submitted:Record<string,unknown>|null=null;
  await page.route('**/api/sponsorship/submit',route=>{submitted=route.request().postDataJSON();return route.fulfill({json:{submitted:true}});});
  await page.goto('/advertise/portal');await expect(page.getByRole('heading',{name:'Update your creative'})).toBeVisible();await expect(page.getByText('All positions are occupied')).toHaveCount(0);
- await page.getByLabel('Product name').fill('Good Widget Renamed');await page.getByLabel('Destination website URL').fill('https://good.com/updated');await page.getByRole('button',{name:'Submit for review',exact:true}).click();await expect.poll(()=>submitted).toEqual({destination:'https://good.com/updated',productName:'Good Widget Renamed'});
+ await page.getByLabel('Product name').fill('Good Widget Renamed');await page.getByLabel('Destination website URL').fill('https://good.com/updated');await page.getByRole('button',{name:'Submit for automated checks',exact:true}).click();await expect.poll(()=>submitted).toEqual({destination:'https://good.com/updated',productName:'Good Widget Renamed'});
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{...campaign,billing_status:'none'},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
  await page.reload();await expect(page.getByRole('button',{name:'Continue to $39.99/month checkout'})).toBeVisible();
 });
@@ -165,6 +165,20 @@ test('homepage paid banners stay visible and clickable across screen widths',asy
  expect(new URL(page.url()).pathname).toBe('/');await sponsor.close();
 });
 
+test('homepage renders occupied positions as reserved and never exposes unapproved creative',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
+ let assets=0;
+ await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[{position:2,productName:'Approved Sponsor',token:'a'.repeat(43),asset:'/api/sponsorship/asset?token=approved'}],slots:[{position:1,state:'reserved'},{position:2,state:'published'},...Array.from({length:8},(_,i)=>({position:i+3,state:'free'}))]}}));
+ await page.route('**/api/sponsorship/asset?*',route=>{assets++;return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=','base64')});});
+ await page.route('**/api/sponsorship/impression',route=>route.fulfill({json:{counted:true}}));
+ await page.goto('/');
+ await expect(page.getByRole('note',{name:'Sponsor position 1 is reserved'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Sponsor position 1',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Approved Sponsor (sponsor, opens in a new tab)',exact:true})).toBeEnabled();
+ await expect(page.getByRole('note',{name:'Sponsor position 2 is reserved'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Sponsor position 3',exact:true})).toBeVisible();
+ expect(assets).toBe(1);
+});
 test('homepage loads its ad when a background tab becomes visible',async({page})=>{
  await page.addInitScript(()=>{
   Object.defineProperty(navigator,'webdriver',{get:()=>false});
@@ -222,9 +236,19 @@ test('checkout return waits for server payment confirmation before showing revie
  await expect(page.getByRole('status').filter({hasText:'Confirming your payment'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Continue to $39.99/month checkout'})).toHaveCount(0);
  confirmed=true;
- await expect(page.getByRole('status').filter({hasText:'Payment confirmed. Your ad is waiting for safety checks and review.'})).toBeVisible();
+ await expect(page.getByRole('status').filter({hasText:'Payment confirmed. Automated safety checks are running; your ad publishes automatically when they pass.'})).toBeVisible();
 });
 
+test('portal explains URL screening progress, errors and safe retry timing',async({page})=>{
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'screening-advertiser',name:'Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'session',userId:'screening-advertiser',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
+ const campaign={id:'campaign',revision:2,destination:'https://example.com/',product_name:'Example Tool',review:'approved',billing_status:'active',paid_until:'2027-01-01T00:00:00Z',cancel_at_period_end:false};
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,available:8}}));
+ await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign,screening:{urlSecurity:'error',error:'scanner_auth',attemptedAt:'2026-11-11T12:00:00.000Z',lastCheckedAt:null,nextAttemptAt:'2026-11-11T12:15:00.000Z',attempts:1},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
+ await page.goto('/advertise/portal');
+ await expect(page.getByRole('status').filter({hasText:'Website safety checks could not complete.'})).toBeVisible();
+ await expect(page.getByRole('status').filter({hasText:'We retry automatically after'})).toBeVisible();
+ await expect(page.getByText('scanner_auth',{exact:true})).toHaveCount(0);
+});
 test('admin can restore an eligible suspended campaign to pending without changing cancelled billing',async({page})=>{
  await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'sponsor-admin',name:'Sponsor Admin',email:'admin@test.invalid',emailVerified:true},session:{id:'session',userId:'sponsor-admin',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
  let campaign={id:'qa-campaign',revision:7,destination:'https://example.com/',product_name:'Staging QA listing',contact_name:'QA Contact',contact_email:'team@example.com',email:'advertiser@test.invalid',review:'suspended',review_note:'Staging QA: verify suspension.',billing_status:'cancelled',subscription_id:'sub_cancelled_test',paid_until:null,cancel_at_period_end:false,findings:{},can_restore_pending:true};
@@ -239,13 +263,14 @@ test('admin can restore an eligible suspended campaign to pending without changi
  });
  await page.goto('/advertise/admin');
  await expect(page.getByRole('heading',{name:'Sponsorship administration'})).toBeVisible();
- await expect(page.getByText('Billing stays unchanged; a new payment, fresh screening and approval are still required before an ad can run.')).toBeVisible();
- await page.getByLabel('Decision').selectOption('pending');
- await page.getByLabel('Review note (visible to advertiser)').fill('Staging QA reset authorized; cancelled sandbox billing preserved.');
- await page.getByRole('button',{name:'Save decision'}).click();
+ await expect(page.getByText('Billing stays unchanged; a current paid period and fresh safety checks are required before an ad can run.')).toBeVisible();
+ await expect(page.getByLabel('Emergency action').locator('option[value="approved"]')).toHaveCount(0);
+ await page.getByLabel('Emergency action').selectOption('pending');
+ await page.getByLabel('Reason (visible to advertiser)').fill('Staging QA reset authorized; cancelled sandbox billing preserved.');
+ await page.getByRole('button',{name:'Save emergency action'}).click();
  await expect(page.getByText('pending · cancelled · revision 7')).toBeVisible();
  await expect(page.getByText('sub_cancelled_test · No confirmed paid period')).toBeVisible();
- await expect(page.getByLabel('Decision')).toHaveValue('approved');
+ await expect(page.getByLabel('Emergency action')).toHaveValue('suspended');
  expect(restoreRequest).toMatchObject({id:'qa-campaign',revision:7,review:'pending',note:'Staging QA reset authorized; cancelled sandbox billing preserved.'});
 });
 

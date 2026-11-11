@@ -24,7 +24,7 @@ export async function reserveSlot(pool:Pool,campaignId:string,attemptId:string){
   return {created:true,id:attemptId,state:'creating',checkout_url:null};
  });
 }
-export const paidEligibleSql="c.review='approved' AND c.findings->>'webRisk'='clear' AND c.findings->>'scanner'='clear' AND c.billing_status='active' AND c.paid_until>now() AND c.last_verified_at>now()-interval '26 hours' AND c.screened_at>now()-interval '26 hours'";
+export const paidEligibleSql="c.review='approved' AND c.findings->>'urlSecurity'='clear' AND c.findings->>'webRisk'='clear' AND c.findings->>'scanner'='clear' AND c.findings->>'error' IS NULL AND c.findings->>'screenedUrl'=c.destination AND c.billing_status='active' AND c.paid_until>now() AND c.last_verified_at>now()-interval '26 hours' AND c.screened_at>now()-interval '24 hours'";
 export async function issueAd(pool:Pool,path:string){
  return transaction(pool,async c=>{
   // Serial selection gives round robin across all processes, without storing visitor identity.
@@ -49,17 +49,26 @@ export async function recordEvent(pool:Pool,token:string,kind:'impression'|'clic
  });
 }
 
-export async function issueHomeAds(pool:Pool){
+export type HomeSlotState='free'|'reserved'|'published';
+async function homeSlots(pool:Pool){
  return transaction(pool,async c=>{
   await inventoryLock(c);
   const settings=await c.query('SELECT delivery_enabled FROM sponsor_settings');
-  if(!settings.rows[0]?.delivery_enabled)return [];
-  const campaigns=await c.query(`SELECT c.id,c.revision,c.product_name,s.position FROM sponsor_campaigns c JOIN sponsor_slots s ON s.campaign_id=c.id WHERE ${paidEligibleSql} ORDER BY s.position LIMIT 10 FOR UPDATE OF c`);
-  const ads=[];
-  for(const row of campaigns.rows){
-   const token=permit();await c.query("INSERT INTO sponsor_permits(token_hash,campaign_id,revision,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[digest(token),row.id,row.revision]);
-   ads.push({position:row.position,token,productName:row.product_name,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`});
+  const deliveryEnabled=Boolean(settings.rows[0]?.delivery_enabled);
+  // One locked snapshot keeps grid occupancy and issued permits consistent.
+  const slots=await c.query(`SELECT s.position,s.campaign_id,c.id,c.revision,c.product_name,CASE WHEN ${paidEligibleSql} THEN true ELSE false END AS eligible FROM sponsor_slots s LEFT JOIN sponsor_campaigns c ON c.id=s.campaign_id ORDER BY s.position LIMIT 10`);
+  const ads:Array<{position:number;token:string;productName:string;asset:string}>=[];
+  const states:Array<{position:number;state:HomeSlotState}>=[];
+  for(const row of slots.rows){
+   const published=deliveryEnabled&&row.campaign_id!==null&&row.eligible===true;
+   if(published){
+    const token=permit();await c.query("INSERT INTO sponsor_permits(token_hash,campaign_id,revision,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[digest(token),row.id,row.revision]);
+    ads.push({position:row.position,token,productName:row.product_name,asset:`/api/sponsorship/asset?token=${encodeURIComponent(token)}`});
+    states.push({position:row.position,state:'published'});
+   }else states.push({position:row.position,state:row.campaign_id===null?'free':'reserved'});
   }
-  return ads;
+  return {ads,slots:states};
  });
 }
+export async function issueHomeSlots(pool:Pool){return homeSlots(pool);}
+export async function issueHomeAds(pool:Pool){return (await homeSlots(pool)).ads;}
