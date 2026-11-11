@@ -113,6 +113,13 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   for(let i=0;i<2;i++)assert.equal((await responseOf(handler,request('/api/dodo-webhook',raw,headers))).status,200);
   assert.equal((await pool.query('SELECT count(*) FROM sponsor_events')).rows[0].count,'1');
   assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'none');
+  for(const createdAt of [subscription.next_billing_date,new Date(Date.parse(subscription.next_billing_date)+60000).toISOString(),'invalid-date']){
+   const outsidePeriod={...provider,payments:{...provider.payments,retrieve:async()=>({...await provider.payments.retrieve(),created_at:createdAt})}};
+   await reconcileSubscription(pool,subId,outsidePeriod);
+   const unpaid=(await pool.query('SELECT billing_status,paid_until FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0];
+   assert.equal(unpaid.billing_status,'pending','a payment outside the current subscription period cannot activate sponsorship');
+   assert.equal(unpaid.paid_until,null);
+  }
   await billingMaintenance(pool,provider);
   assert.equal((await pool.query('SELECT billing_status FROM sponsor_campaigns WHERE id=$1',[c.id])).rows[0].billing_status,'active');
   assert.equal(await enqueueSponsorEvent(pool,'wh_refund_sponsor','refund.succeeded',{payment_id:`pay_${c.id}`}),true);
