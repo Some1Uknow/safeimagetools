@@ -20,6 +20,7 @@ test('staging inquiry submits only email and message to Formspree without loadin
 const snapshot={traffic:{available:true,total:3000,updatedAt:'2026-11-01T00:00:00Z',ageSeconds:259200,stale:true,sampled:true,days:Array.from({length:30},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,pageviews:100})),countries:[{country:'US',pageviews:1800,share:.6}]},available:3,total:10,checkoutEnabled:true};
 const httpFixture={...snapshot.traffic,maximum:160,minimum:0,start:'2026-10-01',end:'2026-10-31',countryStart:'2026-10-31T00:00:00Z',countryEnd:'2026-11-01T00:00:00Z',countryTotal:3000,days:snapshot.traffic.days.map(d=>({day:d.day,visitors:d.pageviews})),countries:[{country:'US',requests:1800,share:.6}],tier1:{countries:['US','CA','GB','AU','NZ'],requests:1800,share:.6}};
 const publicSnapshot={...snapshot,httpTraffic:httpFixture};
+const freeHomeSlots=Array.from({length:10},(_,i)=>({position:i+1,state:'free'}));
 test('advertise shows verified snapshot, stale age and exact terms without layout overflow',async({page},testInfo)=>{
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:publicSnapshot}));
  await page.goto('/advertise');await expect(page.getByText('3,000',{exact:true})).toBeVisible();await expect(page.getByText('(60.0%)',{exact:true})).toBeVisible();await expect(page.getByRole('status').filter({hasText:'Data is stale'})).toBeVisible();await expect(page.getByText('3 of 10 positions available',{exact:true})).toBeVisible();
@@ -77,6 +78,9 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
 test('homepage popup presents the ad form and keeps traffic optional',async({page},testInfo)=>{
  const mobile=testInfo.project.name.includes('mobile');
  await page.setViewportSize(mobile?{width:390,height:568}:{width:1280,height:720});
+ await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:null,session:null}}));
+ await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[],slots:freeHomeSlots}}));
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:publicSnapshot}));
  await page.goto('/');
  const trigger=page.getByRole('button',{name:'Sponsor position 1',exact:true});await trigger.click();
@@ -134,17 +138,38 @@ test('Premium homepage suppresses the sponsor row and performs no home ad reques
  let requested=false;await page.route('**/api/sponsorship/home-slots',route=>{requested=true;return route.fulfill({json:{ads:[]}});});
  await page.goto('/');await expect(page.locator('a[href="/account#premium"]').filter({hasText:'Manage Premium'})).toHaveCount(1);await expect(page.locator('[data-home-sponsors]')).toHaveCount(0);expect(requested).toBe(false);
 });
+test('homepage never presents unknown inventory as available positions',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:null,session:null}}));
+ let requests=0;
+ await page.route('**/api/sponsorship/home-slots',route=>{requests++;return route.fulfill({status:503,json:{error:{message:'temporarily unavailable'}}});});
+ await page.goto('/');
+ await expect(page.locator('.home-sponsor-box.is-inventory-unknown')).toHaveCount(10);
+ await expect(page.getByRole('status',{name:'Sponsor position 1 availability unavailable'})).toBeVisible();
+ await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(0);
+ expect(requests).toBe(1);
+});
+test('homepage stays neutral when the account check fails before inventory loads',async({page})=>{
+ await page.route('**/api/auth/**',route=>route.fulfill({status:502,json:{error:{message:'temporary staging outage'}}}));
+ let requests=0;
+ await page.route('**/api/sponsorship/home-slots',route=>{requests++;return route.fulfill({json:{ads:[],slots:freeHomeSlots}});});
+ await page.goto('/');
+ await expect(page.locator('.home-sponsor-box.is-inventory-unknown')).toHaveCount(10);
+ await expect(page.getByRole('status',{name:'Sponsor position 1 availability unavailable'})).toBeVisible();
+ await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(0);
+ expect(requests).toBe(0);
+});
 test('homepage suppresses paid delivery while a subscription record is stale',async({page})=>{
  const id='stale-subscription-viewer';
  await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id,name:'Account holder',email:'account@test.invalid',emailVerified:true},session:{id:'s',userId:id,token:'t',expiresAt:'2027-01-01T00:00:00Z'}}}));
  await page.route('**/api/billing/status',route=>route.fulfill({json:{data:{userId:id,premiumActive:false,subscriptionState:'active',accessFresh:false,plan:'yearly',paidThrough:'2027-10-11T11:06:34.809Z',cancelAtPeriodEnd:true,checkoutBlocked:true,checkoutEnabled:true,purchasedCredits:0,aiCreditsRemaining:0,usage:{total:0,used:0,reserved:0,remaining:0}}}}));
  let requested=false;await page.route('**/api/sponsorship/home-slots',route=>{requested=true;return route.fulfill({json:{ads:[]}});});
- await page.goto('/');await expect(page.locator('[data-home-sponsors]')).toBeVisible();await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);expect(requested).toBe(false);
+ await page.goto('/');await expect(page.locator('[data-home-sponsors]')).toBeVisible();await expect(page.locator('.home-sponsor-box.is-inventory-unknown')).toHaveCount(10);await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(0);expect(requested).toBe(false);
 });
 test('homepage paid banners stay visible and clickable across screen widths',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  let issued=0,impressions=0;
- await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,productName:'Acme Tools',token:'h'.repeat(43),asset:'/api/sponsorship/asset?token=home-test'}]}});});
+ await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,productName:'Acme Tools',token:'h'.repeat(43),asset:'/api/sponsorship/asset?token=home-test'}],slots:[{position:1,state:'published'},...freeHomeSlots.slice(1)]}});});
  await page.route('**/api/sponsorship/asset?*',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=','base64')}));
  await page.route('**/api/sponsorship/impression',route=>{impressions++;return route.fulfill({json:{counted:true}});});
  await page.route('**/api/sponsorship/click',route=>route.fulfill({json:{url:'https://example.com/sponsor'}}));
@@ -210,7 +235,7 @@ test('homepage loads its ad when a background tab becomes visible',async({page})
   window.addEventListener('test-show-tab',()=>{visibility='visible';document.dispatchEvent(new Event('visibilitychange'));});
  });
  let issued=0;
- await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,productName:'Background Sponsor',token:'b'.repeat(43),asset:'/brand/cloudflare/cloudflare-wordmark.png'}]}});});
+ await page.route('**/api/sponsorship/home-slots',route=>{issued++;return route.fulfill({json:{ads:[{position:1,productName:'Background Sponsor',token:'b'.repeat(43),asset:'/brand/cloudflare/cloudflare-wordmark.png'}],slots:[{position:1,state:'published'},...freeHomeSlots.slice(1)]}});});
  await page.route('**/api/sponsorship/impression',route=>route.fulfill({json:{counted:true}}));
  await page.goto('/');
  await page.locator('astro-island[component-url*="HomeSponsorStrip"]:not([ssr])').waitFor();
@@ -220,18 +245,21 @@ test('homepage loads its ad when a background tab becomes visible',async({page})
  expect(issued).toBeGreaterThan(0);
 });
 
-test('homepage positions are present before JavaScript and account requests',async({browser})=>{
+test('homepage inventory remains neutral before JavaScript and account requests',async({browser})=>{
  const context=await browser.newContext({javaScriptEnabled:false});
  const page=await context.newPage();
  await page.goto('/');
  await expect(page.locator('[data-home-sponsors]')).toBeVisible();
- await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(10);
+ await expect(page.locator('.home-sponsor-box.is-inventory-unknown')).toHaveCount(10);
+ await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(0);
  await context.close();
 });
 
 test('signed-in advertisers go directly from the popup form to hosted test checkout',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'popup-advertiser',name:'Test Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'session',userId:'popup-advertiser',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
- await page.route('**/api/billing/status',route=>route.fulfill({json:{data:{userId:'popup-advertiser',premiumActive:false,plan:null,checkoutBlocked:false,checkoutEnabled:false,aiCreditsRemaining:0,purchasedCredits:0,usage:{total:0,used:0,reserved:0,remaining:0}}}}));
+ await page.route('**/api/billing/status',route=>route.fulfill({json:{data:{userId:'popup-advertiser',premiumActive:false,plan:null,subscriptionState:null,accessFresh:true,checkoutBlocked:false,checkoutEnabled:false,aiCreditsRemaining:0,purchasedCredits:0,usage:{total:0,used:0,reserved:0,remaining:0}}}}));
+ await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[],slots:freeHomeSlots}}));
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,checkoutEnabled:true}}));
  let submitted=false;
  await page.route('**/api/sponsorship/apply',route=>{const b=route.request().postDataJSON();expect(b.destination).toBe('https://example.com/');expect(b.productName).toBe('Acme Compressor');expect(b.contactName).toBe('Jordan Lee');expect(b.contactEmail).toBe('billing@acme.test');expect(b.mime).toBe('image/png');expect(Buffer.from(b.banner,'base64').length).toBeGreaterThan(0);submitted=true;return route.fulfill({json:{checkoutUrl:'https://test.checkout.dodopayments.com/session/popup-test'}});});

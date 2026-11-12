@@ -53,12 +53,18 @@ test('Cloudflare URL Scanner v2 submits, polls and validates verdict shapes',asy
  assert.deepEqual(submit,{scanId:'scan-1',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true});
  const pending=await scanner('https://good.com/','scan-1',env,async(url,init)=>{assert.equal(url,`${root}/result/scan-1`);assert.equal(init.method,'GET');return new Response('',{status:404});},allow);
  assert.equal(pending.ready,false);assert.equal(pending.pending,true);assert.equal(pending.scanId,'scan-1');
- const finished=overall=>({task:{status:'Finished',success:true,domURL:'https://good.com/final'},verdicts:{overall}});
- const clear=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({malicious:false,categories:[],phishing:[]})),allow);
+ const finished=(overall,status='finished',success=true)=>({task:{uuid:'scan-1',time:'2026-11-12T09:39:55.430Z',url:'https://good.com/',method:'GET',source:'api',reportURL:'https://urlscan.io/result/scan-1/',success,status,visibility:'unlisted',domURL:'https://good.com/final'},verdicts:{overall}});
+ const clear=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({hasVerdicts:true,malicious:false,categories:[],phishing:[]})),allow);
  assert.equal(clear.ready,true);assert.equal(clear.blocked,false);assert.equal(clear.effectiveUrl,'https://good.com/final');
- const blocked=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({malicious:true,categories:[{name:'Malware'}],phishing:[]})),allow);
+ const blocked=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({hasVerdicts:true,malicious:true,categories:[{name:'Malware'}],phishing:[]})),allow);
  assert.equal(blocked.ready,true);assert.equal(blocked.blocked,true);assert.deepEqual(blocked.categories,['Malware']);
- await assert.rejects(()=>scanner('https://good.com/','scan-1',env,async()=>Response.json({task:{status:'Failed',success:false}}),allow),/scanner_incomplete/);
+ const noVerdicts=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({hasVerdicts:false,malicious:false,categories:[],phishing:[]})),allow);
+ assert.equal(noVerdicts.ready,false);assert.equal(noVerdicts.pending,undefined);assert.equal(noVerdicts.inconclusive,true,'a finished report without verdicts is conclusive evidence of neither safety nor danger');
+ for(const status of ['qUeUeD','RUNNING']){
+  const unfinished=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({},status,false)),allow);
+  assert.equal(unfinished.pending,true,status);assert.equal(unfinished.inconclusive,undefined,status);
+ }
+ await assert.rejects(()=>scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({},'fAiLeD')),allow),/scanner_incomplete/);
  await assert.rejects(()=>scanner('https://good.com/',undefined,env,async()=>new Response('',{status:401}),allow),/scanner_auth/);
  await assert.rejects(()=>scanner('https://good.com/',undefined,env,async()=>Response.json({}),allow),/scanner_invalid/);
 });
@@ -70,7 +76,12 @@ test('screening submits one scan, polls the persisted id, and approves only a ma
  const pending=await screen('https://good.com/',submitted.findings,deps);
  assert.equal(pending.ready,false);assert.equal(pending.findings.urlSecurity,'pending');assert.equal(pending.findings.attempts,1);assert.deepEqual(calls,[undefined,'scan-1']);
  const cleared=await screen('https://good.com/',pending.findings,deps);
- assert.equal(cleared.ready,true);assert.equal(cleared.findings.urlSecurity,'clear');assert.equal(cleared.findings.lastCheckedAt,cleared.findings.attemptedAt);assert.equal(cleared.findings.attempts,0);assert.equal(screeningClear(cleared.findings),true);assert.deepEqual(calls,[undefined,'scan-1','scan-1']);assert.equal(riskCalls,1,'repeated result polls reuse fresh Web Risk evidence');assert.equal(chainCalls,2,'redirects are revalidated once when the scanner completes');
+ assert.equal(cleared.ready,true);assert.equal(cleared.findings.urlSecurity,'clear');assert.equal(cleared.findings.lastCheckedAt,cleared.findings.attemptedAt);assert.equal(cleared.findings.attempts,0);assert.equal(screeningClear(cleared.findings),true);assert.deepEqual(calls,[undefined,'scan-1','scan-1']);assert.equal(riskCalls,2,'Web Risk is refreshed before a reused scan can become clear');assert.equal(chainCalls,2,'the redirect chain is revalidated when the scanner completes');
+});
+test('a reused scan cannot clear sponsorship screening when current Web Risk is blocked',async()=>{
+ const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',urlSecurity:'pending',scanId:'scan-1',scanSubmittedAt:new Date().toISOString(),attempts:1};
+ const result=await screen('https://good.com/',prior,{chain:async()=>['https://good.com/'],risk:async()=>false,scan:async()=>({scanId:'scan-1',ready:true,blocked:false,categories:[],effectiveUrl:'https://good.com/'})});
+ assert.equal(result.ready,false);assert.equal(result.blocked,true);assert.equal(result.findings.webRisk,'blocked');assert.equal(result.findings.urlSecurity,'blocked');assert.equal(result.findings.scanner,'clear');assert.equal(screeningClear(result.findings),false);
 });
 test('screening failures fail closed, are classified safely, and preserve the previous scan for polling',async()=>{
  const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',scanId:'scan-1',scanSubmittedAt:new Date().toISOString(),attempts:1};
@@ -82,13 +93,54 @@ test('screening failures fail closed, are classified safely, and preserve the pr
  const fresh=await screen('https://good.com/',mismatch.findings,{chain:async()=>['https://good.com/'],risk:async()=>true,scan:async(_url,scanId)=>{calls++;assert.equal(scanId,undefined);return {scanId:'scan-2',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true};}});
  assert.equal(calls,1);assert.equal(fresh.findings.scanId,'scan-2');assert.equal(fresh.findings.attempts,mismatch.findings.attempts);assert.equal(fresh.findings.scanAbandonedAt,undefined);
 });
-test('an unfinished scan is abandoned after fifteen minutes so a later check can submit again',async()=>{
+test('a timed-out still-processing scan gets one bounded result-only poll before a fresh submission',async()=>{
  const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',scanId:'scan-old',scanSubmittedAt:new Date(Date.now()-16*60*1000).toISOString(),attempts:2};
  const timedOut=await screen('https://good.com/',prior,{chain:async()=>['https://good.com/'],risk:async()=>true,scan:async()=>({scanId:'scan-old',ready:false,blocked:false,categories:[],effectiveUrl:null,pending:true})});
  assert.equal(timedOut.ready,false);assert.equal(timedOut.findings.error,'scanner_timeout');assert.equal(timedOut.findings.scanner,'error');assert.equal(timedOut.findings.scanAbandonedAt,timedOut.findings.attemptedAt);assert.equal(timedOut.findings.attempts,3);assert.equal(screeningClear(timedOut.findings),false);
- let polled=false;
- const fresh=await screen('https://good.com/',timedOut.findings,{chain:async()=>['https://good.com/'],risk:async()=>true,scan:async(_url,scanId)=>{polled=scanId!==undefined;return {scanId:'scan-new',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true};}});
- assert.equal(polled,false);assert.equal(fresh.findings.scanId,'scan-new');assert.equal(fresh.findings.attempts,3);
+ const calls=[];const deps={chain:async()=>['https://good.com/'],risk:async()=>true,scan:async(_url,scanId)=>{calls.push(scanId);return scanId?{scanId,ready:false,blocked:false,categories:[],effectiveUrl:null,pending:true}:{scanId:'scan-new',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true};}};
+ const recovered=await screen('https://good.com/',timedOut.findings,deps);
+ assert.equal(recovered.findings.scanId,'scan-old');assert.equal(recovered.findings.error,'scanner_timeout');assert.equal(recovered.findings.scanTimeoutRechecks,1);assert.equal(recovered.findings.scanAbandonedAt,recovered.findings.attemptedAt);assert.equal(Date.parse(recovered.findings.nextAttemptAt)-Date.parse(recovered.findings.attemptedAt),60*60*1000);
+ const fresh=await screen('https://good.com/',recovered.findings,deps);
+ assert.equal(fresh.findings.scanId,'scan-new');assert.deepEqual(calls,['scan-old',undefined]);assert.equal(fresh.findings.attempts,4);
+});
+test('a legacy timed-out abandoned scan reuses its saved ID before considering another submission',async()=>{
+ const env={SPONSOR_CF_SCANNER_TOKEN:'test',SPONSOR_CF_ACCOUNT_ID:'account'},allow=async()=>({allowed:true}),calls=[];
+ const report={task:{uuid:'scan-old',time:'2026-11-12T09:39:55.430Z',url:'https://good.com/',method:'GET',source:'api',reportURL:'https://urlscan.io/result/scan-old/',success:true,status:'finished',visibility:'unlisted',domURL:'https://good.com/'},verdicts:{overall:{hasVerdicts:false,malicious:false,categories:[],tags:[]}}};
+ const fetcher=async(endpoint,init)=>{calls.push({method:init.method,path:new URL(endpoint).pathname});assert.equal(init.method,'GET','the recovered scan must use a result-only request');return Response.json(report);};
+ const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'error',urlSecurity:'error',error:'scanner_timeout',scanId:'scan-old',scanSubmittedAt:'2026-11-12T09:39:55.430Z',scanAbandonedAt:'2026-11-12T09:59:54.459Z',nextAttemptAt:'2026-11-12T10:59:54.459Z',attempts:3};
+ const deps={chain:async()=>['https://good.com/'],risk:async()=>true,scan:(url,id)=>scanner(url,id,env,fetcher,allow)};
+ let result=await screen('https://good.com/',prior,deps);
+ assert.equal(result.ready,false);assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.error,'scanner_inconclusive');assert.equal(result.findings.scanner,'error');assert.equal(result.findings.scanTimeoutRechecks,1);assert.equal(result.findings.scanAbandonedAt,undefined);assert.equal(screeningClear(result.findings),false);
+ result=await screen('https://good.com/',result.findings,deps);
+ result=await screen('https://good.com/',result.findings,deps);
+ assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanAbandonedAt,result.findings.attemptedAt);assert.equal(result.findings.error,'scanner_inconclusive');
+ assert.equal(Date.parse(result.findings.nextAttemptAt)-Date.parse(result.findings.attemptedAt),60*60*1000);assert.deepEqual(calls,Array.from({length:3},()=>({method:'GET',path:'/client/v4/accounts/account/urlscanner/v2/result/scan-old'})));assert.equal(screeningClear(result.findings),false);
+});
+test('a completed inconclusive report gets two bounded result-only rechecks before a fresh scan',async()=>{
+ const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',urlSecurity:'pending',scanId:'scan-old',scanSubmittedAt:new Date(Date.now()-16*60*1000).toISOString(),attempts:2};
+ const calls=[];const deps={chain:async()=>['https://good.com/'],risk:async()=>true,scan:async(_url,scanId)=>{calls.push(scanId);return scanId?{scanId,ready:false,blocked:false,categories:[],effectiveUrl:null,inconclusive:true}:{scanId:'scan-new',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true};}};
+ let result=await screen('https://good.com/',prior,deps);
+ assert.equal(result.findings.scanner,'error');assert.equal(result.findings.urlSecurity,'error');assert.equal(result.findings.error,'scanner_inconclusive');assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanAbandonedAt,undefined);assert.equal(screeningClear(result.findings),false);
+ result=await screen('https://good.com/',result.findings,deps);
+ assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanInconclusiveRechecks,1);assert.equal(result.findings.scanAbandonedAt,undefined);
+ result=await screen('https://good.com/',result.findings,deps);
+ assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanInconclusiveRechecks,2);assert.equal(result.findings.scanAbandonedAt,result.findings.attemptedAt);assert.equal(result.findings.error,'scanner_inconclusive');
+ assert.equal(Date.parse(result.findings.nextAttemptAt)-Date.parse(result.findings.attemptedAt),60*60*1000,'fresh submission waits on the existing one-hour timeout backoff');
+ result=await screen('https://good.com/',result.findings,deps);
+ assert.equal(result.findings.scanId,'scan-new');assert.equal(result.findings.scanAbandonedAt,undefined);assert.deepEqual(calls,['scan-old','scan-old','scan-old',undefined]);assert.equal(screeningClear(result.findings),false);
+});
+test('a provider-declared failed scan is terminal and the next eligible attempt uses a new scan',async()=>{
+ const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',urlSecurity:'pending',scanId:'scan-failed',scanSubmittedAt:new Date().toISOString(),attempts:1};
+ const failed=await screen('https://good.com/',prior,{chain:async()=>['https://good.com/'],risk:async()=>true,scan:async()=>{throw Error('scanner_incomplete');}});
+ assert.equal(failed.findings.scanId,'scan-failed');assert.equal(failed.findings.error,'scanner_incomplete');assert.equal(failed.findings.scanAbandonedAt,failed.findings.attemptedAt);assert.equal(screeningClear(failed.findings),false);
+ const fresh=await screen('https://good.com/',failed.findings,{chain:async()=>['https://good.com/'],risk:async()=>true,scan:async(_url,scanId)=>{assert.equal(scanId,undefined);return{scanId:'scan-retry',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true};}});
+ assert.equal(fresh.findings.scanId,'scan-retry');assert.equal(fresh.findings.scanAbandonedAt,undefined);
+});
+test('an exhausted result quota retains the existing scan and backs off without submitting again',async()=>{
+ const env={SPONSOR_CF_SCANNER_TOKEN:'test',SPONSOR_CF_ACCOUNT_ID:'account'},deny=async()=>({allowed:false,retryAfterSeconds:60});let providerCalls=0;
+ const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'error',urlSecurity:'error',error:'scanner_inconclusive',scanId:'scan-keep',scanInconclusiveAt:new Date().toISOString(),scanInconclusiveRechecks:0,attempts:1};
+ const result=await screen('https://good.com/',prior,{chain:async()=>['https://good.com/'],risk:async()=>true,scan:(url,id)=>scanner(url,id,env,async()=>{providerCalls++;throw Error('must not call provider');},deny)});
+ assert.equal(providerCalls,0);assert.equal(result.findings.scanId,'scan-keep');assert.equal(result.findings.scanAbandonedAt,undefined);assert.equal(result.findings.error,'screening_daily_limit');assert(result.findings.nextAttemptAt);assert.equal(screeningClear(result.findings),false);
 });
 test('confirmed malicious verdicts block, while a provider failure never becomes a creative rejection',async()=>{
  const deps={chain:async()=>['https://good.com/'],risk:async()=>false,scan:async()=>{throw Error('must not scan');}};

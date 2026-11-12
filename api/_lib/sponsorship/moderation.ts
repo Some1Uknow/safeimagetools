@@ -20,9 +20,12 @@ export async function screeningRequest<T>(
   return work();
 }
 
-// A scan that has not produced a verdict after this long is abandoned so a
-// later attempt can submit a fresh scan instead of polling forever.
+// A scan still reported as processing after this long is abandoned so a later
+// attempt can submit a fresh scan instead of polling forever.
 const SCAN_POLL_TIMEOUT_MS = 15 * 60 * 1000;
+// A finished report with no verdicts is not pending forever. Keep its ID and
+// use at most two additional result-only checks before allowing a fresh scan.
+const MAX_SCAN_INCONCLUSIVE_RECHECKS = 2;
 
 export function publicIPv4(address: string): boolean {
   const p = address.split('.').map(Number);
@@ -152,6 +155,7 @@ export interface ScanResult {
   effectiveUrl: string | null;
   submitted?: boolean;
   pending?: boolean;
+  inconclusive?: boolean;
 }
 
 function objectOf(value: unknown): Record<string, unknown> {
@@ -173,6 +177,10 @@ function categoriesOf(value: unknown): string[] {
 
 function pendingScan(scanId: string): ScanResult {
   return { scanId, ready: false, blocked: false, categories: [], effectiveUrl: null, pending: true };
+}
+
+function inconclusiveScan(scanId: string): ScanResult {
+  return { scanId, ready: false, blocked: false, categories: [], effectiveUrl: null, inconclusive: true };
 }
 
 export async function scanner(
@@ -230,18 +238,18 @@ export async function scanner(
   const task = objectOf(body.task ?? nestedScan.task ?? objectOf(body.data).task);
   const verdicts = objectOf(body.verdicts ?? nestedScan.verdicts ?? objectOf(body.data).verdicts);
   const status = task.status ?? body.status ?? nestedScan.status;
-  if (status === 'Failed' || task.success === false) throw new Error('scanner_incomplete');
-  if (typeof status === 'string' && status !== 'Finished') return pendingScan(scanId);
+  const normalizedStatus = typeof status === 'string' ? status.trim().toLowerCase() : '';
+  if (normalizedStatus === 'failed') throw new Error('scanner_incomplete');
+  if (['queued', 'running'].includes(normalizedStatus)) return pendingScan(scanId);
+  if (normalizedStatus && normalizedStatus !== 'finished') return pendingScan(scanId);
+  if (task.success === false) throw new Error('scanner_incomplete');
+  if (!normalizedStatus && task.success !== true) return pendingScan(scanId);
   const rawOverall = verdicts.overall;
-  if (!rawOverall) {
-    if (task.success === true) throw new Error('scanner_incomplete');
-    return pendingScan(scanId);
-  }
+  if (!rawOverall) return inconclusiveScan(scanId);
   const overall = objectOf(rawOverall);
-  if (overall.hasVerdicts === false) return pendingScan(scanId);
+  if (overall.hasVerdicts !== true) return inconclusiveScan(scanId);
   if (typeof overall.malicious !== 'boolean' || !Array.isArray(overall.categories)) {
-    if (task.success === true) throw new Error('scanner_incomplete');
-    return pendingScan(scanId);
+    throw new Error('scanner_incomplete');
   }
   const effective = task.domURL ?? task.effectiveUrl ?? task.url ?? null;
   if (typeof effective !== 'string') throw new Error('scanner_incomplete');
@@ -265,6 +273,9 @@ export interface Findings {
   scanId?: string;
   scanSubmittedAt?: string;
   scanAbandonedAt?: string;
+  scanTimeoutRechecks?: number;
+  scanInconclusiveAt?: string;
+  scanInconclusiveRechecks?: number;
   chain?: string[];
   webRisk?: 'clear' | 'blocked';
   scanner?: 'clear' | 'blocked' | 'pending' | 'error';
@@ -314,6 +325,7 @@ const SAFE_ERROR_CODES = new Set([
   'scanner_unavailable',
   'scanner_invalid',
   'scanner_incomplete',
+  'scanner_inconclusive',
   'scanner_timeout',
   'scanner_auth',
   'scanner_rate_limited',
@@ -339,7 +351,7 @@ function nextUtcDay(now: number): number {
 
 function retryDelay(code: string, attempts: number): number {
   if (code === 'screening_daily_limit') return nextUtcDay(Date.now());
-  if (code === 'scanner_timeout') return 60 * 60 * 1000;
+  if (code === 'scanner_timeout' || code === 'scanner_inconclusive') return 60 * 60 * 1000;
   const boundedAttempt = Math.min(Math.max(attempts - 1, 0), 5);
   if (
     code === 'scanner_auth' ||
@@ -370,7 +382,10 @@ export async function screen(
   const attemptedAt = new Date(now).toISOString();
   const prior: Findings = previous && typeof previous === 'object' && previous.screenedUrl === url ? previous : {};
   const sameDestination = previous?.screenedUrl === url;
-  const mustPoll = Boolean(prior.scanId) && !prior.scanAbandonedAt && ['pending', 'error'].includes(String(prior.scanner));
+  const timeoutRecovery = Boolean(prior.scanId && prior.scanAbandonedAt) &&
+    (prior.error === 'scanner_timeout' || prior.scanTimeoutRechecks === 0) &&
+    (prior.scanTimeoutRechecks ?? 0) < 1;
+  const mustPoll = Boolean(prior.scanId) && ['pending', 'error'].includes(String(prior.scanner)) && (!prior.scanAbandonedAt || timeoutRecovery);
   const reuseRiskEvidence = mustPoll && prior.webRisk === 'clear' && prior.chain?.[0] === url;
   let chain: string[] | undefined;
   let webRiskClear = false;
@@ -391,6 +406,7 @@ export async function screen(
               webRisk: 'blocked',
               scanner: prior.scanner === 'blocked' ? 'blocked' : prior.scanner,
               urlSecurity: 'blocked',
+              scanTimeoutRechecks: undefined,
               error: undefined,
               attemptedAt,
               lastCheckedAt: attemptedAt,
@@ -407,6 +423,7 @@ export async function screen(
     if (mustPoll) {
       const scanId = prior.scanId!;
       const result = await deps.scan(url, scanId);
+      const scanTimeoutRechecks = timeoutRecovery ? (prior.scanTimeoutRechecks ?? 0) + 1 : prior.scanTimeoutRechecks;
       if (result.blocked) {
         return {
           findings: {
@@ -417,6 +434,7 @@ export async function screen(
             scanId: result.scanId,
             scanner: 'blocked',
             urlSecurity: 'blocked',
+            scanTimeoutRechecks: undefined,
             categories: result.categories,
             error: undefined,
             attemptedAt,
@@ -427,33 +445,60 @@ export async function screen(
           ready: false,
         };
       }
+      if (result.inconclusive) {
+        const rechecks = prior.scanInconclusiveAt ? (prior.scanInconclusiveRechecks ?? 0) + 1 : 0;
+        const exhausted = Boolean(prior.scanInconclusiveAt) && rechecks >= MAX_SCAN_INCONCLUSIVE_RECHECKS;
+        const attempts = (prior.attempts ?? 0) + 1;
+        return {
+          findings: {
+            ...prior,
+            screenedUrl: url,
+            chain,
+            webRisk: 'clear',
+            scanId: result.scanId,
+            scanTimeoutRechecks,
+            scanner: 'error',
+            urlSecurity: 'error',
+            error: 'scanner_inconclusive',
+            attemptedAt,
+            lastCheckedAt: attemptedAt,
+            attempts,
+            scanInconclusiveAt: prior.scanInconclusiveAt ?? attemptedAt,
+            scanInconclusiveRechecks: rechecks,
+            scanAbandonedAt: exhausted ? attemptedAt : undefined,
+            nextAttemptAt: new Date(now + (exhausted ? retryDelay('scanner_inconclusive', attempts) : pollDelay(rechecks))).toISOString(),
+          },
+          blocked: false,
+          ready: false,
+        };
+      }
       if (result.ready) {
         if (reuseRiskEvidence) {
           const refreshedChain = await deps.chain(url);
-          if (JSON.stringify(refreshedChain) !== JSON.stringify(chain)) {
-            for (const target of refreshedChain) {
-              if (!(await deps.risk(target))) {
-                return {
-                  findings: {
-                    ...prior,
-                    screenedUrl: url,
-                    chain: refreshedChain,
-                    webRisk: 'blocked',
-                    scanner: 'clear',
-                    urlSecurity: 'blocked',
-                    categories: result.categories,
-                    error: undefined,
-                    attemptedAt,
-                    lastCheckedAt: attemptedAt,
-                    nextAttemptAt: undefined,
-                  },
-                  blocked: true,
-                  ready: false,
-                };
-              }
+          for (const target of refreshedChain) {
+            if (!(await deps.risk(target))) {
+              return {
+                findings: {
+                  ...prior,
+                  screenedUrl: url,
+                  chain: refreshedChain,
+                  webRisk: 'blocked',
+                  scanId: result.scanId,
+                  scanner: 'clear',
+                  urlSecurity: 'blocked',
+                  categories: result.categories,
+                  error: undefined,
+                  attemptedAt,
+                  lastCheckedAt: attemptedAt,
+                  nextAttemptAt: undefined,
+                },
+                blocked: true,
+                ready: false,
+              };
             }
-            chain = refreshedChain;
           }
+          chain = refreshedChain;
+          webRiskClear = true;
         }
         if (!chain || !result.effectiveUrl || !chain.includes(result.effectiveUrl)) {
           const attempts = (prior.attempts ?? 0) + 1;
@@ -468,6 +513,9 @@ export async function screen(
               urlSecurity: 'error',
               categories: result.categories,
               error: 'scanner_destination_mismatch',
+              scanTimeoutRechecks: undefined,
+              scanInconclusiveAt: undefined,
+              scanInconclusiveRechecks: undefined,
               attemptedAt,
               attempts,
               nextAttemptAt: new Date(now + retryDelay('scanner_destination_mismatch', attempts)).toISOString(),
@@ -488,6 +536,9 @@ export async function screen(
             urlSecurity: 'clear',
             categories: result.categories,
             error: undefined,
+            scanTimeoutRechecks: undefined,
+            scanInconclusiveAt: undefined,
+            scanInconclusiveRechecks: undefined,
             attemptedAt,
             lastCheckedAt: attemptedAt,
             nextAttemptAt: undefined,
@@ -513,6 +564,7 @@ export async function screen(
             scanner: 'error',
             urlSecurity: 'error',
             error: 'scanner_timeout',
+            scanTimeoutRechecks: scanTimeoutRechecks ?? 0,
             attemptedAt,
             attempts,
             nextAttemptAt: new Date(now + retryDelay('scanner_timeout', attempts)).toISOString(),
@@ -533,6 +585,8 @@ export async function screen(
           scanId: result.scanId,
           scanner: 'pending',
           urlSecurity: 'pending',
+          scanAbandonedAt: undefined,
+          scanTimeoutRechecks,
           error: undefined,
           attemptedAt,
           attempts,
@@ -557,6 +611,9 @@ export async function screen(
         urlSecurity: 'pending',
         scanSubmittedAt: attemptedAt,
         scanAbandonedAt: undefined,
+        scanTimeoutRechecks: undefined,
+        scanInconclusiveAt: undefined,
+        scanInconclusiveRechecks: undefined,
         categories: result.categories,
         error: undefined,
         attemptedAt,
@@ -578,6 +635,10 @@ export async function screen(
         scanner: prior.scanner === 'blocked' ? 'blocked' : 'error',
         urlSecurity: 'error',
         error: code,
+        ...(timeoutRecovery ? { scanTimeoutRechecks: prior.scanTimeoutRechecks ?? 0 } : {}),
+        ...(code === 'scanner_incomplete'
+          ? { scanAbandonedAt: attemptedAt, scanTimeoutRechecks: undefined, scanInconclusiveAt: undefined, scanInconclusiveRechecks: undefined }
+          : {}),
         attemptedAt,
         attempts,
         nextAttemptAt: new Date(now + retryDelay(code, attempts)).toISOString(),

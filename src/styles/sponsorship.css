@@ -393,6 +393,23 @@
   border-style: solid;
 }
 
+.home-sponsor-box.is-inventory-unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f7f4;
+  color: var(--sit-muted);
+  cursor: default;
+}
+
+.home-sponsor-box.is-inventory-unknown > span {
+  padding: 2px 3px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+}
+
 .home-sponsor-box > .sponsor-creative {
   display: block;
   padding: 0;
