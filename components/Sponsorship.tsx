@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { authClient } from '../lib/auth-client';
+import { useSponsorBanner } from './sponsor-banner';
 export async function sponsorApi<T extends object=Record<string,unknown>>(action:string,body?:unknown):Promise<T>{
  let r:Response;
  try{
@@ -86,6 +87,8 @@ export function SponsorPortal(){
  const {data:session,isPending}=authClient.useSession();
  const [data,setData]=useState<PortalData|null>(null),[inventory,setInventory]=useState<{available:number;checkoutEnabled:boolean}|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [destination,setDestination]=useState(''),[productName,setProductName]=useState('');
+ const banner=useSponsorBanner();
+ const bannerInput=useRef<HTMLInputElement>(null);
  const [checkoutReturn]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).has('payment_id'));
  const paymentFailed=data?.checkoutPaymentStatus==='failed';
  const confirming=!paymentFailed&&checkoutReturn&&(!data?.campaign||['none','pending'].includes(data.campaign.billing_status));
@@ -95,11 +98,12 @@ export function SponsorPortal(){
  useEffect(()=>{if(session)load().catch(e=>setMessage(e.message));},[session]);
  async function act(action:string,body:unknown={}){setBusy(true);setMessage('');try{const result=await sponsorApi<Record<string,unknown>>(action,body);const checkoutUrl=typeof result.checkoutUrl==='string'?result.checkoutUrl:null,portalUrl=typeof result.portalUrl==='string'?result.portalUrl:null;if(checkoutUrl||portalUrl){location.assign(checkoutUrl??portalUrl!);return;}const successMessage=action==='submit'?(data?.campaign?'Update successful. Safety checks are processing; if they pass, your banner should usually be live within about 15 minutes. Delays and retries will appear here.':'Sponsorship details saved successfully. Complete payment to start the safety checks.'):'Saved.';setMessage(successMessage);try{await load();}catch{setMessage(`${successMessage} We could not refresh the latest status; reload this page shortly.`);}}catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');}finally{setBusy(false);}}
  async function submit(e:SubmitEvent<HTMLFormElement>){
-  e.preventDefault();const form=new FormData(e.currentTarget),file=form.get('banner');
-  if((!(file instanceof File)||!file.size)&&data?.campaign){await act('submit',{destination,productName});return;}
-  if(!(file instanceof File)||!file.size||file.size>512*1024){setMessage('Choose a 300 × 300 PNG or JPEG, at most 512 KB.');return;}
-  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
-  await act('submit',{destination,productName,banner:btoa(binary),mime:file.type});
+  e.preventDefault();
+  if(banner.processing||(banner.selected&&!banner.file))return;
+  if(!banner.file&&data?.campaign){await act('submit',{destination,productName});return;}
+  if(!banner.file){setMessage('Choose a PNG or JPEG banner.');return;}
+  const bytes=new Uint8Array(await banner.file.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
+  await act('submit',{destination,productName,banner:btoa(binary),mime:banner.file.type});
  }
  if(isPending)return <p role="status">Loading your account…</p>;
  if(!session)return <div><p>Use your verified SafeImageTools account to submit a sponsorship or join the waitlist.</p><p><a className="sponsor-button" href="/sign-in?returnTo=%2Fadvertise%2Fportal">Sign in</a> <a href="/sign-up?returnTo=%2Fadvertise%2Fportal">Create an account</a></p></div>;
@@ -110,8 +114,14 @@ export function SponsorPortal(){
    {['pending','approved'].includes(data.campaign.review)&&!confirming&&['none','cancelled','expired','failed'].includes(data.campaign.billing_status)&&inventory&&(inventory.available>0||data.checkoutReserved)&&inventory.checkoutEnabled&&<div><p>$39.99 USD per month for up to 3 years, plus applicable tax. Cancel renewal anytime; the term then ends. Rotating inventory; no guaranteed impressions or clicks.</p><button disabled={busy} onClick={()=>act('checkout')}>Continue to $39.99/month checkout</button></div>}
    {data.campaign.billing_status!=='none'&&<p><button disabled={busy} onClick={()=>act('portal')}>Manage billing</button> <button disabled={busy||data.campaign.cancel_at_period_end} onClick={()=>act('cancel')}>Cancel renewal</button></p>}
   </section>}
-  {inventory?.available===0&&!data?.campaign?<section><h2>All positions are occupied</h2><p>Join with {data?.email??session.user.email} for a one-time availability notification. This does not reserve a position or enroll you in billing.</p><label><input type="checkbox" checked={data?.waitlist?.opted_in??false} disabled={busy} onChange={e=>act('waitlist',{optedIn:e.target.checked})}/> Email me when a position becomes available</label></section>:<section><h2>{data?.campaign?'Update your creative':'Submit a sponsorship'}</h2><p>One destination website and one 300 × 300 square PNG/JPEG banner (512 KB maximum). Changes stay out of rotation until automated safety checks pass. Billing continues until you cancel renewal.</p>
-  <form onSubmit={submit}><label>Product name<input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="e.g. Acme Photo Compressor" maxLength={80} required disabled={busy}/></label><label>Destination website URL<input type="url" required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="https://your-website.com" maxLength={2048}/></label><label>Square banner{data?.campaign?" (optional; keep the current banner if unchanged)":""}<input name="banner" type="file" accept="image/png,image/jpeg" required={!data?.campaign}/></label><p className="sponsor-small">After confirmed payment, we check your website with Google Web Risk and Cloudflare URL Scanner v2. Your banner is checked for PNG/JPEG format, size, dimensions and image integrity; its visual content is not moderated. Your ad publishes automatically when payment and URL checks pass.</p><button disabled={busy}>{busy?(data?.campaign?'Updating…':'Submitting…'):data?.campaign?'Update':'Submit sponsorship'}</button></form></section>}
+  {inventory?.available===0&&!data?.campaign?<section><h2>All positions are occupied</h2><p>Join with {data?.email??session.user.email} for a one-time availability notification. This does not reserve a position or enroll you in billing.</p><label><input type="checkbox" checked={data?.waitlist?.opted_in??false} disabled={busy} onChange={e=>act('waitlist',{optedIn:e.target.checked})}/> Email me when a position becomes available</label></section>:<section><h2>{data?.campaign?'Update your creative':'Submit a sponsorship'}</h2><p>Choose a PNG or JPEG banner. Images are fitted into a 300 × 300 square without cropping, with at least 25% padding on each side (512 KB maximum). Changes stay out of rotation until automated safety checks pass. Billing continues until you cancel renewal.</p>
+  <form onSubmit={submit}><label>Product name<input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="e.g. Acme Photo Compressor" maxLength={80} required disabled={busy}/></label><label>Destination website URL<input type="url" required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="https://your-website.com" maxLength={2048}/></label><label>Square banner{data?.campaign?" (optional; keep the current banner if unchanged)":""}<input ref={bannerInput} name="banner" type="file" accept="image/png,image/jpeg" required={!data?.campaign} disabled={busy||banner.processing} onChange={event=>void banner.select(event.currentTarget.files?.[0]??null)}/>
+   {banner.processing&&<small role="status">Preparing your banner…</small>}
+   {banner.needsSquareFit&&<small className="sponsor-banner-warning" role="status">This image isn’t 1:1. It will be fitted inside a square without cropping, with at least 25% padding on each side, then resized to 300 × 300.</small>}
+   {banner.error&&<small className="sponsor-banner-warning" role="alert">{banner.error}</small>}
+   {banner.previewUrl&&<img className="sponsor-banner-preview" src={banner.previewUrl} alt="Prepared 300 × 300 banner preview" width="72" height="72"/>}
+   <small>PNG or JPEG · prepared to 300 × 300 · up to 512 KB after resizing</small>
+  </label><p className="sponsor-small">After confirmed payment, we check your website with Google Web Risk and Cloudflare URL Scanner v2. Your banner is checked for PNG/JPEG format, size and image integrity; its visual content is not moderated. Your ad publishes automatically when payment and URL checks pass.</p>{banner.selected&&data?.campaign&&<button type="button" onClick={()=>{if(bannerInput.current)bannerInput.current.value='';void banner.select(null);}}>Clear selected file</button>}<button disabled={busy||banner.processing||(banner.selected&&!banner.file)}>{busy?(data?.campaign?'Updating…':'Submitting…'):data?.campaign?'Update':'Submit sponsorship'}</button></form></section>}
   {data?.waitlist?.opted_in&&inventory?.available!==0&&<button disabled={busy} onClick={()=>act('waitlist',{optedIn:false})}>Unsubscribe from availability emails</button>}
  </div>;
 }

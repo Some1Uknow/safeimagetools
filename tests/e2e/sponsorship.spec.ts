@@ -76,6 +76,63 @@ test('sold-out advertisers can edit their URL without replacing the banner',asyn
  await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign:{...campaign,billing_status:'none'},email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
  await page.reload();await expect(page.getByRole('button',{name:'Continue to $39.99/month checkout'})).toBeVisible();
 });
+test('portal fits a non-square replacement inside a padded 300 by 300 banner before upload',async({page})=>{
+ const campaign={id:'campaign',revision:1,destination:'https://good.com/',product_name:'Good Widget',review:'approved',billing_status:'active',paid_until:'2027-01-01T00:00:00Z',cancel_at_period_end:false};
+ await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'advertiser',name:'Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'session',userId:'advertiser',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
+ await page.route('**/api/sponsorship/me',route=>route.fulfill({json:{campaign,email:'advertiser@test.invalid',checkoutReserved:true,metrics:{impressions:'0',clicks:'0'},waitlist:null,admin:false}}));
+ await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,available:9}}));
+ const submitted:Record<string,unknown>[]=[];
+ const sharp=(await import('sharp')).default;
+ await page.route('**/api/sponsorship/submit',async route=>{submitted.push(route.request().postDataJSON());await route.fulfill({json:{submitted:true}});});
+ await page.goto('/advertise/portal');
+ const source=Buffer.from('<svg width="600" height="400"><rect width="600" height="400" fill="#222222"/><rect width="30" height="30" fill="#ff0000"/><rect x="570" width="30" height="30" fill="#00cc00"/><rect y="370" width="30" height="30" fill="#0000ff"/><rect x="570" y="370" width="30" height="30" fill="#ffff00"/></svg>');
+ const banner=await sharp(source).png().toBuffer();
+ await page.locator('input[name="banner"]').setInputFiles({name:'banner.png',mimeType:'image/png',buffer:banner});
+ await expect(page.getByRole('status').filter({hasText:'This image isn’t 1:1.'})).toBeVisible();
+ await expect(page.locator('.sponsor-banner-preview')).toHaveJSProperty('naturalWidth',300);
+ await expect(page.locator('.sponsor-banner-preview')).toHaveJSProperty('naturalHeight',300);
+ await page.getByRole('button',{name:'Update',exact:true}).click();
+ await expect.poll(()=>submitted.length).toBe(1);
+ expect(submitted[0].mime).toBe('image/png');
+ const shownPng=await page.locator('.sponsor-banner-preview').evaluate(async image=>{const response=await fetch((image as HTMLImageElement).src);let binary='';for(const byte of new Uint8Array(await response.arrayBuffer()))binary+=String.fromCharCode(byte);return btoa(binary);});
+ expect(shownPng).toBe(submitted[0].banner);
+ const output=Buffer.from(String(submitted[0].banner),'base64');
+ expect(output.length).toBeLessThanOrEqual(512*1024);
+ const metadata=await sharp(output).metadata();
+ expect(metadata).toMatchObject({format:'png',width:300,height:300});
+ const {data:pixels,info}=await sharp(output).raw().toBuffer({resolveWithObject:true});
+ const pixel=(x:number,y:number)=>Array.from(pixels.subarray((y*info.width+x)*info.channels,(y*info.width+x)*info.channels+info.channels));
+ for(const edge of [[5,150],[294,150],[150,5],[150,294]])expect(pixel(edge[0],edge[1])[3]).toBe(0);
+ expect(pixel(78,103)[0]).toBeGreaterThan(220);
+ expect(pixel(222,103)[1]).toBeGreaterThan(160);
+ expect(pixel(78,196)[2]).toBeGreaterThan(220);
+ expect(pixel(222,196)[0]).toBeGreaterThan(220);
+ expect(pixel(222,196)[1]).toBeGreaterThan(220);
+ await expect(page.getByRole('status').filter({hasText:'Update successful.'})).toContainText('Safety checks are processing');
+
+ const jpegSource=Buffer.from('<svg width="600" height="400"><rect width="600" height="400" fill="#222222"/><rect width="40" height="40" fill="#ff0000"/><rect x="560" width="40" height="40" fill="#00cc00"/><rect y="360" width="40" height="40" fill="#0000ff"/><rect x="560" y="360" width="40" height="40" fill="#ffff00"/></svg>');
+ const jpegBanner=await sharp(jpegSource).jpeg().toBuffer();
+ await page.locator('input[name="banner"]').setInputFiles({name:'banner.jpg',mimeType:'image/jpeg',buffer:jpegBanner});
+ await expect(page.getByRole('status').filter({hasText:'This image isn’t 1:1.'})).toBeVisible();
+ await expect(page.locator('.sponsor-banner-preview')).toHaveJSProperty('naturalWidth',300);
+ await expect(page.locator('.sponsor-banner-preview')).toHaveJSProperty('naturalHeight',300);
+ await page.getByRole('button',{name:'Update',exact:true}).click();
+ await expect.poll(()=>submitted.length).toBe(2);
+ expect(submitted[1].mime).toBe('image/jpeg');
+ const shownJpeg=await page.locator('.sponsor-banner-preview').evaluate(async image=>{const response=await fetch((image as HTMLImageElement).src);let binary='';for(const byte of new Uint8Array(await response.arrayBuffer()))binary+=String.fromCharCode(byte);return btoa(binary);});
+ expect(shownJpeg).toBe(submitted[1].banner);
+ const jpegOutput=Buffer.from(String(submitted[1].banner),'base64');
+ expect(jpegOutput.length).toBeLessThanOrEqual(512*1024);
+ expect(await sharp(jpegOutput).metadata()).toMatchObject({format:'jpeg',width:300,height:300});
+ const {data:jpegPixels,info:jpegInfo}=await sharp(jpegOutput).raw().toBuffer({resolveWithObject:true});
+ const jpegPixel=(x:number,y:number)=>Array.from(jpegPixels.subarray((y*jpegInfo.width+x)*jpegInfo.channels,(y*jpegInfo.width+x)*jpegInfo.channels+jpegInfo.channels));
+ for(const edge of [[5,150],[294,150],[150,5],[150,294]])expect(jpegPixel(edge[0],edge[1]).every(channel=>channel>=245)).toBe(true);
+ expect(jpegPixel(79,104)[0]).toBeGreaterThan(150);
+ expect(jpegPixel(221,104)[1]).toBeGreaterThan(140);
+ expect(jpegPixel(79,196)[2]).toBeGreaterThan(140);
+ expect(jpegPixel(221,196)[0]).toBeGreaterThan(150);
+ expect(jpegPixel(221,196)[1]).toBeGreaterThan(150);
+});
 test('homepage popup presents the ad form and keeps traffic optional',async({page},testInfo)=>{
  const mobile=testInfo.project.name.includes('mobile');
  await page.setViewportSize(mobile?{width:390,height:568}:{width:1280,height:720});
@@ -290,14 +347,15 @@ test('homepage inventory loading spinner stays centered and respects reduced mot
  }finally{releaseInventory();}
 });
 
-test('signed-in advertisers go directly from the popup form to hosted test checkout',async({page})=>{
+test('signed-in advertisers preserve square banner edges before hosted test checkout',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  await page.route('**/api/auth/**',route=>route.fulfill({json:{user:{id:'popup-advertiser',name:'Test Advertiser',email:'advertiser@test.invalid',emailVerified:true},session:{id:'session',userId:'popup-advertiser',token:'test',expiresAt:'2027-01-01T00:00:00Z'}}}));
  await page.route('**/api/billing/status',route=>route.fulfill({json:{data:{userId:'popup-advertiser',premiumActive:false,plan:null,subscriptionState:null,accessFresh:true,checkoutBlocked:false,checkoutEnabled:false,aiCreditsRemaining:0,purchasedCredits:0,usage:{total:0,used:0,reserved:0,remaining:0}}}}));
  await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[],slots:freeHomeSlots}}));
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,checkoutEnabled:true}}));
- let submitted=false;
- await page.route('**/api/sponsorship/apply',route=>{const b=route.request().postDataJSON();expect(b.destination).toBe('https://example.com/');expect(b.productName).toBe('Acme Compressor');expect(b.contactName).toBe('Jordan Lee');expect(b.contactEmail).toBe('billing@acme.test');expect(b.mime).toBe('image/png');expect(Buffer.from(b.banner,'base64').length).toBeGreaterThan(0);submitted=true;return route.fulfill({json:{checkoutUrl:'https://test.checkout.dodopayments.com/session/popup-test'}});});
+ let submitted:Record<string,unknown>|null=null;
+ const sharp=(await import('sharp')).default;
+ await page.route('**/api/sponsorship/apply',route=>{submitted=route.request().postDataJSON();return route.fulfill({json:{checkoutUrl:'https://test.checkout.dodopayments.com/session/popup-test'}});});
  await page.route('https://test.checkout.dodopayments.com/session/popup-test',route=>route.fulfill({body:'Test hosted checkout'}));
  await page.goto('/');await page.getByRole('button',{name:'Sponsor position 1',exact:true}).click();
  const popup=page.getByRole('dialog');
@@ -307,10 +365,26 @@ test('signed-in advertisers go directly from the popup form to hosted test check
  await popup.getByLabel('Your name').fill('Jordan Lee');
  await popup.getByLabel('Contact email').fill('billing@acme.test');
  await expect(popup.getByText('Billing receipts go to your signed-in account: advertiser@test.invalid.',{exact:true})).toBeVisible();
- const sharp=(await import('sharp')).default;const banner=await sharp({create:{width:300,height:300,channels:3,background:'#4264d8'}}).png().toBuffer();
- await popup.getByLabel('Square banner',{exact:true}).setInputFiles({name:'banner.png',mimeType:'image/png',buffer:banner});
+ const bannerSvg=Buffer.from('<svg width="1200" height="1200"><rect width="1200" height="1200" fill="#4264d8"/><rect width="80" height="80" fill="#ff0000"/><rect x="1120" width="80" height="80" fill="#00cc00"/><rect y="1120" width="80" height="80" fill="#0000ff"/><rect x="1120" y="1120" width="80" height="80" fill="#ffff00"/></svg>');
+ const banner=await sharp(bannerSvg).jpeg().toBuffer();
+ await popup.getByLabel('Square banner',{exact:true}).setInputFiles({name:'banner.jpg',mimeType:'image/jpeg',buffer:banner});
+ await expect(popup.getByRole('status').filter({hasText:'This image isn’t 1:1.'})).toHaveCount(0);
+ await expect(popup.locator('.sponsor-banner-preview')).toHaveJSProperty('naturalWidth',300);
+ await expect(popup.locator('.sponsor-banner-preview')).toHaveJSProperty('naturalHeight',300);
+ const shownSquare=await popup.locator('.sponsor-banner-preview').evaluate(async image=>{const response=await fetch((image as HTMLImageElement).src);let binary='';for(const byte of new Uint8Array(await response.arrayBuffer()))binary+=String.fromCharCode(byte);return btoa(binary);});
  await popup.getByRole('button',{name:'Continue to payment · $39.99/month'}).click();
- await expect(page).toHaveURL('https://test.checkout.dodopayments.com/session/popup-test');expect(submitted).toBe(true);
+ await expect(page).toHaveURL('https://test.checkout.dodopayments.com/session/popup-test');
+ expect(submitted).toMatchObject({destination:'https://example.com/',productName:'Acme Compressor',contactName:'Jordan Lee',contactEmail:'billing@acme.test',mime:'image/jpeg'});
+ expect(shownSquare).toBe(submitted!.banner);
+ const output=Buffer.from(String(submitted!.banner),'base64');expect(output.length).toBeGreaterThan(0);expect(output.length).toBeLessThanOrEqual(512*1024);
+ expect(await sharp(output).metadata()).toMatchObject({format:'jpeg',width:300,height:300});
+ const {data:pixels,info}=await sharp(output).raw().toBuffer({resolveWithObject:true});
+ const pixel=(x:number,y:number)=>Array.from(pixels.subarray((y*info.width+x)*info.channels,(y*info.width+x)*info.channels+info.channels));
+ expect(pixel(5,5)[0]).toBeGreaterThan(180);
+ expect(pixel(294,5)[1]).toBeGreaterThan(160);
+ expect(pixel(5,294)[2]).toBeGreaterThan(160);
+ expect(pixel(294,294)[0]).toBeGreaterThan(180);
+ expect(pixel(294,294)[1]).toBeGreaterThan(180);
 });
 
 test('checkout return waits for server payment confirmation before showing review status',async({page})=>{

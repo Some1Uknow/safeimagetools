@@ -933,6 +933,8 @@
 .sponsor-checkout-form input::placeholder { color:var(--sit-muted,#626960); opacity:1; }
 .sponsor-form-fields,.sponsor-form-contact { align-items:start; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 .sponsor-checkout-form small { font-size:12px; color:var(--sit-muted,#626960); }
+.sponsor-checkout-form small.sponsor-banner-warning,.sponsor-portal small.sponsor-banner-warning { display:block; color:#b42318; font-weight:600; }
+.sponsor-banner-preview { display:block; width:72px; height:72px; object-fit:cover; border:1px solid var(--sit-line,#d8dcd6); border-radius:6px; }
 .sponsor-checkout-form .sponsor-button { width:100%; margin:0; }
 .sponsor-checkout-form button:disabled { opacity:.55; cursor:not-allowed; }
 .sponsor-traffic-toggle { margin:10px 0 16px; }
