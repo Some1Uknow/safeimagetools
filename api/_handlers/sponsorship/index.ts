@@ -155,6 +155,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   const code=e instanceof Error?e.message:'';
   const known=['invalid_destination','invalid_banner','body_too_large','opt_in_required','review_not_ready','revision_conflict','sold_out','checkout_disabled','checkout_needs_review','checkout_in_progress','listing_details_required','invalid_listing_details','campaign_not_eligible','campaign_has_subscription','campaign_suspended','billing_not_available','invalid_review'];
   const authStatus=e&&typeof e==='object'&&'status' in e?Number(e.status):0;
-  return billingJson(res,[401,403].includes(authStatus)?authStatus:known.includes(code)?409:503,{error:{code:known.includes(code)?code:'sponsorship_unavailable',message:known.includes(code)?code.replaceAll('_',' '):authStatus===401?'Sign in to continue.':'Sponsorship is temporarily unavailable. Please try again later.'}});
+  const status=[401,403].includes(authStatus)?authStatus:code==='invalid_banner'?400:known.includes(code)?409:503;
+  return billingJson(res,status,{error:{code:known.includes(code)?code:'sponsorship_unavailable',message:known.includes(code)?code.replaceAll('_',' '):authStatus===401?'Sign in to continue.':'Sponsorship is temporarily unavailable. Please try again later.'}});
  }
 }

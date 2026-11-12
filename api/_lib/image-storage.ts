@@ -161,7 +161,11 @@ export function createImageStorage(): ImageStorage {
     },
     async put(key, body, contentType) {
       const { client: s3, bucket } = configuredS3Client();
-      await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentLength: body.byteLength, ContentType: contentType }));
+      try {
+        await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentLength: body.byteLength, ContentType: contentType }));
+      } catch (error) {
+        throw new ImageStorageError(classifyStorageFailure(error));
+      }
     },
     async delete(key) {
       const { client: s3, bucket } = configuredS3Client();

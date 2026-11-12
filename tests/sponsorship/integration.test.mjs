@@ -5,7 +5,7 @@ import {Readable} from 'node:stream';
 import pg from 'pg';
 import sharp from 'sharp';
 import {createImageMemoryStorage} from '../support/image-memory-storage.mjs';
-import {setImageStorageForTest} from '../../api/_lib/image-storage.ts';
+import {ImageStorageError,setImageStorageForTest} from '../../api/_lib/image-storage.ts';
 import {applyMigrations} from '../../scripts/migrations.mjs';
 import {requireImageTestDatabase} from '../support/image-premium-test.mjs';
 import {configurePremiumTestEnvironment} from '../support/premium-server.mjs';
@@ -365,6 +365,41 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   const staleServe=await responseOf(handler,request('/api/sponsorship/serve',JSON.stringify({path:'/guides/test',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/guides/test`,'user-agent':'Mozilla/5.0'}));assert.equal(staleServe.status,200);assert.equal(staleServe.body.ad,null);
   const staleHome=await responseOf(handler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/`,'user-agent':'Mozilla/5.0'}));assert.equal(staleHome.status,200);assert.deepEqual(staleHome.body.ads,[]);
 
+ });
+ await t.test('invalid sponsor banners return 400 and log only their validation stage',async()=>{
+  await resetSponsorship();
+  const {default:handler}=await import('../../api/_handlers/sponsorship/index.ts');
+  const c=await campaign(),cookie=await cookieFor(c.userId),storage=createImageMemoryStorage();
+  setImageStorageForTest(storage);
+  const originalError=console.error,diagnostics=[];console.error=(...args)=>diagnostics.push(args);
+  try{
+   const invalid=await responseOf(handler,request('/api/sponsorship/submit',JSON.stringify({destination:'https://good.com/',banner:Buffer.from('not a png').toString('base64'),mime:'image/png'}),{cookie,origin:process.env.BETTER_AUTH_URL}));
+   assert.equal(invalid.status,400);
+   assert.deepEqual(invalid.body.error,{code:'invalid_banner',message:'invalid banner'});
+   assert.deepEqual(diagnostics.map(args=>args[1]),[{stage:'image_optimization',reason:'invalid_banner'}]);
+  }finally{console.error=originalError;setImageStorageForTest(undefined);}
+ });
+ await t.test('sponsor submit logs the exact failed S3 put without provider details',async()=>{
+  await resetSponsorship();
+  const {default:handler}=await import('../../api/_handlers/sponsorship/index.ts');
+  const bytes=await sharp({create:{width:300,height:300,channels:3,background:'purple'}}).png().toBuffer();
+  for(const failedPut of [1,2]){
+   const c=await campaign(),cookie=await cookieFor(c.userId),storage=createImageMemoryStorage(),put=storage.put.bind(storage);
+   let puts=0;storage.put=async(...args)=>{puts++;if(puts===failedPut){const error=new ImageStorageError('access_denied');error.message='bucket=private-bucket key=sponsors/approved/private/banner.png token=secret-token signed_url=https://storage.invalid/?signature=secret provider=private-message';throw error;}return put(...args);};
+   setImageStorageForTest(storage);
+   const originalError=console.error,diagnostics=[];console.error=(...args)=>diagnostics.push(args);
+   try{
+    const response=await responseOf(handler,request('/api/sponsorship/submit',JSON.stringify({destination:'https://good.com/',banner:bytes.toString('base64'),mime:'image/png'}),{cookie,origin:process.env.BETTER_AUTH_URL}));
+    assert.equal(response.status,503);
+    assert.deepEqual(response.body.error,{code:'sponsorship_unavailable',message:'Sponsorship is temporarily unavailable. Please try again later.'});
+    assert.deepEqual(diagnostics.map(args=>args[1]),[{stage:failedPut===1?'storage_put_original':'storage_put_optimized',reason:'access_denied'}]);
+    assert(!JSON.stringify(diagnostics).includes('private-bucket'));
+    assert(!JSON.stringify(diagnostics).includes('banner.png'));
+    assert(!JSON.stringify(diagnostics).includes('secret-token'));
+    assert(!JSON.stringify(diagnostics).includes('storage.invalid'));
+    assert(!JSON.stringify(diagnostics).includes('private-message'));
+   }finally{console.error=originalError;setImageStorageForTest(undefined);}
+  }
  });
  await t.test('sponsor asset storage failures are distinguishable in safe logs and stay generic publicly',async()=>{
   await resetSponsorship();

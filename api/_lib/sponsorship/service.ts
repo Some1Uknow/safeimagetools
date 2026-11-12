@@ -1,6 +1,6 @@
 import { randomUUID, createHmac } from 'node:crypto';
 import type { Pool } from 'pg';
-import { createImageStorage } from '../image-storage.ts';
+import { createImageStorage, ImageStorageError } from '../image-storage.ts';
 import { sendAuthEmail } from '../email.ts';
 import { digest, inventoryLock, transaction } from './store.ts';
 import { destinationUrl, isAdmin } from './policy.ts';
@@ -18,37 +18,46 @@ function optionalListingEmail(value:unknown){
  return /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/.test(text)&&text.length<=254?text:null;
 }
 export async function submitCampaign(pool:Pool,userId:string,body:Record<string,unknown>){
- const url=destinationUrl(body.destination);
- const productName=optionalListingText(body.productName,80),contactName=optionalListingText(body.contactName,100),contactEmail=optionalListingEmail(body.contactEmail);
- if(productName===null||contactName===null||contactEmail===null)throw new Error('invalid_listing_details');
- const snapshot=(await pool.query('SELECT id,revision,product_name FROM sponsor_campaigns WHERE user_id=$1',[userId])).rows[0]??null;
- const listingProduct=productName??snapshot?.product_name??null;
- if(!snapshot&&(productName===undefined||contactName===undefined||contactEmail===undefined))throw new Error('listing_details_required');
- const id=randomUUID();
- let original:string|null=null,asset:string|null=null;
- if(body.banner!==undefined){
-  if(typeof body.banner!=='string'||body.banner.length>700000||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.banner))throw new Error('invalid_banner');
-  const bytes=Buffer.from(body.banner,'base64');
-  const optimized=await optimizeBanner(bytes,body.mime);
-  const storage=createImageStorage(),version=randomUUID();
-  original=`sponsors/private/${userId}/${version}/original`;asset=`sponsors/approved/${userId}/${version}/banner.png`;
-  await storage.put(original,bytes,String(body.mime));
-  await storage.put(asset,optimized,'image/png');
- }
- return transaction(pool,async c=>{
-  await inventoryLock(c);
-  const existing=await c.query('SELECT * FROM sponsor_campaigns WHERE user_id=$1 FOR UPDATE',[userId]);
-  const row=existing.rows[0];
-  if((row?.id??null)!==(snapshot?.id??null)||(row&&Number(row.revision)!==Number(snapshot.revision)))throw new Error('revision_conflict');
-  if(row?.review==='suspended')throw new Error('campaign_suspended');
-  if(row){const checkout=await c.query("SELECT state FROM sponsor_checkouts WHERE id=$1 AND state IN ('creating','pending','unknown')",[row.current_attempt_id]);if(checkout.rowCount)throw new Error('checkout_in_progress');}
-  if(!asset&&!row)throw new Error('invalid_banner');
-  const originalKey=original??row.original_key,optimizedKey=asset??row.optimized_key;
-  const listingContactName=contactName??row?.contact_name??null,listingContactEmail=contactEmail??row?.contact_email??null;
-  const creativeChanged=!row||Boolean(original)||(productName!==undefined&&productName!==row.product_name);
-  const destinationChanged=!row||url!==row.destination;
-  const screeningReset=destinationChanged||creativeChanged;
-  await c.query(`INSERT INTO sponsor_campaigns(id,user_id,destination,product_name,contact_name,contact_email,original_key,optimized_key,findings) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'{}'::jsonb)
+ let stage='destination_validation';
+ try{
+  const url=destinationUrl(body.destination);
+  stage='listing_validation';
+  const productName=optionalListingText(body.productName,80),contactName=optionalListingText(body.contactName,100),contactEmail=optionalListingEmail(body.contactEmail);
+  if(productName===null||contactName===null||contactEmail===null)throw new Error('invalid_listing_details');
+  stage='campaign_snapshot';
+  const snapshot=(await pool.query('SELECT id,revision,product_name FROM sponsor_campaigns WHERE user_id=$1',[userId])).rows[0]??null;
+  const listingProduct=productName??snapshot?.product_name??null;
+  if(!snapshot&&(productName===undefined||contactName===undefined||contactEmail===undefined))throw new Error('listing_details_required');
+  const id=randomUUID();
+  let original:string|null=null,asset:string|null=null;
+  if(body.banner!==undefined){
+   stage='banner_validation';
+   if(typeof body.banner!=='string'||body.banner.length>700000||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.banner))throw new Error('invalid_banner');
+   const bytes=Buffer.from(body.banner,'base64');
+   stage='image_optimization';
+   const optimized=await optimizeBanner(bytes,body.mime);
+   const storage=createImageStorage(),version=randomUUID();
+   original=`sponsors/private/${userId}/${version}/original`;asset=`sponsors/approved/${userId}/${version}/banner.png`;
+   stage='storage_put_original';
+   await storage.put(original,bytes,String(body.mime));
+   stage='storage_put_optimized';
+   await storage.put(asset,optimized,'image/png');
+  }
+  stage='database_transaction';
+  return await transaction(pool,async c=>{
+   await inventoryLock(c);
+   const existing=await c.query('SELECT * FROM sponsor_campaigns WHERE user_id=$1 FOR UPDATE',[userId]);
+   const row=existing.rows[0];
+   if((row?.id??null)!==(snapshot?.id??null)||(row&&Number(row.revision)!==Number(snapshot.revision)))throw new Error('revision_conflict');
+   if(row?.review==='suspended')throw new Error('campaign_suspended');
+   if(row){const checkout=await c.query("SELECT state FROM sponsor_checkouts WHERE id=$1 AND state IN ('creating','pending','unknown')",[row.current_attempt_id]);if(checkout.rowCount)throw new Error('checkout_in_progress');}
+   if(!asset&&!row)throw new Error('invalid_banner');
+   const originalKey=original??row.original_key,optimizedKey=asset??row.optimized_key;
+   const listingContactName=contactName??row?.contact_name??null,listingContactEmail=contactEmail??row?.contact_email??null;
+   const creativeChanged=!row||Boolean(original)||(productName!==undefined&&productName!==row.product_name);
+   const destinationChanged=!row||url!==row.destination;
+   const screeningReset=destinationChanged||creativeChanged;
+   await c.query(`INSERT INTO sponsor_campaigns(id,user_id,destination,product_name,contact_name,contact_email,original_key,optimized_key,findings) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'{}'::jsonb)
    ON CONFLICT(user_id) DO UPDATE SET destination=excluded.destination,product_name=excluded.product_name,contact_name=excluded.contact_name,contact_email=excluded.contact_email,original_key=excluded.original_key,optimized_key=excluded.optimized_key,
     revision=CASE WHEN $9 THEN sponsor_campaigns.revision+1 ELSE sponsor_campaigns.revision END,
     review=CASE WHEN sponsor_campaigns.review='rejected' AND sponsor_campaigns.reviewed_by IS NOT NULL THEN 'rejected' WHEN $9 THEN 'pending' ELSE sponsor_campaigns.review END,
@@ -57,8 +66,19 @@ export async function submitCampaign(pool:Pool,userId:string,body:Record<string,
     reviewed_by=CASE WHEN $9 AND NOT (sponsor_campaigns.review='rejected' AND sponsor_campaigns.reviewed_by IS NOT NULL) THEN NULL ELSE sponsor_campaigns.reviewed_by END,
     review_note=CASE WHEN $9 AND NOT (sponsor_campaigns.review='rejected' AND sponsor_campaigns.reviewed_by IS NOT NULL) THEN NULL ELSE sponsor_campaigns.review_note END,
     updated_at=now()`,[id,userId,url,listingProduct,listingContactName,listingContactEmail,originalKey,optimizedKey,creativeChanged,screeningReset]);
-  return {submitted:true};
- });
+   return {submitted:true};
+  });
+ }catch(error){
+  console.error('[sponsorship-submit]',{stage,reason:safeSubmissionFailure(error)});
+  throw error;
+ }
+}
+
+function safeSubmissionFailure(error:unknown):string{
+ if(error instanceof ImageStorageError)return error.storageFailureKind;
+ if(error instanceof Error&&['invalid_destination','invalid_banner','invalid_listing_details','listing_details_required','revision_conflict','campaign_suspended','checkout_in_progress'].includes(error.message))return error.message;
+ const code=error&&typeof error==='object'&&'code' in error?(error as {code?:unknown}).code:null;
+ return typeof code==='string'&&/^[0-9A-Z]{5}$/.test(code)?`database_${code}`:'internal_error';
 }
 
 export async function moderatePending(pool:Pool,screening=screen){

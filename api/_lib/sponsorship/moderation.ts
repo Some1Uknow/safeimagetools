@@ -94,18 +94,27 @@ export async function optimizeBanner(bytes: Buffer, mime: unknown): Promise<Buff
     throw new Error('invalid_banner');
   }
   const image = sharp(bytes, { limitInputPixels: BANNER_SIZE * BANNER_SIZE, failOn: 'warning', animated: true });
-  const m = await image.metadata();
+  let format: string | undefined, width: number | undefined, height: number | undefined, pages: number | undefined;
+  try {
+    ({ format, width, height, pages } = await image.metadata());
+  } catch {
+    throw new Error('invalid_banner');
+  }
   if (
-    (mime === 'image/png' && m.format !== 'png') ||
-    (mime === 'image/jpeg' && m.format !== 'jpeg') ||
-    m.width !== BANNER_SIZE ||
-    m.height !== BANNER_SIZE ||
-    (m.pages ?? 1) !== 1
+    (mime === 'image/png' && format !== 'png') ||
+    (mime === 'image/jpeg' && format !== 'jpeg') ||
+    width !== BANNER_SIZE ||
+    height !== BANNER_SIZE ||
+    (pages ?? 1) !== 1
   ) {
     throw new Error('invalid_banner');
   }
   // Decode and re-encode; removes EXIF, trailing data and embedded metadata. Never serve originals.
-  return image.rotate().png({ compressionLevel: 9 }).toBuffer();
+  try {
+    return await image.rotate().png({ compressionLevel: 9 }).toBuffer();
+  } catch {
+    throw new Error('invalid_banner');
+  }
 }
 
 

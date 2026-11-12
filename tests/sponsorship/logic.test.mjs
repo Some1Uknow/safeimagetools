@@ -45,9 +45,12 @@ test('destination protocol, redirect and DNS rules reject unsafe inputs',async()
  assert.deepEqual(await redirectChain('https://good.com',async()=>({status:200})),['https://good.com/']);
 });
 test('banner bytes, dimensions, formats and decode are enforced',async()=>{
- const png=await sharp({create:{width:300,height:300,channels:3,background:'green'}}).png().toBuffer();assert((await optimizeBanner(png,'image/png')).length>0);
+ const png=await sharp({create:{width:300,height:300,channels:3,background:'green'}}).png().toBuffer();
+ const optimizedPng=await optimizeBanner(png,'image/png'),pngMetadata=await sharp(optimizedPng).metadata();assert.equal(pngMetadata.format,'png');assert.equal(pngMetadata.width,300);assert.equal(pngMetadata.height,300);
+ const jpeg=await sharp({create:{width:300,height:300,channels:3,background:'green'}}).jpeg().toBuffer();
+ const optimizedJpeg=await optimizeBanner(jpeg,'image/jpeg'),jpegMetadata=await sharp(optimizedJpeg).metadata();assert.equal(jpegMetadata.format,'png');assert.equal(jpegMetadata.width,300);assert.equal(jpegMetadata.height,300);
  await assert.rejects(()=>optimizeBanner(png,'image/jpeg'));
- await assert.rejects(()=>optimizeBanner(Buffer.from('<svg/>'),'image/png'));
+ await assert.rejects(()=>optimizeBanner(Buffer.from('<svg/>'),'image/png'),/invalid_banner/);
  const wrong=await sharp({create:{width:301,height:300,channels:3,background:'green'}}).png().toBuffer();await assert.rejects(()=>optimizeBanner(wrong,'image/png'));
  await assert.rejects(()=>optimizeBanner(Buffer.alloc(512*1024+1),'image/png'));
 });
