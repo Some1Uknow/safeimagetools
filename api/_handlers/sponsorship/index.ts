@@ -4,6 +4,7 @@ import { getDatabasePool } from '../../_lib/db.ts';
 import { getAccessSnapshot } from '../../_lib/entitlements.ts';
 import { consumeRateLimits } from '../../_lib/rate-limits.ts';
 import { createImageStorage } from '../../_lib/image-storage.ts';
+import { loadSponsorAsset } from '../../_lib/sponsorship/asset.ts';
 import { httpTrafficSnapshot } from '../../_lib/sponsorship/http-traffic.ts';
 import { trafficSnapshot } from '../../_lib/sponsorship/traffic.ts';
 import { digest, inventoryLock, issueAd, issueHomeSlots, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
@@ -57,9 +58,14 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
     return billingJson(res,200,{ad:limited.allowed?await issueAd(pool,b.path):null});
    }
    if(action==='asset'&&req.method==='GET'&&/^[\w-]{43}$/.test(token)){
-    const r=await pool.query(`SELECT c.optimized_key FROM sponsor_permits p JOIN sponsor_campaigns c ON c.id=p.campaign_id CROSS JOIN sponsor_settings settings WHERE p.token_hash=$1 AND p.expires_at>now() AND p.revision=c.revision AND settings.delivery_enabled AND ${paidEligibleSql}`,[digest(token)]);
-    if(!r.rows[0])throw new Error('asset_unavailable');
-    const bytes=await createImageStorage().get(r.rows[0].optimized_key,512*1024);res.setHeader('Content-Type','image/png');res.end(bytes);return;
+    const bytes=await loadSponsorAsset(
+     async()=>{
+      const r=await pool.query(`SELECT c.optimized_key FROM sponsor_permits p JOIN sponsor_campaigns c ON c.id=p.campaign_id CROSS JOIN sponsor_settings settings WHERE p.token_hash=$1 AND p.expires_at>now() AND p.revision=c.revision AND settings.delivery_enabled AND ${paidEligibleSql}`,[digest(token)]);
+      return r.rows[0]?{optimizedKey:r.rows[0].optimized_key}:null;
+     },
+     (key,maxBytes)=>createImageStorage().get(key,maxBytes),
+    );
+    res.setHeader('Content-Type','image/png');res.end(bytes);return;
    }
    if(req.method==='POST'&&['impression','click'].includes(action)){
     const b=await body(req);if(typeof b.token!=='string'||!/^[\w-]{43}$/.test(b.token))throw new Error('invalid_token');

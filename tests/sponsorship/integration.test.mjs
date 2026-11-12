@@ -366,6 +366,41 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   const staleHome=await responseOf(handler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/',desktop:true}),{cookie,origin:process.env.BETTER_AUTH_URL,referer:`${process.env.BETTER_AUTH_URL}/`,'user-agent':'Mozilla/5.0'}));assert.equal(staleHome.status,200);assert.deepEqual(staleHome.body.ads,[]);
 
  });
+ await t.test('sponsor asset storage failures are distinguishable in safe logs and stay generic publicly',async()=>{
+  await resetSponsorship();
+  const c=await campaign('approved'),reservation=await reserveSlot(pool,c.id,randomUUID());
+  await pool.query("UPDATE sponsor_campaigns SET billing_status='active',paid_until=now()+interval '1 month',last_verified_at=now() WHERE id=$1",[c.id]);
+  await pool.query("UPDATE sponsor_checkouts SET state='confirmed' WHERE id=$1",[reservation.id]);
+  const home=await issueHomeSlots(pool),ad=home.ads.find(item=>item.position===1);
+  assert(ad,'the test campaign should produce a fresh published asset permit');
+  const {default:handler}=await import('../../api/_handlers/sponsorship/index.ts');
+  const storage=createImageMemoryStorage();
+  const storageError=Object.assign(new Error('bucket=private-bucket key=sponsors/approved/private/banner.png token=permit-token-secret credential=secret signed_url=https://storage.example/object?X-Amz-Signature=fake-signature provider=private-provider-message'),{name:'AccessDenied',$metadata:{httpStatusCode:403}});
+  setImageStorageForTest({...storage,get:async()=>{throw storageError;}});
+  const originalError=console.error,diagnostics=[];
+  console.error=(...args)=>diagnostics.push(args);
+  try{
+   const missing=await responseOf(handler,request(`/api/sponsorship/asset?token=${'x'.repeat(43)}`,null,{'user-agent':'Mozilla/5.0'},'GET'));
+   assert.equal(missing.status,503);assert.deepEqual(missing.body,{error:{code:'sponsorship_unavailable',message:'Sponsorship is temporarily unavailable. Please try again later.'}});
+   const failedRead=await responseOf(handler,request(`/api/sponsorship/asset?token=${encodeURIComponent(ad.token)}`,null,{'user-agent':'Mozilla/5.0'},'GET'));
+   assert.equal(failedRead.status,503);assert.deepEqual(failedRead.body,missing.body);
+   assert.deepEqual(diagnostics.map(args=>args[1]),[
+    {stage:'permit_lookup',reason:'permit_missing'},
+    {stage:'storage_read',reason:'access_denied'},
+   ]);
+   assert(!JSON.stringify(diagnostics).includes('private-bucket'));
+   assert(!JSON.stringify(diagnostics).includes('banner.png'));
+   assert(!JSON.stringify(diagnostics).includes('permit-token-secret'));
+   assert(!JSON.stringify(diagnostics).includes('secret'));
+   assert(!JSON.stringify(diagnostics).includes('storage.example'));
+   assert(!JSON.stringify(diagnostics).includes('fake-signature'));
+   assert(!JSON.stringify(diagnostics).includes('private-provider-message'));
+   assert(!JSON.stringify(failedRead.body).includes('AccessDenied'));
+  }finally{
+   console.error=originalError;
+   setImageStorageForTest(undefined);
+  }
+ });
  await t.test('verified waitlist is unique, explicit opt-in and supports token unsubscribe',async()=>{
   const c=await campaign();const u={id:c.userId,email:`${c.userId}@test.invalid`};
   await joinWaitlist(pool,u,true);await joinWaitlist(pool,u,true);assert.equal((await pool.query('SELECT count(*) FROM sponsor_waitlist WHERE user_id=$1',[u.id])).rows[0].count,'1');
