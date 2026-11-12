@@ -70,7 +70,9 @@ export default function HomeSponsorStrip(){
   <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39.99/month</span></div>
   <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
    const position=i+1,ad=ads.find(a=>a.position===position),slot=slots.find(s=>s.position===position);
-   if(inventoryState!=='available')return <div className="home-sponsor-box is-inventory-unknown" key={position} role="status" aria-label={`Sponsor position ${position} availability ${inventoryState}`}><span>{inventoryState==='loading'?'Checking':'Unavailable'}</span></div>;
+   if(inventoryState!=='available')return <div className="home-sponsor-box is-inventory-unknown" key={position} role="status" aria-label={`Sponsor position ${position} availability ${inventoryState}`}>
+    {inventoryState==='loading'?<span className="home-sponsor-loading-spinner" aria-hidden="true"/>:<span>Unavailable</span>}
+   </div>;
    if(ad)return <div className="home-sponsor-box is-published" key={position}><SponsorBanner ad={ad} desktopOnly={false} label={`Visit sponsor in position ${position}`}/></div>;
    if(slot?.state==='verifying')return slot.productName?<div className="home-sponsor-box is-verifying" key={position} role="note" aria-label={`${slot.productName} — URL verification in progress`}><span className="home-sponsor-lettermark" aria-hidden="true">{sponsorLettermark(slot.productName)}</span><span className="home-sponsor-brand" title={slot.productName}>{slot.productName}</span><span className="home-sponsor-verifying"><span className="home-sponsor-verifying-dot" aria-hidden="true"/>Verifying</span></div>:<div className="home-sponsor-box is-reserved" key={position} role="note" aria-label={`Sponsor position ${position} is reserved`}><span>Reserved</span></div>;
    // Occupied inventory is never rendered as a free invitation and never exposes unapproved creative.

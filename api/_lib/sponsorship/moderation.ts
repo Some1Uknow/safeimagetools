@@ -162,25 +162,19 @@ function objectOf(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-function categoriesOf(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) =>
-      typeof item === 'string'
-        ? item
-        : item && typeof item === 'object' && 'name' in item
-          ? String((item as { name: unknown }).name)
-          : '',
-    )
-    .filter(Boolean);
+function categoriesOf(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const categories: string[] = [];
+  for (const item of value) {
+    const name = typeof item === 'string' ? item : objectOf(item).name;
+    if (typeof name !== 'string' || !name.trim()) return null;
+    categories.push(name.trim());
+  }
+  return categories;
 }
 
 function pendingScan(scanId: string): ScanResult {
   return { scanId, ready: false, blocked: false, categories: [], effectiveUrl: null, pending: true };
-}
-
-function inconclusiveScan(scanId: string): ScanResult {
-  return { scanId, ready: false, blocked: false, categories: [], effectiveUrl: null, inconclusive: true };
 }
 
 export async function scanner(
@@ -236,22 +230,29 @@ export async function scanner(
   }
   const nestedScan = objectOf(result.scan);
   const task = objectOf(body.task ?? nestedScan.task ?? objectOf(body.data).task);
+  const page = objectOf(body.page ?? result.page ?? nestedScan.page ?? objectOf(body.data).page);
   const verdicts = objectOf(body.verdicts ?? nestedScan.verdicts ?? objectOf(body.data).verdicts);
   const status = task.status ?? body.status ?? nestedScan.status;
   const normalizedStatus = typeof status === 'string' ? status.trim().toLowerCase() : '';
   if (normalizedStatus === 'failed') throw new Error('scanner_incomplete');
   if (['queued', 'running'].includes(normalizedStatus)) return pendingScan(scanId);
-  if (normalizedStatus && normalizedStatus !== 'finished') return pendingScan(scanId);
-  if (task.success === false) throw new Error('scanner_incomplete');
-  if (!normalizedStatus && task.success !== true) return pendingScan(scanId);
+  if (normalizedStatus !== 'finished' || task.success !== true) throw new Error('scanner_incomplete');
   const rawOverall = verdicts.overall;
-  if (!rawOverall) return inconclusiveScan(scanId);
   const overall = objectOf(rawOverall);
-  if (overall.hasVerdicts !== true) return inconclusiveScan(scanId);
-  if (typeof overall.malicious !== 'boolean' || !Array.isArray(overall.categories)) {
+  if (typeof overall.malicious !== 'boolean') {
     throw new Error('scanner_incomplete');
   }
-  const effective = task.domURL ?? task.effectiveUrl ?? task.url ?? null;
+  const categories = categoriesOf(overall.categories);
+  const tags = overall.tags === undefined ? [] : categoriesOf(overall.tags);
+  let phishing = false;
+  if (typeof overall.phishing === 'boolean') phishing = overall.phishing;
+  else if (overall.phishing !== undefined) {
+    const signals = categoriesOf(overall.phishing);
+    if (!signals) throw new Error('scanner_incomplete');
+    phishing = signals.length > 0;
+  }
+  if (!categories || !tags) throw new Error('scanner_incomplete');
+  const effective = page.url;
   if (typeof effective !== 'string') throw new Error('scanner_incomplete');
   let effectiveUrl: string;
   try {
@@ -259,13 +260,12 @@ export async function scanner(
   } catch {
     throw new Error('scanner_incomplete');
   }
-  const categories = categoriesOf(overall.categories);
-  const phishing = categoriesOf(overall.phishing);
   const prohibited = /adult|porn|nudity|gambl|malware|phish|weapons|illegal|drugs|hate|violence|fraud|scam/i;
   const blocked =
     overall.malicious === true ||
-    phishing.length > 0 ||
-    categories.some((category) => prohibited.test(category));
+    phishing ||
+    categories.some((category) => prohibited.test(category)) ||
+    tags.some((tag) => prohibited.test(tag));
   return { scanId, ready: true, blocked, categories, effectiveUrl };
 }
 
@@ -382,10 +382,11 @@ export async function screen(
   const attemptedAt = new Date(now).toISOString();
   const prior: Findings = previous && typeof previous === 'object' && previous.screenedUrl === url ? previous : {};
   const sameDestination = previous?.screenedUrl === url;
-  const timeoutRecovery = Boolean(prior.scanId && prior.scanAbandonedAt) &&
-    (prior.error === 'scanner_timeout' || prior.scanTimeoutRechecks === 0) &&
+  const abandonedScanRecovery = Boolean(prior.scanId && prior.scanAbandonedAt) &&
+    (prior.error === 'scanner_timeout' || prior.scanTimeoutRechecks === 0 ||
+      (prior.error === 'scanner_inconclusive' && (prior.scanInconclusiveRechecks ?? 0) >= MAX_SCAN_INCONCLUSIVE_RECHECKS)) &&
     (prior.scanTimeoutRechecks ?? 0) < 1;
-  const mustPoll = Boolean(prior.scanId) && ['pending', 'error'].includes(String(prior.scanner)) && (!prior.scanAbandonedAt || timeoutRecovery);
+  const mustPoll = Boolean(prior.scanId) && ['pending', 'error'].includes(String(prior.scanner)) && (!prior.scanAbandonedAt || abandonedScanRecovery);
   const reuseRiskEvidence = mustPoll && prior.webRisk === 'clear' && prior.chain?.[0] === url;
   let chain: string[] | undefined;
   let webRiskClear = false;
@@ -423,7 +424,7 @@ export async function screen(
     if (mustPoll) {
       const scanId = prior.scanId!;
       const result = await deps.scan(url, scanId);
-      const scanTimeoutRechecks = timeoutRecovery ? (prior.scanTimeoutRechecks ?? 0) + 1 : prior.scanTimeoutRechecks;
+      const scanTimeoutRechecks = abandonedScanRecovery ? (prior.scanTimeoutRechecks ?? 0) + 1 : prior.scanTimeoutRechecks;
       if (result.blocked) {
         return {
           findings: {
@@ -635,7 +636,7 @@ export async function screen(
         scanner: prior.scanner === 'blocked' ? 'blocked' : 'error',
         urlSecurity: 'error',
         error: code,
-        ...(timeoutRecovery ? { scanTimeoutRechecks: prior.scanTimeoutRechecks ?? 0 } : {}),
+        ...(abandonedScanRecovery ? { scanTimeoutRechecks: prior.scanTimeoutRechecks ?? 0 } : {}),
         ...(code === 'scanner_incomplete'
           ? { scanAbandonedAt: attemptedAt, scanTimeoutRechecks: undefined, scanInconclusiveAt: undefined, scanInconclusiveRechecks: undefined }
           : {}),

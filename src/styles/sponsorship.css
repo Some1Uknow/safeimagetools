@@ -402,12 +402,30 @@
   cursor: default;
 }
 
-.home-sponsor-box.is-inventory-unknown > span {
+.home-sponsor-box.is-inventory-unknown > span:not(.home-sponsor-loading-spinner) {
   padding: 2px 3px;
   font-size: 10px;
   font-weight: 500;
   line-height: 1.2;
   text-align: center;
+}
+
+.home-sponsor-loading-spinner {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1.5px solid #c4c8cc;
+  border-top-color: #68717a;
+  border-radius: 50%;
+  animation: sponsor-inventory-spin 800ms linear infinite;
+}
+
+@keyframes sponsor-inventory-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-sponsor-loading-spinner { animation: none; }
 }
 
 .home-sponsor-box > .sponsor-creative {

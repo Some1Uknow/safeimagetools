@@ -146,6 +146,8 @@ test('homepage never presents unknown inventory as available positions',async({p
  await page.goto('/');
  await expect(page.locator('.home-sponsor-box.is-inventory-unknown')).toHaveCount(10);
  await expect(page.getByRole('status',{name:'Sponsor position 1 availability unavailable'})).toBeVisible();
+ await expect(page.locator('.home-sponsor-box.is-inventory-unknown').first()).toHaveText('Unavailable');
+ await expect(page.locator('.home-sponsor-loading-spinner')).toHaveCount(0);
  await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(0);
  expect(requests).toBe(1);
 });
@@ -251,8 +253,40 @@ test('homepage inventory remains neutral before JavaScript and account requests'
  await page.goto('/');
  await expect(page.locator('[data-home-sponsors]')).toBeVisible();
  await expect(page.locator('.home-sponsor-box.is-inventory-unknown')).toHaveCount(10);
+ await expect(page.locator('.home-sponsor-loading-spinner')).toHaveCount(10);
+ await expect(page.getByRole('status',{name:'Sponsor position 1 availability loading'})).toBeVisible();
  await expect(page.getByRole('button',{name:/^Sponsor position /})).toHaveCount(0);
  await context.close();
+});
+
+test('homepage inventory loading spinner stays centered and respects reduced motion',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
+ let releaseInventory!:()=>void;
+ const inventoryResponse=new Promise<void>(resolve=>{releaseInventory=resolve;});
+ await page.route('**/api/sponsorship/home-slots',async route=>{
+  await inventoryResponse;
+  await route.fulfill({json:{ads:[],slots:freeHomeSlots}});
+ });
+ await page.goto('/');
+ try{
+  const boxes=page.locator('.home-sponsor-box.is-inventory-unknown');
+  await expect(boxes).toHaveCount(10);
+  await expect(page.getByRole('status',{name:'Sponsor position 1 availability loading'})).toBeVisible();
+  const spinner=page.locator('.home-sponsor-loading-spinner').first();
+  await expect(spinner).toBeVisible();
+  const geometry=await spinner.evaluate(el=>{
+   const element=el as HTMLElement;
+   const spinnerRect=el.getBoundingClientRect(),boxRect=el.parentElement!.getBoundingClientRect();
+   return{width:element.offsetWidth,height:element.offsetHeight,centerX:Math.abs((spinnerRect.left+spinnerRect.right)/2-(boxRect.left+boxRect.right)/2),centerY:Math.abs((spinnerRect.top+spinnerRect.bottom)/2-(boxRect.top+boxRect.bottom)/2),animation:getComputedStyle(el).animationName};
+  });
+  expect(geometry.width).toBe(18);expect(geometry.height).toBe(18);
+  expect(geometry.centerX).toBeLessThan(0.5);expect(geometry.centerY).toBeLessThan(0.5);
+  expect(geometry.animation).toBe('sponsor-inventory-spin');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>spinner.evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+  releaseInventory();
+  await expect(boxes).toHaveCount(0);
+ }finally{releaseInventory();}
 });
 
 test('signed-in advertisers go directly from the popup form to hosted test checkout',async({page})=>{

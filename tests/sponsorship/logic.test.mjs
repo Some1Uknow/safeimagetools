@@ -7,6 +7,11 @@ import {optimizeBanner,redirectChain,screen,screeningClear,screeningSummary,publ
 import {sponsorCheckoutConfigured,sponsorProvider,validateSponsorProduct} from '../../api/_lib/sponsorship/billing.ts';
 import {expectedSponsorDodoMode,isDodoProviderLink,publicSponsorshipReleaseEnabled} from '../../lib/sponsorship-policy.ts';
 const group=(count=12,country='US',sampleInterval=1)=>({count,avg:{sampleInterval},dimensions:{date:'2026-11-05',countryName:country,requestHost:SPONSOR_HOST,siteTag:SPONSOR_SITE_TAG}});
+const cloudflareCleanReport=(overall={},task={},page={})=>({
+ task:{uuid:'scan-1',time:'2026-11-12T09:39:55.430Z',url:'https://safeimagetools.com/',method:'GET',source:'api',reportURL:'https://urlscan.io/result/scan-1/',success:true,status:'finished',visibility:'unlisted',domURL:'https://api.cloudflare.com/client/v4/accounts/account/urlscanner/v2/result/scan-1',...task},
+ page:{status:'200',url:'https://safeimagetools.com/',...page},
+ verdicts:{overall:{malicious:false,hasVerdicts:false,categories:[],tags:[],...overall}},
+});
 test('exhausted shared screening budgets prevent provider requests and publication',async()=>{
  let calls=0;const fetcher=async()=>{calls++;throw Error('must not call provider');};
  const deny=async()=>({allowed:false,retryAfterSeconds:60});
@@ -46,27 +51,34 @@ test('banner bytes, dimensions, formats and decode are enforced',async()=>{
  const wrong=await sharp({create:{width:301,height:300,channels:3,background:'green'}}).png().toBuffer();await assert.rejects(()=>optimizeBanner(wrong,'image/png'));
  await assert.rejects(()=>optimizeBanner(Buffer.alloc(512*1024+1),'image/png'));
 });
-test('Cloudflare URL Scanner v2 submits, polls and validates verdict shapes',async()=>{
+test('Cloudflare URL Scanner v2 accepts explicit clean reports and fails closed on malformed evidence',async()=>{
  const env={SPONSOR_CF_SCANNER_TOKEN:'test',SPONSOR_CF_ACCOUNT_ID:'account'},allow=async()=>({allowed:true});
  const root='https://api.cloudflare.com/client/v4/accounts/account/urlscanner/v2';
- const submit=await scanner('https://good.com/',undefined,env,async(url,init)=>{assert.equal(url,`${root}/scan`);assert.equal(init.method,'POST');assert.deepEqual(JSON.parse(init.body),{url:'https://good.com/',visibility:'Unlisted'});return Response.json({uuid:'scan-1',url:'https://good.com/',visibility:'Unlisted'});},allow);
+ const submit=await scanner('https://safeimagetools.com/',undefined,env,async(url,init)=>{assert.equal(url,`${root}/scan`);assert.equal(init.method,'POST');assert.deepEqual(JSON.parse(init.body),{url:'https://safeimagetools.com/',visibility:'Unlisted'});return Response.json({uuid:'scan-1',url:'https://safeimagetools.com/',visibility:'Unlisted'});},allow);
  assert.deepEqual(submit,{scanId:'scan-1',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true});
- const pending=await scanner('https://good.com/','scan-1',env,async(url,init)=>{assert.equal(url,`${root}/result/scan-1`);assert.equal(init.method,'GET');return new Response('',{status:404});},allow);
+ const pending=await scanner('https://safeimagetools.com/','scan-1',env,async(url,init)=>{assert.equal(url,`${root}/result/scan-1`);assert.equal(init.method,'GET');return new Response('',{status:404});},allow);
  assert.equal(pending.ready,false);assert.equal(pending.pending,true);assert.equal(pending.scanId,'scan-1');
- const finished=(overall,status='finished',success=true)=>({task:{uuid:'scan-1',time:'2026-11-12T09:39:55.430Z',url:'https://good.com/',method:'GET',source:'api',reportURL:'https://urlscan.io/result/scan-1/',success,status,visibility:'unlisted',domURL:'https://good.com/final'},verdicts:{overall}});
- const clear=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({hasVerdicts:true,malicious:false,categories:[],phishing:[]})),allow);
- assert.equal(clear.ready,true);assert.equal(clear.blocked,false);assert.equal(clear.effectiveUrl,'https://good.com/final');
- const blocked=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({hasVerdicts:true,malicious:true,categories:[{name:'Malware'}],phishing:[]})),allow);
+ const clear=await scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(cloudflareCleanReport()),allow);
+ assert.equal(clear.ready,true);assert.equal(clear.blocked,false);assert.equal(clear.effectiveUrl,'https://safeimagetools.com/','page.url is authoritative; task.domURL is a Cloudflare API URL');
+ const blocked=await scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(cloudflareCleanReport({malicious:true,categories:[{name:'Malware'}]})),allow);
  assert.equal(blocked.ready,true);assert.equal(blocked.blocked,true);assert.deepEqual(blocked.categories,['Malware']);
- const noVerdicts=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({hasVerdicts:false,malicious:false,categories:[],phishing:[]})),allow);
- assert.equal(noVerdicts.ready,false);assert.equal(noVerdicts.pending,undefined);assert.equal(noVerdicts.inconclusive,true,'a finished report without verdicts is conclusive evidence of neither safety nor danger');
+ const phishing=await scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(cloudflareCleanReport({phishing:['detected']})),allow);
+ assert.equal(phishing.ready,true);assert.equal(phishing.blocked,true);
+ const prohibited=await scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(cloudflareCleanReport({categories:['Phishing']})),allow);
+ assert.equal(prohibited.ready,true);assert.equal(prohibited.blocked,true);
  for(const status of ['qUeUeD','RUNNING']){
-  const unfinished=await scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({},status,false)),allow);
+  const unfinished=await scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(cloudflareCleanReport({}, {status,success:false})),allow);
   assert.equal(unfinished.pending,true,status);assert.equal(unfinished.inconclusive,undefined,status);
  }
- await assert.rejects(()=>scanner('https://good.com/','scan-1',env,async()=>Response.json(finished({},'fAiLeD')),allow),/scanner_incomplete/);
- await assert.rejects(()=>scanner('https://good.com/',undefined,env,async()=>new Response('',{status:401}),allow),/scanner_auth/);
- await assert.rejects(()=>scanner('https://good.com/',undefined,env,async()=>Response.json({}),allow),/scanner_invalid/);
+ await assert.rejects(()=>scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(cloudflareCleanReport({}, {status:'fAiLeD',success:false})),allow),/scanner_incomplete/);
+ await assert.rejects(()=>scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(cloudflareCleanReport({}, {success:false})),allow),/scanner_incomplete/);
+ const missingMalicious=cloudflareCleanReport();delete missingMalicious.verdicts.overall.malicious;
+ const missingCategories=cloudflareCleanReport();delete missingCategories.verdicts.overall.categories;
+ for(const malformed of [missingMalicious,missingCategories,cloudflareCleanReport({malicious:'false'}),cloudflareCleanReport({categories:[{name:null}]}),cloudflareCleanReport({}, {}, {url:'javascript:alert(1)'}),cloudflareCleanReport({}, {}, {url:undefined})]){
+  await assert.rejects(()=>scanner('https://safeimagetools.com/','scan-1',env,async()=>Response.json(malformed),allow),/scanner_incomplete/);
+ }
+ await assert.rejects(()=>scanner('https://safeimagetools.com/',undefined,env,async()=>new Response('',{status:401}),allow),/scanner_auth/);
+ await assert.rejects(()=>scanner('https://safeimagetools.com/',undefined,env,async()=>Response.json({}),allow),/scanner_invalid/);
 });
 test('screening submits one scan, polls the persisted id, and approves only a matching completed verdict',async()=>{
  const calls=[];let riskCalls=0,chainCalls=0;
@@ -77,6 +89,28 @@ test('screening submits one scan, polls the persisted id, and approves only a ma
  assert.equal(pending.ready,false);assert.equal(pending.findings.urlSecurity,'pending');assert.equal(pending.findings.attempts,1);assert.deepEqual(calls,[undefined,'scan-1']);
  const cleared=await screen('https://good.com/',pending.findings,deps);
  assert.equal(cleared.ready,true);assert.equal(cleared.findings.urlSecurity,'clear');assert.equal(cleared.findings.lastCheckedAt,cleared.findings.attemptedAt);assert.equal(cleared.findings.attempts,0);assert.equal(screeningClear(cleared.findings),true);assert.deepEqual(calls,[undefined,'scan-1','scan-1']);assert.equal(riskCalls,2,'Web Risk is refreshed before a reused scan can become clear');assert.equal(chainCalls,2,'the redirect chain is revalidated when the scanner completes');
+});
+test('the real completed hasVerdicts=false report clears once through the saved scan ID',async()=>{
+ const env={SPONSOR_CF_SCANNER_TOKEN:'test',SPONSOR_CF_ACCOUNT_ID:'account'},allow=async()=>({allowed:true}),calls=[];let riskCalls=0,chainCalls=0;
+ const fetcher=async(endpoint,init)=>{
+  calls.push({method:init.method,path:new URL(endpoint).pathname});
+  return init.method==='POST'?Response.json({uuid:'scan-1'}):Response.json(cloudflareCleanReport());
+ };
+ const deps={chain:async()=>{chainCalls++;return ['https://safeimagetools.com/'];},risk:async()=>{riskCalls++;return true;},scan:(url,id)=>scanner(url,id,env,fetcher,allow)};
+ const submitted=await screen('https://safeimagetools.com/',{},deps);
+ const cleared=await screen('https://safeimagetools.com/',submitted.findings,deps);
+ assert.equal(cleared.ready,true);assert.equal(cleared.findings.scanner,'clear');assert.equal(cleared.findings.urlSecurity,'clear');
+ assert.equal(cleared.findings.error,undefined);assert.equal(cleared.findings.nextAttemptAt,undefined);assert.equal(screeningClear(cleared.findings),true);
+ assert.deepEqual(calls,[{method:'POST',path:'/client/v4/accounts/account/urlscanner/v2/scan'},{method:'GET',path:'/client/v4/accounts/account/urlscanner/v2/result/scan-1'}]);
+ assert.equal(riskCalls,2);assert.equal(chainCalls,2);
+});
+test('Cloudflare page.url must match the independently resolved redirect chain',async()=>{
+ const env={SPONSOR_CF_SCANNER_TOKEN:'test',SPONSOR_CF_ACCOUNT_ID:'account'},allow=async()=>({allowed:true});
+ const prior={screenedUrl:'https://safeimagetools.com/',chain:['https://safeimagetools.com/'],webRisk:'clear',scanner:'pending',urlSecurity:'pending',scanId:'scan-1',scanSubmittedAt:new Date().toISOString(),attempts:1};
+ const report=cloudflareCleanReport({}, {}, {url:'https://other.com/'});
+ const result=await screen('https://safeimagetools.com/',prior,{chain:async()=>['https://safeimagetools.com/'],risk:async()=>true,scan:(url,id)=>scanner(url,id,env,async()=>Response.json(report),allow)});
+ assert.equal(result.ready,false);assert.equal(result.blocked,false);assert.equal(result.findings.error,'scanner_destination_mismatch');
+ assert.equal(result.findings.urlSecurity,'error');assert.equal(result.findings.scanAbandonedAt,result.findings.attemptedAt);assert.equal(screeningClear(result.findings),false);
 });
 test('a reused scan cannot clear sponsorship screening when current Web Risk is blocked',async()=>{
  const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',urlSecurity:'pending',scanId:'scan-1',scanSubmittedAt:new Date().toISOString(),attempts:1};
@@ -103,20 +137,18 @@ test('a timed-out still-processing scan gets one bounded result-only poll before
  const fresh=await screen('https://good.com/',recovered.findings,deps);
  assert.equal(fresh.findings.scanId,'scan-new');assert.deepEqual(calls,['scan-old',undefined]);assert.equal(fresh.findings.attempts,4);
 });
-test('a legacy timed-out abandoned scan reuses its saved ID before considering another submission',async()=>{
+test('a saved completed-clean scan from the old inconclusive parser is reused without a new submission',async()=>{
  const env={SPONSOR_CF_SCANNER_TOKEN:'test',SPONSOR_CF_ACCOUNT_ID:'account'},allow=async()=>({allowed:true}),calls=[];
- const report={task:{uuid:'scan-old',time:'2026-11-12T09:39:55.430Z',url:'https://good.com/',method:'GET',source:'api',reportURL:'https://urlscan.io/result/scan-old/',success:true,status:'finished',visibility:'unlisted',domURL:'https://good.com/'},verdicts:{overall:{hasVerdicts:false,malicious:false,categories:[],tags:[]}}};
+ const report=cloudflareCleanReport();report.task.uuid='scan-old';report.task.reportURL='https://urlscan.io/result/scan-old/';report.task.domURL='https://api.cloudflare.com/client/v4/accounts/account/urlscanner/v2/result/scan-old';
  const fetcher=async(endpoint,init)=>{calls.push({method:init.method,path:new URL(endpoint).pathname});assert.equal(init.method,'GET','the recovered scan must use a result-only request');return Response.json(report);};
- const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'error',urlSecurity:'error',error:'scanner_timeout',scanId:'scan-old',scanSubmittedAt:'2026-11-12T09:39:55.430Z',scanAbandonedAt:'2026-11-12T09:59:54.459Z',nextAttemptAt:'2026-11-12T10:59:54.459Z',attempts:3};
- const deps={chain:async()=>['https://good.com/'],risk:async()=>true,scan:(url,id)=>scanner(url,id,env,fetcher,allow)};
- let result=await screen('https://good.com/',prior,deps);
- assert.equal(result.ready,false);assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.error,'scanner_inconclusive');assert.equal(result.findings.scanner,'error');assert.equal(result.findings.scanTimeoutRechecks,1);assert.equal(result.findings.scanAbandonedAt,undefined);assert.equal(screeningClear(result.findings),false);
- result=await screen('https://good.com/',result.findings,deps);
- result=await screen('https://good.com/',result.findings,deps);
- assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanAbandonedAt,result.findings.attemptedAt);assert.equal(result.findings.error,'scanner_inconclusive');
- assert.equal(Date.parse(result.findings.nextAttemptAt)-Date.parse(result.findings.attemptedAt),60*60*1000);assert.deepEqual(calls,Array.from({length:3},()=>({method:'GET',path:'/client/v4/accounts/account/urlscanner/v2/result/scan-old'})));assert.equal(screeningClear(result.findings),false);
+ const prior={screenedUrl:'https://safeimagetools.com/',chain:['https://safeimagetools.com/'],webRisk:'clear',scanner:'error',urlSecurity:'error',error:'scanner_inconclusive',scanId:'scan-old',scanSubmittedAt:'2026-11-12T11:39:30.761Z',scanAbandonedAt:'2026-11-12T11:45:13.977Z',scanInconclusiveAt:'2026-11-12T11:41:13.979Z',scanInconclusiveRechecks:2,nextAttemptAt:'2026-11-12T12:45:13.977Z',attempts:3};
+ const deps={chain:async()=>['https://safeimagetools.com/'],risk:async()=>true,scan:(url,id)=>scanner(url,id,env,fetcher,allow)};
+ const result=await screen('https://safeimagetools.com/',prior,deps);
+ assert.equal(result.ready,true);assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanner,'clear');assert.equal(result.findings.urlSecurity,'clear');
+ assert.equal(result.findings.error,undefined);assert.equal(result.findings.scanAbandonedAt,undefined);assert.equal(result.findings.nextAttemptAt,undefined);assert.equal(screeningClear(result.findings),true);
+ assert.deepEqual(calls,[{method:'GET',path:'/client/v4/accounts/account/urlscanner/v2/result/scan-old'}]);
 });
-test('a completed inconclusive report gets two bounded result-only rechecks before a fresh scan',async()=>{
+test('an abandoned inconclusive scan gets one bounded legacy recovery poll after its standard rechecks',async()=>{
  const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',urlSecurity:'pending',scanId:'scan-old',scanSubmittedAt:new Date(Date.now()-16*60*1000).toISOString(),attempts:2};
  const calls=[];const deps={chain:async()=>['https://good.com/'],risk:async()=>true,scan:async(_url,scanId)=>{calls.push(scanId);return scanId?{scanId,ready:false,blocked:false,categories:[],effectiveUrl:null,inconclusive:true}:{scanId:'scan-new',ready:false,blocked:false,categories:[],effectiveUrl:null,submitted:true};}};
  let result=await screen('https://good.com/',prior,deps);
@@ -127,7 +159,9 @@ test('a completed inconclusive report gets two bounded result-only rechecks befo
  assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanInconclusiveRechecks,2);assert.equal(result.findings.scanAbandonedAt,result.findings.attemptedAt);assert.equal(result.findings.error,'scanner_inconclusive');
  assert.equal(Date.parse(result.findings.nextAttemptAt)-Date.parse(result.findings.attemptedAt),60*60*1000,'fresh submission waits on the existing one-hour timeout backoff');
  result=await screen('https://good.com/',result.findings,deps);
- assert.equal(result.findings.scanId,'scan-new');assert.equal(result.findings.scanAbandonedAt,undefined);assert.deepEqual(calls,['scan-old','scan-old','scan-old',undefined]);assert.equal(screeningClear(result.findings),false);
+ assert.equal(result.findings.scanId,'scan-old');assert.equal(result.findings.scanInconclusiveRechecks,3);assert.equal(result.findings.scanTimeoutRechecks,1);assert.equal(result.findings.scanAbandonedAt,result.findings.attemptedAt);
+ result=await screen('https://good.com/',result.findings,deps);
+ assert.equal(result.findings.scanId,'scan-new');assert.equal(result.findings.scanAbandonedAt,undefined);assert.deepEqual(calls,['scan-old','scan-old','scan-old','scan-old',undefined]);assert.equal(screeningClear(result.findings),false);
 });
 test('a provider-declared failed scan is terminal and the next eligible attempt uses a new scan',async()=>{
  const prior={screenedUrl:'https://good.com/',chain:['https://good.com/'],webRisk:'clear',scanner:'pending',urlSecurity:'pending',scanId:'scan-failed',scanSubmittedAt:new Date().toISOString(),attempts:1};
