@@ -21,6 +21,53 @@ export interface ImageStorage {
 let testStorage: ImageStorage | undefined;
 let client: S3Client | undefined;
 
+type ImageStorageFailureKind =
+  | "configuration_missing"
+  | "configuration_invalid"
+  | "object_not_found"
+  | "access_denied"
+  | "dns_error"
+  | "network_error"
+  | "provider_error"
+  | "invalid_object"
+  | "unknown_storage_error";
+
+export class ImageStorageError extends Error {
+  readonly storageFailureKind: ImageStorageFailureKind;
+
+  constructor(storageFailureKind: ImageStorageFailureKind) {
+    super("image_storage_unavailable");
+    this.storageFailureKind = storageFailureKind;
+  }
+}
+
+function classifyStorageFailure(error: unknown): ImageStorageFailureKind {
+  const item = error && typeof error === "object" ? error as {
+    name?: unknown;
+    code?: unknown;
+    Code?: unknown;
+    $metadata?: { httpStatusCode?: unknown };
+    message?: unknown;
+    cause?: { name?: unknown; code?: unknown };
+  } : {};
+  const codes = [item.name, item.code, item.Code, item.cause?.name, item.cause?.code]
+    .filter((code): code is string => typeof code === "string")
+    .map(code => code.toLowerCase());
+  const status = item.$metadata?.httpStatusCode;
+  if (codes.some(code => ["nosuchbucket", "invalidbucketname", "permanentredirect"].includes(code))) return "configuration_invalid";
+  if (codes.some(code => ["nosuchkey", "notfound", "no_such_key"].includes(code)) || status === 404) return "object_not_found";
+  if (codes.some(code => ["accessdenied", "invalidaccesskeyid", "signaturedoesnotmatch"].includes(code)) || status === 403) return "access_denied";
+  if (codes.some(code => ["enotfound", "eai_again", "eai_fail"].includes(code))) return "dns_error";
+  if (codes.some(code => [
+    "econnreset", "etimedout", "timeout", "timeouterror", "networkingerror", "aborterror",
+    "econnrefused", "ehostunreach", "enetunreach", "epipe", "econnaborted", "eproto",
+    "und_err_connect_timeout",
+  ].includes(code))) return "network_error";
+  if (typeof status === "number" && status >= 500) return "provider_error";
+  if (item.message === "image_object_empty" || item.message === "image_object_too_large") return "invalid_object";
+  return "unknown_storage_error";
+}
+
 export function setImageStorageForTest(storage: ImageStorage | undefined): void {
   if (process.env.NODE_ENV !== "test" || process.env.PREMIUM_TEST_MODE !== "1") {
     throw new Error("test_storage_adapter_only");
@@ -34,14 +81,16 @@ function configuredS3Client(): { client: S3Client; bucket: string } {
   const bucket = process.env.IMAGE_STORAGE_BUCKET;
   const accessKeyId = process.env.IMAGE_STORAGE_ACCESS_KEY_ID;
   const secretAccessKey = process.env.IMAGE_STORAGE_SECRET_ACCESS_KEY;
-  if (!endpoint || !region || !bucket || !accessKeyId || !secretAccessKey) throw new Error("image_storage_unavailable");
+  if (!endpoint || !region || !bucket || !accessKeyId || !secretAccessKey) {
+    throw new ImageStorageError("configuration_missing");
+  }
   let parsed: URL;
   try {
     parsed = new URL(endpoint);
     if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error();
     if ((process.env.NODE_ENV === "production" || process.env.VERCEL === "1") && parsed.protocol !== "https:") throw new Error();
   } catch {
-    throw new Error("image_storage_unavailable");
+    throw new ImageStorageError("configuration_invalid");
   }
   client ??= new S3Client({
     endpoint: parsed.origin,
@@ -95,7 +144,7 @@ export function createImageStorage(): ImageStorage {
           ? (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
           : undefined;
         if (status === 404 || status === 403) return null;
-        throw new Error("image_storage_unavailable");
+        throw new ImageStorageError(classifyStorageFailure(error));
       }
     },
     async get(key, maxBytes) {
@@ -107,12 +156,16 @@ export function createImageStorage(): ImageStorage {
         return await readBounded(result.Body as AsyncIterable<Uint8Array>, maxBytes);
       } catch (error) {
         if (error instanceof Error && ["image_object_too_large", "image_object_empty"].includes(error.message)) throw error;
-        throw new Error("image_storage_unavailable");
+        throw new ImageStorageError(classifyStorageFailure(error));
       }
     },
     async put(key, body, contentType) {
       const { client: s3, bucket } = configuredS3Client();
-      await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentLength: body.byteLength, ContentType: contentType }));
+      try {
+        await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentLength: body.byteLength, ContentType: contentType }));
+      } catch (error) {
+        throw new ImageStorageError(classifyStorageFailure(error));
+      }
     },
     async delete(key) {
       const { client: s3, bucket } = configuredS3Client();

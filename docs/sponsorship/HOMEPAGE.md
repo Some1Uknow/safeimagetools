@@ -2,7 +2,7 @@
 
 The English homepage now has a separator and ten square boxes immediately above the tool-search field. Empty boxes contain only a plus icon and open a native modal dialog. On narrow screens, the row scrolls horizontally rather than wrapping or overflowing the page.
 
-The popup is about 820px wide on desktop and keeps the offer, traffic summary, availability and CTA in view at 1280×720. On small screens the dialog scrolls, and the CTA remains reachable. It includes the recurring USD $39.99/month price for up to three years, cancellation and placement disclosures, five countries with flags, the Tier 1 share, a compact graph and a small Cloudflare wordmark. The traffic graph shows 30 complete UTC days of Cloudflare HTTP unique-IP estimates. Country requests cover the preceding 24 complete UTC hours; displayed country shares use the full country total, and Tier 1 uses all countries. A separate RUM pageview snapshot remains on `/advertise`. Opening the popup never calls Cloudflare directly. Missing data stays unavailable rather than showing invented numbers. Links lead to measurement notes, placement rules and billing/refund details. The CTA leads to the existing advertiser submission/review flow; checkout is available only after approval and when the staging sandbox flag is enabled.
+The popup is about 820px wide on desktop and keeps the offer, traffic summary, availability and CTA in view at 1280×720. On small screens the dialog scrolls, and the CTA remains reachable. It includes the recurring USD $39.99/month price for up to three years, cancellation and placement disclosures, five countries with flags, the Tier 1 share, a compact graph and a small Cloudflare wordmark. The traffic graph shows 30 complete UTC days of Cloudflare HTTP unique-IP estimates. Country requests cover the preceding 24 complete UTC hours; displayed country shares use the full country total, and Tier 1 uses all countries. A separate RUM pageview snapshot remains on `/advertise`. Opening the popup never calls Cloudflare directly. Missing data stays unavailable rather than showing invented numbers. Links lead to measurement notes, placement rules and billing/refund details. The CTA leads to campaign submission and the environment's configured checkout (sandbox in staging; live only after the separately approved production release). Once Dodo confirms payment, Google Web Risk and Cloudflare URL Scanner v2 run on the validated destination. Sharp checks the banner format and dimensions; banner visual content is not moderated. Safe, current URL evidence automatically makes the campaign eligible. Administrators can emergency-reject or suspend but are not required to approve publication.
 
 When delivery is enabled, the row can render up to ten approved, paid, fresh campaigns using the existing slot positions. All banners use the same private-asset, single-use impression/click permits as the rotating guide sidebar. Half-visible, foreground desktop exposure for at least a second is required before counting an impression. Premium users see neither the row nor the guide unit. Paid homepage banners are excluded below desktop width, including after resizing an already loaded desktop page; empty invitations remain available on mobile.
 
@@ -14,7 +14,9 @@ Regression coverage includes ten empty boxes above search, popup pricing/chart/f
 
 Final pre-push verification uses the same staging build and existing format, utility, SEO, localization, runtime and billing suites. Detailed base-feature verification and known external qualification gaps are in `VERIFICATION.md` and `IMPLEMENTATION.md`.
 
-## Still needed before sales
+## Initial staging qualification checklist (7 November 2026)
+
+The following list records the initial staging prerequisites, not their current status. Check the latest release qualification report for updated results.
 
 1. Migrations 012 and 013 are applied to isolated staging Neon; production remains untouched. See `STAGING-QUALIFICATION.md`.
 2. Configure server-only Cloudflare Analytics Read and URL Scanner credentials plus a Google Web Risk key. Confirm the first complete successful 30-day snapshot and daily refresh.
@@ -22,7 +24,7 @@ Final pre-push verification uses the same staging build and existing format, uti
 4. The dedicated Dodo sandbox USD $39.99/month product with a three-year term is configured and validated. Verify a real signed webhook and exercise hosted sandbox checkout, portal, cancellation, failed renewal and expiry.
 5. Staging storage read/write and anonymous denial passed for both sponsorship prefixes. Verify real URL/banner moderation outcomes and review the test creative.
 6. Deliberately enable staging checkout/delivery flags and admin toggles after qualification.
-7. Obtain explicit approval for any main merge or live-payment release. The current candidate explicitly blocks live Dodo mode; live enablement needs a separately reviewed change.
+7. Keep any main merge or live-payment release behind explicit approval and verified production checks.
 
 No live product, real charge, notification or production migration is created by this UI change.
 

@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
 import { useBillingState } from '../lib/billing-state';
 import { isDodoProviderLink } from '../lib/sponsorship-policy';
 import { sponsorApi } from './Sponsorship';
+import { useSponsorBanner } from './sponsor-banner';
 
 export default function SponsorCheckoutForm() {
  const billing = useBillingState();
  const session = billing.session;
  const [destination, setDestination] = useState('');
- const [banner, setBanner] = useState<File | null>(null);
+ const banner = useSponsorBanner();
  const [productName, setProductName] = useState('');
  const [contactName, setContactName] = useState('');
  const [contactEmail, setContactEmail] = useState('');
@@ -50,19 +51,12 @@ export default function SponsorCheckoutForm() {
 
  async function submit(event: SubmitEvent<HTMLFormElement>) {
   event.preventDefault();
-  if (!checkoutReady || !banner || busy) return;
-  if (banner.size > 512 * 1024 || !['image/png', 'image/jpeg'].includes(banner.type)) {
-   setMessage('Choose a 300 × 300 PNG or JPEG, up to 512 KB.');
-   return;
-  }
+  const preparedFile = banner.file;
+  if (!checkoutReady || !preparedFile || banner.processing || banner.error || busy) return;
   setBusy(true);
   setMessage('');
   try {
-   const bitmap = await createImageBitmap(banner);
-   const valid = bitmap.width === 300 && bitmap.height === 300;
-   bitmap.close();
-   if (!valid) throw new Error('Your banner must be 300 × 300 pixels.');
-   const bytes = new Uint8Array(await banner.arrayBuffer());
+   const bytes = new Uint8Array(await preparedFile.arrayBuffer());
    let binary = '';
    for (const byte of bytes) binary += String.fromCharCode(byte);
    const result = await sponsorApi<{checkoutUrl:string}>('apply', {
@@ -71,7 +65,7 @@ export default function SponsorCheckoutForm() {
     contactName: contactName.trim(),
     contactEmail: contactEmail.trim().toLowerCase(),
     banner: btoa(binary),
-    mime: banner.type,
+    mime: preparedFile.type,
    });
    const checkout = new URL(result.checkoutUrl);
    if (!isDodoProviderLink(checkout.href, 'checkout', import.meta.env.PUBLIC_DEPLOYMENT_ENVIRONMENT)) {
@@ -88,7 +82,13 @@ export default function SponsorCheckoutForm() {
   <div className="sponsor-form-fields">
    <label>Product name<input value={productName} onChange={event => setProductName(event.target.value)} placeholder="e.g. Acme Photo Compressor" maxLength={80} required disabled={busy}/></label>
    <label>Website link<input type="url" value={destination} onChange={event => setDestination(event.target.value)} placeholder="https://your-website.com" maxLength={2048} required disabled={busy}/></label>
-   <label>Square banner<input aria-label="Square banner" type="file" accept="image/png,image/jpeg" onChange={event => setBanner(event.target.files?.[0] ?? null)} required disabled={busy}/><small>300 × 300 PNG or JPEG · up to 512 KB</small></label>
+   <label>Square banner<input aria-label="Square banner" type="file" accept="image/png,image/jpeg" onChange={event => void banner.select(event.currentTarget.files?.[0] ?? null)} required disabled={busy || banner.processing}/>
+    {banner.processing && <small role="status">Preparing your banner…</small>}
+    {banner.needsSquareFit && <small className="sponsor-banner-warning" role="status">This image isn’t 1:1. It will be fitted inside a square without cropping, with at least 25% padding on each side, then resized to 300 × 300.</small>}
+    {banner.error && <small className="sponsor-banner-warning" role="alert">{banner.error}</small>}
+    {banner.previewUrl && <img className="sponsor-banner-preview" src={banner.previewUrl} alt="Prepared 300 × 300 banner preview" width="72" height="72"/>}
+    <small>PNG or JPEG · prepared to 300 × 300 · up to 512 KB after resizing</small>
+   </label>
   </div>
   {signedIn ? <div className="sponsor-form-contact">
    <label>Your name<input value={contactName} onChange={event => setContactName(event.target.value)} placeholder="e.g. Jordan Lee" maxLength={100} required autoComplete="name" disabled={busy}/></label>
@@ -105,7 +105,7 @@ export default function SponsorCheckoutForm() {
   {availabilityState === 'error' && <p className="sponsor-small" role="alert">Availability is temporarily unavailable. <button type="button" onClick={() => void loadAvailability()}>Retry availability</button></p>}
   {availabilityState === 'ready' && availability?.available === 0
    ? <p role="status">All positions are taken. <a href="/advertise/portal">Join the waitlist</a>.</p>
-   : <button className="sponsor-button" type="submit" disabled={busy || !checkoutReady}>{busy ? 'Opening checkout…' : 'Continue to payment · $39.99/month'}</button>}
+   : <button className="sponsor-button" type="submit" disabled={busy || !checkoutReady || !banner.file || banner.processing || Boolean(banner.error)}>{busy ? 'Opening checkout…' : 'Continue to payment · $39.99/month'}</button>}
   {availabilityState === 'ready' && availability && !availability.checkoutEnabled && <p className="sponsor-small" role="status">New sponsorships are paused. Please check back soon.</p>}
   {message && <p role="alert">{message}</p>}
  </form>;

@@ -359,6 +359,9 @@ async function startStaticRuntime({
     automaticWorkerError: () => automaticWorkerError,
     close: async () => {
       try {
+        if (typeof server.closeAllConnections === "function") {
+          server.closeAllConnections();
+        }
         await new Promise((resolveClose, rejectClose) => {
           server.close((error) => error ? rejectClose(error) : resolveClose());
         });
