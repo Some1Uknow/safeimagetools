@@ -46,7 +46,7 @@ test("pricing and zero-credit paywall are clear, responsive and do not start che
   await page.goto("/pricing");
 
   await expect(page.getByRole("heading", { name: "Plans and pricing", level: 1 })).toBeVisible();
-  await expect(page.getByText("Everything you need to edit images, with extra power when you need it.")).toBeVisible();
+  await expect(page.getByText("Everyday tools are free. Credits pay for full-size AI results and large batches.")).toBeVisible();
   await expect(page.getByText("Your Premium plan needs attention")).toBeVisible();
   await expect(page.getByRole("tab", { name: "One-Time", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Get Max", exact: true })).toBeEnabled();

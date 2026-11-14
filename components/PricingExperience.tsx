@@ -9,11 +9,11 @@ import "../src/styles/monetization.css";
 
 const faqs = [
   ["What can I do for free?", "Everyday editing, compression, resizing, cropping and format conversion are free. Background removal and blur include a free preview; credits are used for successful full-size HD results and eligible larger batches."],
-  ["What do credits cover?", "Credits cover successful HD background removal or blur, plus eligible batch processing. Each eligible image uses one credit on success. Failed, cancelled and unchanged results are not charged. Repeat downloads and background changes on the same processed image do not use another credit. One-Time packs and Premium credits work for the same paid operations."],
+  ["What do credits cover?", "Credits cover successful HD background removal, blur and background replacement, bulk background removal, and eligible batch processing. Each eligible image uses one credit on success. Failed, cancelled and unchanged results are not charged. Repeat downloads and background changes on the same processed image do not use another credit. One-Time packs and Premium credits work for the same paid operations."],
   ["Do One-Time credits expire?", "No. Purchased One-Time credits do not expire. Premium credits refresh monthly and unused monthly credits do not roll over."],
   ["How does Yearly Premium work?", "$19.99 is billed once per year. You receive 200 credits each month during the subscription, not all at once. The plan renews yearly unless you cancel."],
   ["What happens when I run out of credits?", "Everyday tools remain free. Choose a One-Time pack or Premium if checkout is available for your account."],
-  ["Can I process multiple images?", "Yes. Batch resize, compress and convert are available. The first 5 eligible ordinary images are free; eligible batches can include up to 100 files when the available credits cover the estimated cost."],
+  ["Can I process multiple images?", "Yes. Batch resize, compress, convert and bulk background removal are available. The first 5 eligible ordinary images are free; eligible batches can include up to 100 files when the available credits cover the estimated cost."],
   ["Can I cancel Premium?", "Manage or cancel Premium from your account. Access continues through the paid term; purchased One-Time credits remain separate."],
 ];
 
@@ -93,6 +93,8 @@ const comparisonRows = [
   ["Everyday tools and exports", "Free tools and downloads", "Free tools and downloads", "Free tools and downloads", "Free tools and downloads", "Free tools and downloads"],
   ["HD results and batches", "Free previews; first 5 eligible ordinary batch images free", "Same eligible paid operations; batch size depends on available credits", "Same eligible paid operations; batch size depends on available credits", "Same eligible paid operations; batch size depends on available credits", "Same eligible paid operations; batch size depends on available credits"],
   ["HEIC conversion", "Single-image free; batch uses credits", "Single-image free; batch uses credits", "Single-image free; batch uses credits", "Single-image free; batch uses credits", "Single-image free; batch uses credits"],
+  ["Bulk background remover", "Free previews; credits for HD results", "1 credit per successful HD image", "1 credit per successful HD image", "1 credit per successful HD image", "1 credit per successful HD image"],
+  ["Priority processing", "Standard queue", "For paid jobs", "For paid jobs", "For paid jobs", "For paid jobs"],
 ];
 
 function accountSummary(status: BillingStatus) {
@@ -184,7 +186,7 @@ export default function PricingExperience() {
       <header className="sit-hero">
         <p className="sit-eyebrow">SafeImageTools</p>
         <h1>Plans and pricing</h1>
-        <p className="sit-lead">Everything you need to edit images, with extra power when you need it.</p>
+        <p className="sit-lead">Everyday tools are free. Credits pay for full-size AI results and large batches.</p>
       </header>
 
       <section id="pricing-offers" className="sit-purchase-section" aria-label="Choose a purchase">
@@ -201,7 +203,7 @@ export default function PricingExperience() {
       </section>
 
       <section className="sit-section sit-tools-overview" aria-labelledby="sit-tools-heading">
-        <div className="sit-section-heading"><div><h2 id="sit-tools-heading">Everything you can do</h2><p>Everyday image tools are free. Credits unlock successful full-size AI results and eligible larger batch workflows.</p></div></div>
+        <div className="sit-section-heading"><div><h2 id="sit-tools-heading">Everything you can do</h2><p>Everyday image tools are free. Credits unlock successful full-size AI results, bulk background removal and eligible larger batch workflows.</p></div></div>
         <div className="sit-tool-grid">{toolGroups.map(group => <article className="sit-tool-group" key={group.title}>
           <h3>{group.title}</h3>
           <ul>{group.items.map(item => <li key={item.label}><a className="sit-tool-card" href={item.href}><span className="sit-tool-icon"><ToolIcon name={item.icon} /></span><span className="sit-tool-card-copy"><strong className="sit-tool-card-title">{item.label}</strong><span className="sit-tool-card-detail">{item.detail}</span></span></a></li>)}</ul>
