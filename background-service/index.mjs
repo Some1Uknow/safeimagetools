@@ -111,11 +111,21 @@ function resetImagePoll() {
 
 // One wake cycle replaces the old fixed 5s/15s/30s/60s database timers that kept Neon compute
 // permanently active: real traffic (which already flows through this process) or the idle sweep
-// triggers an immediate queue poll plus opportunistic maintenance.
-function wake() {
+// triggers an immediate queue poll plus opportunistic maintenance. Traffic collapses the poll
+// backoff because a user is waiting; the sweep keeps it, or every sweep would restart a ~17
+// minute climb of sub-five-minute poll gaps and the compute would rarely suspend.
+function wake({ collapseBackoff = true } = {}) {
   if (closing) return;
   const now = Date.now();
-  resetImagePoll();
+  if (collapseBackoff) {
+    resetImagePoll();
+  } else {
+    if (imagePollTimer) {
+      clearTimeout(imagePollTimer);
+      imagePollTimer = undefined;
+    }
+    scheduleImagePoll(Math.min(imagePollDelayMs, 5_000));
+  }
   if (now - lastKickTickAt >= 5_000) {
     lastKickTickAt = now;
     void tick();
@@ -390,7 +400,7 @@ const sweepTimer = setInterval(() => {
   process.stdout.write(JSON.stringify({ event: "idle_sweep", intervalMs: idleSweepMs }) + "\n");
   lastKickTickAt = 0;
   lastSponsorAt = 0;
-  wake();
+  wake({ collapseBackoff: false });
 }, idleSweepMs);
 void tick();
 void sponsorshipMaintenance();
