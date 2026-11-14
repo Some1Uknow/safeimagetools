@@ -53,7 +53,10 @@ const healthHost = process.env.PREMIUM_WORKER_HEALTH_HOST?.trim() || (process.en
 if (!new Set(["127.0.0.1", "::1", "0.0.0.0"]).has(healthHost)) throw new Error("premium_health_host_invalid");
 let closing = false;
 let tickInFlight = false;
-let heartbeatInFlight = false;
+let heartbeatPromise;
+let maintenanceTimer;
+let maintenanceTimerAt = 0;
+let sponsorTimer;
 let lastCleanupAt = 0;
 let lastReconciliationAt = 0;
 let maintenanceFailureCount = 0;
@@ -101,6 +104,8 @@ function scheduleImagePoll(delayMs = 30_000) {
 
 // Any signal that work may exist (HTTP traffic, child lifecycle, found work) collapses the backoff.
 function resetImagePoll() {
+  // Do not postpone an already-fast poll on every request under sustained traffic.
+  if (imagePollTimer && imagePollDelayMs === IMAGE_POLL_FAST_MS) return;
   imagePollDelayMs = IMAGE_POLL_FAST_MS;
   if (imagePollTimer) {
     clearTimeout(imagePollTimer);
@@ -126,13 +131,12 @@ function wake({ collapseBackoff = true } = {}) {
     }
     scheduleImagePoll(Math.min(imagePollDelayMs, 5_000));
   }
-  if (now - lastKickTickAt >= 5_000) {
-    lastKickTickAt = now;
-    void tick();
-  }
+  scheduleMaintenance(Math.max(0, 5_000 - (now - lastKickTickAt)));
   if (process.env.SPONSOR_RUNTIME_ENABLED === "true" && now - lastSponsorAt >= 60_000) {
     lastSponsorAt = now;
     void sponsorshipMaintenance();
+  } else if (process.env.SPONSOR_RUNTIME_ENABLED === "true" && !sponsorTimer) {
+    sponsorTimer = setTimeout(() => { sponsorTimer = undefined; void sponsorshipMaintenance(); }, 60_000 - (now - lastSponsorAt));
   }
 }
 
@@ -282,31 +286,58 @@ async function pollImageQueue() {
   }
 }
 
-async function heartbeat() {
-  if (heartbeatInFlight || closing) return;
-  heartbeatInFlight = true;
-  try {
-    await pool.query(
-      `INSERT INTO service_health (singleton, parent_heartbeat_at, image_ready, image_circuit_open, safe_version, updated_at)
-       VALUES (true, now(), false, false, $1, now())
-       ON CONFLICT (singleton) DO UPDATE SET
-         parent_heartbeat_at = now(), safe_version = EXCLUDED.safe_version, updated_at = now()`,
-      [safeVersion],
-    );
-    lastDbOkAt = Date.now();
-  } finally {
-    heartbeatInFlight = false;
+function heartbeat() {
+  if (closing) return Promise.resolve();
+  if (heartbeatPromise) return heartbeatPromise;
+  heartbeatPromise = pool.query(
+    `INSERT INTO service_health (singleton, parent_heartbeat_at, image_ready, image_circuit_open, safe_version, updated_at)
+     VALUES (true, now(), false, false, $1, now())
+     ON CONFLICT (singleton) DO UPDATE SET
+       parent_heartbeat_at = now(), safe_version = EXCLUDED.safe_version, updated_at = now()`,
+    [safeVersion],
+  ).then(() => { lastDbOkAt = lastHeartbeatAt = Date.now(); })
+    .finally(() => { heartbeatPromise = undefined; });
+  return heartbeatPromise;
+}
+
+function scheduleMaintenance(delayMs) {
+  if (closing) return;
+  const at = Date.now() + Math.max(1_000, delayMs);
+  if (maintenanceTimer && maintenanceTimerAt <= at) return;
+  clearTimeout(maintenanceTimer);
+  maintenanceTimerAt = at;
+  maintenanceTimer = setTimeout(() => {
+    maintenanceTimer = undefined;
+    void tick();
+  }, at - Date.now());
+}
+
+// Schedule actual durable work, not empty periodic database polls. Database-relative
+// delays avoid clock skew; processing leases also recover after a parent restart.
+async function schedulePendingMaintenance() {
+  const { rows: [row] } = await pool.query(`
+    SELECT ceil(extract(epoch FROM (min(due) - clock_timestamp())) * 1000) AS next_delay_ms
+    FROM (
+      SELECT due_at AS due FROM billing_events WHERE state = 'pending'
+      UNION ALL SELECT lease_until FROM billing_events WHERE state = 'processing'
+      UNION ALL SELECT lease_until FROM image_jobs WHERE state = 'processing'
+      UNION ALL SELECT lease_until FROM image_renders WHERE state = 'processing'
+    ) pending`);
+  if (row?.next_delay_ms !== null && row?.next_delay_ms !== undefined) {
+    scheduleMaintenance(Number(row.next_delay_ms));
   }
 }
 
 async function tick() {
-  if (tickInFlight || closing || Date.now() < maintenanceRetryAt) return;
+  if (closing) return;
+  if (tickInFlight) { scheduleMaintenance(1_000); return; }
+  if (Date.now() < maintenanceRetryAt) { scheduleMaintenance(maintenanceRetryAt - Date.now()); return; }
+  lastKickTickAt = Date.now();
   tickInFlight = true;
   const now = new Date();
   try {
     // The heartbeat piggybacks on wake cycles (traffic or sweep) instead of a fixed 30s timer.
     if (now.getTime() - lastHeartbeatAt >= 60_000) {
-      lastHeartbeatAt = now.getTime();
       await heartbeat().catch(() => undefined);
     }
     await processBillingInbox({ pool, provider, config: billingConfig, now });
@@ -330,18 +361,26 @@ async function tick() {
     maintenanceFailureCount += 1;
     maintenanceRetryAt = Date.now() + retryDelay;
   } finally {
+    try {
+      if (maintenanceRetryAt > Date.now()) scheduleMaintenance(maintenanceRetryAt - Date.now());
+      else await schedulePendingMaintenance();
+    } catch { scheduleMaintenance(30_000); }
     tickInFlight = false;
   }
 }
 
-const apiGateway = createApiGateway();
+const apiGateway = createApiGateway(process.env, {
+  // Admission checks the persisted heartbeat. Await its refresh before the first
+  // trusted request after idle; keep the existing readiness and circuit checks.
+  beforeHandle: async () => {
+    if (Date.now() - lastHeartbeatAt >= 60_000) await heartbeat();
+  },
+  afterHandle: wake,
+});
 const stopResourceMetrics = startResourceMetrics();
 const server = createServer(async (request, response) => {
   if (apiGateway && (request.url ?? "").startsWith("/api/")) {
     await apiGateway(request, response);
-    // Every enqueue, upload completion and billing webhook already executes in this process;
-    // real traffic is the queue wake signal, so no fixed-interval database polling is needed.
-    wake();
     return;
   }
   if (request.method !== "GET" || request.url !== "/health") {
@@ -373,7 +412,6 @@ await new Promise((resolve, reject) => {
   });
 });
 await heartbeat().catch(() => undefined);
-lastHeartbeatAt = Date.now();
 void startImageChild();
 process.stdout.write(`Premium parent health endpoint listening on ${healthPort}\n`);
 
@@ -382,11 +420,26 @@ let sponsorInFlight = false;
 async function sponsorshipMaintenance() {
   if (sponsorInFlight || closing || process.env.SPONSOR_RUNTIME_ENABLED !== "true") return;
   sponsorInFlight = true;
+  lastSponsorAt = Date.now();
+  clearTimeout(sponsorTimer);
+  sponsorTimer = undefined;
   try {
     const { sponsorTick } = await import("../api/_lib/sponsorship/maintenance.ts");
     await sponsorTick(pool);
+    // Keep the existing one-minute cadence only while sponsorship work is pending.
+    const pending = await pool.query(`SELECT (
+      EXISTS (SELECT 1 FROM sponsor_events WHERE state <> 'done' AND attempts < 8)
+      OR EXISTS (SELECT 1 FROM sponsor_campaigns WHERE (review = 'pending' OR findings ? 'rescreenState')
+        AND billing_status = 'active' AND paid_until > now())
+    ) AS has_work`);
+    if (pending.rows[0]?.has_work && !closing && !sponsorTimer) {
+      sponsorTimer = setTimeout(() => { sponsorTimer = undefined; void sponsorshipMaintenance(); }, 60_000);
+    }
   } catch {
-    // The durable job row retains a safe failure code; the next timer retries the claim.
+    // Retry a failed maintenance cycle without waiting for unrelated traffic.
+    if (!closing && !sponsorTimer) sponsorTimer = setTimeout(() => {
+      sponsorTimer = undefined; void sponsorshipMaintenance();
+    }, 5 * 60_000);
   } finally {
     sponsorInFlight = false;
   }
@@ -410,6 +463,8 @@ async function close() {
   closing = true;
   stopResourceMetrics();
   clearInterval(sweepTimer);
+  clearTimeout(maintenanceTimer);
+  clearTimeout(sponsorTimer);
   if (imagePollTimer) clearTimeout(imagePollTimer);
   imageChildClosing = true;
   clearImageWorkTimeout(imageInFlight);
