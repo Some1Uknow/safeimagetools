@@ -14,9 +14,9 @@ const tools = [...catalogue].sort((a, b) => {
 const benefits = [
   ["download", "Original-size PNG downloads"],
   ["ai", "200 credits refresh monthly"],
-  ["layers", "Batch processing up to 100 images"],
+  ["layers", "Batch and bulk background processing up to 100 images"],
   ["convert", "Batch HEIC conversion uses credits"],
-  ["priority", "Priority AI processing"],
+  ["priority", "Priority processing for paid jobs"],
   ["archive", "Individual files or one ZIP"],
   ["device", "Batch files stay in your browser"],
   ["lock", "Private AI images · deleted within 24 hours"],
