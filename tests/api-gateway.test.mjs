@@ -64,3 +64,21 @@ test("worker manifest declares every runtime import in its deployment bundle", a
     }
   }
 });
+
+test("trusted requests await readiness before admission; rejected requests never wake the database", async t => {
+  let ready = false, wakes = 0, completions = 0;
+  const gateway = createApiGateway(config, {
+    beforeHandle: async () => { await new Promise(resolve => setTimeout(resolve, 10)); ready = true; wakes++; },
+    afterHandle: () => { completions++; },
+    router: async (_request, response) => { response.writeHead(ready ? 200 : 503).end(); },
+  });
+  const server = createServer(gateway); server.listen(0, "127.0.0.1"); await once(server, "listening");
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  assert.equal((await fetch(`${origin}/api/image/jobs`)).status, 403);
+  assert.equal(wakes, 0);
+  assert.equal(completions, 0);
+  assert.equal((await fetch(`${origin}/api/image/jobs`, { headers: { "x-sit-proxy-secret": secret } })).status, 200);
+  assert.equal(wakes, 1);
+  assert.equal(completions, 1);
+});

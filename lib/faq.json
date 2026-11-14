@@ -20,7 +20,7 @@
       {
         "id": "getting-started-3",
         "question": "Do I need to install anything?",
-        "answer": "No. Open the website in a modern browser and choose an image from your device. Most edits run in the browser; background removal and blur use server-side AI processing.",
+        "answer": "No. Open the website in a modern browser and choose an image from your device. Most edits run in the browser. Background removal, blur and related background workflows upload images for processing. AI image detection uses in-memory server processing when available, with a browser fallback.",
         "href": "/",
         "label": "Choose a tool"
       },
@@ -137,7 +137,7 @@
       {
         "id": "compression-5",
         "question": "Which formats does the compressor export?",
-        "answer": "The target-size compressor exports JPEG or WebP. It can open PNG images, but it does not export PNG to a target file size. JPEG replaces transparent areas with a white background.",
+        "answer": "The target-size compressor supports JPG, PNG and WebP images and keeps the source format in the download. PNG may need smaller dimensions to meet a file-size target. JPEG replaces transparent areas with a white background. WebP output depends on your browser's encoder support.",
         "href": "/compress-image",
         "label": "Open the compressor"
       },
@@ -212,14 +212,14 @@
       {
         "id": "privacy-1",
         "question": "Are my images uploaded to a server?",
-        "answer": "Images selected in the website’s browser tools are processed locally. The optional ChatGPT MCP connection is a separate server-backed workflow with different handling, explained in the privacy policy.",
+        "answer": "Ordinary browser editing is local. Background removal, blur and related background workflows upload images under a 24-hour job-file retention and deletion policy. AI image detection can upload an image for in-memory processing without saving it, with a browser fallback. The optional ChatGPT MCP connection is a separate server-backed workflow. See the privacy policy for details.",
         "href": "/privacy",
         "label": "Read the privacy policy"
       },
       {
         "id": "privacy-2",
         "question": "Do you store my photos?",
-        "answer": "The browser tools do not send your selected image to a SafeImageTools image-processing server or provide account-based cloud storage. The separate ChatGPT MCP workflow stages transformed results temporarily.",
+        "answer": "Ordinary local editing does not upload your photo. Background job files follow a 24-hour retention and deletion policy. Server-based AI image detection processes images in memory without saving them. The separate ChatGPT MCP workflow stages results for up to 24 hours. These tools do not provide permanent photo storage.",
         "href": "/privacy",
         "label": "Read the processing details"
       },

@@ -35,11 +35,13 @@ async function deliver(event,{id=`wh_${randomUUID()}`,timestamp=Math.floor(Date.
  return {status:response.status,body:await response.json(),id};
 }
 async function drain(now){
- // PostgreSQL schedules due_at with microsecond precision; JS Date truncates to
- // milliseconds. Read the database clock and round upward before claiming, so
- // a just-committed receipt cannot remain pending while the provider fixture changes.
- now ??= (await pool.query("SELECT clock_timestamp() + interval '1 millisecond' AS now")).rows[0].now;
- const result=await processBillingInbox({pool,provider,config,now});assert.equal(result.retried,0);assert.equal(result.dead,0);assert.equal((await pool.query("SELECT count(*)::int AS n FROM billing_events WHERE state <> 'done'")).rows[0].n,0,'all receipts must finish before changing provider state');return result;}
+ if(now===undefined){
+  // Use the queue's clock and round up so PostgreSQL microseconds are not truncated by JavaScript Date.
+  const {rows:[{now_ms}]}=await pool.query("SELECT ceil(extract(epoch FROM clock_timestamp()) * 1000)::bigint AS now_ms");
+  now=new Date(Number(now_ms));
+ }
+ const result=await processBillingInbox({pool,provider,config,now});assert.equal(result.retried,0);assert.equal(result.dead,0);assert.equal((await pool.query("SELECT count(*)::int AS n FROM billing_events WHERE state <> 'done'")).rows[0].n,0,'all receipts must finish before changing provider state');return result;
+}
 
 test('real SDK signature validation, durable inbox and pack reconciliation with TEST fixtures',async t=>{
  let runtime;

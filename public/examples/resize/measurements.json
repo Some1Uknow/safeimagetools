@@ -1,0 +1,47 @@
+{
+  "capturedAt": "2026-11-14T14:50:33.791Z",
+  "browser": "Chromium 158.0.8127.18",
+  "platform": "darwin/arm64",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "target": {
+    "width": 1080,
+    "height": 1080,
+    "format": "png"
+  },
+  "fixture": "tests/fixtures/batch-guides/landscape.png",
+  "files": [
+    {
+      "name": "source.png",
+      "width": 1200,
+      "height": 800,
+      "format": "png",
+      "bytes": 28729,
+      "sha256": "e54289c10e8b0909b9284eb5507969102a52bccaa3d7276afff19f6f5c3bf372"
+    },
+    {
+      "name": "fit-1080.png",
+      "width": 1080,
+      "height": 1080,
+      "format": "png",
+      "bytes": 36122,
+      "sha256": "d8e0a026e75b91ec28ce116becb65a631249f1111361cdd1519c8c0d6a70d69f",
+      "mode": "fit",
+      "padding": "white",
+      "repeatedHashMatch": true
+    },
+    {
+      "name": "crop-1080.png",
+      "width": 1080,
+      "height": 1080,
+      "format": "png",
+      "bytes": 40408,
+      "sha256": "1cce4f682e85aad63fff97923d627770de2054ae918472aa3427d57e4d4157eb",
+      "mode": "crop",
+      "padding": null,
+      "repeatedHashMatch": true
+    }
+  ]
+}

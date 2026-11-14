@@ -2,7 +2,7 @@ import { Pool, type PoolConfig, type PoolClient, type QueryResult, type QueryRes
 
 let sharedPool: Pool | undefined;
 
-export function databasePoolOptions(connectionString: string, max: number, env: Record<string, string | undefined> = process.env): PoolConfig {
+export function databasePoolOptions(connectionString: string, max: number, env: Record<string, string | undefined> = process.env, overrides: Partial<PoolConfig> = {}): PoolConfig {
   const parsed = new URL(connectionString);
   if (!["postgres:", "postgresql:"].includes(parsed.protocol)) throw new Error("Database connections require PostgreSQL.");
   const production = env.NODE_ENV === "production" || env.VERCEL === "1";
@@ -19,6 +19,7 @@ export function databasePoolOptions(connectionString: string, max: number, env: 
     idleTimeoutMillis: 30_000,
     statement_timeout: 5_000,
     ...(production ? { ssl: { rejectUnauthorized: true } } : {}),
+    ...overrides,
   };
 }
 

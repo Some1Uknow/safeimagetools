@@ -92,7 +92,9 @@ export function createApiGateway(env = process.env, handlers = {}) {
       });
       markTrustedProxyRequest(replay, clientIp);
       const handler = webhook ? handlers.webhook ?? (await import("../api/dodo-webhook.ts")).default : handlers.router ?? (await import("../api/router.ts")).default;
-      await handler(replay, response);
+      await handlers.beforeHandle?.();
+      try { await handler(replay, response); }
+      finally { await handlers.afterHandle?.(); }
     } catch {
       if (!response.headersSent) deny(503, "service_unavailable", "This service is temporarily unavailable. Try again shortly.");
       else response.end();
