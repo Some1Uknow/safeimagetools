@@ -5,14 +5,15 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout
   title="Privacy Policy | SafeImageTools"
-  description="Read how SafeImageTools handles image processing, account data, analytics, Google AdSense advertising, and hosting logs."
+  description="Read how SafeImageTools handles image processing, account data, analytics, first-party sponsorship, and hosting logs."
   canonicalPath="/privacy"
 >
   <InfoPage title="Privacy policy" path="/privacy" schemaType="WebPage">
     <section>
       <p><strong>Effective date:</strong> October 17, 2026</p>
+      <p><strong>Last reviewed:</strong> November 14, 2026</p>
       <p class="mt-2">SafeImageTools is built and maintained by Sekora Studios, an independent software studio. Privacy questions can be sent to <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:safeimagetools@proton.me">safeimagetools@proton.me</a>.</p>
-      <p class="mt-2">Most browser-based SafeImageTools editing tools process selected images locally on your device. Background removal and background blur are server-processed AI tools: the selected photo is uploaded securely for processing, and AI job files follow a 24-hour retention and deletion policy. Account features are used only where needed for sign-in, billing, or Premium downloads.</p>
+      <p class="mt-2">Most browser-based SafeImageTools editing tools process selected images locally on your device. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback. Account features are used only where needed for sign-in, billing, or Premium downloads.</p>
     </section>
 
     <section>
@@ -24,7 +25,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Image processing</h2>
       <p class="mt-2">Cropping, adjustments, filters, and ordinary conversions run in the browser on your device. Downloading creates a new local file. Closing or reloading an editing session clears its in-browser working state; these tools do not provide cloud storage for ordinary edits.</p>
-      <p class="mt-2">Background removal and blur upload the selected JPG, PNG, or WebP photo directly to private storage for processing. Free downloads are resized previews. The original, preview, mask, and generated files use a 24-hour expiry and deletion queue; temporary uploads have a shorter expiry. A new HD result is rendered only when an eligible signed-in account requests it with an available credit. Credits may come from a one-time purchase or a Premium subscription. The blur slider updates the smaller preview on your device. Moving it does not upload another image or repeat the processing.</p>
+      <p class="mt-2">Background removal, blur and related background workflows, including bulk background removal, upload the selected JPG, PNG, or WebP photo directly to private storage for processing. Background color and replacement edits can reuse the processed cutout locally. Free downloads are resized previews. The original, preview, mask, and generated files use a 24-hour expiry and deletion queue; temporary uploads have a shorter expiry. A new HD result is rendered only when an eligible signed-in account requests it with an available credit. Credits may come from a one-time purchase or a Premium subscription. The blur slider updates the smaller preview on your device. Moving it does not upload another image or repeat the processing.</p>
     </section>
 
     <section>
@@ -38,7 +39,10 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Advertising</h2>
-      <p class="mt-2">Google AdSense is currently disabled on SafeImageTools. If advertising is enabled in the future, this policy will be updated before ads are shown. Google and other advertising providers may then use cookies, web beacons, and IP addresses to serve and measure ads. Read <a href="https://policies.google.com/technologies/partner-sites" class="underline">how Google uses information from partner sites</a>. You can manage personalized advertising in <a href="https://myadcenter.google.com/" class="underline">Google's ad settings</a> and other providers' choices at <a href="https://www.aboutads.info/choices/" class="underline">YourAdChoices</a>.</p>
+      <p class="mt-2">SafeImageTools offers first-party sponsored placements on the homepage and beside guides. We store the advertiser account association, product name, website URL, contact name and email, banner files, campaign status, billing references and safety-check results to deliver and manage the placement. Dodo Payments handles checkout and billing. Destination URLs are checked with Google Web Risk and Cloudflare URL Scanner. The advertiser portal shows campaign impression and click totals.</p>
+      <p class="mt-2">Our own browser code measures a sponsor impression after at least half the placement is visible for about one second in an active tab, and records eligible clicks. Short-lived placement tokens prevent repeated counting; we store token hashes, event timestamps and daily campaign totals. Placement rotation does not store visitor identity. Existing sign-in cookies can be used to suppress ads for Premium accounts; ordinary hosting and security logs still apply. These measurements do not prove that a person saw an ad, and no third-party advertising script is used.</p>
+      <p class="mt-2">Advertisers who opt into the availability waitlist have their account email and opt-in status stored for availability notifications and can unsubscribe. Sponsorship inquiries sent through the contact form are processed by Formspree and delivered to our team. The public sponsorship audience summary uses aggregated Cloudflare HTTP traffic estimates, which include bots and file requests; these are separate from browser pageviews and campaign impression counts.</p>
+      <p class="mt-2">Google AdSense is currently disabled. First-party sponsorship is separate from AdSense and personalized ad networks. If third-party advertising is enabled, this policy will be updated before it is used. For information about Google's own data practices, see <a href="https://policies.google.com/technologies/partner-sites" class="underline">how Google uses information from partner sites</a>.</p>
     </section>
 
     <section>

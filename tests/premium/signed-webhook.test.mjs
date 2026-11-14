@@ -34,7 +34,14 @@ async function deliver(event,{id=`wh_${randomUUID()}`,timestamp=Math.floor(Date.
  const response=await fetch(`${origin}/api/dodo-webhook`,{method:'POST',headers:{'Content-Type':'application/json','webhook-id':id,'webhook-timestamp':String(timestamp),'webhook-signature':`v1,${signature}`},body:tamper?body+' ':body});
  return {status:response.status,body:await response.json(),id};
 }
-async function drain(now=new Date()){const result=await processBillingInbox({pool,provider,config,now});assert.equal(result.retried,0);assert.equal(result.dead,0);return result;}
+async function drain(now){
+ if(now===undefined){
+  // Use the queue's clock and round up so PostgreSQL microseconds are not truncated by JavaScript Date.
+  const {rows:[{now_ms}]}=await pool.query("SELECT ceil(extract(epoch FROM clock_timestamp()) * 1000)::bigint AS now_ms");
+  now=new Date(Number(now_ms));
+ }
+ const result=await processBillingInbox({pool,provider,config,now});assert.equal(result.retried,0);assert.equal(result.dead,0);return result;
+}
 
 test('real SDK signature validation, durable inbox and pack reconciliation with TEST fixtures',async t=>{
  let runtime;

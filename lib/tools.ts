@@ -490,7 +490,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "How do I compress an image to 100 KB?",
           answer:
-            "Select your image, choose the 100 KB preset, select JPEG or WebP, and compress it. The result will be at or below 100 KB when the target is achievable without making the image too small.",
+            "Select your image, choose the 100 KB preset, keep the source format, and compress it. The result will be at or below 100 KB when the target is achievable without making the image too small.",
         },
         {
           question: "Can I choose the exact file-size limit?",
@@ -510,7 +510,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "Which output formats can I use?",
           answer:
-            "Keep the original format, or choose JPG, PNG or WebP. PNG may need smaller dimensions to meet the target. JPG fills transparent pixels with white.",
+            "The download keeps the original JPG, PNG or WebP format. PNG may need smaller dimensions to meet the target. JPG fills transparent pixels with white.",
         },
         {
           question: "Is my image uploaded to a server?",
@@ -546,11 +546,11 @@ const toolDefinitions: ToolDefinition[] = [
         "The image is read, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
       steps: [
         "Choose an image from your device.",
-        "Keep the 50 KB target and the original format, or choose JPG, PNG or WebP.",
+        "Keep the 50 KB target; the download keeps the original JPG, PNG or WebP format.",
         "Compress the image, review its achieved size and dimensions, then download it.",
       ],
       limitations: [
-        "Keep the original format, or choose JPG, PNG or WebP. PNG may need smaller dimensions to meet the target.",
+        "The download keeps the original JPG, PNG or WebP format. PNG may need smaller dimensions to meet the target.",
         "A small target can reduce visual quality and, when needed, pixel dimensions. Some images may not fit the limit at the compressor's minimum dimensions.",
       ],
       faqs: [
@@ -589,11 +589,11 @@ const toolDefinitions: ToolDefinition[] = [
         "The image is read, compressed, and previewed locally in your browser; it is not uploaded for image processing.",
       steps: [
         "Choose an image from your device.",
-        "Keep the 100 KB target and the original format, or choose JPG, PNG or WebP.",
+        "Keep the 100 KB target; the download keeps the original JPG, PNG or WebP format.",
         "Compress the image, review its achieved size and dimensions, then download it.",
       ],
       limitations: [
-        "Keep the original format, or choose JPG, PNG or WebP. PNG may need smaller dimensions to meet the target.",
+        "The download keeps the original JPG, PNG or WebP format. PNG may need smaller dimensions to meet the target.",
         "A small target can reduce visual quality and, when needed, pixel dimensions. Some images may not fit the limit at the compressor's minimum dimensions.",
       ],
       faqs: [
@@ -632,7 +632,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
-        "Enter a width and height, choose how the image should fit, and choose PNG, JPEG, or WebP.",
+        "Enter a width and height and choose how the image should fit. The download keeps the source JPG, PNG or WebP format.",
         "Resize the image, check the exact output dimensions and proportions, and download it.",
       ],
       limitations: [

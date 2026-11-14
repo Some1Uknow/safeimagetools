@@ -914,7 +914,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "How target-size image compression works",
         paragraphs: [
-          "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB preset, or enter a custom limit of at least 5 KB.",
+          "The compressor encodes the image at a high quality first, then searches between higher and lower quality settings until it finds the highest practical JPEG or WebP quality whose file is at or below your target. Choose a 20 KB, 50 KB, 100 KB, 200 KB, 500 KB, or 1 MB preset, or enter a custom limit of at least 5 KB. Targets use 1,024 bytes per KB: the 1 MB preset is 1,048,576 bytes. For a decimal 1,000,000-byte cap, use a custom 976 KB target (999,424 bytes). Check the downloaded bytes and dimensions; an impossible target reports an error.",
         ],
         links: [
           { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
@@ -941,7 +941,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "How do I compress an image to 100 KB?",
         answer:
-          "Choose an image, select the 100 KB target, choose JPEG or WebP, and start compression. The tool searches for the highest practical quality that stays at or below 100 KB.",
+          "Choose an image, select the 100 KB target, and start compression in the source format. The tool searches for the highest practical quality that stays at or below 100 KB.",
       },
       {
         question: "Can I choose the exact file-size limit?",
@@ -961,7 +961,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         question: "Which output formats can I use?",
         answer:
-          "The compressor can create JPG, PNG or WebP output. By default it keeps the original format. PNG may need smaller dimensions to meet the target.",
+          "The compressor supports JPG, PNG and WebP images and keeps the source format in the download. PNG may need smaller dimensions to meet the target.",
       },
       {
         question: "Is my image uploaded to a server?",
@@ -993,14 +993,14 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What the 50 KB target means for your image",
         paragraphs: [
-          "A successful compression result is at or below the target. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
+          "A successful compression result is at or below the target. This tool uses 1,024 bytes per KB: 50 KB is 51,200 bytes and 100 KB is 102,400 bytes. If the destination specifies a decimal byte cap, use a smaller custom target in the general compressor and inspect the actual downloaded bytes. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
           "If a supported JPEG or WebP file is already under the target and you keep its existing format, it can be returned without recompression. Choosing another output format still requires encoding a new file.",
         ],
       },
       {
         heading: "JPEG and WebP output behavior",
         paragraphs: [
-          "The compressor keeps the original format by default, or exports JPG, PNG or WebP. PNG may need smaller dimensions to reach 50 KB. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
+          "The compressor keeps the original JPG, PNG or WebP format. PNG may need smaller dimensions to reach 50 KB. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
         ],
         links: [
           { href: "/compress-image", label: "Choose another target in the general image compressor" },
@@ -1023,11 +1023,11 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Can I create a 50 KB PNG?",
-        answer: "Yes. Keep the original PNG format, or select PNG output. To meet 50 KB, the image may need smaller pixel dimensions.",
+        answer: "Yes. Use a PNG source; the download keeps PNG output. To meet 50 KB, the image may need smaller pixel dimensions.",
       },
       {
         question: "What if my image is already below 50 KB?",
-        answer: "If it is a supported JPEG or WebP file and you keep the same output format, the source can be returned without recompression. Selecting the other format still creates a newly encoded image.",
+        answer: "If it is a supported JPEG or WebP file and you keep the same output format, the source can be returned without recompression. Use Convert Image separately if you need a different format.",
       },
       {
         question: "Is my image uploaded to compress it to 50 KB?",
@@ -1052,14 +1052,14 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What the 100 KB target means for your image",
         paragraphs: [
-          "A successful compression result is at or below the target. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
+          "A successful compression result is at or below the target. This tool uses 1,024 bytes per KB: 50 KB is 51,200 bytes and 100 KB is 102,400 bytes. If the destination specifies a decimal byte cap, use a smaller custom target in the general compressor and inspect the actual downloaded bytes. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
           "If a supported JPEG or WebP file is already under the target and you keep its existing format, it can be returned without recompression. Choosing another output format still requires encoding a new file.",
         ],
       },
       {
         heading: "JPEG and WebP output behavior",
         paragraphs: [
-          "The compressor keeps the original format by default, or exports JPG, PNG or WebP. PNG may need smaller dimensions to reach 100 KB. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
+          "The compressor keeps the original JPG, PNG or WebP format. PNG may need smaller dimensions to reach 100 KB. JPEG uses lossy compression and fills transparent pixels with white. WebP output depends on the browser's encoder support and may preserve transparency. Open the general compressor if you need a different target size.",
         ],
         links: [
           { href: "/compress-image", label: "Choose another target in the general image compressor" },
@@ -1082,11 +1082,11 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       },
       {
         question: "Can I create a 100 KB PNG?",
-        answer: "Yes. Keep the original PNG format, or select PNG output. To meet 100 KB, the image may need smaller pixel dimensions.",
+        answer: "Yes. Use a PNG source; the download keeps PNG output. To meet 100 KB, the image may need smaller pixel dimensions.",
       },
       {
         question: "What if my image is already below 100 KB?",
-        answer: "If it is a supported JPEG or WebP file and you keep the same output format, the source can be returned without recompression. Selecting the other format still creates a newly encoded image.",
+        answer: "If it is a supported JPEG or WebP file and you keep the same output format, the source can be returned without recompression. Use Convert Image separately if you need a different format.",
       },
       {
         question: "Is my image uploaded to compress it to 100 KB?",

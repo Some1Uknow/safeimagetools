@@ -13,7 +13,7 @@ const faqs = [
   ["Do One-Time credits expire?", "No. Purchased One-Time credits do not expire. Premium credits refresh monthly and unused monthly credits do not roll over."],
   ["How does Yearly Premium work?", "$19.99 is billed once per year. You receive 200 credits each month during the subscription, not all at once. The plan renews yearly unless you cancel."],
   ["What happens when I run out of credits?", "Everyday tools remain free. Choose a One-Time pack or Premium if checkout is available for your account."],
-  ["Can I process multiple images?", "Yes. Batch resize, compress, convert and bulk background removal are available. The first 5 eligible ordinary images are free; eligible batches can include up to 100 files when the available credits cover the estimated cost."],
+  ["Can I process multiple images?", "Yes. Eligible resize, compression and conversion batches can include up to 100 files when the account is eligible and available credits cover the estimated cost. The first 5 eligible ordinary images are free. Bulk background removal has a separate limit of 20 images per queue; preview limits and credits for successful HD results still apply."],
   ["Can I cancel Premium?", "Manage or cancel Premium from your account. Access continues through the paid term; purchased One-Time credits remain separate."],
 ];
 
@@ -241,7 +241,7 @@ export default function PricingExperience() {
             </tbody>
           </table>
         </div>
-        <p className="sit-credit-limit-note">Eligible batches can include up to 100 images, depending on account eligibility, available credits, browser capacity and tool limits. The 100-image limit does not mean all images are free.</p>
+        <p className="sit-credit-limit-note">Eligible resize, compression and conversion batches can include up to 100 images, depending on account eligibility, available credits and browser capacity. Bulk background removal has a separate 20-image queue limit. These limits do not mean all images are free.</p>
       </section>
 
       <section className="sit-section sit-faq" aria-labelledby="sit-faq-heading"><p className="sit-eyebrow">Common questions</p><h2 id="sit-faq-heading">Frequently asked questions</h2>{faqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}<p className="sit-fine">Tax is calculated at checkout. Questions about a payment or refund? <a href="/contact">Contact us</a>.</p></section>

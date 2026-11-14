@@ -62,7 +62,7 @@
       "Open Resize Image in your iPhone browser. Choose a supported JPG, PNG or WebP file using the upload control.",
       "For an exact width and height, enter both dimensions. To make a square image, open Make an Image Square and enter the same value for both sides, such as 1080 × 1080 or 512 × 512.",
       "Choose Fit without cropping to retain the complete photo with padding, or Crop to fill when the image should cover the canvas.",
-      "Check the preview. Under More options, select the output format and padding background if needed.",
+      "Check the preview. Under More options, review the source format, which is kept in the download, and choose a padding background when using Fit without cropping.",
       "Complete the resize and download the image. Follow your browser’s save prompt, then select that downloaded copy when uploading elsewhere."
     ],
     "sections": [
@@ -1200,7 +1200,7 @@
   },
   {
     "slug": "how-to-compress-an-image-for-email",
-    "updated": "2026-10-29",
+    "updated": "2026-11-14",
     "title": "How to compress an image for email",
     "seoTitle": "How to Compress an Image for Email | SafeImageTools",
     "description": "Shrink a photo so it fits Gmail, Outlook or other attachment limits. Pick a KB or MB target and check the downloaded size.",
@@ -1209,7 +1209,7 @@
       "href": "/compress-image",
       "label": "Open compress image"
     },
-    "answer": "Open Compress Image, choose the photo, set a target at or under your mailbox limit, then download the result and attach that file. Common limits are 25 MB for Gmail and many Outlook accounts; some lists and tickets sit at 10 MB or less. The compressor keeps the original format unless you change it, and it never exceeds the target you set.",
+    "answer": "Open Compress Image, choose the photo, set a target at or under your mailbox limit, then download the result and attach that file. Common limits are 25 MB for Gmail and many Outlook accounts; some lists and tickets sit at 10 MB or less. The compressor keeps the source format. A successful result stays within the selected target; an impossible target reports an error.",
     "steps": [
       "Check the limit shown by your mail app or the recipient’s instructions.",
       "Open Compress Image and choose a JPG, PNG or WebP file.",
@@ -1221,7 +1221,8 @@
         "heading": "Leave headroom",
         "paragraphs": [
           "An email also carries headers and sometimes several files. If the limit is 25 MB, a 20 MB photo can still fail. Aim well under the published cap when you send more than one image.",
-          "JPG and WebP usually reach a target by lowering quality. PNG may also shrink in pixel size. Check the preview if faces or text look too soft."
+          "JPG and WebP usually reach a target by lowering quality. PNG may also shrink in pixel size. Check the preview if faces or text look too soft.",
+          "The compressor uses 1,024 bytes per KB; its 1 MB preset is 1,048,576 bytes. Mailbox limits may use decimal units, and apply to the combined message or attachments. Leave headroom and check the actual downloaded bytes."
         ]
       },
       {
@@ -1249,7 +1250,7 @@
   },
   {
     "slug": "how-to-compress-an-image-to-100kb",
-    "updated": "2026-10-30",
+    "updated": "2026-11-14",
     "title": "How to compress an image to 100 KB",
     "seoTitle": "Compress an Image to 100 KB | SafeImageTools",
     "description": "Reduce a JPG, PNG or WebP image to 100 KB or less. Review quality and any dimension change before you upload it.",
@@ -1258,7 +1259,7 @@
       "href": "/compress-image",
       "label": "Open compress image"
     },
-    "answer": "Open Compress Image, choose your file, select the 100 KB preset, and compress. The download stays at or below 100 KB when that size is reachable. Very detailed photos may lose sharpness or pixel size to fit.",
+    "answer": "Open Compress Image, choose your file, select the 100 KB preset, and compress. The download stays at or below 100 KB when that size is reachable. Very detailed photos may lose sharpness or pixel size to fit. This tool’s 100 KB preset uses 102,400 bytes. For a decimal 100,000-byte cap, use a custom 97 KB target (99,328 bytes) and inspect the downloaded file.",
     "steps": [
       "Open Compress Image and choose a still JPG, PNG or WebP image.",
       "Select the 100 KB target. Keep JPG or WebP when you need a photographic file; PNG may need smaller dimensions.",
@@ -1298,27 +1299,27 @@
   },
   {
     "slug": "how-to-compress-an-image-to-1mb",
-    "updated": "2026-10-29",
+    "updated": "2026-11-14",
     "title": "How to compress an image to 1 MB",
     "seoTitle": "Compress an Image to 1 MB | SafeImageTools",
-    "description": "Bring a large photo down to 1 MB or less for portals, listings and email. Keep format, then confirm the downloaded size.",
-    "summary": "Use the 1 MB target and download a copy that stays within that limit.",
+    "description": "Understand the compressor’s 1 MB preset and decimal byte limits. Check downloaded bytes and dimensions before submitting an image.",
+    "summary": "Distinguish the 1 MB preset from a 1,000,000-byte upload limit and check the downloaded file.",
     "tool": {
       "href": "/compress-image",
       "label": "Open compress image"
     },
-    "answer": "Open Compress Image, choose the 1 MB target, and compress. The result never exceeds 1 MB. Many phone photos fit at this size with modest quality loss and no dimension change.",
+    "answer": "The compressor’s 1 MB preset means 1,048,576 bytes (1 MiB), not decimal 1,000,000 bytes. If a form caps uploads at 1,000,000 bytes, enter a custom 976 KB target: this tool uses 1,024 bytes per KB, so that target is 999,424 bytes. Inspect the downloaded file’s bytes and dimensions before submitting it.",
     "steps": [
       "Open Compress Image and choose a JPG, PNG or WebP photo.",
-      "Select 1 MB, or type 1024 KB if you prefer a custom field.",
-      "Compress, check the achieved size, and look at the preview.",
+      "Use the 1 MB preset for a 1,048,576-byte limit. For a decimal 1,000,000-byte limit, enter 976 in the custom KB field.",
+      "Compress, then check the downloaded file’s byte count, pixel dimensions and appearance. If the target cannot be reached, the compressor reports an error.",
       "Download the file and use that copy in the upload or message."
     ],
     "sections": [
       {
-        "heading": "1 MB is often enough for listings",
+        "heading": "Check the receiving site’s byte limit",
         "paragraphs": [
-          "Property, marketplace and job portals frequently cap a single image at 1 MB or 2 MB. Start at 1 MB. If the site still rejects the file, drop to 500 KB.",
+          "A site may use MB to mean 1,000,000 bytes, while this tool’s 1 MB preset uses 1,048,576 bytes. Follow the receiving site’s stated byte limit rather than assuming the labels match.",
           "Keep the original for print or archive. The compressed copy is for the upload."
         ]
       }
@@ -1326,7 +1327,7 @@
     "questions": [
       {
         "question": "Does 1 MB change the width and height?",
-        "answer": "Only if quality reduction alone cannot reach 1 MB. The aspect ratio is kept when dimensions change."
+        "answer": "It can. If quality reduction alone cannot reach the selected byte target, the compressor reduces dimensions while preserving the aspect ratio. An impossible target produces an error instead of a successful oversized download."
       }
     ],
     "relatedTools": [
@@ -1494,7 +1495,7 @@
       "href": "/remove-image-metadata",
       "label": "Remove metadata from a photo"
     },
-    "answer": "Treat an online image tool as safe for a sensitive photo when the file is processed on your device, the privacy page matches that claim, and you share a cleaned copy. On SafeImageTools, ordinary editors, compression, conversion, PDF tools, redaction and metadata removal run in the browser. Background removal and background blur upload a supported photo for processing and delete job files under a 24-hour policy.",
+    "answer": "Treat an online image tool as safe for a sensitive photo when the file is processed on your device, the privacy page matches that claim, and you share a cleaned copy. On SafeImageTools, ordinary editors, compression, conversion, PDF tools, redaction and metadata removal run in the browser. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback.",
     "steps": [
       "Read the tool page for where processing happens. Prefer wording that the file stays in the browser.",
       "Open the browser network panel while you run a test image if you need to confirm that pixels are not posted.",
@@ -1506,7 +1507,7 @@
         "heading": "What “in your browser” means here",
         "paragraphs": [
           "Ordinary SafeImageTools editors read the file you choose, draw and encode it locally, and offer a download. Image pixels are not sent to our servers for those tools.",
-          "Background removal and background blur are the exception. Those jobs upload a supported photo. Free resized previews work without sign-in; original-size HD results need sign-in and a credit. Job files follow a 24-hour retention and deletion policy. The optional ChatGPT MCP connection also processes a temporary attachment on a server."
+          "Background removal, blur and related background workflows upload a supported photo. Free resized previews work without sign-in; original-size HD results need sign-in and a credit. Job files follow a 24-hour retention and deletion policy. AI image detection can upload the image for in-memory processing without saving it, with a browser fallback. The optional ChatGPT MCP connection also processes a temporary attachment on a server."
         ]
       },
       {
@@ -1760,7 +1761,7 @@
       {
         "heading": "Where the photo goes",
         "paragraphs": [
-          "On SafeImageTools, compress, convert, resize, crop, and metadata removal stay in the browser. Background removal and background blur are the exception: those upload the photo, and the job files are deleted within 24 hours.",
+          "On SafeImageTools, compress, convert, resize, crop, and metadata removal stay in the browser. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback.",
           "TinyPNG's own site describes server-side compression. iloveimg.com's tools generally upload. Squoosh runs in the browser. Check their pages if the wording has changed, because product pages move."
         ]
       },
@@ -1836,7 +1837,7 @@
       {
         "heading": "Jobs that leave the device",
         "paragraphs": [
-          "Background removal and background blur upload the photo. Use those only when you want the subject cut out or the background softened. Compress, convert, and resize do not take that path."
+          "Background removal, blur and related background workflows upload the photo under a 24-hour job-file policy. AI image detection can upload an image for in-memory processing without saving it, with a browser fallback. Compress, convert, and resize stay local. See the privacy policy for the separate ChatGPT MCP workflow."
         ]
       }
     ],
