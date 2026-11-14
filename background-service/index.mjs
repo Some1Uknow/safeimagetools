@@ -12,7 +12,7 @@ import { processBillingInbox, pruneBillingRows, reconcileStaleSubscriptions } fr
 import { runImageMaintenance } from "./image-maintenance.mjs";
 import { createApiGateway } from "./api-gateway.mjs";
 import { startResourceMetrics } from "./resource-metrics.mjs";
-import { parseImageIdleSleepMs, shouldSleepImageChild, canDispatchImageWork } from "./image-idle-policy.mjs";
+import { parseImageIdleSleepMs, shouldSleepImageChild, canDispatchImageWork, parseIdleSweepMs, nextImagePollDelayMs, IMAGE_POLL_FAST_MS } from "./image-idle-policy.mjs";
 
 const databaseUrl = process.env.DATABASE_UNPOOLED_URL ?? process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("Set DATABASE_UNPOOLED_URL or DATABASE_URL before starting the Premium parent service.");
@@ -22,7 +22,10 @@ if (parsedDatabaseUrl.protocol !== "postgres:" && parsedDatabaseUrl.protocol !==
 }
 
 const { Pool } = pg;
-const pool = new Pool(databasePoolOptions(databaseUrl, 2));
+const pool = new Pool(databasePoolOptions(databaseUrl, 2, process.env, {
+  // Neon compute can need a few seconds to wake from suspension; this long-lived worker can wait.
+  connectionTimeoutMillis: 10_000,
+}));
 pool.on("error", () => undefined);
 const imageStorage = createImageStorage();
 
@@ -64,13 +67,22 @@ let imageChildClosing = false;
 let childRestartAttempt = 0;
 // Opt-in only: keep the already-validated worker admission gate open during idle model unload.
 const imageIdleSleepMs = parseImageIdleSleepMs(process.env.PREMIUM_IMAGE_IDLE_SLEEP_MS);
+// Idle queue polling backs off exponentially, capped by the sweep interval, so Neon can suspend.
+const idleSweepMs = parseIdleSweepMs(process.env.PREMIUM_IDLE_SWEEP_MS);
+let imagePollDelayMs = IMAGE_POLL_FAST_MS;
 let imageChildKnownWarm = false;
 let imageChildWarm = false;
 let imageChildIdleStopping = false;
 let imageIdleSince = 0;
+let imageCircuitOpen = false;
+let lastDbOkAt = 0;
+let lastHeartbeatAt = 0;
+let lastKickTickAt = 0;
+let lastSponsorAt = 0;
 
 async function setImageReadiness(ready, circuitOpen) {
   imageReady = ready;
+  if (circuitOpen !== null && circuitOpen !== undefined) imageCircuitOpen = circuitOpen;
   await pool.query(
     `UPDATE service_health SET image_ready = $1,
             image_circuit_open = COALESCE($2, image_circuit_open), updated_at = now()
@@ -85,6 +97,33 @@ function scheduleImagePoll(delayMs = 30_000) {
     imagePollTimer = undefined;
     void pollImageQueue();
   }, delayMs);
+}
+
+// Any signal that work may exist (HTTP traffic, child lifecycle, found work) collapses the backoff.
+function resetImagePoll() {
+  imagePollDelayMs = IMAGE_POLL_FAST_MS;
+  if (imagePollTimer) {
+    clearTimeout(imagePollTimer);
+    imagePollTimer = undefined;
+  }
+  scheduleImagePoll(IMAGE_POLL_FAST_MS);
+}
+
+// One wake cycle replaces the old fixed 5s/15s/30s/60s database timers that kept Neon compute
+// permanently active: real traffic (which already flows through this process) or the idle sweep
+// triggers an immediate queue poll plus opportunistic maintenance.
+function wake() {
+  if (closing) return;
+  const now = Date.now();
+  resetImagePoll();
+  if (now - lastKickTickAt >= 5_000) {
+    lastKickTickAt = now;
+    void tick();
+  }
+  if (process.env.SPONSOR_RUNTIME_ENABLED === "true" && now - lastSponsorAt >= 60_000) {
+    lastSponsorAt = now;
+    void sponsorshipMaintenance();
+  }
 }
 
 function clearImageWorkTimeout(work) {
@@ -123,7 +162,8 @@ async function startImageChild() {
       imageChildWarm = true;
       imageIdleSince = Date.now();
       void setImageReadiness(true, null);
-      scheduleImagePoll(1_000);
+      imagePollDelayMs = IMAGE_POLL_FAST_MS;
+      scheduleImagePoll(IMAGE_POLL_FAST_MS);
       return;
     }
     if (message.type === "startup_failed") {
@@ -133,6 +173,7 @@ async function startImageChild() {
     if (message.type === "work_finished" && imageInFlight && message.id === imageInFlight.id && message.leaseToken === imageInFlight.leaseToken) {
       clearImageWorkTimeout(imageInFlight);
       imageInFlight = null;
+      imagePollDelayMs = 5_000;
       scheduleImagePoll(5_000);
     }
   });
@@ -143,7 +184,8 @@ async function startImageChild() {
     imageChildIdleStopping = false;
     if (idleStopped && !closing) {
       // Warmup succeeded earlier: readiness means jobs can still be admitted and wake the child.
-      scheduleImagePoll(1_000);
+      imagePollDelayMs = IMAGE_POLL_FAST_MS;
+      scheduleImagePoll(IMAGE_POLL_FAST_MS);
       return;
     }
     imageIdleSince = 0;
@@ -188,8 +230,15 @@ async function pollImageQueue() {
         EXISTS (SELECT 1 FROM image_jobs WHERE state = 'queued')
         OR EXISTS (SELECT 1 FROM image_renders WHERE state = 'queued')
       ) AS has_work`);
-      if (pending.rows[0]?.has_work) await startImageChild();
-      scheduleImagePoll(pending.rows[0]?.has_work ? 1_000 : 5_000);
+      lastDbOkAt = Date.now();
+      if (pending.rows[0]?.has_work) {
+        imagePollDelayMs = IMAGE_POLL_FAST_MS;
+        await startImageChild();
+        scheduleImagePoll(IMAGE_POLL_FAST_MS);
+      } else {
+        imagePollDelayMs = nextImagePollDelayMs(imagePollDelayMs, { maxMs: idleSweepMs });
+        scheduleImagePoll(imagePollDelayMs);
+      }
       return;
     }
     if (!canDispatchImageWork({ admissionReady: imageReady, childWarm: imageChildWarm, connected: Boolean(imageChild?.connected), hasWork: Boolean(imageInFlight), maintenanceInFlight: tickInFlight })) {
@@ -197,17 +246,21 @@ async function pollImageQueue() {
       return;
     }
     const work = await claimNextImageWork({ pool });
+    lastDbOkAt = Date.now();
     if (!work) {
       if (!imageIdleSince) imageIdleSince = Date.now();
       if (shouldSleepImageChild({ idleSleepMs: imageIdleSleepMs, idleSince: imageIdleSince, now: Date.now(), hasWork: Boolean(imageInFlight) })) {
         imageChildIdleStopping = true;
         imageChild?.kill("SIGTERM");
-        scheduleImagePoll(1_000);
+        imagePollDelayMs = IMAGE_POLL_FAST_MS;
+        scheduleImagePoll(IMAGE_POLL_FAST_MS);
         return;
       }
-      scheduleImagePoll(5_000);
+      imagePollDelayMs = nextImagePollDelayMs(imagePollDelayMs, { maxMs: idleSweepMs });
+      scheduleImagePoll(imagePollDelayMs);
       return;
     }
+    imagePollDelayMs = IMAGE_POLL_FAST_MS;
     imageIdleSince = 0;
     imageInFlight = { ...work, timeout: undefined };
     imageChild.send({ type: "process", kind: work.kind, id: work.id, leaseToken: work.leaseToken });
@@ -230,6 +283,7 @@ async function heartbeat() {
          parent_heartbeat_at = now(), safe_version = EXCLUDED.safe_version, updated_at = now()`,
       [safeVersion],
     );
+    lastDbOkAt = Date.now();
   } finally {
     heartbeatInFlight = false;
   }
@@ -240,6 +294,11 @@ async function tick() {
   tickInFlight = true;
   const now = new Date();
   try {
+    // The heartbeat piggybacks on wake cycles (traffic or sweep) instead of a fixed 30s timer.
+    if (now.getTime() - lastHeartbeatAt >= 60_000) {
+      lastHeartbeatAt = now.getTime();
+      await heartbeat().catch(() => undefined);
+    }
     await processBillingInbox({ pool, provider, config: billingConfig, now });
     await expireStaleImageLeases({ pool, now, limit: 10 }).catch(() => undefined);
     if (now.getTime() - lastReconciliationAt >= 60 * 60_000) {
@@ -254,6 +313,7 @@ async function tick() {
     }
     maintenanceFailureCount = 0;
     maintenanceRetryAt = 0;
+    lastDbOkAt = Date.now();
   } catch {
     const delays = [15_000, 30_000, 60_000];
     const retryDelay = delays[Math.min(maintenanceFailureCount, delays.length - 1)];
@@ -269,27 +329,28 @@ const stopResourceMetrics = startResourceMetrics();
 const server = createServer(async (request, response) => {
   if (apiGateway && (request.url ?? "").startsWith("/api/")) {
     await apiGateway(request, response);
+    // Every enqueue, upload completion and billing webhook already executes in this process;
+    // real traffic is the queue wake signal, so no fixed-interval database polling is needed.
+    wake();
     return;
   }
   if (request.method !== "GET" || request.url !== "/health") {
     response.writeHead(404, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({ error: "not_found" }));
     return;
   }
-  try {
-    const result = await pool.query("SELECT parent_heartbeat_at, image_ready, image_circuit_open, safe_version FROM service_health WHERE singleton = true");
-    const row = result.rows[0];
-    const fresh = row && Date.now() - new Date(row.parent_heartbeat_at).getTime() <= 90_000;
-    response.writeHead(fresh ? 200 : 503, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({
-      ok: Boolean(fresh),
-      parent: fresh ? "ready" : "stale",
-      imageReady: row?.image_ready === true,
-      imageCircuitOpen: row?.image_circuit_open === true,
-      version: row?.safe_version ?? safeVersion,
-      release: releaseProvenance,
-    }));
-  } catch {
-    response.writeHead(503, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({ ok: false, parent: "unavailable" }));
-  }
+  // Report process state from memory. A database-backed health check would itself keep
+  // Neon compute permanently awake; external observers can use lastDbOkAgoMs for DB health.
+  response.writeHead(200, { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify({
+    ok: true,
+    parent: "ready",
+    imageReady: imageReady === true,
+    imageCircuitOpen: imageCircuitOpen === true,
+    version: safeVersion,
+    release: releaseProvenance,
+    lastDbOkAgoMs: lastDbOkAt ? Date.now() - lastDbOkAt : null,
+    idleSweepMs,
+    uptimeSec: Math.round(process.uptime()),
+  }));
 });
 
 server.requestTimeout = 30000;
@@ -301,7 +362,8 @@ await new Promise((resolve, reject) => {
     resolve();
   });
 });
-await heartbeat();
+await heartbeat().catch(() => undefined);
+lastHeartbeatAt = Date.now();
 void startImageChild();
 process.stdout.write(`Premium parent health endpoint listening on ${healthPort}\n`);
 
@@ -319,20 +381,25 @@ async function sponsorshipMaintenance() {
     sponsorInFlight = false;
   }
 }
-const sponsorTimer = setInterval(() => void sponsorshipMaintenance(), 60_000);
-void sponsorshipMaintenance();
 
-const heartbeatTimer = setInterval(() => void heartbeat().catch(() => undefined), 30_000);
-const maintenanceTimer = setInterval(() => void tick(), 15_000);
+// The idle sweep is the only fixed-interval database activity: one wake cycle per sweep
+// (heartbeat, billing inbox, lease expiry, queue check). Real traffic wakes the same cycle
+// immediately, so the sweep exists only to catch work that arrives without any HTTP signal.
+const sweepTimer = setInterval(() => {
+  if (closing) return;
+  process.stdout.write(JSON.stringify({ event: "idle_sweep", intervalMs: idleSweepMs }) + "\n");
+  lastKickTickAt = 0;
+  lastSponsorAt = 0;
+  wake();
+}, idleSweepMs);
 void tick();
+void sponsorshipMaintenance();
 
 async function close() {
   if (closing) return;
   closing = true;
   stopResourceMetrics();
-  clearInterval(heartbeatTimer);
-  clearInterval(maintenanceTimer);
-  clearInterval(sponsorTimer);
+  clearInterval(sweepTimer);
   if (imagePollTimer) clearTimeout(imagePollTimer);
   imageChildClosing = true;
   clearImageWorkTimeout(imageInFlight);
