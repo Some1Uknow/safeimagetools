@@ -9,12 +9,12 @@ import { stripLocale } from "../../lib/i18n/locales";
 import { localizeHref } from "../../lib/i18n/routes";
 
 // Ranked by live-site completed exports in Mixpanel, last 30 days (October 10 review).
-// Editor 209; resize 73; compression family 63; crop family 24.
+// Editor 209; resize 73; compression family 63; crop family 24 — crop moved to the More tools
+// menu (Modify group, where it also lives) to keep room for the Pro CTA at ≥1440px.
 const primary = [
   {href:"/editor", label:"Photo editor", family:"editor"},
   {href:"/resize-image", label:"Resize image", family:"resize"},
   {href:"/compress-image", label:"Compress image", family:"compression"},
-  {href:"/crop-image", label:"Crop image", family:"crop"},
 ];
 const tools = getCatalogueToolDefinitions();
 const groups = [
@@ -30,6 +30,12 @@ const pathname = stripLocale(Astro.url.pathname);
 const localizedHref = (href: string) => localizeHref(href, locale);
 const current = tools.find(tool => `/${tool.slug}` === pathname);
 const active = (href: string, family?: string) => pathname === href || (family !== undefined && current?.family === family);
+// Pro CTA pill visibility. English (production) shows it from 900px up. Draft locales render
+// wider primary labels; their ≥1440px row is over-full even without the CTA (pre-existing),
+// so the pill yields at 1440px and returns at 1600px where the row fits again.
+const getProVisibility = locale === "en"
+  ? "hidden min-[900px]:inline-flex"
+  : "hidden min-[900px]:inline-flex min-[1440px]:hidden min-[1600px]:inline-flex";
 ---
 <nav class="relative z-40 border-b border-[var(--sit-line)] bg-white" aria-label="Primary">
   <div class="mx-auto flex min-h-16 max-w-[1600px] items-center gap-1 px-2 sm:min-h-[72px] sm:gap-6 sm:px-6">
@@ -58,6 +64,10 @@ const active = (href: string, family?: string) => pathname === href || (family !
         </div>
       </details>
     </div>
+    {/* Get Pro pill for ≥900px (draft locales: except 1440–1599px, see getProVisibility). The
+         secondary (three-dot) menu always carries the same CTA as its first item, so the CTA is
+         available at every width. Hidden on /pricing. */}
+    {pathname !== "/pricing" && <a href={localizedHref("/pricing")} data-nav-get-pro class:list={[getProVisibility, "min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#ddd0fa] bg-[var(--sit-wash)] px-3 text-sm font-semibold text-[var(--sit-accent)] transition-colors hover:border-[var(--sit-accent)] hover:bg-[#eae2fd] hover:text-[var(--sit-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8] motion-reduce:transition-none"]}><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 shrink-0"><path d="M12 2C12.8 7.6 16.4 11.2 22 12c-5.6.8-9.2 4.4-10 10-.8-5.6-4.4-9.2-10-10 5.6-.8 9.2-4.4 10-10Z" /></svg>{tx("Get Pro")}</a>}
     <div class="min-h-11 shrink-0"><NavAccount client:idle /></div>
     <details data-secondary-navigation class="group relative shrink-0">
       <summary aria-label={tx("More options")} class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-[var(--sit-line)] bg-[var(--sit-paper)] text-[var(--sit-ink)] transition-colors hover:border-[var(--sit-accent)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8] [&::-webkit-details-marker]:hidden">
@@ -69,6 +79,7 @@ const active = (href: string, family?: string) => pathname === href || (family !
       </summary>
       <div class="absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-[var(--sit-line)] bg-white p-2.5 shadow-[0_12px_32px_rgba(41,32,57,0.14)] sm:p-3">
         <div class="space-y-1">
+          {pathname !== "/pricing" && <a href={localizedHref("/pricing")} data-nav-get-pro-menu class="flex min-h-11 items-center gap-2 rounded-lg bg-[var(--sit-wash)] px-2 text-sm font-semibold text-[var(--sit-accent)] transition-colors hover:bg-[#eae2fd] hover:text-[var(--sit-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8] motion-reduce:transition-none"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 shrink-0"><path d="M12 2C12.8 7.6 16.4 11.2 22 12c-5.6.8-9.2 4.4-10 10-.8-5.6-4.4-9.2-10-10 5.6-.8 9.2-4.4 10-10Z" /></svg>{tx("Get Pro")}</a>}
           <LanguageSwitcher menu />
           <a href={localizedHref("/faq")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("FAQ")}</a>
           <a href={localizedHref("/guides")} class="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-blue-surface)] hover:text-[var(--sit-link)] focus-visible:outline-2 focus-visible:outline-[#4264d8]">{tx("Guides")}</a>
