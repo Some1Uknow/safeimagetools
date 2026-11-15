@@ -7,7 +7,9 @@ export function needsImageHeartbeat({ path, method }) {
 }
 
 export function requestWake({ path, method, status }) {
-  if (method !== "POST" || status < 200 || status >= 300) return null;
+  // A handler can commit a durable row before a later dependency/response fails.
+  // Rescan known writes on 5xx too; gateway/auth/validation failures stay quiet.
+  if (method !== "POST" || !((status >= 200 && status < 300) || status >= 500)) return null;
   if (imageMutations.has(path)) return { reason: "image_write", image: path === "/api/images/submit" || path === "/api/images/render" };
   if (path === "/api/dodo-webhook") return { reason: "webhook", billing: true, sponsorship: true };
   if (["/api/billing/checkout", "/api/billing/checkout-status"].includes(path)) return { reason: "billing_write" };

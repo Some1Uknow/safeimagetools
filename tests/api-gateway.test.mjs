@@ -95,5 +95,8 @@ test("wake policy separates admission, work writes, reads and rejected requests"
   assert.deepEqual(requestWake({ path: "/api/images/submit", method: "POST", status: 200 }), { reason: "image_write", image: true });
   assert.deepEqual(requestWake({ path: "/api/images/create", method: "POST", status: 201 }), { reason: "image_write", image: false });
   assert.deepEqual(requestWake({ path: "/api/dodo-webhook", method: "POST", status: 200 }), { reason: "webhook", billing: true, sponsorship: true });
+  assert.deepEqual(requestWake({ path: "/api/images/create", method: "POST", status: 503 }), { reason: "image_write", image: false });
+  assert.deepEqual(requestWake({ path: "/api/dodo-webhook", method: "POST", status: 503 }), { reason: "webhook", billing: true, sponsorship: true });
+  assert.equal(requestWake({ path: "/api/not-a-route", method: "POST", status: 503 }), null);
   assert.equal(requestWake({ path: "/api/sponsorship/home-slots", method: "POST", status: 200 }).sponsorship, false);
 });
