@@ -55,6 +55,8 @@ test("parent health endpoint stays database-free and the parent survives a dead 
     assert.equal(body.imageReady, false);
     assert.equal(typeof body.imageCircuitOpen, "boolean");
     assert.equal(body.lastDbOkAgoMs, null, "no successful database round trip happened");
+    assert.equal(body.database.lastObservedState, "error");
+    assert.equal(typeof body.database.lastFailureCode, "string");
     assert.equal(body.idleSweepMs, null, "empty periodic sweeps are disabled");
     const other = await fetch(`http://127.0.0.1:${port}/nope`, { signal: AbortSignal.timeout(5_000) });
     assert.equal(other.status, 404);
@@ -84,7 +86,9 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
   const policy = await import("../../background-service/image-idle-policy.mjs");
   let now = 1_000_000, heartbeatAt = 0, handler, claims = 0, retryAt = null, processed = 0, queries = 0;
   if (pendingRetryMs !== null) retryAt = now + pendingRetryMs;
-  let kills = 0;
+  let kills = 0, heldClaim, offline = false;
+  const databaseFailure = () => Object.assign(new Error("test database unavailable"), { code: "ECONNREFUSED" });
+  const logs = [];
   const timers = new Map(); let timerId = 0;
   const timer = (fn, delay, interval = false) => { const id = ++timerId; timers.set(id, { fn, at: now + delay, delay, interval }); return id; };
   const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
@@ -92,6 +96,7 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
     on() {}, async end() {},
     async query(sql) {
       queries++;
+      if (offline) throw databaseFailure();
       if (sql.includes("INSERT INTO service_health")) heartbeatAt = now;
       if (sql.includes("next_delay_ms")) return { rows: [{ next_delay_ms: retryAt === null ? null : Math.max(0, retryAt - now) }] };
       return { rows: [{ image_circuit_open: false, cost_breach: false }], rowCount: 0 };
@@ -99,7 +104,7 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
   };
   class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } }
   const dependencies = {
-    ...policy, ...wakePolicy, nextMaintenanceDelay, Date: ClockDate, URL, console,
+    ...policy, ...wakePolicy, nextMaintenanceDelay, Date: ClockDate, URL, console: { log: value => logs.push(JSON.parse(value)) },
     process: { env: { DATABASE_URL: "postgresql://test@127.0.0.1/test", NODE_ENV: "test", PREMIUM_IMAGE_IDLE_SLEEP_MS: idleSleepMs }, stdout: { write() {} }, once() {}, uptime: () => 1 },
     setTimeout: (fn, ms) => timer(fn, ms), clearTimeout: id => timers.delete(id),
     setInterval: (fn, ms) => timer(fn, ms, true), clearInterval: id => timers.delete(id),
@@ -120,16 +125,28 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
     },
     createServer: callback => { handler = callback; return { once() {}, off() {}, listen(_port, _host, done) { done(); } }; },
     startResourceMetrics: () => () => {},
-    claimNextImageWork: async () => { claims++; return queued-- > 0 ? { kind: "job", id: "test", leaseToken: "test-lease" } : null; },
+    claimNextImageWork: async () => {
+      claims++;
+      if (offline) throw databaseFailure();
+      const work = queued-- > 0 ? { kind: "job", id: "test", leaseToken: "test-lease" } : null;
+      const gate = heldClaim; heldClaim = undefined;
+      if (gate) await gate.promise;
+      return work;
+    },
     expireStaleImageLeases: async () => {}, failImageLease: async () => {},
     reconcileStaleSubscriptions: async () => {}, pruneBillingRows: async () => {}, runImageMaintenance: async () => {},
-    processBillingInbox: async () => { if (retryAt !== null && now >= retryAt) { processed++; retryAt = null; } return {}; },
+    processBillingInbox: async () => { if (offline) throw databaseFailure(); if (retryAt !== null && now >= retryAt) { processed++; retryAt = null; } return {}; },
   };
   let source = await readFile(new URL("../../background-service/index.mjs", import.meta.url), "utf8");
   source = source.replace(/^import .*;\n/gm, "").replaceAll("import.meta.url", JSON.stringify(new URL("../../background-service/index.mjs", import.meta.url).href));
   await runInNewContext(`(async () => { ${source} })()`, dependencies);
   await flush();
   return {
+    get logs() { return logs; },
+    enqueue() { queued = 1; },
+    setOffline(value) { offline = value; },
+    pauseNextClaim() { let release; const promise = new Promise(resolve => { release = resolve; }); heldClaim = { promise }; return release; },
+    async health() { let value; await handler({ url: "/health", method: "GET" }, { writeHead() { return { end(body) { value = JSON.parse(body); } }; } }); return value; },
     get queries() { return queries; }, get kills() { return kills; },
     get claims() { return claims; }, get processed() { return processed; },
     setRetry(ms) { retryAt = now + ms; },
@@ -170,12 +187,12 @@ test("pending billing retry runs without another request or the idle sweep", asy
 });
 
 
-test("empty queues become silent and an idle sweep preserves long poll gaps", async () => {
+test("empty queues remain silent beyond the former sweep interval", async () => {
   const parent = await parentHarness();
   await parent.advance(30 * 60_000 + 10_000);
   const afterSweep = parent.queries;
   await parent.advance(10 * 60_000);
-  assert.equal(parent.queries, afterSweep, "an empty idle sweep must not restart rapid database polling");
+  assert.equal(parent.queries, afterSweep, "the former sweep interval must not restart database polling");
 });
 
 test("an empty parent stays parked for twenty-four hours", async () => {
@@ -221,4 +238,40 @@ test("read-only and unknown requests leave an empty parent parked", async () => 
   await parent.advance(60_000);
   assert.equal(parent.queries, queries);
   assert.equal(parent.claims, claims);
+});
+
+
+test("health reports parked state from memory and wake logs contain no request data", async () => {
+  const parent = await parentHarness(); await parent.advance(10_000);
+  const queries = parent.queries;
+  const health = await parent.health();
+  assert.equal(health.processAlive, true);
+  assert.equal(health.imageQueueParked, true);
+  assert.equal(health.nextMaintenanceAt, null);
+  assert.equal(health.database.lastObservedState, "ok");
+  assert.equal(parent.queries, queries);
+  assert.ok(parent.logs.some(log => log.reason === "startup"));
+  assert.ok(parent.logs.every(log => !JSON.stringify(log).match(/leaseToken|cookie|password|guest:test/)));
+});
+
+test("a submission during an in-flight empty claim cannot be stranded", async () => {
+  const parent = await parentHarness(); await parent.advance(10_000);
+  const claims = parent.claims, release = parent.pauseNextClaim();
+  await parent.request(); await parent.advance(2_500);
+  parent.enqueue(); await parent.request(); await parent.advance(2_000);
+  release(); await parent.advance(10_000);
+  assert.ok(parent.claims >= claims + 3, "finish the stale empty claim, process the new work, then confirm drain");
+});
+
+
+test("database failure backs off and recovers without new traffic", async () => {
+  const parent = await parentHarness({ pendingRetryMs: 15_000 });
+  await parent.advance(10_000); parent.setOffline(true);
+  const before = parent.queries;
+  await parent.advance(25_000);
+  assert.equal((await parent.health()).database.lastObservedState, "error");
+  assert.ok(parent.queries - before < 10, "failure recovery must not spin on an overdue row");
+  parent.setOffline(false); await parent.advance(60_000);
+  assert.equal(parent.processed, 1);
+  assert.equal((await parent.health()).database.lastObservedState, "ok");
 });

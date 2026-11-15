@@ -28,7 +28,7 @@ const pool = new Pool(databasePoolOptions(databaseUrl, 2, process.env, {
   // Neon compute can need a few seconds to wake from suspension; this long-lived worker can wait.
   connectionTimeoutMillis: 10_000,
 }));
-pool.on("error", () => undefined);
+pool.on("error", error => recordDatabaseFailure(error));
 const imageStorage = createImageStorage();
 
 let billingConfig;
@@ -74,6 +74,7 @@ let imageReady = false;
 let imagePollTimer;
 let imagePollAt = 0;
 let imagePollInFlight = false;
+let imagePollRequested = false;
 let imageChildClosing = false;
 let childRestartAttempt = 0;
 // Opt-in only: keep the already-validated worker admission gate open during idle model unload.
@@ -84,6 +85,27 @@ let imageChildIdleStopping = false;
 let imageIdleSince = 0;
 let imageCircuitOpen = false;
 let lastDbOkAt = 0;
+let lastDbFailureAt = 0;
+let lastDbFailureCode = null;
+let lastDbObservation = "unknown";
+const wakeCounts = {};
+const wakeLogAt = {};
+
+function recordDatabaseFailure(error) {
+  const code = typeof error?.code === "string" ? error.code : "";
+  if (!error?.severity && !/^(ECONN|EPIPE|ETIMEDOUT|EHOST|ENET|57P01|53000)/.test(code)) return;
+  lastDbObservation = "error";
+  lastDbFailureAt = Date.now();
+  lastDbFailureCode = /^[A-Z0-9_]{1,20}$/.test(code) ? code : "database_error";
+}
+
+function recordWake(reason) {
+  wakeCounts[reason] = (wakeCounts[reason] ?? 0) + 1;
+  if (!wakeLogAt[reason] || Date.now() - wakeLogAt[reason] >= 5_000) {
+    wakeLogAt[reason] = Date.now();
+    console.log(JSON.stringify({ event: "parent_wake", reason, count: wakeCounts[reason] }));
+  }
+}
 let lastHeartbeatAt = 0;
 let lastKickTickAt = 0;
 
@@ -113,14 +135,16 @@ function scheduleImagePoll(delayMs = 30_000) {
 
 // A work signal advances an existing deadline, never postpones it.
 function resetImagePoll() {
+  imagePollRequested = true;
   clearTimeout(imageIdleTimer);
   imageIdleTimer = undefined;
   scheduleImagePoll(IMAGE_POLL_FAST_MS);
 }
 
-function wake({ image = false, billing = false, sponsorship = false } = {}) {
+function wake({ image = false, billing = false, sponsorship = false, reason = "request" } = {}) {
   if (closing) return;
   maintenanceRevision++;
+  recordWake(reason);
   if (image) resetImagePoll();
   requestedBilling ||= billing;
   requestedSponsorship ||= sponsorship;
@@ -183,6 +207,7 @@ async function startImageChild() {
     if (message.type === "work_finished" && imageInFlight && message.id === imageInFlight.id && message.leaseToken === imageInFlight.leaseToken) {
       clearImageWorkTimeout(imageInFlight);
       imageInFlight = null;
+      recordWake("image_completion");
       scheduleImagePoll(5_000);
     }
   });
@@ -224,7 +249,9 @@ async function startImageChild() {
 }
 
 async function pollImageQueue() {
-  if (imagePollInFlight || closing) return;
+  if (closing) return;
+  if (imagePollInFlight) { imagePollRequested = true; return; }
+  imagePollRequested = false;
   imagePollInFlight = true;
   try {
     if (imageChildIdleStopping) {
@@ -237,7 +264,7 @@ async function pollImageQueue() {
         EXISTS (SELECT 1 FROM image_jobs WHERE state = 'queued' AND due_at <= now())
         OR EXISTS (SELECT 1 FROM image_renders WHERE state = 'queued')
       ) AS has_work`);
-      lastDbOkAt = Date.now();
+      lastDbOkAt = Date.now(); lastDbObservation = "ok";
       if (pending.rows[0]?.has_work) {
           await startImageChild();
         scheduleImagePoll(IMAGE_POLL_FAST_MS);
@@ -251,23 +278,27 @@ async function pollImageQueue() {
       return;
     }
     const work = await claimNextImageWork({ pool });
-    lastDbOkAt = Date.now();
+    lastDbOkAt = Date.now(); lastDbObservation = "ok";
     if (!work) {
+      console.log(JSON.stringify({ event: "image_queue_check", foundWork: false }));
       if (!imageIdleSince) imageIdleSince = Date.now();
       scheduleIdleUnload();
       await schedulePendingMaintenance();
       return;
     }
+    console.log(JSON.stringify({ event: "image_queue_check", foundWork: true }));
     clearTimeout(imageIdleTimer);
     imageIdleTimer = undefined;
     imageIdleSince = 0;
     imageInFlight = { ...work, timeout: undefined };
     imageChild.send({ type: "process", kind: work.kind, id: work.id, leaseToken: work.leaseToken });
     imageInFlight.timeout = setTimeout(() => void expireHungImageWork(work), 90_000);
-  } catch {
+  } catch (error) {
+    recordDatabaseFailure(error);
     scheduleImagePoll(30_000);
   } finally {
     imagePollInFlight = false;
+    if (imagePollRequested) scheduleImagePoll(IMAGE_POLL_FAST_MS);
   }
 }
 
@@ -280,7 +311,8 @@ function heartbeat() {
      ON CONFLICT (singleton) DO UPDATE SET
        parent_heartbeat_at = now(), safe_version = EXCLUDED.safe_version, updated_at = now()`,
     [safeVersion],
-  ).then(() => { lastDbOkAt = lastHeartbeatAt = Date.now(); })
+  ).then(() => { lastDbOkAt = lastHeartbeatAt = Date.now(); lastDbObservation = "ok"; })
+    .catch(error => { recordDatabaseFailure(error); throw error; })
     .finally(() => { heartbeatPromise = undefined; });
   return heartbeatPromise;
 }
@@ -294,7 +326,7 @@ function scheduleMaintenance(delayMs, reason = "retry") {
   maintenanceTimerReason = reason;
   maintenanceTimer = setTimeout(() => {
     maintenanceTimer = undefined;
-    if (reason !== "request") resetImagePoll();
+    if (reason !== "request") { recordWake(reason); resetImagePoll(); }
     void tick({ requestedOnly: reason === "request" });
   }, at - Date.now());
 }
@@ -309,6 +341,7 @@ async function schedulePendingMaintenance() {
     cleanupNotBefore: lastCleanupAt + 5 * 60_000,
     reconciliationNotBefore: lastReconciliationAt + 60 * 60_000,
   });
+  lastDbOkAt = Date.now(); lastDbObservation = "ok";
   if (revision === maintenanceRevision && maintenanceTimerReason === "deadline") {
     clearTimeout(maintenanceTimer);
     maintenanceTimer = undefined;
@@ -327,29 +360,34 @@ async function tick({ requestedOnly = false } = {}) {
   lastKickTickAt = Date.now();
   tickInFlight = true;
   const now = new Date();
+  let workCount = 0, cycleOk = false;
   try {
-    // The heartbeat piggybacks on wake cycles (traffic or sweep) instead of a fixed 30s timer.
+    // Refresh on actual deadline/recovery work, never on a fixed idle timer.
     if (!requestedOnly && now.getTime() - lastHeartbeatAt >= 60_000) {
       await heartbeat().catch(() => undefined);
     }
-    if (billing) await processBillingInbox({ pool, provider, config: billingConfig, now });
+    if (billing) { const result = await processBillingInbox({ pool, provider, config: billingConfig, now }); workCount += result?.claimed ?? 0; }
     if (!requestedOnly) await expireStaleImageLeases({ pool, now, limit: 10 }).catch(() => undefined);
     if (!requestedOnly && now.getTime() - lastReconciliationAt >= 60 * 60_000) {
-      await reconcileStaleSubscriptions({ pool, provider, config: billingConfig, now, limit: 50 });
+      const result = await reconcileStaleSubscriptions({ pool, provider, config: billingConfig, now, limit: 50 });
+      workCount += result?.checked ?? 0;
       lastReconciliationAt = now.getTime();
     }
     if (!requestedOnly && now.getTime() - lastCleanupAt >= 5 * 60_000) {
       await pruneBillingRows(pool, { now, limit: 100 });
       await pool.query("UPDATE checkout_attempts SET status = 'expired', checkout_url = NULL, updated_at = now() WHERE status = 'pending' AND expires_at <= now()");
-      await runImageMaintenance({ pool, storage: imageStorage, now, limit: 100 });
+      const cleanup = await runImageMaintenance({ pool, storage: imageStorage, now, limit: 100 });
+      workCount += cleanup?.processedItems ?? 0;
       lastCleanupAt = now.getTime();
     }
     if (!imageChild && !imageChildKnownWarm && !imageChildClosing) void startImageChild();
     if (sponsorship) void sponsorshipMaintenance();
     maintenanceFailureCount = 0;
     maintenanceRetryAt = 0;
-    lastDbOkAt = Date.now();
-  } catch {
+    lastDbOkAt = Date.now(); lastDbObservation = "ok";
+    cycleOk = true;
+  } catch (error) {
+    recordDatabaseFailure(error);
     const delays = [15_000, 30_000, 60_000];
     const retryDelay = delays[Math.min(maintenanceFailureCount, delays.length - 1)];
     maintenanceFailureCount += 1;
@@ -358,7 +396,8 @@ async function tick({ requestedOnly = false } = {}) {
     try {
       if (maintenanceRetryAt > Date.now()) scheduleMaintenance(maintenanceRetryAt - Date.now());
       else await schedulePendingMaintenance();
-    } catch { scheduleMaintenance(30_000); }
+    } catch (error) { recordDatabaseFailure(error); scheduleMaintenance(30_000); cycleOk = false; }
+    console.log(JSON.stringify({ event: "parent_maintenance", reason: requestedOnly ? "request" : "deadline_or_recovery", workCount, ok: cycleOk, elapsedMs: Date.now() - now.getTime() }));
     tickInFlight = false;
   }
 }
@@ -396,6 +435,16 @@ const server = createServer(async (request, response) => {
     lastDbOkAgoMs: lastDbOkAt ? Date.now() - lastDbOkAt : null,
     idleSweepMs: null,
     uptimeSec: Math.round(process.uptime()),
+    processAlive: !closing,
+    database: {
+      lastObservedState: lastDbObservation,
+      lastSuccessAt: lastDbOkAt ? new Date(lastDbOkAt).toISOString() : null,
+      lastFailureAt: lastDbFailureAt ? new Date(lastDbFailureAt).toISOString() : null,
+      lastFailureCode: lastDbFailureCode,
+    },
+    imageQueueParked: !imagePollTimer && !imagePollInFlight && !imageInFlight,
+    nextMaintenanceAt: maintenanceTimer ? new Date(maintenanceTimerAt).toISOString() : null,
+    wakeCounts: { ...wakeCounts },
   }));
 });
 
@@ -429,6 +478,7 @@ async function sponsorshipMaintenance() {
   }
 }
 
+recordWake("startup");
 void tick();
 void sponsorshipMaintenance();
 
