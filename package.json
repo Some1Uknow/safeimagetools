@@ -34,7 +34,7 @@
     "dev:premium": "node --env-file-if-exists=.env.google.local --experimental-strip-types scripts/dev-premium.mjs",
     "dev:ux-review": "node --experimental-strip-types scripts/dev-ux-review.mjs",
     "dev:premium:worker": "node --experimental-strip-types background-service/index.mjs",
-    "test:monetization": "node --experimental-strip-types --test tests/premium/monetization.test.mjs tests/premium/batch-task-migration.test.mjs",
+    "test:monetization": "node --experimental-strip-types --test tests/premium/monetization.test.mjs tests/premium/batch-task-migration.test.mjs tests/premium/maintenance-deadlines.test.mjs",
     "test:premium:01": "node --experimental-strip-types --test tests/premium/01.test.mjs",
     "test:e2e:premium:01": "node --experimental-strip-types tests/premium/01.e2e.mjs",
     "test:premium:02": "node --experimental-strip-types --test tests/premium/02.test.mjs",

@@ -49,7 +49,7 @@ test("parent health endpoint stays database-free and the parent survives a dead 
     assert.equal(body.imageReady, false);
     assert.equal(typeof body.imageCircuitOpen, "boolean");
     assert.equal(body.lastDbOkAgoMs, null, "no successful database round trip happened");
-    assert.ok(Number.isInteger(body.idleSweepMs));
+    assert.equal(body.idleSweepMs, null, "empty periodic sweeps are disabled");
     const other = await fetch(`http://127.0.0.1:${port}/nope`, { signal: AbortSignal.timeout(5_000) });
     assert.equal(other.status, 404);
   } finally {
@@ -60,12 +60,15 @@ test("parent health endpoint stays database-free and the parent survives a dead 
 
 // Run the real parent loop with a virtual clock and boundary fakes. This exercises
 // request/timer ordering without models, provider calls, or ten-minute sleeps.
-async function parentHarness() {
+async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued = 0 } = {}) {
   const { readFile } = await import("node:fs/promises");
   const { runInNewContext } = await import("node:vm");
   const { EventEmitter } = await import("node:events");
+  const { nextMaintenanceDelay } = await import("../../background-service/maintenance-deadlines.mjs");
   const policy = await import("../../background-service/image-idle-policy.mjs");
   let now = 1_000_000, heartbeatAt = 0, handler, claims = 0, retryAt = null, processed = 0, queries = 0;
+  if (pendingRetryMs !== null) retryAt = now + pendingRetryMs;
+  let kills = 0;
   const timers = new Map(); let timerId = 0;
   const timer = (fn, delay, interval = false) => { const id = ++timerId; timers.set(id, { fn, at: now + delay, delay, interval }); return id; };
   const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
@@ -78,16 +81,20 @@ async function parentHarness() {
       return { rows: [{ image_circuit_open: false, cost_breach: false }], rowCount: 0 };
     },
   };
-  const child = new EventEmitter(); child.connected = true; child.kill = () => {}; child.send = () => {};
   class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } }
   const dependencies = {
-    ...policy, Date: ClockDate, URL, console,
-    process: { env: { DATABASE_URL: "postgresql://test@127.0.0.1/test", NODE_ENV: "test" }, stdout: { write() {} }, once() {}, uptime: () => 1 },
+    ...policy, nextMaintenanceDelay, Date: ClockDate, URL, console,
+    process: { env: { DATABASE_URL: "postgresql://test@127.0.0.1/test", NODE_ENV: "test", PREMIUM_IMAGE_IDLE_SLEEP_MS: idleSleepMs }, stdout: { write() {} }, once() {}, uptime: () => 1 },
     setTimeout: (fn, ms) => timer(fn, ms), clearTimeout: id => timers.delete(id),
     setInterval: (fn, ms) => timer(fn, ms, true), clearInterval: id => timers.delete(id),
     pg: { Pool: function () { return pool; } }, databasePoolOptions: () => ({}),
     readFile: async () => { throw Error("no manifest in harness"); }, fileURLToPath: url => url.pathname,
-    fork: () => { queueMicrotask(() => child.emit("message", { type: "ready" })); return child; },
+    fork: () => {
+      const child = new EventEmitter(); child.connected = true;
+      child.kill = () => { kills++; child.connected = false; child.emit("exit", 0, null); };
+      child.send = work => timer(() => child.emit("message", { ...work, type: "work_finished" }), 100);
+      queueMicrotask(() => child.emit("message", { type: "ready" })); return child;
+    },
     createImageStorage: () => ({}), createDodoClient: () => ({}), getPremiumBillingConfig: () => ({}),
     createApiGateway: (_env, hooks = {}) => async (_request, response) => {
       await hooks.beforeHandle?.();
@@ -96,7 +103,7 @@ async function parentHarness() {
     },
     createServer: callback => { handler = callback; return { once() {}, off() {}, listen(_port, _host, done) { done(); } }; },
     startResourceMetrics: () => () => {},
-    claimNextImageWork: async () => { claims++; return null; },
+    claimNextImageWork: async () => { claims++; return queued-- > 0 ? { kind: "job", id: "test", leaseToken: "test-lease" } : null; },
     expireStaleImageLeases: async () => {}, failImageLease: async () => {},
     reconcileStaleSubscriptions: async () => {}, pruneBillingRows: async () => {}, runImageMaintenance: async () => {},
     processBillingInbox: async () => { if (retryAt !== null && now >= retryAt) { processed++; retryAt = null; } return {}; },
@@ -106,7 +113,7 @@ async function parentHarness() {
   await runInNewContext(`(async () => { ${source} })()`, dependencies);
   await flush();
   return {
-    get queries() { return queries; },
+    get queries() { return queries; }, get kills() { return kills; },
     get claims() { return claims; }, get processed() { return processed; },
     setRetry(ms) { retryAt = now + ms; },
     async request() { const response = {}; await handler({ url: "/api/image/jobs" }, response); await flush(); return response.statusCode; },
@@ -152,4 +159,37 @@ test("empty queues become silent and an idle sweep preserves long poll gaps", as
   const afterSweep = parent.queries;
   await parent.advance(10 * 60_000);
   assert.equal(parent.queries, afterSweep, "an empty idle sweep must not restart rapid database polling");
+});
+
+test("an empty parent stays parked for twenty-four hours", async () => {
+  const parent = await parentHarness();
+  await parent.advance(10_000);
+  const queries = parent.queries;
+  await parent.advance(24 * 60 * 60_000);
+  assert.equal(parent.queries, queries, "neither an empty poll nor a fixed sweep may wake PostgreSQL");
+});
+
+
+test("startup recovers an outstanding retry without any traffic", async () => {
+  const parent = await parentHarness({ pendingRetryMs: 15_000 });
+  await parent.advance(16_000);
+  assert.equal(parent.processed, 1);
+});
+
+test("native idle unload uses memory only and leaves the queue parked", async () => {
+  const parent = await parentHarness({ idleSleepMs: "60000" });
+  await parent.advance(10_000);
+  const queries = parent.queries;
+  await parent.advance(120_000);
+  assert.equal(parent.kills, 1);
+  assert.equal(parent.queries, queries);
+});
+
+test("startup drains queued work then parks", async () => {
+  const parent = await parentHarness({ queued: 1 });
+  await parent.advance(10_000);
+  assert.ok(parent.claims >= 2, "claim the recovered job and confirm the queue drained");
+  const queries = parent.queries;
+  await parent.advance(24 * 60 * 60_000);
+  assert.equal(parent.queries, queries);
 });
