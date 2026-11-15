@@ -82,3 +82,18 @@ test("trusted requests await readiness before admission; rejected requests never
   assert.equal(wakes, 1);
   assert.equal(completions, 1);
 });
+
+test("wake policy separates admission, work writes, reads and rejected requests", async () => {
+  const { needsImageHeartbeat, requestWake } = await import("../background-service/api-wake-policy.mjs");
+  assert.equal(needsImageHeartbeat({ path: "/api/images/create", method: "POST" }), true);
+  assert.equal(needsImageHeartbeat({ path: "/api/billing/plans", method: "GET" }), false);
+  for (const path of ["/api/billing/plans", "/api/images/status", "/api/auth/get-session", "/api/not-a-route"]) {
+    assert.equal(requestWake({ path, method: "GET", status: 200 }), null);
+  }
+  assert.equal(requestWake({ path: "/api/images/submit", method: "POST", status: 403 }), null);
+  assert.equal(requestWake({ path: "/api/not-a-route", method: "POST", status: 200 }), null);
+  assert.deepEqual(requestWake({ path: "/api/images/submit", method: "POST", status: 200 }), { reason: "image_write", image: true });
+  assert.deepEqual(requestWake({ path: "/api/images/create", method: "POST", status: 201 }), { reason: "image_write", image: false });
+  assert.deepEqual(requestWake({ path: "/api/dodo-webhook", method: "POST", status: 200 }), { reason: "webhook", billing: true, sponsorship: true });
+  assert.equal(requestWake({ path: "/api/sponsorship/home-slots", method: "POST", status: 200 }).sponsorship, false);
+});

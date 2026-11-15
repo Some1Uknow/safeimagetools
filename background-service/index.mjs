@@ -10,6 +10,7 @@ import { claimNextImageWork, expireStaleImageLeases, failImageLease } from "../a
 import { createImageStorage } from "../api/_lib/image-storage.ts";
 import { processBillingInbox, pruneBillingRows, reconcileStaleSubscriptions } from "./maintenance.mjs";
 import { runImageMaintenance } from "./image-maintenance.mjs";
+import { needsImageHeartbeat, requestWake } from "./api-wake-policy.mjs";
 import { nextMaintenanceDelay } from "./maintenance-deadlines.mjs";
 import { createApiGateway } from "./api-gateway.mjs";
 import { startResourceMetrics } from "./resource-metrics.mjs";
@@ -61,6 +62,8 @@ let maintenanceTimerAt = 0;
 let imageIdleTimer;
 let maintenanceRevision = 0;
 let maintenanceTimerReason;
+let requestedBilling = false;
+let requestedSponsorship = false;
 let lastCleanupAt = 0;
 let lastReconciliationAt = 0;
 let maintenanceFailureCount = 0;
@@ -115,10 +118,12 @@ function resetImagePoll() {
   scheduleImagePoll(IMAGE_POLL_FAST_MS);
 }
 
-function wake() {
+function wake({ image = false, billing = false, sponsorship = false } = {}) {
   if (closing) return;
   maintenanceRevision++;
-  resetImagePoll();
+  if (image) resetImagePoll();
+  requestedBilling ||= billing;
+  requestedSponsorship ||= sponsorship;
   scheduleMaintenance(Math.max(0, 5_000 - (Date.now() - lastKickTickAt)), "request");
 }
 
@@ -289,8 +294,8 @@ function scheduleMaintenance(delayMs, reason = "retry") {
   maintenanceTimerReason = reason;
   maintenanceTimer = setTimeout(() => {
     maintenanceTimer = undefined;
-    resetImagePoll();
-    void tick();
+    if (reason !== "request") resetImagePoll();
+    void tick({ requestedOnly: reason === "request" });
   }, at - Date.now());
 }
 
@@ -311,32 +316,36 @@ async function schedulePendingMaintenance() {
   if (delay !== null) scheduleMaintenance(delay, "deadline");
 }
 
-async function tick() {
+async function tick({ requestedOnly = false } = {}) {
   if (closing) return;
-  if (tickInFlight) { scheduleMaintenance(1_000); return; }
+  if (tickInFlight) { scheduleMaintenance(1_000, requestedOnly ? "request" : "retry"); return; }
   if (Date.now() < maintenanceRetryAt) { scheduleMaintenance(maintenanceRetryAt - Date.now()); return; }
+  const billing = !requestedOnly || requestedBilling;
+  const sponsorship = !requestedOnly || requestedSponsorship;
+  requestedBilling = false;
+  requestedSponsorship = false;
   lastKickTickAt = Date.now();
   tickInFlight = true;
   const now = new Date();
   try {
     // The heartbeat piggybacks on wake cycles (traffic or sweep) instead of a fixed 30s timer.
-    if (now.getTime() - lastHeartbeatAt >= 60_000) {
+    if (!requestedOnly && now.getTime() - lastHeartbeatAt >= 60_000) {
       await heartbeat().catch(() => undefined);
     }
-    await processBillingInbox({ pool, provider, config: billingConfig, now });
-    await expireStaleImageLeases({ pool, now, limit: 10 }).catch(() => undefined);
-    if (now.getTime() - lastReconciliationAt >= 60 * 60_000) {
+    if (billing) await processBillingInbox({ pool, provider, config: billingConfig, now });
+    if (!requestedOnly) await expireStaleImageLeases({ pool, now, limit: 10 }).catch(() => undefined);
+    if (!requestedOnly && now.getTime() - lastReconciliationAt >= 60 * 60_000) {
       await reconcileStaleSubscriptions({ pool, provider, config: billingConfig, now, limit: 50 });
       lastReconciliationAt = now.getTime();
     }
-    if (now.getTime() - lastCleanupAt >= 5 * 60_000) {
+    if (!requestedOnly && now.getTime() - lastCleanupAt >= 5 * 60_000) {
       await pruneBillingRows(pool, { now, limit: 100 });
       await pool.query("UPDATE checkout_attempts SET status = 'expired', checkout_url = NULL, updated_at = now() WHERE status = 'pending' AND expires_at <= now()");
       await runImageMaintenance({ pool, storage: imageStorage, now, limit: 100 });
       lastCleanupAt = now.getTime();
     }
     if (!imageChild && !imageChildKnownWarm && !imageChildClosing) void startImageChild();
-    void sponsorshipMaintenance();
+    if (sponsorship) void sponsorshipMaintenance();
     maintenanceFailureCount = 0;
     maintenanceRetryAt = 0;
     lastDbOkAt = Date.now();
@@ -357,10 +366,13 @@ async function tick() {
 const apiGateway = createApiGateway(process.env, {
   // Admission checks the persisted heartbeat. Await its refresh before the first
   // trusted request after idle; keep the existing readiness and circuit checks.
-  beforeHandle: async () => {
-    if (Date.now() - lastHeartbeatAt >= 60_000) await heartbeat();
+  beforeHandle: async request => {
+    if (needsImageHeartbeat(request) && Date.now() - lastHeartbeatAt >= 60_000) await heartbeat();
   },
-  afterHandle: wake,
+  afterHandle: request => {
+    const work = requestWake(request);
+    if (work) wake(work);
+  },
 });
 const stopResourceMetrics = startResourceMetrics();
 const server = createServer(async (request, response) => {

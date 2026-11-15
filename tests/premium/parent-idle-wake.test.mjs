@@ -20,7 +20,13 @@ test("parent health endpoint stays database-free and the parent survives a dead 
       SPONSOR_RUNTIME_ENABLED: "",
       PREMIUM_IMAGE_IDLE_SLEEP_MS: "",
       PREMIUM_IDLE_SWEEP_MS: "",
-      RAILWAY_API_ENABLED: "",
+      RAILWAY_API_ENABLED: "1",
+      API_PROXY_SECRET: "test-parent-proxy-secret-0000000000000000000",
+      BETTER_AUTH_URL: `http://127.0.0.1:${port}`,
+      BETTER_AUTH_SECRET: "test-parent-auth-secret-000000000000000000000",
+      TEST_DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:1/safeimagetools_test?application_name=premium-test",
+      GOOGLE_CLIENT_ID: "test-client",
+      GOOGLE_CLIENT_SECRET: "test-secret",
       PREMIUM_RESOURCE_METRICS: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -52,6 +58,15 @@ test("parent health endpoint stays database-free and the parent survives a dead 
     assert.equal(body.idleSweepMs, null, "empty periodic sweeps are disabled");
     const other = await fetch(`http://127.0.0.1:${port}/nope`, { signal: AbortSignal.timeout(5_000) });
     assert.equal(other.status, 404);
+    const plans = await fetch(`http://127.0.0.1:${port}/api/billing/plans`, {
+      headers: { "x-sit-proxy-secret": "test-parent-proxy-secret-0000000000000000000" },
+      signal: AbortSignal.timeout(5_000),
+    });
+    assert.equal(plans.status, 200, "anonymous pricing remains available with the database offline");
+    const prices = (await plans.json()).data;
+    assert.equal(prices.plans.monthly.amountCents, 199);
+    assert.equal(prices.creditPacks.max.credits, 75);
+    assert.equal(prices.checkoutEnabled, false);
   } finally {
     child.kill("SIGTERM");
     await new Promise((resolve) => child.once("exit", resolve));
@@ -64,6 +79,7 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
   const { readFile } = await import("node:fs/promises");
   const { runInNewContext } = await import("node:vm");
   const { EventEmitter } = await import("node:events");
+  const wakePolicy = await import("../../background-service/api-wake-policy.mjs");
   const { nextMaintenanceDelay } = await import("../../background-service/maintenance-deadlines.mjs");
   const policy = await import("../../background-service/image-idle-policy.mjs");
   let now = 1_000_000, heartbeatAt = 0, handler, claims = 0, retryAt = null, processed = 0, queries = 0;
@@ -83,7 +99,7 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
   };
   class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } }
   const dependencies = {
-    ...policy, nextMaintenanceDelay, Date: ClockDate, URL, console,
+    ...policy, ...wakePolicy, nextMaintenanceDelay, Date: ClockDate, URL, console,
     process: { env: { DATABASE_URL: "postgresql://test@127.0.0.1/test", NODE_ENV: "test", PREMIUM_IMAGE_IDLE_SLEEP_MS: idleSleepMs }, stdout: { write() {} }, once() {}, uptime: () => 1 },
     setTimeout: (fn, ms) => timer(fn, ms), clearTimeout: id => timers.delete(id),
     setInterval: (fn, ms) => timer(fn, ms, true), clearInterval: id => timers.delete(id),
@@ -96,10 +112,11 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
       queueMicrotask(() => child.emit("message", { type: "ready" })); return child;
     },
     createImageStorage: () => ({}), createDodoClient: () => ({}), getPremiumBillingConfig: () => ({}),
-    createApiGateway: (_env, hooks = {}) => async (_request, response) => {
-      await hooks.beforeHandle?.();
-      response.statusCode = now - heartbeatAt <= 90_000 ? 200 : 503;
-      await hooks.afterHandle?.();
+    createApiGateway: (_env, hooks = {}) => async (request, response) => {
+      const meta = { path: request.url, method: request.method };
+      await hooks.beforeHandle?.(meta);
+      response.statusCode = !request.url.startsWith("/api/images/") || now - heartbeatAt <= 90_000 ? 200 : 503;
+      await hooks.afterHandle?.({ ...meta, status: response.statusCode });
     },
     createServer: callback => { handler = callback; return { once() {}, off() {}, listen(_port, _host, done) { done(); } }; },
     startResourceMetrics: () => () => {},
@@ -116,7 +133,7 @@ async function parentHarness({ idleSleepMs = "", pendingRetryMs = null, queued =
     get queries() { return queries; }, get kills() { return kills; },
     get claims() { return claims; }, get processed() { return processed; },
     setRetry(ms) { retryAt = now + ms; },
-    async request() { const response = {}; await handler({ url: "/api/image/jobs" }, response); await flush(); return response.statusCode; },
+    async request(path = "/api/images/submit", method = "POST") { const response = {}; await handler({ url: path, method }, response); await flush(); return response.statusCode; },
     async advance(ms) {
       const target = now + ms;
       while (true) {
@@ -192,4 +209,16 @@ test("startup drains queued work then parks", async () => {
   const queries = parent.queries;
   await parent.advance(24 * 60 * 60_000);
   assert.equal(parent.queries, queries);
+});
+
+
+test("read-only and unknown requests leave an empty parent parked", async () => {
+  const parent = await parentHarness(); await parent.advance(120_000);
+  const queries = parent.queries, claims = parent.claims;
+  for (const path of ["/api/billing/plans", "/api/auth/get-session", "/api/not-a-route"]) {
+    assert.equal(await parent.request(path, "GET"), 200);
+  }
+  await parent.advance(60_000);
+  assert.equal(parent.queries, queries);
+  assert.equal(parent.claims, claims);
 });
