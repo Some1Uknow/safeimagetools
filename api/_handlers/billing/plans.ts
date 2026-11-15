@@ -13,7 +13,7 @@ export default async function plansRoute(request: IncomingMessage, response: Ser
   }
   let user: { id: string; emailVerified: boolean } | null = null;
   try {
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    const session = request.headers.cookie ? await auth.api.getSession({ headers: fromNodeHeaders(request.headers) }) : null;
     if (session) user = { id: session.user.id, emailVerified: session.user.emailVerified };
   } catch {
     // Pricing remains readable during an auth/database outage; checkout stays hidden.
