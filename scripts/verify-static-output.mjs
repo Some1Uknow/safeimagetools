@@ -865,7 +865,7 @@ for (const { route, file } of pageEntries) {
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
   assertNoAdSense(html);
-  assert.doesNotMatch(html, /iLoveIMG|iLuvImage/, route + " still exposes a previous brand spelling");
+  assert.doesNotMatch(html, /iLuvImage/, route + " still exposes the obsolete iLuvImage name");
   if (route !== "/" && !batchRoutes.includes(route)) {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
   }
@@ -1154,7 +1154,7 @@ for (const route of ["/", ...expectedToolRoutes, ...guideRoutes, ...trustRoutes]
     "llms.txt is missing Markdown link for " + route,
   );
 }
-assert.doesNotMatch(llms, /iLoveIMG|iLuvImage/);
+assert.doesNotMatch(llms, /iLuvImage/);
 assert.doesNotMatch(llms, /raghav\.codes/i);
 assert.match(llms, /Most tools process images on your device/);
 assert.match(llms, /Background removal and blur upload supported photos securely for processing on the server under a 24-hour retention and deletion policy/);

@@ -45,4 +45,9 @@ export const guideCovers: Record<string, { image: string; category: GuideCategor
   "image-tools-for-freelancers": { image: "freelance", category: "Photo edits" },
   "how-to-resize-a-signature-image": { image: "signature", category: "Size & framing" },
   "how-to-prepare-a-cv-headshot": { image: "headshot", category: "Size & framing" },
+  "iloveimg-ai-image-detector": { image: "compare", category: "Privacy" },
+  "iloveimg-remove-exif": { image: "metadata", category: "Privacy" },
+  "iloveimg-compress-image-to-100kb": { image: "kb100", category: "Size & framing" },
+  "iloveimg-redact-image": { image: "redact", category: "Privacy" },
+  "iloveimg-favicon-generator": { image: "formats", category: "File formats" },
 };

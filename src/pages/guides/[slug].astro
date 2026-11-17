@@ -19,16 +19,98 @@ const example = [
 const relatedGuides = articles.filter((other) => other.slug !== guide.slug && other.relatedTools.some((tool) => guide.relatedTools.includes(tool))).slice(0, 3);
 const linksToFramingGuide = guide.relatedTools.some((tool) => tool === "resize-image" || tool === "crop-image" || tool === "square-image");
 
+type GuideParagraphBlock = { type: "p"; text: string };
+type GuideListBlock = { type: "ol" | "ul"; items: string[] };
+type GuideTableBlock = { type: "table"; headers: string[]; rows: string[][] };
+type GuideBlock = GuideParagraphBlock | GuideListBlock | GuideTableBlock;
+
+function assertGuideHref(href: string, where: string) {
+  const sitePath = /^\/(?!\/)[A-Za-z0-9/_-]*$/.test(href) && !href.includes("//");
+  const httpsUrl = /^https:\/\/(?:[A-Za-z0-9-]+\.)*[A-Za-z0-9-]+(?:\/[A-Za-z0-9._~/-]*)?$/.test(href);
+  const httpsRest = httpsUrl ? href.slice("https://".length) : "";
+  if ((!sitePath && !httpsUrl) || href.includes("..") || href.includes("@") || httpsRest.includes("//")) {
+    throw new Error(`Unsupported href in ${where}`);
+  }
+}
+
+function assertGuideInlineHtml(value: string, where: string) {
+  const tagPattern = /<\/?([a-z]+)([^<>]*)>/gi;
+  if (/javascript\s*:/i.test(value) || /vbscript\s*:/i.test(value) || /\son[a-z]+\s*=/i.test(value)) {
+    throw new Error(`Unsafe HTML in ${where}`);
+  }
+  const tags = [...value.matchAll(tagPattern)];
+  tagPattern.lastIndex = 0;
+  if (/[<>]/.test(value.replace(tagPattern, ""))) throw new Error(`Unparsed HTML in ${where}`);
+  const stack: string[] = [];
+  for (const match of tags) {
+    const name = match[1].toLowerCase();
+    const attrs = match[2] ?? "";
+    const closing = match[0].startsWith("</");
+    if (name !== "a" && name !== "strong" && name !== "em" && name !== "code") throw new Error(`Unsupported tag <${name}> in ${where}`);
+    if (closing) {
+      if (attrs.trim()) throw new Error(`Unexpected attributes on </${name}> in ${where}`);
+      if (stack.pop() !== name) throw new Error(`Mismatched </${name}> in ${where}`);
+      continue;
+    }
+    if (name !== "a") {
+      if (attrs.trim()) throw new Error(`Unexpected attributes on <${name}> in ${where}`);
+      stack.push(name);
+      continue;
+    }
+    if (stack.includes("a")) throw new Error(`Nested anchor in ${where}`);
+    const attributePattern = /\s([a-z]+)\s*=\s*"([^"]*)"/gi;
+    const attributes = [...attrs.matchAll(attributePattern)];
+    attributePattern.lastIndex = 0;
+    if (attrs.replace(attributePattern, "").trim()) throw new Error(`Unexpected attribute syntax in ${where}`);
+    const names = attributes.map((attribute) => attribute[1].toLowerCase());
+    if (new Set(names).size !== names.length || !names.includes("href") || names.some((attribute) => attribute !== "href" && attribute !== "class")) {
+      throw new Error(`Anchor in ${where} needs one href and may include one class`);
+    }
+    const href = attributes.find((attribute) => attribute[1].toLowerCase() === "href")?.[2] ?? "";
+    assertGuideHref(href, where);
+    const className = attributes.find((attribute) => attribute[1].toLowerCase() === "class")?.[2];
+    if (className !== undefined && !/^[A-Za-z0-9 _-]+$/.test(className)) throw new Error(`Unsupported class in ${where}`);
+    stack.push(name);
+  }
+  if (stack.length > 0) throw new Error(`Unclosed <${stack[stack.length - 1]}> in ${where}`);
+}
+
+function isGuideBlock(value: unknown): value is GuideBlock {
+  if (!value || typeof value !== "object") return false;
+  const block = value as { type?: unknown; text?: unknown; items?: unknown; headers?: unknown; rows?: unknown };
+  if (block.type === "p") return typeof block.text === "string";
+  if (block.type === "ol" || block.type === "ul") return Array.isArray(block.items) && block.items.every((item) => typeof item === "string");
+  if (block.type !== "table") return false;
+  return Array.isArray(block.headers)
+    && block.headers.every((header) => typeof header === "string")
+    && Array.isArray(block.rows)
+    && block.rows.every((row) => Array.isArray(row) && row.every((cell) => typeof cell === "string"));
+}
+
+function guideBlocks(blocks: readonly unknown[], where: string): GuideBlock[] {
+  return blocks.map((block, index) => {
+    const label = `${where}[${index}]`;
+    if (!isGuideBlock(block)) throw new Error(`Invalid guide block in ${label}`);
+    if (block.type === "p") assertGuideInlineHtml(block.text, label);
+    if (block.type === "ol" || block.type === "ul") block.items.forEach((item, itemIndex) => assertGuideInlineHtml(item, `${label}[${itemIndex}]`));
+    if (block.type === "table") {
+      block.headers.forEach((header, headerIndex) => assertGuideInlineHtml(header, `${label} header ${headerIndex}`));
+      block.rows.forEach((row, rowIndex) => row.forEach((cell, cellIndex) => assertGuideInlineHtml(cell, `${label} cell ${rowIndex},${cellIndex}`)));
+    }
+    return block;
+  });
+}
+
 ---
 <SiteLayout title={guide.seoTitle} description={guide.description} canonicalPath={path}>
   <InfoPage sponsorship title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
     <GuideAttribution title={guide.title} description={guide.description} path={path} updated={updated} />
     <p class="text-base leading-7 text-[#343934]">{guide.answer}</p>
     <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={guide.tool.href}>{guide.tool.label}</a></p>
-    <section>
+    {"steps" in guide && guide.steps && guide.steps.length > 0 && <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">Steps</h2>
       <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{step}</li>)}</ol>
-    </section>
+    </section>}
     {guide.slug === "how-to-compress-an-image-to-100kb" && <GuideWorkedExample kind="compression" />}
     {"commands" in guide && guide.commands?.map((command) => <figure>
       <figcaption class="mb-2 text-sm">{command.label}</figcaption>
@@ -48,14 +130,33 @@ const linksToFramingGuide = guide.relatedTools.some((tool) => tool === "resize-i
       </div>
       <p class="mt-3 text-sm">{guide.exampleCaption}</p>
     </section>}
-    {guide.sections.map((section) => <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">{section.heading}</h2>
-      {section.paragraphs.map((paragraph) => <p class="mt-3">{paragraph}</p>)}
-    </section>)}
-    <section>
+    {guide.sections.map((section) => {
+      const blocks = "blocks" in section && Array.isArray(section.blocks) ? guideBlocks(section.blocks, `${guide.slug} / ${section.heading}`) : undefined;
+      return <section>
+        <h2 class="text-xl font-semibold text-[#1e211e]">{section.heading}</h2>
+        {blocks ? blocks.map((block) => {
+          if (block.type === "p") return <p class="mt-3" set:html={block.text}></p>;
+          if (block.type === "ol") return <ol class="mt-3 list-decimal space-y-2 pl-5">{block.items.map((item) => <li set:html={item}></li>)}</ol>;
+          if (block.type === "ul") return <ul class="mt-3 list-disc space-y-2 pl-5">{block.items.map((item) => <li set:html={item}></li>)}</ul>;
+          return <div class="mt-4 overflow-x-auto border border-[#dedfd9] bg-white">
+            <table class="w-full min-w-[28rem] border-collapse text-left text-sm text-[#555a54]">
+              <thead class="bg-[#f1f1ed] text-[#343934]">
+                <tr>{block.headers.map((header) => <th class="border-b border-[#dedfd9] px-3 py-2 font-medium" set:html={header}></th>)}</tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row) => <tr class="border-b border-[#e4e5df] last:border-b-0">
+                  {row.map((cell) => <td class="px-3 py-2 align-top" set:html={cell}></td>)}
+                </tr>)}
+              </tbody>
+            </table>
+          </div>;
+        }) : "paragraphs" in section && section.paragraphs.map((paragraph) => <p class="mt-3">{paragraph}</p>)}
+      </section>;
+    })}
+    {"questions" in guide && guide.questions && guide.questions.length > 0 && <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">More questions</h2>
       {guide.questions.map((item) => <div class="mt-5"><h3 class="font-semibold text-[#343934]">{item.question}</h3><p class="mt-2">{item.answer}</p></div>)}
-    </section>
+    </section>}
     {"sources" in guide && guide.sources?.length && <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">Sources</h2>
       <ul class="mt-3 list-disc space-y-2 pl-5">{guide.sources.map((source) => <li><a class="underline underline-offset-4" href={source.href}>{source.label}</a></li>)}</ul>
