@@ -1057,7 +1057,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "What the 100 KB target means for your image",
         paragraphs: [
-          "A successful compression result is at or below the target. This tool uses 1,024 bytes per KB: 50 KB is 51,200 bytes and 100 KB is 102,400 bytes. If the destination specifies a decimal byte cap, use a smaller custom target in the general compressor and inspect the actual downloaded bytes. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
+          "A successful compression result is at or below 100,000 bytes. That is a stricter ceiling than the general compressor's 100 KB preset, which uses 100 × 1,024 = 102,400 bytes. Check the downloaded byte count before you submit the file. If quality reduction at the original dimensions is not enough, the compressor can reduce pixel dimensions while keeping their proportions. Very small limits can make the image look softer or smaller, and some files may not be able to reach the limit.",
           "If a supported JPEG or WebP file is already under the target and you keep its existing format, it can be returned without recompression. Choosing another output format still requires encoding a new file.",
         ],
       },
@@ -1075,7 +1075,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
     faqs: [
       {
         question: "Will a successful result be 100 KB or less?",
-        answer: "Yes. The compressor only returns a successful result when its output is at or below the 100 KB target. If it cannot reach the limit, it reports that the target could not be met.",
+        answer: "Yes. The compressor only returns a successful result when its output is at or below 100,000 bytes. If it cannot reach the limit, it reports that the target could not be met.",
       },
       {
         question: "Why can a target-size compressor reduce image quality?",

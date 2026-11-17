@@ -2505,7 +2505,7 @@
     "title": "Can iLoveIMG Compress an Image to Exactly 100 KB?",
     "seoTitle": "Can iLoveIMG Compress an Image to 100 KB? | SafeImageTools",
     "description": "iLoveIMG's compressor has no target file size. What a 100 KB ceiling requires, how 100,000 and 102,400 bytes differ, and which ceiling the dedicated page uses.",
-    "summary": "iLoveIMG compresses automatically with no KB target. The dedicated page targets 100,000 bytes, and its own text also cites 102,400.",
+    "summary": "iLoveIMG compresses automatically with no KB target. The dedicated page targets 100,000 bytes; the general 100 KB preset uses 102,400.",
     "tool": {
       "href": "/compress-image-to-100kb",
       "label": "Open 100 KB image compressor"
@@ -2549,7 +2549,7 @@
           },
           {
             "type": "p",
-            "text": "SafeImageTools uses both readings, and they are different ceilings. The general compressor's 100 KB preset is 100 × 1,024, so the download may be as large as 102,400 bytes. The dedicated <a href=\"/compress-image-to-100kb\" class=\"underline underline-offset-4\">compress-image-to-100kb</a> page sets a 100,000-byte ceiling in the tool, and the site's static check expects that same 100,000-byte value on the page. The page text currently states both numbers. The section \"Check a 100 KB upload before submitting it\" says the limit is 100,000 bytes. The later section \"What the 100 KB target means for your image\" says this tool uses 1,024 bytes per KB, so 100 KB is 102,400 bytes. Read the downloaded file's byte count before you submit it to a form that rejects anything over 100,000 bytes."
+            "text": "SafeImageTools uses both readings, and they are different ceilings. The general compressor's 100 KB preset is 100 × 1,024, so the download may be as large as 102,400 bytes. The dedicated <a href=\"/compress-image-to-100kb\" class=\"underline underline-offset-4\">compress-image-to-100kb</a> page sets a 100,000-byte ceiling. If a form rejects anything over 100,000 bytes, use that dedicated page and check the downloaded file's byte count."
           }
         ]
       },
@@ -2607,7 +2607,7 @@
       },
       {
         "href": "/compress-image-to-100kb",
-        "label": "SafeImageTools 100 KB page: 100,000-byte tool target, with 102,400-byte wording also on the page (checked 2026-11-17)"
+        "label": "SafeImageTools 100 KB page: 100,000-byte tool target (checked 2026-11-17)"
       },
       {
         "href": "https://ezgif.com/resize-to-kb",
