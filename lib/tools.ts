@@ -366,6 +366,7 @@ const toolDefinitions: ToolDefinition[] = [
         { question: "Can I remove photo metadata on my phone?", answer: "Yes. Open this page in a modern mobile browser, select a supported photo and download the cleaned copy. iPhone HEIC files need to be converted to JPG first." },
         { question: "Does this remove visible watermarks or SynthID?", answer: "No. Visible watermarks and invisible signals embedded in image pixels are separate from file metadata. This tool leaves the picture data unchanged." },
         { question: "Is the photo uploaded, and what happens to the original?", answer: "The photo is read and cleaned on your device. Downloading creates a new file called photo-clean. Your original is not changed, and closing the page clears the working copy from the tool." },
+        { question: "How can I verify the metadata is really gone?", answer: "Open the downloaded copy in the EXIF viewer on this site and confirm that no GPS, camera or file information tags are listed. The check runs in your browser too, so the cleaned copy is not uploaded anywhere for verification." },
       ],
     },
     indexable: true,

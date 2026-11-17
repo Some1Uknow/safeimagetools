@@ -25,6 +25,11 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: ["Redaction changes what people can see in the picture. Metadata removal handles information stored inside the file, such as GPS tags and camera details. Use the metadata remover when you want to keep the picture unchanged."],
         links: [{ href: "/remove-image-metadata", label: "Remove embedded photo details without recompressing" }],
       },
+      {
+        heading: "Prefer blur or pixelation instead of black boxes?",
+        paragraphs: ["If solid black draws attention, the blur tool covers a selected area with adjustable blur or pixelation. It also runs in your browser and keeps the source format, so the photo is not uploaded."],
+        links: [{ href: "/blur-face", label: "Blur or pixelate a face or private detail" }],
+      },
     ],
   },
   "remove-image-metadata": {

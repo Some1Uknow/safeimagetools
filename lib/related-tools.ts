@@ -14,7 +14,7 @@ const relatedSlugs: Record<string, readonly string[]> = {
   "ai-image-detector": ["exif-viewer", "remove-image-metadata", "redact-image", "editor"],
   "remove-image-metadata": ["exif-viewer", "redact-image", "crop-image", "heic-to-jpg"],
   "exif-viewer": ["remove-image-metadata", "redact-image", "crop-image"],
-  "redact-image": ["remove-image-metadata", "crop-image", "resize-image"],
+  "redact-image": ["remove-image-metadata", "blur-face", "crop-image", "resize-image"],
   editor: ["crop-image", "resize-image", "compress-image"],
   "square-image": ["square-image-cropper", "resize-image"],
   "passport-size-photo": ["passport-photo-maker", "resize-image", "crop-image"],
