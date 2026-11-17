@@ -14,7 +14,7 @@ RUN mkdir -p /models && curl -fsSL "$DETECTRA_URL" -o /models/detectra-v3-vits16
 
 FROM node:24-bookworm-slim
 WORKDIR /app
-ENV NODE_ENV=production ONNXRUNTIME_NODE_INSTALL=skip
+ENV NODE_ENV=production ONNXRUNTIME_NODE_INSTALL=skip ORT_DISABLE_TELEMETRY=1
 COPY background-service/detector-package.json ./package.json
 RUN npm install --omit=dev --ignore-scripts && npm cache clean --force
 COPY lib/ai-detector.ts lib/ai-detector-benchmark.ts ./lib/
