@@ -59,6 +59,32 @@ export function getGuideDefinition(slug: string): GuideDefinition | undefined {
   return getGuideDefinitions().find((guide) => guide.slug === slug);
 }
 
+const competitorGuideSlugs = new Set([
+  "iloveimg-ai-image-detector",
+  "iloveimg-remove-exif",
+  "iloveimg-compress-image-to-100kb",
+  "iloveimg-redact-image",
+  "iloveimg-favicon-generator",
+]);
+
 export function getGuidesForTool(slug: string): readonly GuideDefinition[] {
-  return guideArticles.filter((guide) => guide.relatedTools.includes(slug)).slice(0, 3);
+  const matches = guideArticles.filter((guide) => guide.relatedTools.includes(slug));
+  const selected = matches.slice(0, 3);
+  const inbound = matches.find(
+    (guide) =>
+      competitorGuideSlugs.has(guide.slug) &&
+      guide.tool.href === `/${slug}` &&
+      !selected.includes(guide),
+  );
+  if (!inbound) return selected;
+
+  let replaceAt = -1;
+  for (let index = selected.length - 1; index >= 0; index -= 1) {
+    if (selected[index].tool.href !== `/${slug}`) {
+      replaceAt = index;
+      break;
+    }
+  }
+  if (replaceAt === -1) return selected;
+  return selected.map((guide, index) => (index === replaceAt ? inbound : guide));
 }
