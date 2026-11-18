@@ -10,6 +10,7 @@ export function getStaticPaths() {
 }
 const { guide } = Astro.props;
 const updated = "updated" in guide ? guide.updated : undefined;
+const published = "published" in guide ? guide.published : undefined;
 const path = `/guides/${guide.slug}`;
 const example = [
   { slug: "how-to-flip-an-image", image: "flip-image.jpg", label: "Flipped horizontally" },
@@ -104,7 +105,7 @@ function guideBlocks(blocks: readonly unknown[], where: string): GuideBlock[] {
 ---
 <SiteLayout title={guide.seoTitle} description={guide.description} canonicalPath={path}>
   <InfoPage sponsorship title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
-    <GuideAttribution title={guide.title} description={guide.description} path={path} updated={updated} />
+    <GuideAttribution title={guide.title} description={guide.description} path={path} published={published} updated={updated} />
     <p class="text-base leading-7 text-[#343934]">{guide.answer}</p>
     <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={guide.tool.href}>{guide.tool.label}</a></p>
     {"steps" in guide && guide.steps && guide.steps.length > 0 && <section>

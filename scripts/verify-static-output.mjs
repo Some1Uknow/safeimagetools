@@ -964,8 +964,9 @@ for (const guide of guideArticles) {
   guidePageExpectations.set(`/guides/${guide.slug}`, [guide.seoTitle, guide.title]);
   const html = read(`guides/${guide.slug}.html`);
   assert.match(html, /"@type":"Article"/, `${guide.slug} needs Article schema`);
+  if (guide.published) assert.ok(html.includes(`datetime="${guide.published}"`), `${guide.slug} needs its recorded publish date`);
   if (guide.updated) assert.ok(html.includes(`datetime="${guide.updated}"`), `${guide.slug} needs its recorded update date`);
-  else assert.doesNotMatch(html, /dateModified|<time\b/, `${guide.slug} must not invent an update date`);
+  if (!guide.published && !guide.updated) assert.doesNotMatch(html, /dateModified|<time\b/, `${guide.slug} must not invent dates`);
   assert.ok(html.includes("data-guide-attribution"), `${guide.slug} needs visible attribution`);
   assert.ok(read("llms.txt").includes(`/guides/${guide.slug}`), `${guide.slug} is absent from llms.txt`);
   for (const [, href] of html.matchAll(/href="(\/[a-z0-9/-]+)"/g)) {

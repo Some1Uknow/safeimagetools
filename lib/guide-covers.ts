@@ -50,4 +50,5 @@ export const guideCovers: Record<string, { image: string; category: GuideCategor
   "iloveimg-compress-image-to-100kb": { image: "kb100", category: "Size & framing" },
   "iloveimg-redact-image": { image: "redact", category: "Privacy" },
   "iloveimg-favicon-generator": { image: "formats", category: "File formats" },
+  "ai-image-detector-transformations": { image: "compare", category: "Privacy" },
 };
