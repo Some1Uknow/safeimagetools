@@ -1082,7 +1082,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         heading: "Measured example: 293,780 bytes in, 99,928 bytes out",
         paragraphs: [
           "We measured this page against its own contract. A 1,200 × 800 JPEG photograph (293,780 bytes) compressed with the 100 KB target downloaded at 99,928 bytes — about 66% smaller, under the limit, with its dimensions unchanged. The same photo through the general compressor's 100 KB preset came out at 100,002 bytes, because that preset accepts up to 102,400 bytes (100 × 1,024), while this page enforces the stricter 100,000-byte ceiling that most web forms mean by \"100 KB\".",
-          "The Squoosh row is a scoped experiment, not a universal comparison: one photo, one run, its default quality setting, probed on its public app. It shows only that Squoosh's default had no reason to land under this particular 100,000-byte ceiling — its quality slider can certainly produce smaller files, and a different source image will behave differently. We report it because \"compress to at most 100 KB\" and \"compress with a quality slider\" are different jobs, not because one tool beats another.",
+          "The Squoosh row is a scoped experiment, not a universal comparison: one photo, one run, its default quality setting, probed on its public app. It shows only that Squoosh's default had no reason to land under this particular 100,000-byte ceiling — its quality slider can certainly produce smaller files, and other images will behave differently. We report it because \"compress to at most 100 KB\" and \"compress with a quality slider\" are different jobs, not because one tool beats another.",
         ],
         table: {
           headers: ["Input", "Settings", "Output", "Result"],
