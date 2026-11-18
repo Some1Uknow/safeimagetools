@@ -2908,4 +2908,201 @@
       "favicon-generator"
     ]
   }
+,
+  {
+    "slug": "ai-image-detector-transformations",
+    "published": "2026-11-18",
+    "updated": "2026-11-18",
+    "title": "Do Edits Break AI Image Detectors? A 24-File Test",
+    "seoTitle": "AI Image Detectors After Edits: 24-File Test | SafeImageTools",
+    "description": "What resizing, cropping, JPEG re-compression and screenshot-framing do to AI image detector verdicts — measured on 24 files, false negatives included.",
+    "summary": "One real photo and one AI-generated image went through 8 common edits each; all 24 files were scored by our two-model ensemble. Resizing broke nothing; screenshot-framing did.",
+    "tool": {
+      "href": "/ai-image-detector",
+      "label": "Open the AI image detector"
+    },
+    "answer": "Mostly, yes — with one measured exception. We ran one real photograph and one AI-generated image through eight common transformations each (untouched original, JPEG re-compression at quality 90, 75 and 30, WebP at q80, a 50% resize, a 50% center crop, and a screenshot-style frame) and scored all 24 files with the same two pinned models the <a href=\"/ai-image-detector\" class=\"underline underline-offset-4\">AI image detector</a> uses. Light-to-moderate edits moved verdicts within the inconclusive band rather than flipping them; heavy JPEG re-compression (quality 30) made every verdict inconclusive; and framing the AI image inside a screenshot-style border produced a confident <em>real-like</em> verdict — a false negative we lead with. No real photo was falsely flagged as AI in any of the 16 real-photo tests.",
+    "sections": [
+      {
+        "heading": "How the detector works (methodology)",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "The detector ensemble runs two ONNX models, both pinned to exact revisions and verified by SHA-256 checksum. Every score below was produced by those pinned models in a local test harness, and the browser detector was cross-checked against the harness on sampled files."
+          },
+          {
+            "type": "ul",
+            "items": [
+              "<strong>Detectra v3 (ViT-S/16, 384px input)</strong> — artifact <code>model.onnx</code> (43,684,258 bytes, SHA-256 <code>1414b9aa…962b</code>), pinned to revision <code>d8709d3c…bf4c</code>. Images are resized so the shortest edge is 440px, center-cropped to 384 × 384, and normalized with ImageNet mean and standard deviation. The raw logit is calibrated with a sigmoid-linear transform (slope 1.121656, intercept 0.506874) and evaluated in a five-region multi-crop mode whose five logits are averaged, never maxed.",
+              "<strong>Community forensics frontier model (384px input)</strong> — artifact <code>community_forensics_frontier_fp16.onnx</code> (43,778,110 bytes, SHA-256 <code>d75791ba…375d</code>), pinned to revision <code>16db1352…b595</code>. Same 440-shortest-edge resize and center 384 crop; calibration slope 1.0 with intercept −0.740336. The experiment used its center-crop variant.",
+              "<strong>Fusion and verdict bands</strong> — the two calibrated probabilities are averaged into one fused score. Below 0.35 reads <em>real-like</em>, above 0.65 reads <em>ai-like</em>, and the band between is <em>inconclusive</em> — matching the product's on-page calibration. Inconclusive is a result, not a failure: it means the signal was not strong enough to commit either way."
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "What we tested",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "<strong>Sources:</strong> two real photographs (real-photo-a, real-photo-b) and one AI-generated image (a Gemini-generated fixture). Using a single AI source is a real limitation of this test — cross-generator claims are not made here."
+          },
+          {
+            "type": "p",
+            "text": "<strong>Transformations (8 per source):</strong> untouched original; JPEG re-compression at quality 90, 75, and 30; WebP conversion at q80; 50% center resize; 50% center crop; and screenshot-like framing — the image composited inside a mock application window."
+          }
+        ]
+      },
+      {
+        "heading": "The finding that embarrasses the tool, stated first",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "<strong>Screenshot-framing produced a false negative on the AI image.</strong> The Gemini-generated image, composited into a screenshot-style frame, scored 0.007 fused — a confident <em>real-like</em> verdict. The frame's interface chrome apparently dominates what the models see. The same transform on the real photos stayed inconclusive (0.459 and 0.426), but that asymmetry is small comfort: an AI image wearing a screenshot costume can be called real by this detector. The honest workaround is to crop to the inner image before drawing conclusions."
+          }
+        ]
+      },
+      {
+        "heading": "AI image: all 8 files",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Transform",
+              "Fused score",
+              "Verdict"
+            ],
+            "rows": [
+              [
+                "Untouched original (PNG)",
+                "0.508",
+                "inconclusive"
+              ],
+              [
+                "JPEG q90",
+                "0.507",
+                "inconclusive"
+              ],
+              [
+                "JPEG q75",
+                "0.514",
+                "inconclusive"
+              ],
+              [
+                "JPEG q30",
+                "0.511",
+                "inconclusive"
+              ],
+              [
+                "WebP q80",
+                "0.507",
+                "inconclusive"
+              ],
+              [
+                "Resize 50%",
+                "0.494",
+                "inconclusive"
+              ],
+              [
+                "Crop center 50%",
+                "0.504",
+                "inconclusive"
+              ],
+              [
+                "Screenshot-framed",
+                "0.007",
+                "<strong>real-like — false negative</strong>"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Two honest readings. First, the untouched AI image scored 0.508 — <em>inconclusive, not ai-like</em>. This detector will not confidently flag this particular AI image even unedited; its design favors the inconclusive band over confident wrong answers. Second, every standard edit kept it inside the inconclusive band (0.494–0.514), so the edits did not create a false positive either — there was never a confident AI verdict to preserve."
+          }
+        ]
+      },
+      {
+        "heading": "Real photos: all 16 files",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Source",
+              "Score range",
+              "Verdicts"
+            ],
+            "rows": [
+              [
+                "real-photo-a",
+                "0.419–0.511",
+                "all 8 inconclusive"
+              ],
+              [
+                "real-photo-b",
+                "0.157–0.509",
+                "7 inconclusive, 1 real-like (50% crop)"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "<strong>Zero false positives:</strong> no real photo, under any transformation, was flagged ai-like. The 50% center crop of real-photo-b slid to 0.157 (<em>real-like</em>) — the opposite direction of concern — which shows cropping shifts scores materially. That is exactly why the inconclusive band exists."
+          }
+        ]
+      },
+      {
+        "heading": "What heavy re-compression does",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Every JPEG q30 file landed between 0.505 and 0.514 regardless of source. Heavy re-compression destroys the evidence both models read: the two models disagree — one leans <em>real</em>, the other leans <em>AI</em> — and the averaged score lands mid-band. The honest output for a destroyed signal is <em>inconclusive</em>, and that is what the ensemble returns. It also means <strong>a heavily re-compressed AI image will not be confidently flagged by this detector.</strong>"
+          },
+          {
+            "type": "p",
+            "text": "One per-model disclosure belongs in the record: on one heavily re-compressed real photo (real-photo-a at JPEG q30), the community-forensics center-crop model alone scored 0.998 — an <em>ai-like</em> read on a real photograph — and it also read real-photo-a at a 50% resize as ai-like (0.966). In both cases the Detectra counter-score kept the fused verdict inconclusive. The fusion masked a per-model false positive, which is precisely why heavy JPEG artifacts put files in the inconclusive band instead of earning a confident label."
+          }
+        ]
+      },
+      {
+        "heading": "What this means for detector users",
+        "blocks": [
+          {
+            "type": "ol",
+            "items": [
+              "<strong>Verdicts travel badly.</strong> If a screenshot or claim cites a detector score, the specific file matters — a crop can move a verdict by a full band.",
+              "<strong>The inconclusive band is doing real work.</strong> A detector that returns <em>inconclusive</em> under destructive edits is more honest than one returning confident verdicts on destroyed signals — but only if you accept inconclusive as an answer.",
+              "<strong>Test the inner image, not the frame.</strong> Screenshot-framing is a demonstrated blind spot (0.007). Crop to the photo itself before testing.",
+              "<strong>Cross-generator claims are unsupported here.</strong> One Gemini fixture means we learned about <em>this</em> image, not about AI images broadly. Head-to-head tests against other detectors' products remain pending."
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "How to check our claims yourself",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Every number above comes from the two pinned models described in the methodology section, run on files produced by the transformation list. You can reproduce the spirit of the test with any detector, ours included: take one photo and one AI image you control, produce the same eight edits (recompress at JPEG quality 90, 75, 30; convert to WebP; halve the dimensions; crop the center half; composite into a screenshot-style frame), and compare the verdicts. A detector that keeps real photos out of the <em>ai-like</em> band under all eight edits, and admits inconclusive when compression destroys the signal, is behaving honestly. The raw per-model scores, the fused table, and SHA-256-verified model files are retained in our internal test records from the 2026-11-17 run."
+          },
+          {
+            "type": "p",
+            "text": "One more honest note: the detector checks your image on our server when available, with browser processing as a fallback; server checks process your image in memory without saving it, and browser checks never transmit the image at all. This experiment was run offline in a local harness — no images left the test machine."
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "href": "/ai-image-detector",
+        "label": "SafeImageTools AI image detector — pinned model details and verdict bands (run 2026-11-17)"
+      },
+      {
+        "href": "/guides/iloveimg-ai-image-detector",
+        "label": "Does iLoveIMG have an AI image detector? (related comparison, checked 2026-11-17)"
+      }
+    ],
+    "relatedTools": [
+      "ai-image-detector"
+    ]
+  }
 ]

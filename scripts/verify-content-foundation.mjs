@@ -29,7 +29,7 @@ assert.match(
 );
 assert.match(
   homepage,
-  /<meta name="twitter:site" content="@iloveimgdotfun"/,
+  /<meta name="twitter:site" content="@safeimagetools"/,
   "homepage must identify the SafeImageTools X account in Twitter card metadata",
 );
 assert.doesNotMatch(
@@ -37,11 +37,11 @@ assert.doesNotMatch(
   /<meta name="twitter:creator"/,
   "product pages should not invent an individual twitter:creator identity",
 );
-const xProfileLinks = [...homepage.matchAll(/href="https:\/\/x\.com\/iloveimgdotfun"/g)];
+const xProfileLinks = [...homepage.matchAll(/href="https:\/\/x\.com\/safeimagetools"/g)];
 assert.equal(xProfileLinks.length, 1, "homepage footer must contain exactly one SafeImageTools X profile link");
 assert.match(
   homepage,
-  /<a href="https:\/\/x\.com\/iloveimgdotfun" rel="me noopener noreferrer"[^>]*>X<\/a>/,
+  /<a href="https:\/\/x\.com\/safeimagetools" rel="me noopener noreferrer"[^>]*>X<\/a>/,
   "homepage footer must expose the verified X profile link with safe relationship metadata",
 );
 
@@ -81,14 +81,14 @@ for (const copy of [
 assert.match(about, /href="\/privacy"/, "about page must link to the privacy policy");
 assert.match(
   about,
-  /href="https:\/\/x\.com\/iloveimgdotfun"/,
+  /href="https:\/\/x\.com\/safeimagetools"/,
   "about page must link to the official SafeImageTools X account",
 );
 assert.doesNotMatch(about, /github\.com|GitHub/i, "about page must not expose a private source repository");
 
 assert.match(
   contact,
-  /href="https:\/\/x\.com\/iloveimgdotfun"/,
+  /href="https:\/\/x\.com\/safeimagetools"/,
   "contact page must link to the official SafeImageTools X account",
 );
 assert.match(contact, /href="mailto:safeimagetools@proton\.me"/, "contact page must expose private email support");

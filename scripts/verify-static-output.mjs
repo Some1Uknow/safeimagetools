@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { findGenericFiller, findInternalJargon } from "./seo/copy-quality.mjs";
 
 const dist = path.resolve("dist");
 const read = (file) => fs.readFileSync(path.join(dist, file), "utf8");
@@ -811,8 +812,6 @@ const focusedStateExpectations = new Map([
     ],
   ],
 ]);
-const internalCopyPattern =
-  /shared preset library|preset library|continuous adjustment|Canvas-based editor engine|client-side editor engine|shared editing engine|task-specific entry points|direct export path|focused control|and other images/i;
 const seenTitles = new Map();
 const seenDescriptions = new Map();
 const seenH1s = new Map();
@@ -893,7 +892,10 @@ for (const { route, file } of pageEntries) {
     route + " meta description length is outside 70-170 characters",
   );
   assert.doesNotMatch(canonical, /localhost|127\.0\.0\.1|\[::1\]/i, route + " canonical uses a local origin");
-  assert.doesNotMatch(html, internalCopyPattern, route + " contains internal implementation language");
+  const jargon = findInternalJargon(html);
+  assert.equal(jargon, null, route + " contains internal implementation language" + (jargon ? `: "${jargon[0]}"` : ""));
+  const filler = findGenericFiller(`${description} ${h1 ?? ""}`);
+  assert.equal(filler, null, route + " contains generic or placeholder filler in its summary copy" + (filler ? `: "${filler[0]}"` : ""));
   for (const trustRoute of trustRoutes) {
     assert.match(html, new RegExp(`href="${trustRoute}"`), route + " footer is missing " + trustRoute);
   }
@@ -964,8 +966,9 @@ for (const guide of guideArticles) {
   guidePageExpectations.set(`/guides/${guide.slug}`, [guide.seoTitle, guide.title]);
   const html = read(`guides/${guide.slug}.html`);
   assert.match(html, /"@type":"Article"/, `${guide.slug} needs Article schema`);
+  if (guide.published) assert.ok(html.includes(`datetime="${guide.published}"`), `${guide.slug} needs its recorded publish date`);
   if (guide.updated) assert.ok(html.includes(`datetime="${guide.updated}"`), `${guide.slug} needs its recorded update date`);
-  else assert.doesNotMatch(html, /dateModified|<time\b/, `${guide.slug} must not invent an update date`);
+  if (!guide.published && !guide.updated) assert.doesNotMatch(html, /dateModified|<time\b/, `${guide.slug} must not invent dates`);
   assert.ok(html.includes("data-guide-attribution"), `${guide.slug} needs visible attribution`);
   assert.ok(read("llms.txt").includes(`/guides/${guide.slug}`), `${guide.slug} is absent from llms.txt`);
   for (const [, href] of html.matchAll(/href="(\/[a-z0-9/-]+)"/g)) {

@@ -941,6 +941,16 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           { href: "/compress-image-to-50kb", label: "Use the fixed 50 KB compression target" },
         ],
       },
+      {
+        heading: "Where your image is processed, verified",
+        paragraphs: [
+          "This compressor runs entirely in your browser. We verified that by network capture: while compressing a real photograph with a 100 KB target, no request carried image data — the only outbound traffic is standard page analytics (Cloudflare RUM, Mixpanel, Microsoft Clarity), which measures page usage and never sees your image. You can reproduce the check yourself: load this page, disconnect from the internet, and compress an image. It still works, because the work happens on your device.",
+          "Which tools differ: the AI features — background removal, AI blur and upscale, and the AI image detector's server mode — do send your image for processing when you use them. Each tool page says so before you upload, nothing is stored, and the detector's browser mode keeps images local. Ordinary compress, convert, resize, crop, metadata and redaction tools never upload your image.",
+        ],
+        links: [
+          { href: "/privacy", label: "Read the full privacy policy" },
+        ],
+      },
     ],
     faqs: [
       {
@@ -978,6 +988,31 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
 
   "compress-image-to-50kb": {
     sections: [
+      {
+        heading: "Measured example: the same photo at a 50 KB target",
+        paragraphs: [
+          "In our measured run, the same 1,200 × 800 JPEG photograph (293,780 bytes) compressed with a 50 KB target came out at 49,524 bytes with its dimensions unchanged. That result clears both readings of \"50 KB\": this page's stricter 50,000-byte ceiling, which most web forms enforce, and the general compressor's 50 KB preset, which accepts up to 51,200 bytes (50 × 1,024). Check the downloaded byte count before submitting — a result just under the limit is normal, because a target-size compressor guarantees a ceiling rather than an exact byte count.",
+        ],
+        table: {
+          headers: ["Input", "Settings", "Output", "Result"],
+          rows: [
+            ["1,200 × 800 JPEG, 293,780 bytes", "50 KB target", "49,524 bytes", "Under both the 50,000-byte and 51,200-byte ceilings"],
+          ],
+        },
+        links: [
+          { href: "/guides/iloveimg-compress-image-to-100kb", label: "The full measured comparison, including a 20 KB target and a large PNG" },
+        ],
+      },
+      {
+        heading: "Where your image is processed, verified",
+        paragraphs: [
+          "This compressor runs entirely in your browser. We verified that by network capture: while compressing a real photograph on this page, no request carried image data — the only outbound traffic is standard page analytics (Cloudflare RUM, Mixpanel, Microsoft Clarity), which measures page usage and never sees your image. You can reproduce the check yourself: load this page, disconnect from the internet, and compress an image. It still works, because the work happens on your device.",
+          "Which tools differ: the AI features — background removal, AI blur and upscale, and the AI image detector's server mode — do send your image for processing when you use them. Each tool page says so before you upload, nothing is stored, and the detector's browser mode keeps images local. Ordinary compress, convert, resize, crop, metadata and redaction tools never upload your image.",
+        ],
+        links: [
+          { href: "/privacy", label: "Read the full privacy policy" },
+        ],
+      },
       {
         heading: "Check a 50 KB upload before submitting it",
         paragraphs: [
@@ -1043,6 +1078,40 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
 
   "compress-image-to-100kb": {
     sections: [
+      {
+        heading: "Measured example: 293,780 bytes in, 99,928 bytes out",
+        paragraphs: [
+          "We measured this page against its own contract. A 1,200 × 800 JPEG photograph (293,780 bytes) compressed with the 100 KB target downloaded at 99,928 bytes — about 66% smaller, under the limit, with its dimensions unchanged. The same photo through the general compressor's 100 KB preset came out at 100,002 bytes, because that preset accepts up to 102,400 bytes (100 × 1,024), while this page enforces the stricter 100,000-byte ceiling that most web forms mean by \"100 KB\".",
+          "The Squoosh row is a scoped experiment, not a universal comparison: one photo, one run, its default quality setting, probed on its public app. It shows only that Squoosh's default had no reason to land under this particular 100,000-byte ceiling — its quality slider can certainly produce smaller files, and other images will behave differently. We report it because \"compress to at most 100 KB\" and \"compress with a quality slider\" are different jobs, not because one tool beats another.",
+        ],
+        table: {
+          headers: ["Input", "Settings", "Output", "Result"],
+          rows: [
+            ["1,200 × 800 JPEG, 293,780 bytes", "This page, 100 KB target", "99,928 bytes", "Under the 100,000-byte limit"],
+            ["Same photo", "General compressor, 100 KB preset", "100,002 bytes", "Under the 102,400-byte limit"],
+            ["Same photo", "Squoosh, default quality (our probe)", "120,262 bytes", "Over 100 KB on this photo — a quality slider, not a size ceiling"],
+          ],
+        },
+        links: [
+          { href: "/guides/iloveimg-compress-image-to-100kb", label: "Why \"100 KB\" has two meanings and which tools target which" },
+        ],
+      },
+      {
+        heading: "Leave a margin when a form hard-rejects",
+        paragraphs: [
+          "If the destination rejects anything at or over the limit, aim for roughly 90–95 KB instead of the maximum. The measured result above landed close to the ceiling, and a re-encode on another site or app can nudge a file over it. Compress, then check the downloaded file's size and dimensions before submitting.",
+        ],
+      },
+      {
+        heading: "Where your image is processed, verified",
+        paragraphs: [
+          "This compressor runs entirely in your browser. We verified that by network capture: while compressing a real photograph on this page, no request carried image data — the only outbound traffic is standard page analytics (Cloudflare RUM, Mixpanel, Microsoft Clarity), which measures page usage and never sees your image. You can reproduce the check yourself: load this page, disconnect from the internet, and compress an image. It still works, because the work happens on your device.",
+          "Which tools differ: the AI features — background removal, AI blur and upscale, and the AI image detector's server mode — do send your image for processing when you use them. Each tool page says so before you upload, nothing is stored, and the detector's browser mode keeps images local. Ordinary compress, convert, resize, crop, metadata and redaction tools never upload your image.",
+        ],
+        links: [
+          { href: "/privacy", label: "Read the full privacy policy" },
+        ],
+      },
       {
         heading: "Check a 100 KB upload before submitting it",
         paragraphs: [
