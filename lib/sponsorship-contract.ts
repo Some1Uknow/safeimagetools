@@ -1,5 +1,5 @@
 export const SPONSORSHIP_CONTRACT = {
-  priceCents: 3999,
+  priceCents: 2900,
   currency: "USD",
   paymentFrequencyCount: 1,
   paymentFrequencyInterval: "Month",

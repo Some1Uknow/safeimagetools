@@ -27,9 +27,9 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
   if(req.method==='POST')requireExactOrigin(req);
   const token=url.searchParams.get('token')??'';
   if(req.method==='GET'&&action==='public'){
-   const inventory=await pool.query('SELECT count(*) FILTER(WHERE campaign_id IS NULL)::int AS available FROM sponsor_slots');
+   const inventory=await pool.query('SELECT count(*) FILTER(WHERE campaign_id IS NULL AND position<=6)::int AS available FROM sponsor_slots');
    const settings=await pool.query('SELECT checkout_enabled FROM sponsor_settings');
-   return billingJson(res,200,{traffic:await trafficSnapshot(pool),httpTraffic:await httpTrafficSnapshot(pool),available:inventory.rows[0].available,total:10,checkoutEnabled:Boolean(settings.rows[0]?.checkout_enabled&&sponsorCheckoutConfigured())});
+   return billingJson(res,200,{traffic:await trafficSnapshot(pool),httpTraffic:await httpTrafficSnapshot(pool),available:inventory.rows[0].available,total:6,checkoutEnabled:Boolean(settings.rows[0]?.checkout_enabled&&sponsorCheckoutConfigured())});
   }
   if(req.method==='POST'&&action==='unsubscribe'){
    const b=await body(req);if(typeof b.token!=='string'||!/^[\w-]{43}$/.test(b.token))throw new Error('invalid_token');

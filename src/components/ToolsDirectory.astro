@@ -40,7 +40,8 @@ const popularEntries = popularSlugs
 <section class="sit-catalogue sit-page-width">
   <div data-tool-catalogue>
     <h2 class="sr-only">Browse image tools by category</h2>
-    <div class="mb-5 flex flex-wrap justify-start gap-2" role="group" aria-label="Filter image tools by category">
+    <div class="sit-home-layout">
+      <div class="sit-home-filters" role="group" aria-label="Filter image tools by category">
       <button
         type="button"
         data-tool-filter="all"
@@ -65,26 +66,26 @@ const popularEntries = popularSlugs
         </button>
       ))}
     </div>
+      {showSponsors && sponsorshipReleaseEnabled && <div class="sit-home-sponsors"><HomeSponsorStrip client:load /></div>}
+      <p id="batch-tools" class="mb-7 text-sm leading-6 text-[var(--sit-muted)]">
+        Working with multiple images? <a href={localizeHref("/bulk-tools", locale)} class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
+      </p>
 
-    <p id="batch-tools" class="mb-7 text-sm leading-6 text-[var(--sit-muted)]">
-      Working with multiple images? <a href={localizeHref("/bulk-tools", locale)} class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
-    </p>
-
-    {showSponsors && sponsorshipReleaseEnabled && <HomeSponsorStrip client:load />}
-    <div class="sit-catalogue-search">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="10.8" cy="10.8" r="6.3"></circle>
-        <path d="m15.5 15.5 4.2 4.2" stroke-linecap="round"></path>
-      </svg>
-      <label class="sr-only" for="tool-catalogue-search">Search image tools</label>
-      <input
-        id="tool-catalogue-search"
-        type="search"
-        data-tool-search
-        placeholder={`Search across ${totalToolCount} tools`}
-        autocomplete="off"
-        aria-controls="tool-catalogue-results"
-      />
+      <div class="sit-catalogue-search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="10.8" cy="10.8" r="6.3"></circle>
+          <path d="m15.5 15.5 4.2 4.2" stroke-linecap="round"></path>
+        </svg>
+        <label class="sr-only" for="tool-catalogue-search">Search image tools</label>
+        <input
+          id="tool-catalogue-search"
+          type="search"
+          data-tool-search
+          placeholder={`Search across ${totalToolCount} tools`}
+          autocomplete="off"
+          aria-controls="tool-catalogue-results"
+        />
+      </div>
     </div>
 
     <section class="sit-catalogue-group" data-popular-section aria-labelledby="popular-tools-heading">
