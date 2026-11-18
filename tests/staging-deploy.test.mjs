@@ -99,11 +99,12 @@ test("staging API provenance must match the exact source commit and complete bun
     ok: true,
     release: { sourceCommit: "c".repeat(40), sourceTreeSha256, releaseId },
   }), { status: 200 }), sourceCommit), /exact deployed source SHA/);
-  assert.equal(hasSponsorshipPublicStatus({ total: 10, available: 10, checkoutEnabled: false }), true);
+  assert.equal(hasSponsorshipPublicStatus({ total: 6, available: 6, checkoutEnabled: false }), true);
   for (const status of [
-    { total: 10, available: 11, checkoutEnabled: true },
-    { total: 10, available: 0, checkoutEnabled: "false" },
-    { total: 9, available: 0, checkoutEnabled: false },
+    { total: 6, available: 7, checkoutEnabled: true },
+    { total: 6, available: 0, checkoutEnabled: "false" },
+    { total: 10, available: 0, checkoutEnabled: false },
+    { total: 5, available: 0, checkoutEnabled: false },
   ]) assert.equal(hasSponsorshipPublicStatus(status), false);
 });
 
