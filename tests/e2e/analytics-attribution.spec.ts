@@ -263,7 +263,7 @@ test("homepage copy and account labels remain readable at phone and desktop widt
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await expect(page.getByRole("heading", { name: "Free online image editor without watermark" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Free online image editor — resize, compress and convert images" })).toBeVisible();
     await expect(page.getByText("Edit, crop, resize, compress, convert, and enhance images instantly in your browser. Most tools work offline, and local edits keep your files on your device.", { exact: true })).toBeVisible();
     await expect(page.locator('[aria-label="Image tool features"]')).toHaveCount(0);
     await expect(page.getByText("No account required for free edits", { exact: true })).toBeVisible();

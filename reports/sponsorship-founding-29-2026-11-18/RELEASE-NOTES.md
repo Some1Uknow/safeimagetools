@@ -31,6 +31,14 @@ This revises the 2026-11-13 sitewide sponsorship release (10 positions × $39.99
 - `pnpm test:seo` — 24/24 pass. `astro check` — 0 new errors. `tests/staging-deploy.test.mjs` — 20/20 pass after the CI smoke was updated to the six-position contract.
 - Playwright geometry probe: 3×2 grid, square cards, pills wrap as specified, no overflow, mobile stacking.
 
+### Production promotion (2026-11-18/19, explicitly approved)
+
+- PR #71 (staging → main) merged normally as `9820d0b` after the required "Main PR source branch guard" and production checks passed. Cloudflare production deploy succeeded (CI run 44369168467, deploy job 135031688569). The non-required legacy Vercel preview status failed, as it did identically on PR #70.
+- Production Railway Premium API deployed via the authenticated CLI using the same tracked-bundle mechanism as the 2026-11-13 release: bundle from source commit `9820d0b` (sourceTree sha256 `331307090f5e…`), deployment `7bf562b1-1740-432a-8da8-f0d5244553b2`, image digest `sha256:2e302643011c3eeb91522b6b503879ec370f1acc4bf9c5f086575bc99b5f9ec6`. Prior production deployment `b45cac4e…` remains the Railway rollback target.
+- Dodo live product re-verified post-merge: `pdt_0NrZXOO3NBUx9t9FdMeaa` = $29.00/month recurring (1 Month), 3-Year period, tax-exclusive, no trial/discount/PPP, zero subscriptions.
+- Live verification: `/api/sponsorship/public` → `{available:6, total:6, checkoutEnabled:true}`; POST `home-slots` (browser-equivalent request) → 6 `free` positions (nothing copied from staging); homepage 6×98px squares top-right with original rhythm (batch 428 / search 500 / popular 576 at 1440px); mobile 390/320 order filters → bulk link → search → grid, no overflow; modal `$29.00 USD / month` + `Continue to payment · $29.00/month`, unauthenticated payment gated; /advertise title and price $29; guides render zero sponsored units with zero serve calls.
+- Harness limitation (same as the 2026-11-13 release): headless-Chromium API reads are shielded on production, so boxes show the fail-closed "Unavailable" state in screenshots; real inventory compatibility is proven by the direct API reads above. The hosted Dodo checkout page itself requires a signed-in verified account and was not opened; price correctness is enforced fail-closed by `validateSponsorProduct` (2,900¢) at checkout creation.
+
 ### Staging release (2026-11-18)
 
 - Commit `165afe7` (founding-sponsor changes) + `9fea869` (CI smoke contract fix) pushed to `staging`. CI run 44362790809: **success** — Staging build and tests 12m23s, Cloudflare staging deployment 1m33s, post-deploy smoke green (first run failed twice on Railway cold-start timeouts and a stale total=10 smoke expectation; both resolved).

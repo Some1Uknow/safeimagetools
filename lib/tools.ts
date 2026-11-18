@@ -1043,14 +1043,14 @@ const toolDefinitions: ToolDefinition[] = [
     kind: "directory",
     family: "directory",
     operation: "editor",
-    title: "Free Online Image Editor Without Watermark",
+    title: "Free Online Image Editor – Resize, Compress & Convert",
     cardTitle: "Image Tools",
     cardDescription: "Browse the available image editing tools.",
     description:
-      "Edit, crop, resize, compress, convert, and enhance images instantly in your browser. Free to use with no watermark.",
-    h1: "Free online image editor without watermark",
+      "Edit, crop, resize, compress and convert images online. Free tools for JPG, PNG and WebP with no watermarks — most tools run in your browser.",
+    h1: "Free online image editor — resize, compress and convert images",
     intro:
-      "Edit, crop, resize, compress, convert, and enhance images instantly in your browser. Most tools work offline, and local edits keep your files on your device.",
+      "Edit, crop, resize, compress and convert images online. Free everyday image tools with no watermarks — most run in your browser, keeping your files on your device.",
     content: {
       whatItDoes:
         "Choose a tool for the exact image edit you want. Each tool opens with the right controls ready to use.",
