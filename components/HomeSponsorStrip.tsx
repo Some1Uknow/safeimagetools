@@ -47,8 +47,8 @@ export default function HomeSponsorStrip(){
    sponsorApi<{ads?:HomeAd[];slots?:HomeSlot[]}>('home-slots',{path:'/'}).then(r=>{
     if(!live)return;
     const candidateAds=Array.isArray(r.ads)?r.ads:null;
-    const confirmedSlots=Array.isArray(r.slots)&&r.slots.length===10&&r.slots.every((slot,index)=>slot.position===index+1&&['free','reserved','verifying','published'].includes(slot.state)&&(slot.state!=='verifying'||typeof slot.productName==='string'&&slot.productName.trim().length>0))&&
-     candidateAds!==null&&candidateAds.every(ad=>Number.isInteger(ad.position)&&ad.position>=1&&ad.position<=10&&typeof ad.productName==='string'&&ad.productName.length>0&&typeof ad.token==='string'&&ad.token.length===43&&typeof ad.asset==='string'&&ad.asset.length>0)&&
+    const confirmedSlots=Array.isArray(r.slots)&&r.slots.length===6&&r.slots.every((slot,index)=>slot.position===index+1&&['free','reserved','verifying','published'].includes(slot.state)&&(slot.state!=='verifying'||typeof slot.productName==='string'&&slot.productName.trim().length>0))&&
+     candidateAds!==null&&candidateAds.every(ad=>Number.isInteger(ad.position)&&ad.position>=1&&ad.position<=6&&typeof ad.productName==='string'&&ad.productName.length>0&&typeof ad.token==='string'&&ad.token.length===43&&typeof ad.asset==='string'&&ad.asset.length>0)&&
      r.slots.filter(slot=>slot.state==='published').length===candidateAds.length&&candidateAds.every(ad=>r.slots!.some(slot=>slot.position===ad.position&&slot.state==='published'));
     if(!confirmedSlots){setAds([]);setSlots([]);setInventoryState('unavailable');requested=false;return;}
     setAds(candidateAds!);setSlots(r.slots!);setInventoryState('available');
@@ -67,8 +67,8 @@ export default function HomeSponsorStrip(){
  // Unknown inventory is never presented as available; paid delivery still waits for eligibility.
  if(knownPremium)return null;
  return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
-  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>10 shared positions · $39.99/month</span></div>
-  <div className="home-sponsors-row" aria-label="Ten sponsor positions">{Array.from({length:10},(_,i)=>{
+  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>6 founding positions · $29.00/month</span></div>
+  <div className="home-sponsors-row" aria-label="Six sponsor positions">{Array.from({length:6},(_,i)=>{
    const position=i+1,ad=ads.find(a=>a.position===position),slot=slots.find(s=>s.position===position);
    if(inventoryState!=='available')return <div className="home-sponsor-box is-inventory-unknown" key={position} role="status" aria-label={`Sponsor position ${position} availability ${inventoryState}`}>
     {inventoryState==='loading'?<span className="home-sponsor-loading-spinner" aria-hidden="true"/>:<span>Unavailable</span>}
@@ -83,10 +83,10 @@ export default function HomeSponsorStrip(){
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>
     <div className="sponsor-popup-heading">
      <h2 id="sponsor-popup-title">Sponsor a position</h2>
-     <p className="sponsor-popup-price">$39.99 <span>USD / month</span></p>
+     <p className="sponsor-popup-price">$29.00 <span>USD / month</span></p>
     </div>
-    <p className="sponsor-popup-offer">Your square banner can appear in the homepage and English guide rotations.</p>
-    <p className="sponsor-small sponsor-popup-disclosure">Ten shared positions. Billed monthly for up to 3 years; the term then ends. Cancel renewal anytime. Tax is added at checkout. Premium is ad-free.</p>
+    <p className="sponsor-popup-offer">Your square banner can appear in the homepage sponsor grid.</p>
+    <p className="sponsor-small sponsor-popup-disclosure">Six founding positions, shown on the homepage only. Billed monthly for up to 3 years; the term then ends. Cancel renewal anytime. Tax is added at checkout. Premium is ad-free.</p>
     <div className="sponsor-cf-credit"><span>Traffic data by</span><img src="/brand/cloudflare/cloudflare-wordmark.png" alt="Cloudflare" width="64" height="22"/></div>
     {open&&<SponsorTrafficDisclosure/>}
     {open&&<SponsorCheckoutForm/>}

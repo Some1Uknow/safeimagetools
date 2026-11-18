@@ -2,7 +2,8 @@ import { isDodoProviderLink } from '../../../lib/sponsorship-policy.ts';
 
 export const SPONSOR_HOST = 'safeimagetools.com';
 export const SPONSOR_SITE_TAG = '09d46d7f43e845a2bf8575829b1551cb';
-export const SLOT_COUNT = 10;
+export const SLOT_COUNT = 10; // DB still allows positions 1–10 so existing paid obligations are preserved.
+export const PUBLIC_SLOT_COUNT = 6; // Founding-sponsor positions shown on the homepage and available for new purchases.
 export const BANNER_SIZE = 300;
 export const MAX_BANNER_BYTES = 512 * 1024;
 export function eligiblePath(path: string): boolean {

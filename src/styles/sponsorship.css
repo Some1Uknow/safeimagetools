@@ -347,6 +347,37 @@
   border-top: 1px solid var(--sit-line);
 }
 
+.sit-home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 312px);
+  column-gap: 24px;
+  align-items: start;
+}
+
+.sit-home-layout > *:not(.sit-home-sponsors) {
+  grid-column: 1;
+}
+
+.sit-home-layout .sit-home-filters {
+  display: flex;
+  grid-row: 1;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.sit-home-layout .sit-home-sponsors {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.sit-home-layout .sit-home-sponsors .home-sponsors {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .home-sponsors-heading {
   display: flex;
   flex-wrap: wrap;
@@ -374,7 +405,7 @@
 
 .home-sponsors-row {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
   overflow: visible;
 }
@@ -858,12 +889,6 @@
   }
 }
 
-@media (max-width: 900px) {
-  .home-sponsors-row {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 600px) {
   .sponsor-popup {
     width: min(820px, calc(100% - 16px));
@@ -889,9 +914,34 @@
     font-size: 26px;
   }
 
-  .home-sponsors-row {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
+  .sit-home-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sit-home-layout .sit-home-filters {
+    order: 1;
+    grid-row: auto;
+    margin-bottom: 16px;
+  }
+
+  .sit-home-layout #batch-tools {
+    order: 2;
+    grid-row: auto;
+  }
+
+  .sit-home-layout .sit-catalogue-search {
+    order: 3;
+    grid-row: auto;
+  }
+
+  /* Core tool discovery stays above the sponsor grid on small screens. */
+  .sit-home-layout .sit-home-sponsors {
+    order: 4;
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    margin-bottom: 24px;
   }
 
   .home-sponsors-heading > span {
@@ -900,10 +950,6 @@
 }
 
 @media (max-width: 380px) {
-  .home-sponsors-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .sponsor-placement {
     grid-template-columns: 1fr;
   }

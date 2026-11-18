@@ -1,10 +1,8 @@
 ---
-import { SponsoredUnit } from "../../components/Sponsorship";
 import "../styles/sponsorship.css";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteFooter from "./SiteFooter.astro";
 import SiteNav from "./SiteNav.astro";
-import { publicSponsorshipReleaseEnabled } from "../../lib/sponsorship-policy.ts";
 import { getPageTranslator } from "../../lib/i18n/server";
 import { localizeHref } from "../../lib/i18n/routes";
 
@@ -14,16 +12,14 @@ interface Props {
   schemaType?: "AboutPage" | "ContactPage" | "WebPage";
   parentBreadcrumb?: { label: string; href: string };
   wide?: boolean;
-  sponsorship?: boolean;
 }
 interface BreadcrumbItem {
   label: string;
   href?: string;
 }
 
-const { title, path, schemaType = "WebPage", parentBreadcrumb, wide = false, sponsorship = false } = Astro.props;
+const { title, path, schemaType = "WebPage", parentBreadcrumb, wide = false } = Astro.props;
 const { locale, tx } = getPageTranslator(Astro.url);
-const sponsorshipReleaseEnabled = publicSponsorshipReleaseEnabled(import.meta.env.PUBLIC_SPONSORSHIP_RELEASE_ENABLED);
 
 if (!Astro.site) {
   throw new Error("Astro.site is required to generate structured data URLs.");
@@ -72,7 +68,6 @@ const structuredData = {
     <div class="mt-8 space-y-8 text-sm leading-7 text-[#555a54]">
       <slot />
     </div>
-    {sponsorship && locale === "en" && sponsorshipReleaseEnabled && <SponsoredUnit client:idle />}
   </article>
   <SiteFooter />
 </main>

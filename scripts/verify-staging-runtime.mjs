@@ -152,7 +152,7 @@ export async function assertStagingApiRelease(response, expectedSourceCommit) {
 }
 
 export function hasSponsorshipPublicStatus(value) {
-  return Boolean(value && value.total === 10 && Number.isInteger(value.available) && value.available >= 0 && value.available <= 10 && typeof value.checkoutEnabled === "boolean");
+  return Boolean(value && value.total === 6 && Number.isInteger(value.available) && value.available >= 0 && value.available <= 6 && typeof value.checkoutEnabled === "boolean");
 }
 
 function originHost(value) {
@@ -302,7 +302,7 @@ async function main() {
     if (!hasSponsorshipPublicStatus(publicStatus)) {
       throw new Error("Staging sponsorship public status returned an invalid inventory or checkout contract.");
     }
-    console.log(`staging_sponsorship_public=ok available=${publicStatus.available}/10 checkout_enabled=${publicStatus.checkoutEnabled}`);
+    console.log(`staging_sponsorship_public=ok available=${publicStatus.available}/6 checkout_enabled=${publicStatus.checkoutEnabled}`);
 
     const session = await fetchStaging("/api/auth/get-session", { accept: "application/json" });
     await assertUnauthenticatedStagingSessionResponse(session);

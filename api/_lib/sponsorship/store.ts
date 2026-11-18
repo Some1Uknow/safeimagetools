@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import { PUBLIC_SLOT_COUNT } from './policy.ts';
 export const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
 export const permit=()=>randomBytes(32).toString('base64url');
 export async function transaction<T>(pool:Pool,work:(c:PoolClient)=>Promise<T>):Promise<T>{
@@ -16,7 +17,7 @@ export async function reserveSlot(pool:Pool,campaignId:string,attemptId:string){
   if(!['pending','approved'].includes(campaign.rows[0]?.review)||(campaign.rows[0]?.subscription_id&&!['cancelled','expired','failed'].includes(campaign.rows[0].billing_status)))throw new Error('campaign_not_eligible');
   const existing=await c.query('SELECT a.id,a.state,a.checkout_url,a.session_id FROM sponsor_slots s JOIN sponsor_checkouts a ON a.id=s.attempt_id WHERE s.campaign_id=$1',[campaignId]);
   if(existing.rows[0])return {created:false,...existing.rows[0]};
-  const free=await c.query('SELECT position FROM sponsor_slots WHERE campaign_id IS NULL ORDER BY position LIMIT 1 FOR UPDATE');
+  const free=await c.query(`SELECT position FROM sponsor_slots WHERE campaign_id IS NULL AND position<=${PUBLIC_SLOT_COUNT} ORDER BY position LIMIT 1 FOR UPDATE`);
   if(!free.rows[0])throw new Error('sold_out');
   await c.query('INSERT INTO sponsor_checkouts(id,campaign_id) VALUES($1,$2)',[attemptId,campaignId]);
   await c.query("UPDATE sponsor_campaigns SET current_attempt_id=$2,source_payment_id=NULL,subscription_id=NULL,customer_id=NULL,billing_status='none',paid_until=NULL,last_verified_at=NULL,cancel_at_period_end=false WHERE id=$1",[campaignId,attemptId]);
@@ -63,7 +64,7 @@ async function homeSlots(pool:Pool){
     COALESCE(c.findings#>>'{rescreenState,webRisk}'='blocked',false) OR COALESCE(c.findings#>>'{rescreenState,scanner}'='blocked',false) AS unsafe,
    CASE WHEN ${paidEligibleSql} THEN true ELSE false END AS eligible,
    (c.billing_status='active' AND c.paid_until>now() AND c.last_verified_at>now()-interval '26 hours') AS paid_current
-   FROM sponsor_slots s LEFT JOIN sponsor_campaigns c ON c.id=s.campaign_id ORDER BY s.position LIMIT 10`);
+   FROM sponsor_slots s LEFT JOIN sponsor_campaigns c ON c.id=s.campaign_id WHERE s.position<=${PUBLIC_SLOT_COUNT} ORDER BY s.position LIMIT ${PUBLIC_SLOT_COUNT}`);
   const ads:Array<{position:number;token:string;productName:string;asset:string}>=[];
   const states:Array<{position:number;state:HomeSlotState;productName?:string}>=[];
   for(const row of slots.rows){
