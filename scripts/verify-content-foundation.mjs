@@ -16,7 +16,7 @@ const terms = read("terms.html");
 const llms = read("llms.txt");
 
 const homepageDescription =
-  "Edit, crop, resize, compress, convert, and enhance images in your browser. Free to use with no watermark. Most tools work offline, so local edits stay on your device.";
+  "Edit, crop, resize, compress and convert images online. Free tools for JPG, PNG and WebP with no watermarks — most tools run in your browser.";
 assert.match(
   homepage,
   new RegExp(`<meta name="description" content="${homepageDescription.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`),

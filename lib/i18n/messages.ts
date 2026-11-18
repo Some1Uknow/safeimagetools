@@ -30,7 +30,10 @@ const translations: Record<string, Partial<Record<MessageId, string>>> = {
 
 const textTranslations: Record<string, Record<string, string>> = {
   fr: {
-    "Free Online Image Editor Without Watermark | SafeImageTools": "Éditeur d’images en ligne gratuit sans filigrane | SafeImageTools",
+    "Free Online Image Editor – Resize, Compress & Convert": "Éditeur d’images en ligne gratuit – Redimensionner, compresser et convertir",
+    "Edit, crop, resize, compress and convert images online. Free tools for JPG, PNG and WebP with no watermarks — most tools run in your browser.": "Modifiez, rognez, redimensionnez, compressez et convertissez des images en ligne. Outils gratuits pour JPG, PNG et WebP, sans filigrane — la plupart fonctionnent dans votre navigateur.",
+    "Free online image editor — resize, compress and convert images": "Éditeur d’images en ligne gratuit — redimensionnez, compressez et convertissez vos images",
+    "Edit, crop, resize, compress and convert images online. Free everyday image tools with no watermarks — most run in your browser, keeping your files on your device.": "Modifiez, rognez, redimensionnez, compressez et convertissez des images en ligne. Outils gratuits du quotidien, sans filigrane — la plupart fonctionnent dans votre navigateur et vos fichiers restent sur votre appareil.",
     "Edit, crop, resize, compress, convert, and enhance images in your browser. Free to use with no watermark. Most tools work offline, so local edits stay on your device.": "Modifiez, rognez, redimensionnez, compressez, convertissez et améliorez vos images dans votre navigateur. Utilisation gratuite, sans filigrane. La plupart des outils fonctionnent hors ligne : vos modifications restent sur votre appareil.",
     "Free online image editor without watermark": "Éditeur d’images en ligne gratuit sans filigrane",
     "Resize Image Online for Free | SafeImageTools": "Redimensionner une image en ligne gratuitement | SafeImageTools",
@@ -122,6 +125,10 @@ const textTranslations: Record<string, Record<string, string>> = {
     "Working with multiple images?": "Arbeitest du mit mehreren Bildern?",
     "Try bulk tools here": "Stapelwerkzeuge ausprobieren",
     "Free online image editing without watermarks": "Kostenlose Online-Bildbearbeitung ohne Wasserzeichen",
+    "Edit, crop, resize, compress and convert images online. Free tools for JPG, PNG and WebP with no watermarks — most tools run in your browser.": "Bearbeite, schneide zu, ändere die Größe, komprimiere und konvertiere Bilder online. Kostenlose Tools für JPG, PNG und WebP ohne Wasserzeichen – die meisten laufen direkt in deinem Browser.",
+    "Free Online Image Editor – Resize, Compress & Convert": "Kostenloser Online-Bildeditor – Größe ändern, komprimieren und konvertieren",
+    "Free online image editor — resize, compress and convert images": "Kostenloser Online-Bildeditor – Bilder online skalieren, komprimieren und konvertieren",
+    "Edit, crop, resize, compress and convert images online. Free everyday image tools with no watermarks — most run in your browser, keeping your files on your device.": "Bearbeite, schneide zu, ändere die Größe, komprimiere und konvertiere Bilder online. Kostenlose Alltags-Tools ohne Wasserzeichen – die meisten laufen in deinem Browser, deine Dateien bleiben auf deinem Gerät.",
   },
 };
 

@@ -14,7 +14,7 @@ export interface ContentSection {
 }
 
 export const homepageDescription =
-  "Edit, crop, resize, compress, convert, and enhance images in your browser. Free to use with no watermark. Most tools work offline, so local edits stay on your device.";
+  "Edit, crop, resize, compress and convert images online. Free tools for JPG, PNG and WebP with no watermarks — most tools run in your browser.";
 
 export const homepageFaqs: ToolFaq[] = [
   {
