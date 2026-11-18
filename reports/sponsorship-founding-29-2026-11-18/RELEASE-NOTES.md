@@ -27,9 +27,15 @@ This revises the 2026-11-13 sitewide sponsorship release (10 positions × $39.99
 ## Verification
 
 - `pnpm test:sponsorship` — 62/62 pass (logic + integration against a local test DB; integration now asserts six public positions, six-slot concurrency limit, and that positions 7–10 never appear in the homepage snapshot).
-- `pnpm test:e2e:sponsorship` — 56/56 pass against `astro build` output (staging env vars; note `build:fast` deletes `PUBLIC_DEPLOYMENT_ENVIRONMENT`, so the hosted-Dodo-checkout e2e must run against a real build).
-- `astro check` — 0 new errors (23 pre-existing errors are all in the unrelated untracked `geo-visibility/` folder).
+- `pnpm test:e2e:sponsorship` — 56/56 pass against `astro build` output (staging env vars; note `build:fast` deletes `PUBLIC_DEPLOYMENT_ENVIRONMENT`, so the hosted-Dodo-checkout e2e must run against a real build). Mobile banner tests now scroll the grid into view first, matching the approved discovery-before-ads order.
+- `pnpm test:seo` — 24/24 pass. `astro check` — 0 new errors. `tests/staging-deploy.test.mjs` — 20/20 pass after the CI smoke was updated to the six-position contract.
 - Playwright geometry probe: 3×2 grid, square cards, pills wrap as specified, no overflow, mobile stacking.
+
+### Staging release (2026-11-18)
+
+- Commit `165afe7` (founding-sponsor changes) + `9fea869` (CI smoke contract fix) pushed to `staging`. CI run 44362790809: **success** — Staging build and tests 12m23s, Cloudflare staging deployment 1m33s, post-deploy smoke green (first run failed twice on Railway cold-start timeouts and a stale total=10 smoke expectation; both resolved).
+- Deployed staging verified live: 6 boxes (1 published staging test campaign + 5 free `+`), grid top-right with original left-column rhythm (batch link y428 / search y500 / Popular y576 at 1440px), heading "6 founding positions · $29.00/month", modal "$29.00 USD / month" + "Continue to payment · $29.00/month", /advertise title "…$29 Founding Sponsorship", guides serve zero sponsored units, mobile 390/320 order filters→link→search→grid with no overflow.
+- Staging API `available: 5, total: 6, checkoutEnabled: true`; deployed release source commit verified by CI (`staging_api_release` = `9fea869…`).
 
 ## Screenshots
 
