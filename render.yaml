@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: safeimagetools-crawlseo
+    runtime: image
+    image:
+      url: ghcr.io/crawlseo/crawlseo:0.3.6
+    region: oregon
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: NEXTAUTH_SECRET
+        generateValue: true
+      - key: AUTH_TRUST_HOST
+        value: "true"
+      - key: DISABLE_REGISTRATION
+        value: "true"
+      - key: WORKER_MODE
+        value: inline
+      - key: CRAWL_MAX_PAGES
+        value: "200"
