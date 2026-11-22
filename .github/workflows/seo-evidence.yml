@@ -45,3 +45,30 @@ jobs:
             .seo-output/seo-evidence.md
           if-no-files-found: error
           retention-days: 90
+
+  remind:
+    name: Post weekly reminder
+    needs: collect
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Link the report from SEO Control Room
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COLLECTION_RESULT: ${{ needs.collect.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "$COLLECTION_RESULT" == "success" ]]; then
+            message="This week’s SEO evidence is ready."
+          else
+            message="This week’s SEO collection did not complete. Check the run for any partial evidence and the source error."
+          fi
+          {
+            printf '@%s %s\n\n' "$GITHUB_REPOSITORY_OWNER" "$message"
+            printf '[Open the run summary and download the JSON](%s)\n' "$run_url"
+          } | gh issue comment 20 --repo "$GITHUB_REPOSITORY" --body-file -

@@ -2,6 +2,8 @@
 
 The Weekly SEO evidence workflow runs Mondays at 05:37 UTC. Open any run in GitHub Actions for the Markdown summary and download its JSON and Markdown snapshot under Artifacts. GitHub retains the snapshots for 90 days. Download older snapshots before expiry if you need a longer history.
 
+Every scheduled run mentions the repository owner in the private [SEO Control Room issue](https://github.com/Some1Uknow/iluvimg/issues/20), with a direct link to the report or to the failed run. Manual runs leave the issue alone. The issue comment contains the run link and status. Metrics and raw data live in the workflow summary and artifacts.
+
 The workflow reads finalized Google web metrics for paired 28-day and seven-day windows, both 28-day query sets for the watched pages, and Google URL Inspection for six priority URLs. It also checks the live sitemap, HTTP response, canonical, robots signals and server-rendered links from the November 22 release. CrawlSEO contributes recent crawl dates and the latest completed crawl's findings. See [the watchlist](monitor.json) for URLs and release details.
 
 Collection failures produce a partial artifact and a failed run, so a missing source or request error remains visible. CrawlSEO runs its own scheduler. This workflow reads the latest crawl and marks it stale after eight days.
