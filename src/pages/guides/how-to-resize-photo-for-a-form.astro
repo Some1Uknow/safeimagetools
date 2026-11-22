@@ -27,6 +27,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
           <thead class="bg-[#f1f1ed] text-[#343934]"><tr><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">If the form asks for</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Use</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">What changes</th></tr></thead>
           <tbody>
             <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Exact width × height</th><td class="px-3 py-2"><a href="/resize-image" class="underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a></td><td class="px-3 py-2">The output pixel dimensions</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Width and height in cm or mm</th><td class="px-3 py-2"><a href="/resize-cm-mm" class="underline decoration-[#b9bcb6] underline-offset-4">Resize in cm or mm at a chosen DPI</a></td><td class="px-3 py-2">The pixel dimensions calculated from the physical size and DPI</td></tr>
             <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A supported format such as JPG, PNG, or WebP</th><td class="px-3 py-2"><a href="/convert-image" class="underline decoration-[#b9bcb6] underline-offset-4">Convert Image</a></td><td class="px-3 py-2">The encoded file format</td></tr>
             <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A different shape</th><td class="px-3 py-2"><a href="/crop-image" class="underline decoration-[#b9bcb6] underline-offset-4">Crop Image</a> or <a href="/square-image" class="underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a></td><td class="px-3 py-2">The visible frame or padding</td></tr>
             <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">A maximum KB or MB</th><td class="px-3 py-2"><a href="/compress-image" class="underline decoration-[#b9bcb6] underline-offset-4">Compress Image</a></td><td class="px-3 py-2">The downloaded file size</td></tr>
@@ -38,6 +39,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Use this order when the form gives two limits</h2>
+      <p class="mt-3">If the form gives <a href="/resize-pixels-kb" class="underline underline-offset-4">exact pixel dimensions and a file-size range</a>, set both in one tool. It keeps the source format and reports when the file falls outside the selected range. Its KB settings use 1,024 bytes per KB, so compare the downloaded byte count with any exact limit listed by the form.</p>
       <ol class="mt-3 list-decimal space-y-2 pl-5">
         <li>Crop or fit the image if its shape does not match the form.</li>
         <li>Resize it to the exact width and height if those are specified.</li>
@@ -45,6 +47,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
       </ol>
       <p class="mt-3">Crop to remove unwanted edges, or choose Fit when the whole photo must remain visible on a fixed canvas. Then set any required pixel dimensions. Compress after framing and resizing so you can check the byte limit last. A small compression target can also reduce pixel dimensions, so recheck both dimensions after compression.</p>
       <p class="mt-3">The <a href="/compress-image-to-50kb" class="underline underline-offset-4">50 KB compressor</a> targets 50,000 bytes or less. If the form gives a different byte ceiling, use the general compressor and review its achieved size. Illustrative example: if a form lists JPG, 600 × 800 pixels, and at most 50,000 bytes, satisfy all three and inspect the downloaded file’s dimensions and size before uploading it.</p>
+      <p class="mt-3">If your signature already has the required dimensions and only needs a smaller file, use the <a href="/signature-resizer" class="underline underline-offset-4">signature file-size tool</a> to keep its dimensions and format. Check the downloaded size if the form also specifies a minimum.</p>
     </section>
 
     <GuideWorkedExample kind="form" />
