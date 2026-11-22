@@ -7,6 +7,19 @@ export interface ToolSeoContent {
 }
 
 const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
+  "resize-cm-mm": {
+    sections: [
+      {
+        heading: "If the form also specifies a file-size limit",
+        paragraphs: [
+          "Use the pixel width and height from the physical-size result to check a file-size range while keeping those dimensions. If the form also checks embedded DPI, verify that metadata again after re-encoding.",
+        ],
+        links: [
+          { href: "/resize-pixels-kb", label: "Keep exact pixel dimensions and target a file-size range" },
+        ],
+      },
+    ],
+  },
   "gemini-watermark-remover": {
     sections: [
       { heading: "Choose your Gemini image", paragraphs: ["Select a JPG, PNG or WebP still image downloaded from Gemini. The tool processes the visible mark near the bottom-right corner."] },
@@ -1018,9 +1031,10 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "The limit on this page is 50,000 bytes. Check the downloaded file's size and the destination's requirements before submitting it.",
           "A form may also require exact pixel dimensions or JPG output. Resize to those dimensions first, choose an accepted output format, then inspect the compressed download. If compression changed the dimensions, the file may fit the size limit but still fail the form's dimension check.",
+          "If the dimensions must stay fixed, use the pixels-and-KB tool and check the final byte count against the form's limit. Its KB settings use 1,024 bytes per KB.",
         ],
         links: [
-          { href: "/resize-image", label: "Resize to the form's required dimensions" },
+          { href: "/resize-pixels-kb", label: "Keep the form's exact pixel dimensions while targeting a file size" },
           { href: "/guides/how-to-resize-photo-for-a-form", label: "Resolve dimensions, format, and size requirements together" },
         ],
       },
