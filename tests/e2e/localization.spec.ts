@@ -11,7 +11,7 @@ test("French review homepage is localized, protected, and linked to English", as
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteOrigin}/fr`);
-  await expect(page).toHaveTitle("Éditeur d’images en ligne gratuit sans filigrane | SafeImageTools");
+  await expect(page).toHaveTitle("Éditeur d’images en ligne gratuit – Redimensionner, compresser et convertir");
   await expect(page.locator("[data-i18n-review-only]")).toBeVisible();
   await expect(page.locator('[data-language-choice="en"]')).toHaveAttribute("href", "/");
   expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
