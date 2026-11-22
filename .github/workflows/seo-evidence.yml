@@ -1,0 +1,74 @@
+name: Weekly SEO evidence
+
+on:
+  schedule:
+    - cron: "37 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-seo-evidence
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Collect read-only SEO evidence
+        env:
+          GSC_CLIENT_ID: ${{ secrets.GSC_CLIENT_ID }}
+          GSC_CLIENT_SECRET: ${{ secrets.GSC_CLIENT_SECRET }}
+          GSC_REFRESH_TOKEN: ${{ secrets.GSC_REFRESH_TOKEN }}
+          GSC_PROPERTY: ${{ secrets.GSC_PROPERTY }}
+          CRAWLSEO_API_KEY: ${{ secrets.CRAWLSEO_API_KEY }}
+        run: node scripts/seo/collect-evidence.mjs
+      - name: Show the evidence in the run summary
+        if: always()
+        run: |
+          if test -f .seo-output/seo-evidence.md; then
+            cat .seo-output/seo-evidence.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Archive the evidence snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .seo-output/seo-evidence.json
+            .seo-output/seo-evidence.md
+          if-no-files-found: error
+          retention-days: 90
+
+  remind:
+    name: Post weekly reminder
+    needs: collect
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Link the report from SEO Control Room
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COLLECTION_RESULT: ${{ needs.collect.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "$COLLECTION_RESULT" == "success" ]]; then
+            message="This week’s SEO evidence is ready."
+          else
+            message="This week’s SEO collection did not complete. Check the run for any partial evidence and the source error."
+          fi
+          {
+            printf '@%s %s\n\n' "$GITHUB_REPOSITORY_OWNER" "$message"
+            printf '[Open the run summary and download the JSON](%s)\n' "$run_url"
+          } | gh issue comment 20 --repo "$GITHUB_REPOSITORY" --body-file -
