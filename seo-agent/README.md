@@ -1,60 +1,17 @@
-# SEO Control Room
+# SafeImageTools SEO evidence
 
-This folder contains the stable brief and append-only experiment history used by the weekly Search Console report.
+The Weekly SEO evidence workflow runs Mondays at 05:37 UTC. Open any run in GitHub Actions for the Markdown summary and download its JSON and Markdown snapshot under Artifacts. GitHub retains the snapshots for 90 days. Download older snapshots before expiry if you need a longer history.
 
-## What the weekly workflow does
+The workflow reads finalized Google web metrics for paired 28-day and seven-day windows, both 28-day query sets for the watched pages, and Google URL Inspection for six priority URLs. It also checks the live sitemap, HTTP response, canonical, robots signals and server-rendered links from the November 22 release. CrawlSEO contributes recent crawl dates and the latest completed crawl's findings. See [the watchlist](monitor.json) for URLs and release details.
 
-1. Pulls Search Console performance with a reporting lag.
-2. Checks the live robots and XML/TXT sitemaps.
-3. Reads Search Console's sitemap state.
-4. Inspects sitemap URLs with the URL Inspection API.
-5. Applies conservative, explainable candidate heuristics.
-6. Posts a deterministic Markdown report to one open GitHub issue named `SEO Control Room`.
+Collection failures produce a partial artifact and a failed run, so a missing source or request error remains visible. CrawlSEO runs its own scheduler. This workflow reads the latest crawl and marks it stale after eight days.
 
-It does **not** edit pages, submit sitemaps, request indexing, call an AI model, open SEO PRs, merge, or deploy.
+## Credentials and first run
 
-## Required GitHub Actions secrets
+- Configure GitHub Actions secrets `GSC_CLIENT_ID`, `GSC_CLIENT_SECRET`, `GSC_REFRESH_TOKEN` and `GSC_PROPERTY`. The Google grant must include `https://www.googleapis.com/auth/webmasters.readonly`. Use `sc-domain:safeimagetools.com` for the property. The old workflow's Google refresh failed and needs a working grant before the first complete run.
+- In CrawlSEO, enable its read-only API and create an access key for the account that owns the site. Save it in GitHub Actions as `CRAWLSEO_API_KEY`.
+- Run **Weekly SEO evidence** manually after the workflow is on the default branch. Check that Google inspection returns six results, the live links appear in the report, and the crawl details agree with CrawlSEO.
 
-Configure these before enabling the scheduled workflow:
+## Local run
 
-- `GSC_CLIENT_ID`
-- `GSC_CLIENT_SECRET`
-- `GSC_REFRESH_TOKEN`
-- `GSC_PROPERTY`
-
-`GSC_PROPERTY` must exactly match the Search Console property, for example `sc-domain:safeimagetools.com` or `https://safeimagetools.com/`.
-
-Use a Google OAuth refresh token authorized only for the read-only Search Console scope:
-
-`https://www.googleapis.com/auth/webmasters.readonly`
-
-Never commit OAuth credentials.
-
-## Local fixture run
-
-```bash
-SEO_USE_FIXTURES=1 pnpm seo:report
-```
-
-Fixture mode uses saved `iloveimg.fun` Search Console and sitemap snapshots. It is a deterministic historical example, not current performance data for `safeimagetools.com`.
-
-Generated files go to `.seo-output/`:
-
-- `seo-report.md`
-- `seo-report.json`
-
-Fixture mode makes no Google API calls.
-
-## Live local run
-
-Set the four GSC environment variables above and run:
-
-```bash
-pnpm seo:report
-```
-
-## Experiment log
-
-`experiments.jsonl` is append-only. Add a `started` event when an SEO PR is merged, including the page, hypothesis, merge date, and actual baseline if available. Do not invent missing historical baseline values.
-
-The weekly report uses the latest started event per page to enforce the configured cooldown.
+Set the same five environment variables and run `node scripts/seo/collect-evidence.mjs`. The Markdown and JSON go to the ignored `.seo-output/` directory. The previous `SEO_USE_FIXTURES=1 pnpm seo:report` command remains available for a historical fixture report.

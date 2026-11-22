@@ -1,0 +1,47 @@
+name: Weekly SEO evidence
+
+on:
+  schedule:
+    - cron: "37 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-seo-evidence
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Collect read-only SEO evidence
+        env:
+          GSC_CLIENT_ID: ${{ secrets.GSC_CLIENT_ID }}
+          GSC_CLIENT_SECRET: ${{ secrets.GSC_CLIENT_SECRET }}
+          GSC_REFRESH_TOKEN: ${{ secrets.GSC_REFRESH_TOKEN }}
+          GSC_PROPERTY: ${{ secrets.GSC_PROPERTY }}
+          CRAWLSEO_API_KEY: ${{ secrets.CRAWLSEO_API_KEY }}
+        run: node scripts/seo/collect-evidence.mjs
+      - name: Show the evidence in the run summary
+        if: always()
+        run: |
+          if test -f .seo-output/seo-evidence.md; then
+            cat .seo-output/seo-evidence.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Archive the evidence snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .seo-output/seo-evidence.json
+            .seo-output/seo-evidence.md
+          if-no-files-found: error
+          retention-days: 90

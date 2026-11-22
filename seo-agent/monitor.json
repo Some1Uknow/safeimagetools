@@ -1,0 +1,22 @@
+{
+  "release": {
+    "date": "2026-11-22",
+    "pullRequest": 73,
+    "links": {
+      "/guides/how-to-resize-photo-for-a-form": ["/resize-cm-mm", "/resize-pixels-kb", "/signature-resizer"],
+      "/guides/image-aspect-ratios": ["/resize-cm-mm"],
+      "/resize-cm-mm": ["/resize-pixels-kb"],
+      "/compress-image-to-50kb": ["/resize-pixels-kb"]
+    }
+  },
+  "inspectionPaths": [
+    "/compress-image",
+    "/compress-image-to-50kb",
+    "/resize-pixels-kb",
+    "/guides/how-to-resize-a-signature-image",
+    "/ai-image-detector",
+    "/compress-image-to-100kb"
+  ],
+  "comparator": "/resize-image-1920x1080",
+  "crawlseoOrigin": "https://safeimagetools-crawlseo.onrender.com"
+}
