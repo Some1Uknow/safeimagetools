@@ -40,9 +40,10 @@ function stringSetting(settings: UtilityInput["settings"], key: string, fallback
   return typeof value === "string" ? value : fallback;
 }
 
-async function encodeSourceWithinLimit(file: File, width: number, height: number, maximumBytes: number, minimumBytes = 0, signal?: AbortSignal) {
+async function encodeSourceWithinLimit(file: File, width: number, height: number, maximumBytes: number, minimumBytes = 0, signal?: AbortSignal, requestedFormat?: UtilityImageFormat) {
   signal?.throwIfAborted();
-  const format = await requireSourceImageFormat(file);
+  const sourceFormat = await requireSourceImageFormat(file);
+  const format = requestedFormat ?? sourceFormat;
   const bitmap = await decodeImage(file, undefined, signal);
   let canvas: HTMLCanvasElement | null = null;
   try {
@@ -69,6 +70,7 @@ async function encodeSourceWithinLimit(file: File, width: number, height: number
       }, outputMime(format), quality));
       best = await encodeAt(lower);
       signal?.throwIfAborted();
+      metMaximum = best.size <= maximumBytes;
       const highQuality = await encodeAt(upper);
       signal?.throwIfAborted();
       if (highQuality.size <= maximumBytes) {
@@ -360,11 +362,25 @@ export async function processPixelSizeResize(file: File, input: UtilityInput): P
   const width = widthSetting;
   const height = heightSetting;
   if (width * height > 24_000_000) throw new Error("The selected dimensions exceed 24 megapixels. Choose a smaller size.");
+  const maxBytes = numberSetting(input.settings, "maxBytes", 0);
+  if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 10_240_000) {
+    throw new Error("Enter a whole-number byte limit from 1 to 10,240,000 bytes, or clear the field to use KB.");
+  }
   const minKb = numberSetting(input.settings, "minKb", 1);
   const maxKb = numberSetting(input.settings, "maxKb", 500);
-  if (minKb < 1 || minKb > 10_000 || maxKb < 1 || maxKb > 10_000) throw new Error("Choose minimum and maximum file sizes from 1 to 10,000 KB.");
-  if (minKb > maxKb) throw new Error("The minimum file size cannot be larger than the maximum.");
-  const { blob, format, metMaximum, minMet } = await encodeSourceWithinLimit(file, width, height, maxKb * 1024, minKb * 1024, input.signal);
+  if (maxBytes === 0) {
+    if (minKb < 1 || minKb > 10_000 || maxKb < 1 || maxKb > 10_000) throw new Error("Choose minimum and maximum file sizes from 1 to 10,000 KB.");
+    if (minKb > maxKb) throw new Error("The minimum file size cannot be larger than the maximum.");
+  }
+  const requestedFormat = input.settings.outputFormat === "jpeg" ? "jpeg" : undefined;
+  const { blob, format, metMaximum, minMet } = await encodeSourceWithinLimit(
+    file, width, height, maxBytes || maxKb * 1024, maxBytes ? 0 : minKb * 1024, input.signal, requestedFormat,
+  );
+  if (maxBytes) {
+    const result = metMaximum ? `Within the ${maxBytes.toLocaleString()}-byte limit.` : `Could not meet the ${maxBytes.toLocaleString()}-byte limit at these dimensions.`;
+    return output(blob, addSuffix(file.name, "resized", outputExtension(format)), width, height,
+      `${result} Output: ${width} × ${height} px ${format === "jpeg" ? "JPG" : format.toUpperCase()} · ${blob.size.toLocaleString()} bytes.`);
+  }
   const notices: string[] = [];
   if (!metMaximum) notices.push(`The ${maxKb} KB maximum could not be reached at the required ${width} × ${height} pixels in ${format.toUpperCase()}. The output is ${Math.ceil(blob.size / 1024)} KB.`);
   if (!minMet) notices.push(`The output is below your ${minKb} KB minimum (${Math.ceil(blob.size / 1024)} KB). Output: ${width} × ${height} px ${format.toUpperCase()}; bytes are not added to force a larger file.`);

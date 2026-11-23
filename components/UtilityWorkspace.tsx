@@ -85,6 +85,11 @@ export function UtilityWorkspace({ task }: Props) {
   const [files, setFilesState] = useState<File[]>([]);
   const [pairFiles, setPairFiles] = useState<(File | null)[]>([null, null]);
   const [settings, setSettingsState] = useState<UtilitySettings>(() => workspaceConfig.defaults);
+  useEffect(() => {
+    if (id !== "resize-pixels-kb" || new URLSearchParams(window.location.search).get("preset") !== "jpg-50kb") return;
+    setSettingsState((current) => ({ ...current, outputFormat: "jpeg", maxBytes: 50_000 }));
+  }, [id]);
+
   const [results, setResults] = useState<UtilityOutput[]>([]);
   const [resultUrls, setResultUrls] = useState<string[]>([]);
   const [zipUrl, setZipUrl] = useState<string | null>(null);
@@ -1088,7 +1093,7 @@ export function UtilityWorkspace({ task }: Props) {
             </div>
             <div className="w-full max-w-[420px] space-y-2 text-center text-xs tabular-nums text-[var(--sit-muted)]">
               <p className="text-sm font-semibold text-[var(--sit-ink)]" title={result.filename}>{result.filename}</p>
-              <p>{result.width && result.height ? `${result.width} × ${result.height}px · ` : ""}{id === "resize-cm-mm" ? `${result.blob.size.toLocaleString()} bytes` : fileSize(result.blob.size)} · {result.mimeType}</p>
+              <p>{result.width && result.height ? `${result.width} × ${result.height}px · ` : ""}{(id === "resize-cm-mm" || id === "resize-pixels-kb") ? `${result.blob.size.toLocaleString()} bytes` : fileSize(result.blob.size)} · {result.mimeType}</p>
             </div>
             <div className="mx-auto flex w-full max-w-[452px] shrink-0 flex-col gap-3 px-0 pb-1">
               {resultUrls[0] ? <a href={resultUrls[0]} download={result.filename} onClick={() => trackResultDownload(result, 0)} className="inline-flex items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{downloadLabel}</a> : <button type="button" disabled className="bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white opacity-50">Preparing download…</button>}
