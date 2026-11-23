@@ -4,17 +4,29 @@ test.use({ locale: "fr-FR" });
 
 const siteOrigin = process.env.E2E_SITE_URL ?? "https://safeimagetools.com";
 
-test("French review homepage is localized, protected, and linked to English", async ({ page }) => {
+test("French homepage is localized, protected on staging, and linked to English", async ({ page }) => {
   const response = await page.goto("/fr");
 
   expect(response?.status()).toBe(200);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteOrigin}/fr`);
-  await expect(page).toHaveTitle("Éditeur d’images en ligne gratuit – Redimensionner, compresser et convertir");
-  await expect(page.locator("[data-i18n-review-only]")).toBeVisible();
+  await expect(page).toHaveTitle("Outils d’image gratuits en ligne | SafeImageTools");
+  await expect(page.locator("[data-i18n-review-only]")).toHaveCount(0);
   await expect(page.locator('[data-language-choice="en"]')).toHaveAttribute("href", "/");
-  expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
+  await expect(page.locator('article a[href="/fr/guides/image-aspect-ratios"]')).toBeVisible();
+});
+
+test("French aspect-ratio guide stays readable and links to the English equivalent", async ({ page }) => {
+  const response = await page.goto("/fr/guides/image-aspect-ratios");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comprendre les rapports largeur–hauteur des images");
+  await expect(page.getByRole("table")).toContainText("1 080 × 1 920");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+  await page.getByLabel("Choisir la langue", { exact: true }).first().click();
+  await page.locator('[data-language-choice="en"]').click();
+  await expect(page).toHaveURL(/\/guides\/image-aspect-ratios$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("browser language suggests French without redirecting the English URL", async ({ page }) => {
