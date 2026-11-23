@@ -1,7 +1,7 @@
 ---
 import { getPageTranslator } from "../../lib/i18n/server";
 import { getRenderLocales } from "../../lib/i18n/locales";
-import { getPageRecord, isPublishedLocalePath, isRenderedLocalePath, pageUrl } from "../../lib/i18n/routes";
+import { getPageRecord, pageUrl } from "../../lib/i18n/routes";
 
 interface Props {
   menu?: boolean;
@@ -10,11 +10,11 @@ interface Props {
 const { menu = false } = Astro.props as Props;
 const { locale, t } = getPageTranslator(Astro.url);
 const page = getPageRecord(Astro.url.pathname);
-const choices = getRenderLocales().filter(({ code }) => isRenderedLocalePath(Astro.url.pathname, code));
+const choices = getRenderLocales();
 const currentLanguage = choices.find((choice) => choice.code === locale)?.name ?? locale;
 ---
 
-{page && choices.length > 1 && (
+{page && choices.length > 0 && (
   <div
     class:list={["relative", menu ? "w-full" : "shrink-0"]}
     data-language-navigation
@@ -55,7 +55,7 @@ const currentLanguage = choices.find((choice) => choice.code === locale)?.name ?
               class="flex min-h-11 items-center rounded px-3 text-sm hover:bg-[var(--sit-blue-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8]"
             >
               {choice.name}
-              {!isPublishedLocalePath(Astro.url.pathname, choice.code) && <span class="ml-2 text-xs text-[var(--sit-muted)]">{locale === "fr" ? "(brouillon)" : "(draft)"}</span>}
+              {choice.status === "draft" && <span class="ml-2 text-xs text-[var(--sit-muted)]">(draft)</span>}
             </a>
           </li>
         ))}

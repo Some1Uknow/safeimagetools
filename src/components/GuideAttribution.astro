@@ -1,6 +1,4 @@
 ---
-import { getPageTranslator } from "../../lib/i18n/server";
-
 interface Props {
   title: string;
   description: string;
@@ -9,10 +7,9 @@ interface Props {
   updated?: string;
 }
 const { title, description, path, published, updated } = Astro.props;
-const { locale, link } = getPageTranslator(Astro.url);
-const url = new URL(link(path), Astro.site).href;
+const url = new URL(path, Astro.site).href;
 const organizationId = new URL('/#organization', Astro.site).href;
-const formatDate = (value: string) => new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
+const formatDate = (value: string) => new Intl.DateTimeFormat('en-US', {
   month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
 }).format(new Date(`${value}T00:00:00Z`));
 const publishedLabel = published ? formatDate(published) : undefined;
@@ -25,13 +22,13 @@ const schema = {
   description,
   ...(published ? { datePublished: published } : {}),
   ...(updated ? { dateModified: updated } : {}),
-  inLanguage: locale,
+  inLanguage: 'en',
   mainEntityOfPage: { '@id': `${url}#webpage` },
   author: { '@type': 'Organization', '@id': organizationId, name: 'Sekora Studios', url: new URL('/about', Astro.site).href },
   publisher: { '@id': organizationId },
 };
 ---
 <p class="text-xs" data-guide-attribution>
-  {locale === "fr" ? "Par" : "By"} <a href="/about" class="underline underline-offset-4">Sekora Studios</a>{published && <> · {locale === "fr" ? "Publié le" : "Published"} <time datetime={published}>{publishedLabel}</time></>}{updated && <> · {locale === "fr" ? "Mis à jour le" : "Updated"} <time datetime={updated}>{updatedLabel}</time></>}
+  By <a href="/about" class="underline underline-offset-4">Sekora Studios</a>{published && <> · Published <time datetime={published}>{publishedLabel}</time></>}{updated && <> · Updated <time datetime={updated}>{updatedLabel}</time></>}
 </p>
 <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)}></script>

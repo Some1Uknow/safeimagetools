@@ -218,12 +218,11 @@ const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) 
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
 const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize", "/bulk-background-remover"];
 const collectionRoutes = ["/bulk-tools"];
-const englishSitemapRoutes = routes.filter((route) => !/^\/(fr|de)(\/|$)/.test(route));
-const sitemapToolRoutes = englishSitemapRoutes.filter(
+const sitemapToolRoutes = routes.filter(
   (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route) && !collectionRoutes.includes(route),
 );
 assert.equal(
-  englishSitemapRoutes.length,
+  routes.length,
   1 + sitemapToolRoutes.length + batchRoutes.length + collectionRoutes.length + trustRoutes.length + guideRoutes.length,
   "the sitemap route count must match the homepage, tool, guide, and trust route sets",
 );
@@ -897,7 +896,7 @@ for (const { route, file } of pageEntries) {
   assert.equal(jargon, null, route + " contains internal implementation language" + (jargon ? `: "${jargon[0]}"` : ""));
   const filler = findGenericFiller(`${description} ${h1 ?? ""}`);
   assert.equal(filler, null, route + " contains generic or placeholder filler in its summary copy" + (filler ? `: "${filler[0]}"` : ""));
-  for (const trustRoute of englishSitemapRoutes.includes(route) ? trustRoutes : []) {
+  for (const trustRoute of trustRoutes) {
     assert.match(html, new RegExp(`href="${trustRoute}"`), route + " footer is missing " + trustRoute);
   }
   if (route === "/bulk-background-remover") {
