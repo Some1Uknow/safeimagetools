@@ -1,5 +1,7 @@
 ---
+import { getPageTranslator } from "../../lib/i18n/server";
 import measurement from "../../public/examples/resize/measurements.json";
+const { locale, tx } = getPageTranslator(Astro.url);
 const labels = ["Source illustration", "Fit without cropping", "Crop to fill"];
 const notes = [
   "The complete first-party geometric test image.",
@@ -8,21 +10,23 @@ const notes = [
 ];
 ---
 <section class="mt-10 border-t border-[var(--sit-line)] pt-6" aria-labelledby="resize-worked-example">
-  <h2 id="resize-worked-example" class="text-xl font-semibold">Measured example: fit versus crop at 1080 × 1080</h2>
-  <p class="mt-3">We resized the same 1200 × 800 PNG illustration twice using the 1080 × 1080 preset. Fit without cropping kept the complete image with white padding; Crop to fill removed the side edges. Both downloads kept the source PNG format.</p>
+  <h2 id="resize-worked-example" class="text-xl font-semibold">{tx("Measured example: fit versus crop at 1080 × 1080")}</h2>
+  <p class="mt-3">{tx("We resized the same 1200 × 800 PNG illustration twice using the 1080 × 1080 preset. Fit without cropping kept the complete image with white padding; Crop to fill removed the side edges. Both downloads kept the source PNG format.")}</p>
   <div class="mt-5 grid items-start gap-5 sm:grid-cols-3">
     {measurement.files.map((file, index) => <figure>
-      <img src={`/examples/resize/${file.name}`} width={file.width} height={file.height} alt={`${labels[index]}: ${notes[index]}`} loading="lazy" decoding="async" class="h-auto w-full border border-[var(--sit-line)]" />
-      <figcaption class="mt-2 text-sm"><strong>{labels[index]}.</strong> {notes[index]} <a href={`/examples/resize/${file.name}`} download class="underline underline-offset-4">Download PNG</a></figcaption>
+      <img src={`/examples/resize/${file.name}`} width={file.width} height={file.height} alt={`${tx(labels[index])}: ${tx(notes[index])}`} loading="lazy" decoding="async" class="h-auto w-full border border-[var(--sit-line)]" />
+      <figcaption class="mt-2 text-sm"><strong>{tx(labels[index])}.</strong> {tx(notes[index])} <a href={`/examples/resize/${file.name}`} download class="underline underline-offset-4">{tx("Download PNG")}</a></figcaption>
     </figure>)}
   </div>
-  <div class="mt-5 overflow-x-auto" role="region" aria-label="Measured resize results" tabindex="0">
+  <div class="mt-5 overflow-x-auto" role="region" aria-label={tx("Measured resize results")} tabindex="0">
     <table class="w-full border-collapse text-left text-sm">
-      <caption class="sr-only">Dimensions, formats and exact bytes from the original and downloaded test images</caption>
-      <thead><tr><th scope="col" class="p-2">File</th><th scope="col" class="p-2">Pixels</th><th scope="col" class="p-2">Format</th><th scope="col" class="p-2">Bytes</th></tr></thead>
-      <tbody>{measurement.files.map((file, index) => <tr class="border-t border-[var(--sit-line)]"><th scope="row" class="p-2 font-medium">{labels[index]}</th><td class="whitespace-nowrap p-2">{file.width} × {file.height}</td><td class="p-2">PNG</td><td class="p-2 tabular-nums">{file.bytes.toLocaleString("en-US")}</td></tr>)}</tbody>
+      <caption class="sr-only">{tx("Dimensions, formats and exact bytes from the original and downloaded test images")}</caption>
+      <thead><tr><th scope="col" class="p-2">{tx("File")}</th><th scope="col" class="p-2">{tx("Pixels")}</th><th scope="col" class="p-2">{tx("Format")}</th><th scope="col" class="p-2">{tx("Bytes")}</th></tr></thead>
+      <tbody>{measurement.files.map((file, index) => <tr class="border-t border-[var(--sit-line)]"><th scope="row" class="p-2 font-medium">{tx(labels[index])}</th><td class="whitespace-nowrap p-2">{file.width} × {file.height}</td><td class="p-2">PNG</td><td class="p-2 tabular-nums">{file.bytes.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}</td></tr>)}</tbody>
     </table>
   </div>
-  <p class="mt-3">To reproduce: upload the source PNG, choose the 1080 × 1080 preset, select Fit without cropping with white padding or Crop to fill, resize and download. Repeat with the original source for the second mode. Exact dimensions do not guarantee a smaller file: both outputs here are larger than the source.</p>
-  <p class="mt-3 text-xs leading-5">Measured on {measurement.capturedAt.slice(0, 10)} in {measurement.browser} on macOS (Apple silicon), using the local staging build. Each mode was downloaded twice with matching file hashes. Encoding and byte counts can differ in other browsers. <a href="/examples/resize/measurements.json" class="underline underline-offset-4">Measurement record</a>.</p>
+  <p class="mt-3">{tx("To reproduce: upload the source PNG, choose the 1080 × 1080 preset, select Fit without cropping with white padding or Crop to fill, resize and download. Repeat with the original source for the second mode. Exact dimensions do not guarantee a smaller file: both outputs here are larger than the source.")}</p>
+  <p class="mt-3 text-xs leading-5">{locale === "fr"
+    ? `Mesures du ${measurement.capturedAt.slice(0, 10)} dans ${measurement.browser} sur macOS (Apple silicon), avec la version de préproduction locale. Pour chaque mode, les deux téléchargements avaient la même empreinte. L’encodage et le nombre d’octets peuvent varier selon le navigateur.`
+    : `Measured on ${measurement.capturedAt.slice(0, 10)} in ${measurement.browser} on macOS (Apple silicon), using the local staging build. Each mode was downloaded twice with matching file hashes. Encoding and byte counts can differ in other browsers.`} <a href="/examples/resize/measurements.json" class="underline underline-offset-4">{tx("Measurement record")}</a>.</p>
 </section>

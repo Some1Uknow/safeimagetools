@@ -1,4 +1,6 @@
-import { test, expect } from "./helpers";
+import { readFile } from "node:fs/promises";
+import sharp from "sharp";
+import { test, expect, fixture } from "./helpers";
 
 test.use({ locale: "fr-FR" });
 
@@ -52,4 +54,26 @@ test("overflow navigation exposes secondary links beside the account controls", 
   await expect(language).toBeVisible();
   await language.locator("summary").click();
   await expect(language.locator('[data-language-choice="fr"]')).toBeVisible();
+});
+
+test("English and French resize produce the same download with translated controls", async ({ page }) => {
+  const source = await fixture("png");
+  const downloads = [];
+  for (const locale of ["en", "fr"]) {
+    const french = locale === "fr";
+    await page.goto(french ? "/fr/resize-image" : "/resize-image");
+    await expect(page.getByRole("heading", { name: french ? "Choisir une image à redimensionner" : "Choose an image to resize" })).toBeVisible();
+    await page.locator('input[type="file"]').first().setInputFiles(source);
+    await page.getByLabel(french ? "Conserver les proportions" : "Keep aspect ratio").uncheck();
+    await page.getByLabel(french ? "Largeur (px)" : "Width (px)", { exact: true }).fill("120");
+    await page.getByLabel(french ? "Hauteur (px)" : "Height (px)", { exact: true }).fill("80");
+    await page.getByRole("button", { name: french ? "Redimensionner l’image" : "Resize image", exact: true }).click();
+    await expect(page.getByRole("heading", { name: french ? "Image prête" : "Image ready" })).toBeVisible();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: french ? "Télécharger l’image" : "Download image" }).click();
+    downloads.push(await readFile((await (await download).path())!));
+  }
+  expect(downloads[0]).toEqual(downloads[1]);
+  const output = await sharp(downloads[1]).metadata();
+  expect([output.width, output.height, output.format]).toEqual([120, 80, "png"]);
 });

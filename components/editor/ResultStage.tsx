@@ -1,11 +1,14 @@
 "use client";
 
+import { editorText } from "@/lib/i18n/french-editor";
+
 import { useEffect, useState } from "react";
 import type { ExportResult } from "@/lib/export";
 import type { CompressionResult } from "@/lib/compress";
 import type { ResizeResult } from "@/lib/resize";
 
 interface ResultStageProps {
+  locale?: string;
   result: ExportResult | CompressionResult | ResizeResult;
   onDownload: () => void;
   onEditAgain: () => void;
@@ -24,6 +27,7 @@ function formatBytes(bytes: number) {
 
 export function ResultStage({
   result,
+  locale = "en",
   onDownload,
   onEditAgain,
   onStartOver,
@@ -32,6 +36,7 @@ export function ResultStage({
   onCompressResized,
   startOverLabel = "Choose another image",
 }: ResultStageProps) {
+  const tx = (text: string) => editorText(locale, text);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const compression = "compression" in result ? result.compression : null;
   const resize = "resize" in result ? result.resize : null;
@@ -54,14 +59,14 @@ export function ResultStage({
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--sit-line)] bg-white px-4 sm:px-6">
         <div>
 
-          <h1 id="result-title" className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">Image ready</h1>
+          <h1 id="result-title" className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">{tx("Image ready")}</h1>
         </div>
         <button
           type="button"
           onClick={onStartOver}
           className="border border-[var(--sit-line)] px-3 py-2 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          {startOverLabel}
+          {tx(startOverLabel)}
         </button>
       </header>
 
@@ -70,11 +75,11 @@ export function ResultStage({
           {previewUrl ? (
             <img
               src={previewUrl}
-              alt="Processed image preview"
+              alt={tx("Processed image preview")}
               className="max-h-full max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]"
             />
           ) : (
-            <div className="h-48 w-72 animate-pulse bg-[#dedfd9]" aria-label="Preparing preview" />
+            <div className="h-48 w-72 animate-pulse bg-[#dedfd9]" aria-label={tx("Preparing preview")} />
           )}
         </div>
 
@@ -104,7 +109,7 @@ export function ResultStage({
                 <span className="px-1 text-[#a5a8a1]">→</span>
                 {resize.outputWidth} × {resize.outputHeight}px
               </p>
-              <p className="tabular-nums">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> Exact output dimensions</p>
+              <p className="tabular-nums">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {tx("Exact output dimensions")}</p>
             </div>
           ) : (
             <div className="flex items-center justify-center gap-3 text-xs tabular-nums text-[var(--sit-muted)]">
@@ -124,10 +129,10 @@ export function ResultStage({
             <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M5 20.5h14" />
             </svg>
-            Download image
+            {tx("Download image")}
           </button>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
-            {onCompressResized && <button type="button" data-compress-resized onClick={onCompressResized} className="min-h-11 font-medium text-[var(--sit-muted)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]">Make the file smaller</button>}
+            {onCompressResized && <button type="button" data-compress-resized onClick={onCompressResized} className="min-h-11 font-medium text-[var(--sit-muted)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Make the file smaller")}</button>}
             {relatedHref && relatedLabel && (
               <a
                 href={relatedHref}

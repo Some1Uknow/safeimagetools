@@ -47,6 +47,8 @@ import {
   ResizeError,
   type ResizeResult,
 } from "@/lib/resize";
+import { editorText } from "@/lib/i18n/french-editor";
+import { localePath } from "@/lib/i18n/locales";
 import { UploadZone } from "./UploadZone";
 import { TaskToolbar } from "./TaskToolbar";
 import { ResultStage } from "./ResultStage";
@@ -153,11 +155,12 @@ function getResizeFailureCategory(error: unknown) {
 }
 
 interface ImageEditorProps {
+  locale?: string;
   task?: ToolDefinition;
   embedded?: boolean;
 }
 
-export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
+export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEditorProps) {
   const relatedSquareTool = task?.slug === "square-image"
     ? { href: "/square-image-cropper", label: "Want to cut the image instead? Crop it to a square →" }
     : task?.slug === "square-image-cropper"
@@ -1697,6 +1700,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         if (!image || !sourceFile) return null;
         return (
           <ResizePanel
+            locale={locale}
             sourceFile={sourceFile}
             settings={resizeSettings}
             onSettingsChange={handleResizeSettingsChange}
@@ -1743,6 +1747,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
         }} />
       ) : stage === "result" && result ? (
         <ResultStage
+          locale={locale}
           result={result}
           onDownload={handleDownload}
           onEditAgain={handleEditAgain}
@@ -1774,15 +1779,16 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
                   {/* Focused task controls replace the generic editor toolbar on task pages. */}
                   {task && task.kind !== "editor" ? (
                     <TaskToolbar
+                      locale={locale}
                       title={task.title}
                       fileInputRef={fileInputRef}
-                      returnHref={`/${task.slug}`}
+                      returnHref={localePath(`/${task.slug}`, locale)}
                       relatedHref={relatedSquareTool?.href}
                       relatedLabel={relatedSquareTool?.label}
                       activeTool={activeTool}
                       allowedTools={task.focus?.allowedTools}
                       onToolChange={handleToolChange}
-                      toolLabels={{ crop: "Crop photo", resize: "Resize output" }}
+                      toolLabels={{ crop: editorText(locale, "Crop photo"), resize: editorText(locale, "Resize output") }}
                       onComplete={
                         activeTool === "adjustments" || activeTool === "filters" ||
                         task.operation === "crop" ||
@@ -1835,6 +1841,7 @@ export function ImageEditor({ task, embedded = false }: ImageEditorProps) {
               ) : (
                 /* Upload prompt */
                 <UploadZone
+                  locale={locale}
                   onFileSelect={handleFileSelect}
                   onOpenFile={() => fileInputRef.current?.click()}
                   isLoading={isLoading}

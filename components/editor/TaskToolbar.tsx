@@ -1,9 +1,12 @@
 "use client";
 
+import { editorText } from "@/lib/i18n/french-editor";
+
 import React from "react";
 import type { Tool } from "@/lib/types";
 
 interface TaskToolbarProps {
+  locale?: string;
   title: string;
   openingDisabled?: boolean;
   backDisabled?: boolean;
@@ -26,6 +29,7 @@ interface TaskToolbarProps {
 
 export function TaskToolbar({
   title,
+  locale = "en",
   openingDisabled = false,
   backDisabled,
   onBack,
@@ -44,6 +48,7 @@ export function TaskToolbar({
   relatedHref,
   relatedLabel,
 }: TaskToolbarProps) {
+  const tx = (text: string) => editorText(locale, text);
   const workflowTools = (allowedTools ?? []).filter(
     (tool): tool is "crop" | "resize" => tool === "crop" || tool === "resize",
   );
@@ -61,23 +66,23 @@ export function TaskToolbar({
           }}
           className="border border-[var(--sit-line)] px-2.5 py-1.5 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          Go back
+          {tx("Go back")}
         </a>
         <button
           type="button"
           disabled={openingDisabled}
-          aria-label={openLabel}
+          aria-label={tx(openLabel)}
           onClick={() => fileInputRef.current?.click()}
           className="border border-[var(--sit-line)] px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          <span className="hidden sm:inline">{openLabel}</span>
-          <span aria-hidden="true" className="sm:hidden">{mobileOpenLabel}</span>
+          <span className="hidden sm:inline">{tx(openLabel)}</span>
+          <span aria-hidden="true" className="sm:hidden">{tx(mobileOpenLabel)}</span>
         </button>
         {extraActions}
       </div>
 
       {workflowTools.length > 1 && onToolChange && (
-        <div className="flex min-w-0 basis-full items-center gap-1 sm:basis-auto sm:flex-1" role="group" aria-label="Choose how to process the image">
+        <div className="flex min-w-0 basis-full items-center gap-1 sm:basis-auto sm:flex-1" role="group" aria-label={tx("Choose how to process the image")}>
           {workflowTools.map((tool) => (
             <button
               key={tool}
@@ -110,12 +115,12 @@ export function TaskToolbar({
         <button
           type="button"
           disabled={completeDisabled}
-          aria-label={completeLabel}
+          aria-label={tx(completeLabel)}
           onClick={onComplete}
           className="shrink-0 bg-[var(--sit-accent)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
         >
-          <span className="hidden sm:inline">{completeLabel}</span>
-          <span aria-hidden="true" className="sm:hidden">Create</span>
+          <span className="hidden sm:inline">{tx(completeLabel)}</span>
+          <span aria-hidden="true" className="sm:hidden">{tx("Create")}</span>
         </button>
       ) : (
         <span aria-hidden="true" className="hidden w-[74px] lg:block" />

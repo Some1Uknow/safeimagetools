@@ -1,5 +1,7 @@
 "use client";
 
+import { editorText } from "@/lib/i18n/french-editor";
+
 
 import {
   calculateAspectLockedDimensions,
@@ -11,6 +13,7 @@ import type { ResizeSettings } from "@/lib/types";
 import { PanelShell, fieldClass } from "./PanelShell";
 
 interface ResizePanelProps {
+  locale?: string;
   sourceFile: File;
   settings: ResizeSettings;
   onSettingsChange: (settings: Partial<ResizeSettings>) => void;
@@ -59,6 +62,7 @@ function inputValue(value: number) {
 
 export function ResizePanel({
   sourceFile,
+  locale = "en",
   settings,
   onSettingsChange,
   onResize,
@@ -73,6 +77,7 @@ export function ResizePanel({
   lockedResizeMode,
   hideStretch = false,
 }: ResizePanelProps) {
+  const tx = (text: string) => editorText(locale, text);
   const exactTarget = Boolean(lockedDimensions);
   const visibleModes = RESIZE_MODES.filter(
     (mode) =>
@@ -81,14 +86,14 @@ export function ResizePanel({
   );
   const showModeSelector = visibleModes.length > 1 && !lockedResizeMode;
   const showSquareOptions = squareOnly && !exactTarget;
-  const formatControl = <label className="block text-xs text-[var(--sit-muted)]">Format
-    <select aria-label="Output format" disabled={Boolean(lockedFormat)} className={fieldClass} value={settings.format} onChange={event => { const format = event.target.value as ResizeSettings["format"]; onSettingsChange({format, ...(format === "jpeg" && settings.background === "transparent" ? {background: "white"} : {})}); }}>
+  const formatControl = <label className="block text-xs text-[var(--sit-muted)]">{tx("Format")}
+    <select aria-label={tx("Output format")} disabled={Boolean(lockedFormat)} className={fieldClass} value={settings.format} onChange={event => { const format = event.target.value as ResizeSettings["format"]; onSettingsChange({format, ...(format === "jpeg" && settings.background === "transparent" ? {background: "white"} : {})}); }}>
       {FORMATS.filter(format => !lockedFormat || format.value === lockedFormat).map(format => <option key={format.value} value={format.value}>{format.label}</option>)}
     </select>
   </label>;
-  const paddingControl = settings.mode === "fit" && <label className="block text-xs text-[var(--sit-muted)]">Padding
-    <select aria-label="Padding background" className={fieldClass} value={settings.background} onChange={event => onSettingsChange({background: event.target.value as ResizeSettings["background"]})}>
-      <option value="white">White</option><option value="black">Black</option><option value="transparent" disabled={settings.format === "jpeg"}>Transparent (PNG/WebP)</option>
+  const paddingControl = settings.mode === "fit" && <label className="block text-xs text-[var(--sit-muted)]">{tx("Padding")}
+    <select aria-label={tx("Padding background")} className={fieldClass} value={settings.background} onChange={event => onSettingsChange({background: event.target.value as ResizeSettings["background"]})}>
+      <option value="white">{tx("White")}</option><option value="black">{tx("Black")}</option><option value="transparent" disabled={settings.format === "jpeg"}>{tx("Transparent (PNG/WebP)")}</option>
     </select>
   </label>;
 
@@ -150,36 +155,36 @@ export function ResizePanel({
   };
 
   return (
-    <PanelShell onAction={onResize} busy={isResizing} error={errorMessage} action={isResizing ? (squareOnly && !exactTarget ? "Making square…" : "Resizing…") : exactTarget ? `Resize to ${lockedDimensions?.width} × ${lockedDimensions?.height}` : squareOnly ? "Make image square" : "Resize image"}>
+    <PanelShell onAction={onResize} busy={isResizing} error={errorMessage ? tx(errorMessage) : null} action={tx(isResizing ? (squareOnly && !exactTarget ? "Making square…" : "Resizing…") : exactTarget ? `${locale === "fr" ? "Redimensionner en" : "Resize to"} ${lockedDimensions?.width} × ${lockedDimensions?.height}` : squareOnly ? "Make image square" : "Resize image")}>
       <div className="space-y-2">
-        {squareOnly && !exactTarget && <p className="text-xs leading-5 text-[var(--sit-muted)]">The entire image stays visible. Padding fills any empty space around it.</p>}
+        {squareOnly && !exactTarget && <p className="text-xs leading-5 text-[var(--sit-muted)]">{tx("The entire image stays visible. Padding fills any empty space around it.")}</p>}
         <div className={`grid items-end gap-2 ${squareOnly ? "grid-cols-1" : "grid-cols-2"}`}>
           <label className="text-xs text-[var(--sit-muted)]">
-            {squareOnly ? "Square size (px)" : "Width (px)"}
+            {tx(squareOnly ? "Square size (px)" : "Width (px)")}
             <input id={squareOnly ? "resize-square-size" : "resize-width"} className={fieldClass} type="number" inputMode="numeric" min={MIN_RESIZE_DIMENSION} max={MAX_RESIZE_DIMENSION} step="1" value={inputValue(settings.width)} disabled={exactTarget} onChange={event => updateDimension("width", event.currentTarget.value)} />
           </label>
-          {!squareOnly && <label className="text-xs text-[var(--sit-muted)]">Height (px)
+          {!squareOnly && <label className="text-xs text-[var(--sit-muted)]">{tx("Height (px)")}
             <input id="resize-height" className={fieldClass} type="number" inputMode="numeric" min={MIN_RESIZE_DIMENSION} max={MAX_RESIZE_DIMENSION} step="1" value={inputValue(settings.height)} disabled={exactTarget} onChange={event => updateDimension("height", event.currentTarget.value)} />
           </label>}
         </div>
-        {!exactTarget && <label className="block text-xs text-[var(--sit-muted)]">Common size
-          <select aria-label="Resize preset" className={fieldClass} value="" onChange={event => {
+        {!exactTarget && <label className="block text-xs text-[var(--sit-muted)]">{tx("Common size")}
+          <select aria-label={tx("Resize preset")} className={fieldClass} value="" onChange={event => {
             const preset = RESIZE_PRESETS.find(item => `${item.width}x${item.height}` === event.target.value);
             if (preset) onSettingsChange({ width: preset.width, height: preset.height, lockAspectRatio: false });
           }}>
-            <option value="">Choose a preset</option>
+            <option value="">{tx("Choose a preset")}</option>
             {RESIZE_PRESETS.filter(preset => !squareOnly || preset.width === preset.height).map(preset => <option key={preset.label} value={`${preset.width}x${preset.height}`}>{preset.label}</option>)}
           </select>
         </label>}
-        {!exactTarget && !squareOnly && <label className="flex min-h-9 items-center gap-2 text-xs text-[var(--sit-muted)]"><input type="checkbox" checked={settings.lockAspectRatio} onChange={toggleAspectLock} />Keep aspect ratio</label>}
-        {showModeSelector && <label className="block text-xs text-[var(--sit-muted)]">Image fit
-          <select aria-label="Image fit" className={fieldClass} value={settings.mode} onChange={event => onSettingsChange({ mode: event.target.value as ResizeSettings["mode"] })}>
-            {visibleModes.map(mode => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
+        {!exactTarget && !squareOnly && <label className="flex min-h-9 items-center gap-2 text-xs text-[var(--sit-muted)]"><input type="checkbox" checked={settings.lockAspectRatio} onChange={toggleAspectLock} />{tx("Keep aspect ratio")}</label>}
+        {showModeSelector && <label className="block text-xs text-[var(--sit-muted)]">{tx("Image fit")}
+          <select aria-label={tx("Image fit")} className={fieldClass} value={settings.mode} onChange={event => onSettingsChange({ mode: event.target.value as ResizeSettings["mode"] })}>
+            {visibleModes.map(mode => <option key={mode.value} value={mode.value}>{tx(mode.label)}</option>)}
           </select>
         </label>}
         {showSquareOptions && <div className="grid grid-cols-2 gap-2">{formatControl}{paddingControl}</div>}
         <details className="text-xs text-[var(--sit-muted)]">
-          <summary className="min-h-9 cursor-pointer py-2">More options</summary>
+          <summary className="min-h-9 cursor-pointer py-2">{tx("More options")}</summary>
           <div className="space-y-2 pb-1">
             {!showSquareOptions && <>{formatControl}{paddingControl}</>}
             <p className="truncate" data-clarity-mask="true">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>

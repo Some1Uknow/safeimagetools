@@ -28,6 +28,7 @@ import TrustSignals from "./TrustSignals.astro";
 import CompressionExamples from "./CompressionExamples.astro";
 import ResizeWorkedExample from "./ResizeWorkedExample.astro";
 import { getGuidesForTool } from "../../lib/guides";
+import { editorText } from "../../lib/i18n/french-editor";
 import { getPageTranslator } from "../../lib/i18n/server";
 import { localizeHref } from "../../lib/i18n/routes";
 
@@ -64,7 +65,7 @@ const displayTool: ToolDefinition = {
   cardDescription: tx(tool.cardDescription),
   description: tx(tool.description),
   h1: tx(tool.h1),
-  intro: tx(tool.intro),
+  intro: editorText(locale, tx(tool.intro)),
   uploadHeading: tool.uploadHeading ? tx(tool.uploadHeading) : undefined,
   content: {
     ...tool.content,
@@ -137,7 +138,7 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
         <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{renderedH1}</h1>
         <p class="mt-2 max-w-xl text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={displayTool.intro} /></p>
       </header>
-      <ToolsDirectory showSponsors={homepage && locale === "en"} />
+      <ToolsDirectory showSponsors={homepage} />
       {homepage && <TrustSignals />}
       <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
@@ -189,7 +190,7 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
           ) : tool.operation === "portrait-ai" ? (
             <PortraitAIImageTool task={tool} action={tool.portraitAiAction ?? "remove-background"} backgroundMode={tool.portraitBackgroundMode} client:load />
           ) : (
-            <ImageEditor task={tool} embedded client:load />
+            <ImageEditor task={displayTool} locale={locale} embedded client:load />
           )}
         </div>
       </section>
@@ -201,7 +202,7 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
           sections={renderedSections}
         />
         {tool.operation === "compression" && <CompressionExamples />}
-        {tool.slug === "resize-image" && locale === "en" && <ResizeWorkedExample />}
+        {tool.slug === "resize-image" && <ResizeWorkedExample />}
         {relatedGuides.length > 0 && <section class="mt-10 border-t border-[var(--sit-line)] pt-6">
           <h2 class="text-xl font-semibold">{tx("Useful guides")}</h2>
           <ul class="mt-3 space-y-3">{relatedGuides.map((guide) => <li><a href={localizeHref(`/guides/${guide.slug}`, locale)} class="underline underline-offset-4">{tx(guide.title)}</a><p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]">{tx(guide.summary)}</p></li>)}</ul>
