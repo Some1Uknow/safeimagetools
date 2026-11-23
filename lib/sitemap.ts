@@ -1,4 +1,4 @@
-import { getPageRecords } from "./i18n/routes";
+import { getPageRecords, isPublishedLocalePath } from "./i18n/routes";
 import { getPublishedLocales, localePath } from "./i18n/locales";
 
 /**
@@ -6,7 +6,7 @@ import { getPublishedLocales, localePath } from "./i18n/locales";
  */
 export function getSitemapUrls(site: URL): string[] {
   const paths = getPublishedLocales().flatMap((locale) =>
-    getPageRecords().map((page) => localePath(page.path, locale.code)),
+    getPageRecords().filter(({ path }) => isPublishedLocalePath(path, locale.code)).map((page) => localePath(page.path, locale.code)),
   );
 
   return [...new Set([...paths, "/advertise"])].map((path) => new URL(path, site).toString());

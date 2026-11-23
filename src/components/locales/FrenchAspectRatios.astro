@@ -1,0 +1,44 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import FrenchPage from "./FrenchPage.astro";
+import GuideAttribution from "../GuideAttribution.astro";
+
+const path = "/guides/image-aspect-ratios";
+const title = "Comprendre les rapports largeur–hauteur des images";
+const description = "Comparez les formats carrés, portrait et paysage. Retrouvez leurs dimensions en pixels et choisissez entre le recadrage et le redimensionnement.";
+const ratios = [
+  ["1:1", "Carré", "1 080 × 1 080"],
+  ["4:5", "Portrait", "1 080 × 1 350"],
+  ["3:4", "Portrait", "600 × 800"],
+  ["4:3", "Paysage", "800 × 600"],
+  ["9:16", "Portrait", "1 080 × 1 920"],
+  ["16:9", "Paysage", "1 920 × 1 080"],
+  ["3:2", "Paysage", "1 200 × 800"],
+  ["2:3", "Portrait", "800 × 1 200"],
+];
+---
+
+<SiteLayout title="Rapports largeur–hauteur des images | SafeImageTools" description={description} canonicalPath={path}>
+  <FrenchPage title={title} path={path}>
+    <GuideAttribution title={title} description={description} path={path} />
+    <p>Le rapport largeur–hauteur décrit la forme de l’image. On indique toujours la largeur en premier. Une image au format 1:1 est carrée, une image au format 9:16 est verticale et une image au format 16:9 est horizontale.</p>
+    <section>
+      <h2 class="text-xl font-semibold text-[#1e211e]">Formats courants et dimensions en pixels</h2>
+      <p class="mt-2">Multipliez ou divisez les deux dimensions par le même nombre pour conserver les proportions.</p>
+      <table class="mt-4 w-full border-collapse border border-[#dedfd9] bg-white text-left text-sm">
+        <thead class="bg-[#f1f1ed]"><tr>{["Format", "Orientation", "Exemple en pixels"].map((label) => <th scope="col" class="px-2 py-2">{label}</th>)}</tr></thead>
+        <tbody>
+          {ratios.map(([ratio, orientation, size]) => (
+            <tr class="border-t border-[#dedfd9]"><th scope="row" class="px-2 py-2">{ratio}</th><td class="px-2 py-2">{orientation}</td><td class="px-2 py-2">{size}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2 class="text-xl font-semibold text-[#1e211e]">Recadrer ou redimensionner ?</h2>
+      <p class="mt-2">Le recadrage supprime les parties situées hors du cadre. Le redimensionnement change le nombre de pixels. Pour obtenir des dimensions exactes avec d’autres proportions, recadrez d’abord ou ajoutez des marges pour conserver toute la photo.</p>
+      <p class="mt-2">Par exemple, pour passer de 1 920 × 1 080 à 1 080 × 1 920 pixels, choisissez une zone verticale à conserver ou ajoutez des marges en haut et en bas. Une rotation de 90° inverse les dimensions, mais tourne aussi le sujet.</p>
+      <p class="mt-2"><a href="/crop-image" class="font-semibold underline underline-offset-4">Recadrer une image</a> ou <a href="/resize-image" class="font-semibold underline underline-offset-4">redimensionner une image</a> dans les outils en anglais.</p>
+    </section>
+  </FrenchPage>
+</SiteLayout>

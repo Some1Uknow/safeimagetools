@@ -1,7 +1,7 @@
 import { bulkTools } from "../bulk-tools";
 import { getGuideDefinitions } from "../guides";
 import { getIndexableToolDefinitions } from "../tools";
-import { defaultLocale, getPublishedLocales, localePath, stripLocale } from "./locales";
+import { defaultLocale, getPublishedLocales, localePath, requestedReviewLocales, stripLocale } from "./locales";
 
 export type PageKind = "home" | "tool" | "bulk" | "guide" | "information";
 
@@ -49,6 +49,17 @@ export function getPageRecords(): PageRecord[] {
   ]);
 }
 
+const reviewedFrenchPaths = new Set(["/", "/guides/image-aspect-ratios"]);
+
+export function isPublishedLocalePath(pathname: string, locale: string): boolean {
+  return getPublishedLocales().some(({ code }) => code === locale) &&
+    (locale !== "fr" || reviewedFrenchPaths.has(stripLocale(pathname)));
+}
+
+export function isRenderedLocalePath(pathname: string, locale: string): boolean {
+  return isPublishedLocalePath(pathname, locale) || requestedReviewLocales().includes(locale);
+}
+
 export function getPageRecord(pathname: string): PageRecord | undefined {
   const path = stripLocale(pathname);
   return getPageRecords().find((page) => page.path === path);
@@ -62,7 +73,7 @@ export function pageUrl(pageId: string, locale = defaultLocale): string {
 
 export function getAlternates(pathname: string): Array<{ language: string; path: string }> {
   const page = getPageRecord(pathname);
-  const published = getPublishedLocales();
+  const published = getPublishedLocales().filter(({ code }) => isPublishedLocalePath(pathname, code));
   if (!page || published.length < 2) return [];
 
   return [
@@ -77,7 +88,7 @@ export function localizeHref(href: string, locale: string): string {
 
   const url = new URL(href, "https://safeimagetools.local");
   const page = getPageRecord(url.pathname);
-  if (!page) return href;
+  if (!page || !isRenderedLocalePath(page.path, locale)) return href;
 
   return `${localePath(page.path, locale)}${url.search}${url.hash}`;
 }

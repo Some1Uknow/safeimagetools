@@ -30,6 +30,7 @@ const translations: Record<string, Partial<Record<MessageId, string>>> = {
 
 const textTranslations: Record<string, Record<string, string>> = {
   fr: {
+    "SafeImageTools free image tools for resizing, compressing, converting, and cropping in your browser": "Outils gratuits SafeImageTools pour redimensionner, compresser, convertir et recadrer des images dans votre navigateur",
     "Free Online Image Editor – Resize, Compress & Convert": "Éditeur d’images en ligne gratuit – Redimensionner, compresser et convertir",
     "Edit, crop, resize, compress and convert images online. Free tools for JPG, PNG and WebP with no watermarks — most tools run in your browser.": "Modifiez, rognez, redimensionnez, compressez et convertissez des images en ligne. Outils gratuits pour JPG, PNG et WebP, sans filigrane — la plupart fonctionnent dans votre navigateur.",
     "Free online image editor — resize, compress and convert images": "Éditeur d’images en ligne gratuit — redimensionnez, compressez et convertissez vos images",

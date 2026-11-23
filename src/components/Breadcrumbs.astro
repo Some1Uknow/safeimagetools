@@ -14,7 +14,7 @@ import { localizeHref } from "../../lib/i18n/routes";
 const { locale, tx } = getPageTranslator(Astro.url);
 ---
 
-<nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
+<nav aria-label={locale === "fr" ? "Fil d’Ariane" : "Breadcrumb"} class="mb-4 text-xs text-[var(--sit-muted)]">
   <ol class="flex flex-wrap items-center gap-2">
     {items.map((item, index) => (
       <li class="flex items-center gap-2">

@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import { getPageTranslator } from "../../lib/i18n/server";
 import { getLocaleDefinition, getPublishedLocales } from "../../lib/i18n/locales";
-import { getAlternates } from "../../lib/i18n/routes";
+import { getAlternates, isPublishedLocalePath } from "../../lib/i18n/routes";
 
 interface Props {
   title: string;
@@ -19,7 +19,7 @@ const {
   noindex = false,
   noAds = false,
 } = Astro.props;
-const { locale, tx } = getPageTranslator(Astro.url);
+const { locale, t, tx } = getPageTranslator(Astro.url);
 const localeDefinition = getLocaleDefinition(locale);
 // Retain noAds for existing page callers while ads are disabled sitewide.
 void noAds;
@@ -37,7 +37,8 @@ const canonicalUrl = localizedCanonicalPath ? new URL(localizedCanonicalPath, si
 const ogImageUrl = new URL("/og-image.png?v=2", site);
 const sitemapUrl = new URL("sitemap.xml", site);
 const socialImageAlt = "SafeImageTools free image tools for resizing, compressing, converting, and cropping in your browser";
-const isDraftLocale = localeDefinition.status === "draft";
+const isDraftLocale = !isPublishedLocalePath(Astro.url.pathname, locale);
+const alternates = !noindex && !staging && !isDraftLocale ? getAlternates(Astro.url.pathname) : [];
 /*
  * AdSense is paused sitewide. Keep this snippet commented until ads are deliberately re-enabled:
  * <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3296648661856532" crossorigin="anonymous"></script>
@@ -57,7 +58,7 @@ const isDraftLocale = localeDefinition.status === "draft";
     <title>{tx(title)}</title>
     <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
-    {getPublishedLocales().length > 1 && getAlternates(Astro.url.pathname).map((alternate) => (
+    {alternates.map((alternate) => (
       <link rel="alternate" hreflang={alternate.language} href={new URL(alternate.path, site)} />
     ))}
     <link rel="sitemap" href={sitemapUrl} />
@@ -74,7 +75,7 @@ const isDraftLocale = localeDefinition.status === "draft";
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:site_name" content="SafeImageTools" />
     <meta property="og:locale" content={localeDefinition.ogLocale} />
-    {getPublishedLocales().filter((publishedLocale) => publishedLocale.code !== locale).map((publishedLocale) => (
+    {getPublishedLocales().filter((publishedLocale) => publishedLocale.code !== locale && alternates.some(({ language }) => language === publishedLocale.code)).map((publishedLocale) => (
       <meta property="og:locale:alternate" content={publishedLocale.ogLocale} />
     ))}
     <meta property="og:image" content={ogImageUrl} />
@@ -91,7 +92,7 @@ const isDraftLocale = localeDefinition.status === "draft";
     <meta name="twitter:image:alt" content={tx(socialImageAlt)} />
   </head>
   <body class="bg-[var(--sit-paper)] text-[var(--sit-ink)] antialiased">
-    {isDraftLocale && <aside data-i18n-review-only class="border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950" role="note">{tx(`Translation review draft (${locale}). This page is excluded from search indexing.`)}</aside>}
+    {isDraftLocale && <aside data-i18n-review-only class="border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950" role="note">{t("language.reviewBanner", { locale })}</aside>}
     <slot />
     <script>
       import "../scripts/tracked-links";

@@ -11,7 +11,7 @@ export interface LocaleDefinition {
 
 export const localeDefinitions: readonly LocaleDefinition[] = [
   { code: "en", name: "English", direction: "ltr", ogLocale: "en_US", status: "published" },
-  { code: "fr", name: "Français", direction: "ltr", ogLocale: "fr_FR", status: "draft" },
+  { code: "fr", name: "Français", direction: "ltr", ogLocale: "fr_FR", status: "published" },
   { code: "de", name: "Deutsch", direction: "ltr", ogLocale: "de_DE", status: "draft" },
 ];
 
@@ -27,7 +27,7 @@ export function getPublishedLocales(): LocaleDefinition[] {
   return localeDefinitions.filter((locale) => locale.status === "published");
 }
 
-function requestedReviewLocales(): string[] {
+export function requestedReviewLocales(): string[] {
   return (process.env.I18N_REVIEW_LOCALES ?? "")
     .split(",")
     .map((locale) => locale.trim())

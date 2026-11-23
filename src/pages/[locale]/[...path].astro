@@ -1,14 +1,14 @@
 ---
 import LocalizedRoute from "../../components/LocalizedRoute.astro";
 import { getRenderLocales } from "../../../lib/i18n/locales";
-import { getPageRecords } from "../../../lib/i18n/routes";
+import { getPageRecords, isRenderedLocalePath } from "../../../lib/i18n/routes";
 
 export function getStaticPaths() {
   return getRenderLocales()
     .filter((locale) => locale.code !== "en")
     .flatMap((locale) =>
       getPageRecords()
-        .filter((page) => page.path !== "/")
+        .filter((page) => page.path !== "/" && isRenderedLocalePath(page.path, locale.code))
         .map((page) => ({
           params: { locale: locale.code, path: page.path.slice(1) },
           props: { path: page.path },
