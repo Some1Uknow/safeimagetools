@@ -3,9 +3,11 @@
 import React, { useRef, useCallback, useEffect, useState } from "react";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
 import type { Adjustments } from "@/lib/types";
+import { editorText } from "@/lib/i18n/french-editor";
 
 interface AdjustmentsPanelProps {
   adjustments: Adjustments;
+  locale?: string;
   onAdjustmentsChange: (adjustments: Partial<Adjustments>) => void;
   onRotate: (degrees: number) => void;
   onFlipX: () => void;
@@ -124,6 +126,7 @@ function ActionButton({
 
 export function AdjustmentsPanel({
   adjustments,
+  locale = "en",
   onAdjustmentsChange,
   onRotate,
   onFlipX,
@@ -133,6 +136,7 @@ export function AdjustmentsPanel({
   onComplete,
   isExporting,
 }: AdjustmentsPanelProps) {
+  const tx = (text: string) => editorText(locale, text);
   const [selectedAdjustment, setSelectedAdjustment] = useState<keyof Adjustments>("brightness");
   const handleAdjustmentChange = (key: keyof Adjustments, value: number) => {
     onAdjustmentsChange({ [key]: value });
@@ -187,12 +191,12 @@ export function AdjustmentsPanel({
 
     return (
       <div className="mb-1 md:mb-6">
-        {title && <SectionTitle>{title}</SectionTitle>}
+        {title && <SectionTitle>{tx(title)}</SectionTitle>}
         <div className="space-y-3 md:space-y-4">
           {sliders.map((slider) => (
             <Slider
               key={slider.key}
-              label={slider.label}
+              label={tx(slider.label)}
               value={adjustments[slider.key]}
               min={slider.min}
               max={slider.max}
@@ -208,20 +212,20 @@ export function AdjustmentsPanel({
     <div className="flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[var(--sit-line)] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
-        <h2 className="text-sm font-semibold text-[var(--sit-ink)]">Adjustments</h2>
+        <h2 className="text-sm font-semibold text-[var(--sit-ink)]">{tx("Adjustments")}</h2>
         <button
           onClick={handleResetAdjustments}
           className="text-xs text-[var(--sit-muted)] transition-colors hover:text-[var(--sit-ink)]"
         >
-          {visibleSliders.length === 1 ? "Reset" : "Reset all"}
+          {visibleSliders.length === 1 ? tx("Reset") : tx("Reset all")}
         </button>
       </div>
 
       {/* Content */}
       <div className="min-h-0 overflow-y-auto overscroll-contain p-3 md:flex-1 md:p-4">
         <div className="md:hidden">
-          {visibleSliders.length > 1 && <select aria-label="Adjustment" className="mb-2 min-h-11 w-full rounded border border-[var(--sit-line)] bg-white px-2 text-base" value={visibleSliders.some(slider => slider.key === selectedAdjustment) ? selectedAdjustment : visibleSliders[0]?.key} onChange={event => setSelectedAdjustment(event.target.value as keyof Adjustments)}>
-            {visibleSliders.map(slider => <option key={slider.key} value={slider.key}>{slider.label}</option>)}
+          {visibleSliders.length > 1 && <select aria-label={tx("Adjustment")} className="mb-2 min-h-11 w-full rounded border border-[var(--sit-line)] bg-white px-2 text-base" value={visibleSliders.some(slider => slider.key === selectedAdjustment) ? selectedAdjustment : visibleSliders[0]?.key} onChange={event => setSelectedAdjustment(event.target.value as keyof Adjustments)}>
+            {visibleSliders.map(slider => <option key={slider.key} value={slider.key}>{tx(slider.label)}</option>)}
           </select>}
           {renderSliderSection(null, [visibleSliders.find(slider => slider.key === selectedAdjustment) ?? visibleSliders[0]].filter(Boolean))}
         </div>
@@ -229,9 +233,9 @@ export function AdjustmentsPanel({
         {/* Transform section */}
         {showTransform && (
           <div className="mb-1 md:mb-6">
-            <SectionTitle>Transform</SectionTitle>
+            <SectionTitle>{tx("Transform")}</SectionTitle>
             <div className="flex items-center gap-2">
-              <ActionButton onClick={() => onRotate(-90)} title="Rotate Left">
+              <ActionButton onClick={() => onRotate(-90)} title={tx("Rotate Left")}>
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -246,7 +250,7 @@ export function AdjustmentsPanel({
                 />
               </svg>
               </ActionButton>
-              <ActionButton onClick={() => onRotate(90)} title="Rotate Right">
+              <ActionButton onClick={() => onRotate(90)} title={tx("Rotate Right")}>
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -261,7 +265,7 @@ export function AdjustmentsPanel({
                 />
               </svg>
               </ActionButton>
-              <ActionButton onClick={onFlipX} title="Flip Horizontal">
+              <ActionButton onClick={onFlipX} title={tx("Flip Horizontal")}>
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -276,7 +280,7 @@ export function AdjustmentsPanel({
                 />
               </svg>
               </ActionButton>
-              <ActionButton onClick={onFlipY} title="Flip Vertical">
+              <ActionButton onClick={onFlipY} title={tx("Flip Vertical")}>
               <svg
                 className="h-4 w-4 rotate-90"
                 fill="none"
@@ -307,7 +311,7 @@ export function AdjustmentsPanel({
         {renderSliderSection("Effects", effectSliders)}
         </div>
       </div>
-      {onComplete && <div className="shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[var(--sit-accent)] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
+      {onComplete && <div className="shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[var(--sit-accent)] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? tx("Preparing result…") : tx("Create result")}</button></div>}
     </div>
   );
 }

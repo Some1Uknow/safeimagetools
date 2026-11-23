@@ -1,63 +1,35 @@
-const frenchEditorText: Readonly<Record<string, string>> = {
-  "Opening image...": "Ouverture de l’image…",
-  "Select an image": "Choisir une image",
-  "Select image": "Choisir une image",
-  "Choose an image to resize": "Choisir une image à redimensionner",
-  "Drop an image here, or choose one from your device.": "Déposez une image ici ou choisissez-en une sur votre appareil.",
-  "The editor checks the image contents and keeps the source format in the download. Convert AVIF to JPG, PNG, or WebP first.": "L’éditeur vérifie le contenu de l’image et conserve son format d’origine. Convertissez d’abord les fichiers AVIF en JPG, PNG ou WebP.",
-  "Format": "Format",
-  "Output format": "Format de sortie",
-  "Padding": "Marges",
-  "Padding background": "Couleur des marges",
-  "White": "Blanc",
-  "Black": "Noir",
-  "Transparent (PNG/WebP)": "Transparent (PNG/WebP)",
-  "Square size (px)": "Côté du carré (px)",
-  "Width (px)": "Largeur (px)",
-  "Height (px)": "Hauteur (px)",
-  "Common size": "Dimensions courantes",
-  "Resize preset": "Dimensions prédéfinies",
-  "Choose a preset": "Choisir des dimensions",
-  "Keep aspect ratio": "Conserver les proportions",
-  "Image fit": "Ajustement de l’image",
-  "Crop to fill": "Recadrer pour remplir",
-  "Fit without cropping": "Ajuster sans recadrer",
-  "Stretch image": "Étirer l’image",
-  "More options": "Plus d’options",
-  "Resizing…": "Redimensionnement…",
-  "Resize image": "Redimensionner l’image",
-  "Making square…": "Mise au carré…",
-  "Make image square": "Mettre l’image au carré",
-  "The entire image stays visible. Padding fills any empty space around it.": "Toute l’image reste visible. Des marges remplissent l’espace autour de l’image.",
-  "Image ready": "Image prête",
-  "Choose another image": "Choisir une autre image",
-  "Processed image preview": "Aperçu de l’image traitée",
-  "Preparing preview": "Préparation de l’aperçu",
-  "Exact output dimensions": "Dimensions exactes à la sortie",
-  "Download image": "Télécharger l’image",
-  "Edit again": "Modifier à nouveau",
-  "Make the file smaller": "Réduire la taille du fichier",
-  "Go back": "Retour",
-  "Open another": "Ouvrir une autre image",
-  "Open": "Ouvrir",
-  "Choose how to process the image": "Choisir une action",
-  "Create result": "Créer le résultat",
-  "Crop photo": "Recadrer la photo",
-  "Resize output": "Redimensionner le résultat",
-  "Set the exact width and height you need, or keep the original proportions.": "Indiquez la largeur et la hauteur souhaitées ou conservez les proportions d’origine.",
-  "Choose a still JPG, PNG, or WebP image.": "Choisissez une image fixe au format JPG, PNG ou WebP.",
-  "The image could not be read. Choose another file and try again.": "Impossible de lire l’image. Choisissez un autre fichier et réessayez.",
-  "This image could not be decoded by your browser.": "Votre navigateur n’a pas pu décoder cette image.",
-  "Width and height must be valid numbers.": "La largeur et la hauteur doivent être des nombres valides.",
-  "Your browser couldn't create the resized image. Try another image or smaller dimensions.": "Votre navigateur n’a pas pu créer l’image redimensionnée. Essayez une autre image ou des dimensions plus petites.",
-  "Your browser couldn't create that output format. Try PNG, JPEG, or WebP instead.": "Votre navigateur n’a pas pu créer ce format. Essayez PNG, JPEG ou WebP.",
-  "This image doesn't have usable dimensions for resizing. Try another image.": "Les dimensions de cette image ne permettent pas son redimensionnement. Essayez une autre image.",
-  "Create": "Créer"
-};
+import editorMessages from "./fr/editor.json";
+import { translate, type MessagePattern, type TextDictionary } from "./runtime";
+
+export const editorDictionary: TextDictionary = editorMessages;
+
+const editorPatterns: readonly MessagePattern[] = [
+  {
+    match: /^Choose dimensions from (\d+) to (\d+) pixels\.$/,
+    fr: (parts) => `Choisissez des dimensions de ${parts[1]} à ${parts[2]} pixels.`,
+  },
+  {
+    match: /^([\d,]+) bytes · Limit: ([\d,]+) bytes · (.+)$/,
+    fr: (parts) => `${parts[1]} octets · Limite : ${parts[2]} octets · ${parts[3]}`,
+  },
+  {
+    match: /^([\d,]+) bytes maximum\.$/,
+    fr: (parts) => `${parts[1]} octets maximum.`,
+  },
+  {
+    match: /^(\d+) KB or less$/,
+    fr: (parts) => `${parts[1]} Ko ou moins`,
+  },
+  {
+    match: /^Choose a target of at least (\d+) KB\.$/,
+    fr: (parts) => `Choisissez une cible d’au moins ${parts[1]} Ko.`,
+  },
+  {
+    match: /^Fit · (\d+)%$/,
+    fr: (parts) => `Ajuster · ${parts[1]} %`,
+  },
+];
 
 export function editorText(locale: string, text: string): string {
-  if (locale !== "fr") return text;
-  const dimensions = text.match(/^Choose dimensions from (\d+) to (\d+) pixels\.$/);
-  if (dimensions) return `Choisissez des dimensions de ${dimensions[1]} à ${dimensions[2]} pixels.`;
-  return frenchEditorText[text] ?? text;
+  return translate(locale, editorDictionary, editorPatterns, text);
 }

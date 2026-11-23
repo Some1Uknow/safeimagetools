@@ -1592,6 +1592,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <AdjustmentsPanel
             adjustments={adjustments}
+            locale={locale}
             onAdjustmentsChange={handleAdjustmentsChange}
             onRotate={handleRotate}
             onFlipX={handleFlipX}
@@ -1606,6 +1607,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <FiltersPanel
             activeFilter={activeFilter}
+            locale={locale}
             onApplyFilter={handleApplyFilter}
             previewImage={originalImage}
             visibleFilterIds={task?.focus?.filterIds}
@@ -1617,6 +1619,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <DrawingPanel
             settings={drawingSettings}
+            locale={locale}
             onSettingsChange={(s) =>
               setDrawingSettings((prev) => ({ ...prev, ...s }))
             }
@@ -1627,6 +1630,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <TextPanel
             settings={textSettings}
+            locale={locale}
             onSettingsChange={(s) =>
               setTextSettings((prev) => ({ ...prev, ...s }))
             }
@@ -1642,6 +1646,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <ShapesPanel
             settings={shapeSettings}
+            locale={locale}
             onSettingsChange={(s) =>
               setShapeSettings((prev) => ({ ...prev, ...s }))
             }
@@ -1656,6 +1661,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <CropPanel
             aspectRatio={aspectRatio}
+            locale={locale}
             onAspectRatioChange={handleAspectRatioChange}
             onApplyCrop={handleApplyCrop}
             completeLabel={task?.kind === "editor" ? "Apply crop" : "Crop image"}
@@ -1672,6 +1678,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <ExportPanel
             settings={exportSettings}
+            locale={locale}
             errorMessage={exportError}
             onSettingsChange={handleExportSettingsChange}
             onExport={handleExport}
@@ -1685,6 +1692,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         return (
           <CompressionPanel
             sourceFile={sourceFile}
+            locale={locale}
             settings={compressionSettings}
             onSettingsChange={handleCompressionSettingsChange}
             onCompress={handleCompress}
@@ -1741,7 +1749,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
       />
 
       {compressResized && result && "resize" in result ? (
-        <ResizeCompression source={result} onReturn={() => {
+        <ResizeCompression source={result} locale={locale} onReturn={() => {
           setCompressResized(false);
           requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-compress-resized]")?.focus());
         }} />
@@ -1761,6 +1769,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
           {image && (!task || task.kind === "editor") && (
                       <Toolbar
                         fileInputRef={fileInputRef}
+                        locale={locale}
                         activeTool={activeTool}
                         onToolChange={handleToolChange}
                         onUndo={handleUndo}
@@ -1805,6 +1814,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
                   {/* Canvas */}
                   <Canvas
                     hideHud={task?.kind === "editor"}
+                    locale={locale}
                     image={image}
                     adjustments={adjustments}
                     transform={transform}
@@ -1836,7 +1846,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
                     shapeSettings={shapeSettings}
                     onDragEnd={saveToHistory}
                   />
-                  {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-center gap-1 border-t border-[var(--sit-line)] bg-white py-1"><button type="button" title="Zoom Out (-)" aria-label="Zoom out" onClick={handleZoomOut} className="h-11 w-11 rounded-lg text-xl hover:bg-[var(--sit-blue-surface)]">−</button><button type="button" title="Reset Zoom (0)" onClick={handleZoomReset} className="min-h-11 rounded-lg px-3 text-xs font-medium tabular-nums hover:bg-[var(--sit-blue-surface)]">Fit · {Math.round(zoom*100)}%</button><button type="button" title="Zoom In (+)" aria-label="Zoom in" onClick={handleZoomIn} className="h-11 w-11 rounded-lg text-xl hover:bg-[var(--sit-blue-surface)]">+</button></div>}
+                  {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-center gap-1 border-t border-[var(--sit-line)] bg-white py-1"><button type="button" title={editorText(locale, "Zoom Out (-)")} aria-label={editorText(locale, "Zoom out")} onClick={handleZoomOut} className="h-11 w-11 rounded-lg text-xl hover:bg-[var(--sit-blue-surface)]">−</button><button type="button" title={editorText(locale, "Reset Zoom (0)")} onClick={handleZoomReset} className="min-h-11 rounded-lg px-3 text-xs font-medium tabular-nums hover:bg-[var(--sit-blue-surface)]">{editorText(locale, `Fit · ${Math.round(zoom*100)}%`)}</button><button type="button" title={editorText(locale, "Zoom In (+)")} aria-label={editorText(locale, "Zoom in")} onClick={handleZoomIn} className="h-11 w-11 rounded-lg text-xl hover:bg-[var(--sit-blue-surface)]">+</button></div>}
                 </>
               ) : (
                 /* Upload prompt */
@@ -1855,8 +1865,8 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
             {/* Side panel - bottom on mobile, side on desktop */}
             {image && activeTool !== "select" && (
               <aside className={`flex flex-col h-auto max-h-[min(34dvh,260px)] min-h-0 w-full shrink-0 md:h-full md:max-h-none md:w-[300px]`}>
-                {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-between border-t border-[var(--sit-line)] bg-white px-4 py-2 [@media(max-height:500px)]:py-0 md:border-l md:border-t-0"><h2 className="text-sm font-semibold text-[#172554]">{({crop:"Crop",resize:"Resize",adjustments:"Adjust",filters:"Filters",draw:"Draw",text:"Text",shapes:"Shapes",export:"Download",select:"",compress:"Compress"})[activeTool]}</h2><button type="button" aria-label="Close settings" onClick={()=>handleToolChange("select")} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--sit-blue-surface)] focus-visible:outline-2 focus-visible:outline-[#4264d8]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{exportError && activeTool !== "crop" && activeTool !== "export" && <p role="alert" className="px-4 py-3 text-sm text-red-600">{exportError}</p>}{renderPanel()}</div>
+                {task?.kind === "editor" && <div className="flex shrink-0 items-center justify-between border-t border-[var(--sit-line)] bg-white px-4 py-2 [@media(max-height:500px)]:py-0 md:border-l md:border-t-0"><h2 className="text-sm font-semibold text-[#172554]">{editorText(locale, ({crop:"Crop",resize:"Resize",adjustments:"Adjust",filters:"Filters",draw:"Draw",text:"Text",shapes:"Shapes",export:"Download",select:"",compress:"Compress"})[activeTool])}</h2><button type="button" aria-label={editorText(locale, "Close settings")} onClick={()=>handleToolChange("select")} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--sit-blue-surface)] focus-visible:outline-2 focus-visible:outline-[#4264d8]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{exportError && activeTool !== "crop" && activeTool !== "export" && <p role="alert" className="px-4 py-3 text-sm text-red-600">{editorText(locale, exportError)}</p>}{renderPanel()}</div>
               </aside>
             )}
           </div>

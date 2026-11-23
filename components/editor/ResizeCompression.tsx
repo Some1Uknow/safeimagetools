@@ -7,9 +7,11 @@ import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } fro
 import { getToolDefinition } from "@/lib/tools";
 import { CompressionPanel } from "./CompressionPanel";
 import { ResultStage } from "./ResultStage";
+import { editorText } from "@/lib/i18n/french-editor";
 
 // The resized result remains owned by ImageEditor. Nothing is stored or uploaded.
-export function ResizeCompression({ source, onReturn }: { source: ResizeResult; onReturn: () => void }) {
+export function ResizeCompression({ source, onReturn, locale = "en" }: { source: ResizeResult; onReturn: () => void; locale?: string }) {
+  const tx = (text: string) => editorText(locale, text);
   const file = useMemo(() => new File([source.blob], source.filename, { type: source.mimeType }), [source]);
   const [settings, setSettings] = useState<CompressionSettings>({ targetKb: getInitialCompressionTargetKb(file), format: source.format });
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -68,6 +70,7 @@ export function ResizeCompression({ source, onReturn }: { source: ResizeResult; 
 
   if (result) return <ResultStage
     result={result}
+    locale={locale}
     onDownload={() => {
       downloadExportResult(result);
       captureAnalyticsEvent("download_clicked", { ...context, task_attempt_id: attemptRef.current ?? undefined, export_id: exportRef.current ?? undefined, output_format: result.format, result: "success" });
@@ -79,15 +82,15 @@ export function ResizeCompression({ source, onReturn }: { source: ResizeResult; 
 
   return <section className="flex min-h-0 flex-1 flex-col" aria-labelledby="resize-compression-title">
     <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--sit-line)] bg-white px-4 py-3">
-      <h2 id="resize-compression-title" tabIndex={-1} ref={headingRef} className="text-sm font-semibold">Make the file smaller</h2>
-      <button type="button" onClick={onReturn} className="min-h-11 text-sm underline focus-visible:ring-2 focus-visible:ring-[#4264d8]">Back to resized image</button>
+      <h2 id="resize-compression-title" tabIndex={-1} ref={headingRef} className="text-sm font-semibold">{tx("Make the file smaller")}</h2>
+      <button type="button" onClick={onReturn} className="min-h-11 text-sm underline focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Back to resized image")}</button>
     </header>
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <div className="flex min-h-0 flex-1 items-center justify-center p-4">
-        {image ? <img src={image.src} alt="Resized image to compress" data-clarity-mask="true" className="max-h-[25dvh] max-w-full object-contain md:max-h-[70dvh]" /> : <p role="status">Opening resized image…</p>}
+        {image ? <img src={image.src} alt={tx("Resized image to compress")} data-clarity-mask="true" className="max-h-[25dvh] max-w-full object-contain md:max-h-[70dvh]" /> : <p role="status">{tx("Opening resized image…")}</p>}
       </div>
       <div className="flex min-h-0 flex-1 md:max-w-sm">
-        <CompressionPanel sourceFile={file} settings={settings} onSettingsChange={change => setSettings(previous => ({ ...previous, ...change, format: source.format }))} onCompress={() => void compress()} isCompressing={busy || !image} errorMessage={error} imageWidth={source.width} imageHeight={source.height} />
+        <CompressionPanel sourceFile={file} locale={locale} settings={settings} onSettingsChange={change => setSettings(previous => ({ ...previous, ...change, format: source.format }))} onCompress={() => void compress()} isCompressing={busy || !image} errorMessage={error} imageWidth={source.width} imageHeight={source.height} />
       </div>
     </div>
   </section>;

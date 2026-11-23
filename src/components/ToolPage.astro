@@ -119,7 +119,7 @@ const renderedSections = homepage
   : [...(toolSeoContent?.sections ?? []), ...(intentEnhancements[tool.slug] ?? [])].map(translateSection);
 const localizedHomepageFaqs = homepageFaqs.map(translateFaq);
 const localizedSeoFaqs = toolSeoContent?.faqs?.map(translateFaq);
-const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online") : displayTool.h1;
+const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online") : tx(displayTool.h1);
 ---
 
 <main class="sit-tool-page min-h-screen bg-[var(--sit-paper)] text-[var(--sit-ink)]">

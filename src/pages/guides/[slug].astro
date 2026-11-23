@@ -4,11 +4,17 @@ import GuideWorkedExample from "../../components/GuideWorkedExample.astro";
 import articles from "../../../lib/guide-articles.json";
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getPageTranslator } from "../../../lib/i18n/server";
+import { localizeHref } from "../../../lib/i18n/routes";
 
 export function getStaticPaths() {
   return articles.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
 }
 const { guide } = Astro.props;
+const { locale, tx } = getPageTranslator(Astro.url);
+/** Translate inline guide HTML, then point its internal links at the current locale. */
+const localHtml = (value: string) =>
+  tx(value).replace(/href="(\/[^"]*)"/g, (_match, path: string) => `href="${localizeHref(path, locale)}"`);
 const updated = "updated" in guide ? guide.updated : undefined;
 const published = "published" in guide ? guide.published : undefined;
 const path = `/guides/${guide.slug}`;
@@ -106,68 +112,69 @@ function guideBlocks(blocks: readonly unknown[], where: string): GuideBlock[] {
 <SiteLayout title={guide.seoTitle} description={guide.description} canonicalPath={path}>
   <InfoPage title={guide.title} path={path} parentBreadcrumb={{ label: "Guides", href: "/guides" }}>
     <GuideAttribution title={guide.title} description={guide.description} path={path} published={published} updated={updated} />
-    <p class="text-base leading-7 text-[#343934]">{guide.answer}</p>
-    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={guide.tool.href}>{guide.tool.label}</a></p>
+    <p class="text-base leading-7 text-[#343934]">{tx(guide.answer)}</p>
+    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" data-guide-tool={guide.slug} href={localizeHref(guide.tool.href, locale)}>{tx(guide.tool.label)}</a></p>
     {"steps" in guide && guide.steps && guide.steps.length > 0 && <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Steps</h2>
-      <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{step}</li>)}</ol>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{tx("Steps")}</h2>
+      <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{tx(step)}</li>)}</ol>
     </section>}
     {guide.slug === "how-to-compress-an-image-to-100kb" && <GuideWorkedExample kind="compression" />}
     {"commands" in guide && guide.commands?.map((command) => <figure>
-      <figcaption class="mb-2 text-sm">{command.label}</figcaption>
+      <figcaption class="mb-2 text-sm">{tx(command.label)}</figcaption>
       <pre class="overflow-x-auto bg-[#f6f6f3] p-4 text-sm"><code>{command.code}</code></pre>
     </figure>)}
     {example && <figure>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div><img src="/examples/compression/landscape-original.jpg" alt="Original landscape photo with mountains and a lake" width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">Original</p></div>
-        <div><img src={`/examples/guides/${example.image}`} alt={`${example.label} landscape photo exported from the tool`} width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">{example.label}</p></div>
+        <div><img src="/examples/compression/landscape-original.jpg" alt={tx("Original landscape photo with mountains and a lake")} width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">{tx("Original")}</p></div>
+        <div><img src={`/examples/guides/${example.image}`} alt={tx(`${example.label} landscape photo exported from the tool`)} width="1200" height="800" loading="lazy" class="h-auto w-full" /><p class="mt-1">{tx(example.label)}</p></div>
       </div>
-      <figcaption class="mt-3 text-xs">The same photo before and after an edit in this tool. Source photo: <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline">Unsplash</a>.</figcaption>
+      <figcaption class="mt-3 text-xs">{tx("The same photo before and after an edit in this tool. Source photo:")} <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline">Unsplash</a>.</figcaption>
     </figure>}
     {"examples" in guide && guide.examples && <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Downloaded example</h2>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{tx("Downloaded example")}</h2>
       <div class:list={["mt-4 grid items-start gap-5", guide.examples.length > 1 && "sm:grid-cols-3"]}>
-        {guide.examples.map(item => <figure class="min-w-0"><img src={item.src} width={item.width} height={item.height} alt={item.alt} loading="lazy" class="h-auto max-h-80 max-w-full object-contain" /><figcaption class="mt-2 text-xs leading-5">{item.caption}</figcaption></figure>)}
+        {guide.examples.map(item => <figure class="min-w-0"><img src={item.src} width={item.width} height={item.height} alt={tx(item.alt)} loading="lazy" class="h-auto max-h-80 max-w-full object-contain" /><figcaption class="mt-2 text-xs leading-5">{tx(item.caption)}</figcaption></figure>)}
       </div>
-      <p class="mt-3 text-sm">{guide.exampleCaption}</p>
+      <p class="mt-3 text-sm">{tx(guide.exampleCaption)}</p>
     </section>}
     {guide.sections.map((section) => {
       const blocks = "blocks" in section && Array.isArray(section.blocks) ? guideBlocks(section.blocks, `${guide.slug} / ${section.heading}`) : undefined;
       return <section>
-        <h2 class="text-xl font-semibold text-[#1e211e]">{section.heading}</h2>
+        <h2 class="text-xl font-semibold text-[#1e211e]">{tx(section.heading)}</h2>
         {blocks ? blocks.map((block) => {
-          if (block.type === "p") return <p class="mt-3" set:html={block.text}></p>;
-          if (block.type === "ol") return <ol class="mt-3 list-decimal space-y-2 pl-5">{block.items.map((item) => <li set:html={item}></li>)}</ol>;
-          if (block.type === "ul") return <ul class="mt-3 list-disc space-y-2 pl-5">{block.items.map((item) => <li set:html={item}></li>)}</ul>;
+          if (block.type === "p") return <p class="mt-3" set:html={localHtml(block.text)}></p>;
+          if (block.type === "ol") return <ol class="mt-3 list-decimal space-y-2 pl-5">{block.items.map((item) => <li set:html={localHtml(item)}></li>)}</ol>;
+          if (block.type === "ul") return <ul class="mt-3 list-disc space-y-2 pl-5">{block.items.map((item) => <li set:html={localHtml(item)}></li>)}</ul>;
+          const table = block as GuideTableBlock;
           return <div class="mt-4 overflow-x-auto border border-[#dedfd9] bg-white">
             <table class="w-full min-w-[28rem] border-collapse text-left text-sm text-[#555a54]">
               <thead class="bg-[#f1f1ed] text-[#343934]">
-                <tr>{block.headers.map((header) => <th class="border-b border-[#dedfd9] px-3 py-2 font-medium" set:html={header}></th>)}</tr>
+                <tr>{table.headers.map((header) => <th class="border-b border-[#dedfd9] px-3 py-2 font-medium" set:html={localHtml(header)}></th>)}</tr>
               </thead>
               <tbody>
-                {block.rows.map((row) => <tr class="border-b border-[#e4e5df] last:border-b-0">
-                  {row.map((cell) => <td class="px-3 py-2 align-top" set:html={cell}></td>)}
+                {table.rows.map((row) => <tr class="border-b border-[#e4e5df] last:border-b-0">
+                  {row.map((cell) => <td class="px-3 py-2 align-top" set:html={localHtml(cell)}></td>)}
                 </tr>)}
               </tbody>
             </table>
           </div>;
-        }) : "paragraphs" in section && section.paragraphs.map((paragraph) => <p class="mt-3">{paragraph}</p>)}
+        }) : "paragraphs" in section && section.paragraphs.map((paragraph) => <p class="mt-3">{tx(paragraph)}</p>)}
       </section>;
     })}
     {"questions" in guide && guide.questions && guide.questions.length > 0 && <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">More questions</h2>
-      {guide.questions.map((item) => <div class="mt-5"><h3 class="font-semibold text-[#343934]">{item.question}</h3><p class="mt-2">{item.answer}</p></div>)}
+      <h2 class="text-xl font-semibold text-[#1e211e]">{tx("More questions")}</h2>
+      {guide.questions.map((item) => <div class="mt-5"><h3 class="font-semibold text-[#343934]">{tx(item.question)}</h3><p class="mt-2">{tx(item.answer)}</p></div>)}
     </section>}
     {"sources" in guide && guide.sources?.length && <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Sources</h2>
-      <ul class="mt-3 list-disc space-y-2 pl-5">{guide.sources.map((source) => <li><a class="underline underline-offset-4" href={source.href}>{source.label}</a></li>)}</ul>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{tx("Sources")}</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5">{guide.sources.map((source) => <li><a class="underline underline-offset-4" href={source.href}>{tx(source.label)}</a></li>)}</ul>
     </section>}
     <section>
-      <h2 class="text-xl font-semibold text-[#1e211e]">Related tools and guides</h2>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{tx("Related tools and guides")}</h2>
       <ul class="mt-3 list-disc space-y-2 pl-5">
-        {guide.relatedTools.map((tool) => <li><a class="underline underline-offset-4" href={`/${tool}`}>{tool.replaceAll("-", " ")}</a></li>)}
-        {relatedGuides.map((other) => <li><a class="underline underline-offset-4" href={`/guides/${other.slug}`}>{other.title}</a></li>)}
-        {linksToFramingGuide && <li><a class="underline underline-offset-4" href="/guides/crop-vs-resize">Cropping vs resizing images</a></li>}
+        {guide.relatedTools.map((tool) => <li><a class="underline underline-offset-4" href={localizeHref(`/${tool}`, locale)}>{tx(tool.replaceAll("-", " "))}</a></li>)}
+        {relatedGuides.map((other) => <li><a class="underline underline-offset-4" href={localizeHref(`/guides/${other.slug}`, locale)}>{tx(other.title)}</a></li>)}
+        {linksToFramingGuide && <li><a class="underline underline-offset-4" href={localizeHref("/guides/crop-vs-resize", locale)}>{tx("Cropping vs resizing images")}</a></li>}
       </ul>
     </section>
   </InfoPage>

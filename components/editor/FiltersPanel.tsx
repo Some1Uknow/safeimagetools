@@ -4,9 +4,11 @@ import { useMemo } from "react";
 import { FILTER_PRESETS } from "@/lib/filters";
 import { renderCompositeToCanvas } from "@/lib/render";
 import { DEFAULT_ADJUSTMENTS } from "@/lib/types";
+import { editorText } from "@/lib/i18n/french-editor";
 
 interface FiltersPanelProps {
   activeFilter: string | null;
+  locale?: string;
   onApplyFilter: (filterId: string) => void;
   previewImage: HTMLImageElement | null;
   visibleFilterIds?: string[];
@@ -16,12 +18,14 @@ interface FiltersPanelProps {
 
 export function FiltersPanel({
   activeFilter,
+  locale = "en",
   onApplyFilter,
   previewImage,
   visibleFilterIds,
   onComplete,
   isExporting,
 }: FiltersPanelProps) {
+  const tx = (text: string) => editorText(locale, text);
   const visibleFilters = FILTER_PRESETS.filter(
     (filter) => !visibleFilterIds || visibleFilterIds.includes(filter.id),
   );
@@ -60,13 +64,13 @@ export function FiltersPanel({
     <div className="filter-panel flex max-h-[inherit] min-h-0 w-full flex-col border-t border-[var(--sit-line)] bg-white md:h-full md:w-full md:border-l md:border-t-0">
       {/* Header */}
       <div className="filter-panel-header flex items-center justify-between border-b border-[#e4e5df] px-3 py-2">
-        <h2 className="text-sm font-semibold text-[var(--sit-ink)]">Filters</h2>
+        <h2 className="text-sm font-semibold text-[var(--sit-ink)]">{tx("Filters")}</h2>
         {activeFilter && activeFilter !== "none" && (
           <button
             onClick={() => onApplyFilter("none")}
             className="text-xs text-[var(--sit-muted)] transition-colors hover:text-[var(--sit-ink)]"
           >
-            Reset
+            {tx("Reset")}
           </button>
         )}
       </div>
@@ -77,7 +81,7 @@ export function FiltersPanel({
           {visibleFilters.map((filter) => (
             <button
               key={filter.id}
-              aria-label={filter.name}
+              aria-label={tx(filter.name)}
               aria-pressed={activeFilter === filter.id}
               onClick={() => onApplyFilter(filter.id)}
               className={`
@@ -100,7 +104,7 @@ export function FiltersPanel({
                 {filterPreviews[filter.id] ? (
                   <img
                     src={filterPreviews[filter.id]}
-                    alt={filter.name}
+                    alt={tx(filter.name)}
                     width={80}
                     height={80}
                     loading="lazy"
@@ -116,7 +120,7 @@ export function FiltersPanel({
               {/* Label */}
               <div className="filter-label absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 py-2">
                 <span className="text-xs font-medium text-white">
-                  {filter.name}
+                  {tx(filter.name)}
                 </span>
               </div>
 
@@ -143,7 +147,7 @@ export function FiltersPanel({
           ))}
         </div>
       </div>
-      {onComplete && <div className="filter-action shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[var(--sit-accent)] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? "Preparing result…" : "Create result"}</button></div>}
+      {onComplete && <div className="filter-action shrink-0 p-3 pt-0"><button type="button" onClick={onComplete} disabled={isExporting} className="min-h-11 w-full rounded-md bg-[var(--sit-accent)] px-3 text-sm font-semibold text-white disabled:opacity-50">{isExporting ? tx("Preparing result…") : tx("Create result")}</button></div>}
     </div>
   );
 }

@@ -89,7 +89,7 @@ export function ResultStage({
               <p className="text-base font-semibold tabular-nums text-[var(--sit-ink)]">
                 {formatBytes(compression.originalBytes)} <span className="px-1 text-[#a5a8a1]">→</span> {formatBytes(compression.outputBytes)}
               </p>
-              <p className="tabular-nums">{compression.outputBytes.toLocaleString("en-US")} bytes · Limit: {compression.targetBytes.toLocaleString("en-US")} bytes · {result.format.toUpperCase()}</p>
+              <p className="tabular-nums">{tx(`${compression.outputBytes.toLocaleString("en-US")} bytes · Limit: ${compression.targetBytes.toLocaleString("en-US")} bytes · ${result.format.toUpperCase()}`)}</p>
               <p className="tabular-nums">
                 {compression.originalWidth} × {compression.originalHeight}px
                 {compression.resized && <> <span className="px-1 text-[#a5a8a1]">→</span> {compression.outputWidth} × {compression.outputHeight}px</>}
@@ -138,7 +138,7 @@ export function ResultStage({
                 href={relatedHref}
                 className="basis-full text-center font-medium text-[var(--sit-link)] underline decoration-[#b9bcb5] underline-offset-4 transition-colors hover:text-[#1e3b9b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
               >
-                {relatedLabel}
+                {tx(relatedLabel ?? "")}
               </a>
             )}
             <button
@@ -146,7 +146,7 @@ export function ResultStage({
               onClick={onEditAgain}
               className="font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 transition-colors hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"
             >
-              Edit again
+              {tx("Edit again")}
             </button>
 
           </div>
