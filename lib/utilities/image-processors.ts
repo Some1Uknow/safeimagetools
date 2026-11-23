@@ -19,6 +19,7 @@ import {
 import { outputExtension, outputMime } from "../output-format";
 import type { UtilityImageFormat, UtilityInput, UtilityOutput } from "./types";
 import { drawBatchWatermark } from "../batch/watermark";
+import { getPhysicalResizeSize } from "./physical-resize";
 import { toBatchWatermarkSettings } from "./watermark-settings";
 import {
   drawCircleCrop,
@@ -196,25 +197,13 @@ export async function processWatermark(file: File, input: UtilityInput): Promise
 }
 
 export async function processPhysicalResize(file: File, input: UtilityInput): Promise<UtilityOutput> {
+  const size = getPhysicalResizeSize(input.settings);
+  if ("error" in size) throw new Error(size.error);
+  const { width, height, dpi, units, widthValue, heightValue } = size;
   const format = await requireSourceImageFormat(file);
   const bitmap = await decodeImage(file, undefined, input.signal);
   let canvas: HTMLCanvasElement | null = null;
   try {
-    const units = stringSetting(input.settings, "units", "cm");
-    const dpi = Math.round(numberSetting(input.settings, "dpi", 300));
-    if (!Number.isFinite(dpi) || dpi < 72 || dpi > 1200) throw new Error("Choose a resolution from 72 to 1,200 DPI.");
-    if (units !== "cm" && units !== "mm") throw new Error("Choose centimeters or millimeters for the print size.");
-    const unitScale = units === "mm" ? 10 : 1;
-    const widthValue = numberSetting(input.settings, "width", 10);
-    const heightValue = numberSetting(input.settings, "height", 7.5);
-    const widthCm = units === "mm" ? widthValue / unitScale : widthValue;
-    const heightCm = units === "mm" ? heightValue / unitScale : heightValue;
-    if (!Number.isFinite(widthCm) || !Number.isFinite(heightCm) || widthCm <= 0 || heightCm <= 0 || widthCm > 100 || heightCm > 100) {
-      throw new Error("Enter print dimensions greater than 0 and no larger than 100 cm.");
-    }
-    const width = Math.round((widthCm / 2.54) * dpi);
-    const height = Math.round((heightCm / 2.54) * dpi);
-    if (width * height > 24_000_000) throw new Error("Those print dimensions create an image over 24 megapixels. Lower the size or DPI.");
     const prepared = makeCanvas(width, height);
     canvas = prepared.canvas;
     const { context } = prepared;
@@ -223,19 +212,14 @@ export async function processPhysicalResize(file: File, input: UtilityInput): Pr
       context.fillRect(0, 0, width, height);
     }
     const fit = stringSetting(input.settings, "fit", "contain");
-    if (fit === "cover") {
-      const scale = Math.max(width / bitmap.width, height / bitmap.height);
-      const drawWidth = bitmap.width * scale;
-      const drawHeight = bitmap.height * scale;
-      context.drawImage(bitmap, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
-    } else {
-      drawContained(context, bitmap, bitmap.width, bitmap.height, 0, 0, width, height);
-    }
+    const draw = fit === "cover" ? drawCovered : drawContained;
+    draw(context, bitmap, bitmap.width, bitmap.height, 0, 0, width, height);
     let blob = await encodeImageCanvas(canvas, format);
-    let notice = `Print size ${widthCm.toFixed(2)} × ${heightCm.toFixed(2)} cm at ${dpi} DPI. `;
     if (format === "png") blob = await addPngResolution(blob, dpi);
     else if (format === "jpeg") blob = await addJpegResolution(blob, dpi);
-    else notice += "WebP keeps its format, but this export does not embed DPI metadata; print size may depend on the receiving app.";
+    const framing = fit === "cover" ? "Fill and crop" : "Show whole photo";
+    const density = format === "webp" ? `WebP export has no embedded DPI. ${dpi} DPI was used to calculate the pixels.` : `${dpi} DPI embedded.`;
+    const notice = `Requested print size ${widthValue} × ${heightValue} ${units} · ${framing}. ${density}`;
     input.signal?.throwIfAborted();
     return output(blob, addSuffix(file.name, `print-${width}x${height}`, outputExtension(format)), width, height, notice);
   } finally {
