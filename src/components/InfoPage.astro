@@ -61,7 +61,7 @@ const structuredData = {
 
 <main class="min-h-screen bg-[#f6f6f3] text-[#1e211e]">
   <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
-  <slot name="navigation"><SiteNav /></slot>
+  <SiteNav />
   <article class:list={["relative mx-auto px-4 pb-16 pt-4 sm:px-6 sm:pt-5", wide ? "max-w-7xl" : "max-w-3xl"]}>
     <Breadcrumbs items={breadcrumbItems} />
     <h1 class:list={["font-semibold tracking-[-0.045em]", wide ? "mt-6 text-center text-5xl sm:text-6xl" : "text-3xl sm:text-4xl"]}>{tx(title)}</h1>
@@ -69,5 +69,5 @@ const structuredData = {
       <slot />
     </div>
   </article>
-  <slot name="footer"><SiteFooter /></slot>
+  <SiteFooter />
 </main>

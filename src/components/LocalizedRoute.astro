@@ -1,7 +1,4 @@
 ---
-import FrenchHome from "./locales/FrenchHome.astro";
-import FrenchAspectRatios from "./locales/FrenchAspectRatios.astro";
-import { getLocaleFromPath } from "../../lib/i18n/locales";
 import Home from "../pages/index.astro";
 import ToolRoute from "../pages/[slug].astro";
 import Guides from "../pages/guides/index.astro";
@@ -51,10 +48,7 @@ const fixedPages = {
   "/guides/how-to-resize-photo-for-a-form": Form,
 } as const;
 
-const isFrench = getLocaleFromPath(Astro.url.pathname) === "fr";
-const FixedPage = isFrench && path === "/" ? FrenchHome
-  : isFrench && path === "/guides/image-aspect-ratios" ? FrenchAspectRatios
-  : fixedPages[path as keyof typeof fixedPages];
+const FixedPage = fixedPages[path as keyof typeof fixedPages];
 const tool = page.kind === "tool" ? getToolDefinition(path.slice(1)) : undefined;
 const guide = page.kind === "guide" ? articles.find((item) => `/guides/${item.slug}` === path) : undefined;
 
