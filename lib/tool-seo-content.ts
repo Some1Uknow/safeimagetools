@@ -10,6 +10,13 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "resize-cm-mm": {
     sections: [
       {
+        heading: "Example: 50 × 25 mm at 100 DPI",
+        paragraphs: [
+          "Enter 50 mm wide, 25 mm high, and 100 DPI. The tool previews a 197 × 98 pixel canvas. Show whole photo keeps the complete image and may add padding. Fill and crop uses the same canvas and can trim the edges.",
+          "The download summary shows the output dimensions, format, and exact file size in bytes. JPG and PNG embed the selected resolution. For WebP, DPI is used to calculate the pixel dimensions.",
+        ],
+      },
+      {
         heading: "If the form also specifies a file-size limit",
         paragraphs: [
           "Use the pixel width and height from the physical-size result to check a file-size range while keeping those dimensions. If the form also checks embedded DPI, verify that metadata again after re-encoding.",

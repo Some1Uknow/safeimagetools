@@ -1,3 +1,4 @@
+import { getPhysicalResizeSize } from "@/lib/utilities/physical-resize";
 import type { UtilitySettings, UtilityToolId } from "@/lib/utilities/types";
 import {
   DEFAULT_CIRCLE_CROP,
@@ -40,8 +41,12 @@ export function ImageSettings({ id, settings, setSettings, sourceWidth, sourceHe
   if (id === "resize-cm-mm") {
     const units = string("units", "cm");
     const width = number("width", 10), height = number("height", 7.5), dpi = number("dpi", 300);
+    const size = getPhysicalResizeSize(settings);
     const setSize = (w: number, h: number) => setSettings({ units: "cm", width: w, height: h });
     return <div className="space-y-5">
+      <p aria-live="polite" className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-ink)]">
+        {"error" in size ? size.error : <>Output size <strong>{size.width.toLocaleString()} × {size.height.toLocaleString()} px</strong> at {size.dpi} DPI</>}
+      </p>
       <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Choose a print size</legend><div className="grid gap-2">{[
         { label: "Small photo", detail: "10 × 15 cm", width: 10, height: 15 },
         { label: "Large photo", detail: "13 × 18 cm", width: 13, height: 18 },
@@ -50,7 +55,7 @@ export function ImageSettings({ id, settings, setSettings, sourceWidth, sourceHe
       <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Print resolution</legend><div className="grid grid-cols-3 gap-2">{[150, 300, 600].map((value) => <Choice key={value} label={`${value} DPI`} active={dpi === value} onClick={() => setSettings({ dpi: value })} />)}</div></fieldset>
       <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Fit photo</legend><div className="grid grid-cols-2 gap-2"><Choice label="Show whole photo" active={string("fit", "contain") === "contain"} onClick={() => setSettings({ fit: "contain" })} /><Choice label="Fill and crop" active={string("fit", "contain") === "cover"} onClick={() => setSettings({ fit: "cover" })} /></div></fieldset>
       <details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">Custom print size</summary><div className="mt-3 grid grid-cols-2 gap-3"><Field label="Units"><select className={controlClass} value={units} onChange={(event) => setString("units", event.target.value)}><option value="cm">Centimeters</option><option value="mm">Millimeters</option></select></Field><Field label="Width"><input className={controlClass} type="number" min="0.1" step="0.1" value={width} onChange={(event) => setNumber("width", event.target.value)} /></Field><Field label="Height"><input className={controlClass} type="number" min="0.1" step="0.1" value={height} onChange={(event) => setNumber("height", event.target.value)} /></Field><Field label="DPI"><input className={controlClass} type="number" min="72" max="1200" value={dpi} onChange={(event) => setNumber("dpi", event.target.value)} /></Field></div></details>
-      <p className="text-xs leading-5 text-[var(--sit-muted)]">The image keeps its source format and gets the chosen print resolution. WebP does not store print DPI metadata, so some apps may ignore this setting.</p>
+      <p className="text-xs leading-5 text-[var(--sit-muted)]">The export keeps the source format. JPG and PNG include print resolution metadata. WebP uses DPI to calculate pixels and exports without embedded print resolution.</p>
     </div>;
   }
 

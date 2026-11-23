@@ -368,11 +368,25 @@ test("physical resize converts millimeters and DPI into exact PNG pixels with re
   await page.getByLabel("DPI", { exact: true }).fill("100");
   await page.getByLabel("Width", { exact: true }).fill("50");
   await page.getByLabel("Height", { exact: true }).fill("25");
+  await expect(page.getByText("Output size 197 × 98 px at 100 DPI", { exact: true })).toBeVisible();
   await createResult(page);
   const result = await downloadResult(page);
   const metadata = await sharp(result.bytes).metadata();
   expect([metadata.format, metadata.width, metadata.height]).toEqual(["png", 197, 98]);
   expect(metadata.density).toBe(100);
+  await expect(page.getByRole("status").filter({ hasText: "100 DPI embedded" })).toContainText("Show whole photo");
+  await expect(page.getByText(`197 × 98px · ${result.bytes.length.toLocaleString()} bytes · image/png`, { exact: true })).toBeVisible();
+  const fitted = await sharp(result.bytes).ensureAlpha().raw().toBuffer();
+  expect(fitted[3]).toBe(0);
+
+  await page.getByRole("button", { name: "Edit again" }).click();
+  await page.getByRole("button", { name: "Fill and crop" }).click();
+  await createResult(page);
+  const cropped = await downloadResult(page);
+  const cropMetadata = await sharp(cropped.bytes).metadata();
+  expect([cropMetadata.width, cropMetadata.height, cropMetadata.density]).toEqual([197, 98, 100]);
+  expect((await sharp(cropped.bytes).ensureAlpha().raw().toBuffer())[3]).toBe(255);
+  await expect(page.getByRole("status").filter({ hasText: "100 DPI embedded" })).toContainText("Fill and crop");
 });
 
 test("physical resize embeds the selected JFIF density while retaining JPG output", async ({ page }) => {
