@@ -7,6 +7,21 @@ export interface ToolSeoContent {
 }
 
 const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
+  "resize-pixels-kb": {
+    sections: [
+      {
+        heading: "Example: 600 × 800 JPG under 50,000 bytes",
+        paragraphs: [
+          "Set width to 600 pixels, height to 800 pixels, output format to JPG, and the exact byte ceiling to 50,000. In a Chromium export, the sample below measured 600 × 800 pixels and 26,593 bytes. File size varies with the image and browser.",
+          "If the tool cannot meet the ceiling, it reports the actual byte count and keeps the requested dimensions. For a file-size limit alone, the 50 KB compressor can reduce the pixel dimensions when needed.",
+        ],
+        links: [
+          { href: "/examples/worked/exact-pixels-under-50kb.jpg", label: "Download the 600 × 800 JPG example (26,593 bytes)" },
+          { href: "/compress-image-to-50kb", label: "Compress to 50 KB when dimensions are flexible" },
+        ],
+      },
+    ],
+  },
   "resize-cm-mm": {
     sections: [
       {
@@ -1041,7 +1056,8 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
           "If the dimensions must stay fixed, use the pixels-and-KB tool and check the final byte count against the form's limit. Its KB settings use 1,024 bytes per KB.",
         ],
         links: [
-          { href: "/resize-pixels-kb", label: "Keep the form's exact pixel dimensions while targeting a file size" },
+          { href: "/resize-pixels-kb?preset=jpg-50kb", label: "Keep exact dimensions and target a 50,000-byte JPG" },
+          { href: "/resize-pixels-kb", label: "Set other dimensions and file-size limits" },
           { href: "/guides/how-to-resize-photo-for-a-form", label: "Resolve dimensions, format, and size requirements together" },
         ],
       },

@@ -327,6 +327,31 @@ test("pixel and KB resizing honors custom dimensions and preserves PNG bytes", a
   await expect(page.getByRole("status").filter({ hasText: "64 × 48 px PNG" })).toContainText("64 × 48 px PNG");
 });
 
+test("pixel resize preset exports an exact-size JPG under 50,000 bytes and reports an impossible limit", async ({ page }) => {
+  await openUtility(page, "resize-pixels-kb?preset=jpg-50kb");
+  await uploadFirst(page, await fixture("png"));
+  await expect(page.getByLabel("Output format")).toHaveValue("jpeg");
+  const ceiling = page.getByLabel("Exact byte ceiling");
+  await expect(ceiling).toHaveValue("50000");
+  await page.getByText("Custom dimensions and file size", { exact: true }).click();
+  await page.getByLabel("Width (pixels)").fill("600");
+  await page.getByLabel("Height (pixels)").fill("800");
+  await createResult(page);
+  const result = await downloadResult(page);
+  const metadata = await sharp(result.bytes).metadata();
+  expect([metadata.format, metadata.width, metadata.height]).toEqual(["jpeg", 600, 800]);
+  expect(result.bytes.length).toBeLessThanOrEqual(50_000);
+  await expect(page.getByRole("status").filter({ hasText: "Within the 50,000-byte limit" })).toContainText(`${result.bytes.length.toLocaleString()} bytes`);
+
+  await page.getByRole("button", { name: "Edit again" }).click();
+  await ceiling.fill("1");
+  await createResult(page);
+  const missed = await downloadResult(page);
+  const missedMetadata = await sharp(missed.bytes).metadata();
+  expect([missedMetadata.format, missedMetadata.width, missedMetadata.height]).toEqual(["jpeg", 600, 800]);
+  await expect(page.getByRole("status").filter({ hasText: "Could not meet the 1-byte limit" })).toContainText(`${missed.bytes.length.toLocaleString()} bytes`);
+});
+
 test("signature image compression preserves PNG dimensions and reports size limits honestly", async ({ page }) => {
   await openUtility(page, "signature-resizer");
   const smallPng = await sharp({ create: { width: 24, height: 16, channels: 4, background: "#aabbcc" } }).png().toBuffer();
