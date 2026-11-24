@@ -97,8 +97,8 @@ const localizedHref = (href: string) => localizeHref(href, locale);
         </div>
       </section>
 
-      <nav aria-label="All image tools">
-        <h2 class="sr-only">All image tools</h2>
+      <nav aria-label={tx("All image tools")}>
+        <h2 class="sr-only">{tx("All image tools")}</h2>
         <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
           <section aria-labelledby="footer-bulk-tools">
             <h3 id="footer-bulk-tools" class="text-sm font-semibold text-[var(--sit-ink)]"><a href={localizedHref("/bulk-tools")} class="hover:underline">{tx("Bulk tools")}</a></h3>
@@ -141,7 +141,7 @@ const localizedHref = (href: string) => localizeHref(href, locale);
         <a href="/openapi.json" class="transition-colors hover:text-[var(--sit-ink)]">openapi.json</a>
       </div>}
       <div class="flex flex-col gap-1 sm:items-end">
-        {compact ? <span>SafeImageTools · Sekora Studios</span> : <><span>SafeImageTools, free online image tools.</span><span>Built by Sekora Studios · Most image edits stay on your device.</span></>}
+        {compact ? <span>SafeImageTools · Sekora Studios</span> : <><span>{tx("SafeImageTools, free online image tools.")}</span><span>{tx("Built by Sekora Studios · Most image edits stay on your device.")}</span></>}
       </div>
     </div>
   </div>

@@ -1,7 +1,10 @@
 ---
 import results from '../../public/examples/worked/results.json';
+import { getPageTranslator } from '../../lib/i18n/server';
+import { localizeHref } from '../../lib/i18n/routes';
 interface Props { kind: 'compression' | 'form' | 'framing' }
 const { kind } = Astro.props;
+const { locale, tx } = getPageTranslator(Astro.url);
 const configurations = {
   compression: {
     title: 'Worked example: a photo under 100 KB',
@@ -41,22 +44,22 @@ const files = example.files.map((name, index) => {
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
 ---
 <section data-guide-worked-example={kind} aria-labelledby={`worked-${kind}`}>
-  <h2 id={`worked-${kind}`} class="text-xl font-semibold tracking-[-0.03em]">{example.title}</h2>
-  <p class="mt-3">{example.introduction}</p>
+  <h2 id={`worked-${kind}`} class="text-xl font-semibold tracking-[-0.03em]">{tx(example.title)}</h2>
+  <p class="mt-3">{tx(example.introduction)}</p>
   <div class="mt-5 grid items-start gap-5 sm:grid-cols-2">
     {files.map(file => <figure class="min-w-0">
-      <img src={file.preview} width={Math.min(file.width, 480)} height={Math.round(file.height * Math.min(file.width, 480) / file.width)} alt={`${file.label}: ${file.note}`} loading="lazy" decoding="async" class="block h-auto w-full border border-[#dedfd9]" />
-      <figcaption class="mt-2 text-sm leading-6"><strong>{file.label}.</strong> {file.note} <a href={`/examples/worked/${file.name}`} download class="underline underline-offset-4">Download {file.label.toLowerCase()} (JPG)</a></figcaption>
+      <img src={file.preview} width={Math.min(file.width, 480)} height={Math.round(file.height * Math.min(file.width, 480) / file.width)} alt={tx(`${file.label}: ${file.note}`)} loading="lazy" decoding="async" class="block h-auto w-full border border-[#dedfd9]" />
+      <figcaption class="mt-2 text-sm leading-6"><strong>{tx(file.label)}.</strong> {tx(file.note)} <a href={`/examples/worked/${file.name}`} download class="underline underline-offset-4">{tx(`Download ${file.label.toLowerCase()} (JPG)`)}</a></figcaption>
     </figure>)}
   </div>
-  <div class="mt-5 overflow-x-auto border border-[#dedfd9]" role="region" aria-label="Measured example results" tabindex="0">
+  <div class="mt-5 overflow-x-auto border border-[#dedfd9]" role="region" aria-label={tx("Measured example results")} tabindex="0">
     <table class="w-full border-collapse text-left text-sm">
-      <caption class="sr-only">Measured dimensions and file sizes of the downloadable JPG examples</caption>
-      <thead class="bg-[#f1f1ed]"><tr><th scope="col" class="px-3 py-2">File</th><th scope="col" class="px-3 py-2">Pixels</th><th scope="col" class="px-3 py-2">Bytes</th></tr></thead>
-      <tbody>{files.map(file => <tr class="border-t border-[#dedfd9]"><th scope="row" class="px-3 py-2 font-medium">{file.label}</th><td class="whitespace-nowrap px-3 py-2 tabular-nums">{file.width} × {file.height}</td><td class="whitespace-nowrap px-3 py-2 tabular-nums">{number(file.bytes)}</td></tr>)}</tbody>
+      <caption class="sr-only">{tx("Measured dimensions and file sizes of the downloadable JPG examples")}</caption>
+      <thead class="bg-[#f1f1ed]"><tr><th scope="col" class="px-3 py-2">{tx("File")}</th><th scope="col" class="px-3 py-2">{tx("Pixels")}</th><th scope="col" class="px-3 py-2">{tx("Bytes")}</th></tr></thead>
+      <tbody>{files.map(file => <tr class="border-t border-[#dedfd9]"><th scope="row" class="px-3 py-2 font-medium">{tx(file.label)}</th><td class="whitespace-nowrap px-3 py-2 tabular-nums">{file.width} × {file.height}</td><td class="whitespace-nowrap px-3 py-2 tabular-nums">{number(file.bytes)}</td></tr>)}</tbody>
     </table>
   </div>
-  <p class="mt-3">{example.conclusion}</p>
-  <p class="mt-3 text-xs leading-5">Measured from production downloads on {results.capturedAt.slice(0, 10)} using Chromium {results.browser.split('.')[0]}. Previews are smaller WebP display copies; the linked JPGs are the original downloads. Encoding and results may vary by browser and source image. Source photograph: <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline underline-offset-4">Unsplash</a>.</p>
-  <p class="mt-3"><a href={example.href} class="font-medium underline underline-offset-4">{example.action}</a></p>
+  <p class="mt-3">{tx(example.conclusion)}</p>
+  <p class="mt-3 text-xs leading-5">{tx("Measured from production downloads on")} {results.capturedAt.slice(0, 10)} {tx("using Chromium")} {results.browser.split('.')[0]}. {tx("Previews are smaller WebP display copies; the linked JPGs are the original downloads. Encoding and results may vary by browser and source image. Source photograph:")} <a href="https://images.unsplash.com/photo-1470770841072-f978cf4d019e" class="underline underline-offset-4">Unsplash</a>.</p>
+  <p class="mt-3"><a href={localizeHref(example.href, locale)} class="font-medium underline underline-offset-4">{tx(example.action)}</a></p>
 </section>
