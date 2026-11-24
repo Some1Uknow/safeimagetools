@@ -167,7 +167,7 @@ function guideBlocks(blocks: readonly unknown[], where: string): GuideBlock[] {
     </section>}
     {"sources" in guide && guide.sources?.length && <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">{tx("Sources")}</h2>
-      <ul class="mt-3 list-disc space-y-2 pl-5">{guide.sources.map((source) => <li><a class="underline underline-offset-4" href={source.href}>{tx(source.label)}</a></li>)}</ul>
+      <ul class="mt-3 list-disc space-y-2 pl-5">{guide.sources.map((source) => <li><a class="underline underline-offset-4" href={source.href.startsWith("/") ? localizeHref(source.href, locale) : source.href}>{tx(source.label)}</a></li>)}</ul>
     </section>}
     <section>
       <h2 class="text-xl font-semibold text-[#1e211e]">{tx("Related tools and guides")}</h2>
