@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
+import { editorText } from "@/lib/i18n/french-editor";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 import { downloadExportResult } from "@/lib/export";
 import {
@@ -150,10 +151,13 @@ function NumberField({ id, label, hint, value, min, max, step, suffix, children,
 export function PassportPhotoMaker({
   task,
   passportHref = "/passport-size-photo",
+  locale = "en",
 }: {
   task: ToolDefinition;
   passportHref?: string;
+  locale?: string;
 }) {
+  const tx = (text: string) => editorText(locale, text);
   const [stage, setStage] = useState<Stage>("empty");
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -262,12 +266,12 @@ export function PassportPhotoMaker({
   async function choose(files: FileList | File[]) {
     clear();
     if (files.length !== 1) {
-      setError("Choose one photo at a time.");
+      setError(tx("Choose one photo at a time."));
       return;
     }
     const file = files[0];
     if (!file.size) {
-      setError("This file is empty. Choose another photo.");
+      setError(tx("This file is empty. Choose another photo."));
       captureAnalyticsEvent("upload_failed", {
         ...context,
         failure_category: "invalid_image",
@@ -295,7 +299,7 @@ export function PassportPhotoMaker({
       const message =
         failure instanceof Error
           ? failure.message
-          : "This photo could not be read. Choose another JPG, PNG or WebP image.";
+          : tx("This photo could not be read. Choose another JPG, PNG or WebP image.");
       captureAnalyticsEvent("upload_failed", {
         ...context,
         ...ids,
@@ -366,12 +370,12 @@ export function PassportPhotoMaker({
     setError(
       failure instanceof Error
         ? failure.message
-        : `The browser could not build the ${kind === "photo" ? "photo" : "print sheet"}. Try again.`,
+        : tx(`The browser could not build the ${kind === "photo" ? "photo" : "print sheet"}. Try again.`),
     );
   }
 
   async function buildPhoto() {
-    if (!bitmap) throw new Error("Choose a photo first.");
+    if (!bitmap) throw new Error(tx("Choose a photo first."));
     const view = getCropView(bitmap.width, bitmap.height, aspect, zoom, offset.x, offset.y);
     const canvas = renderPhotoCanvas(bitmap, view, layout.photoWidthPx, layout.photoHeightPx);
     const blob = await addJpegResolution(await canvasBlob(canvas, "image/jpeg", JPEG_QUALITY), PRINT_DPI);
@@ -451,15 +455,15 @@ export function PassportPhotoMaker({
   }
 
   const capacityMessage = !layout.possible
-    ? "No copy fits on this sheet at the current size, margin and spacing. Reduce the margin or spacing, or choose a larger sheet."
+    ? tx("No copy fits on this sheet at the current size, margin and spacing. Reduce the margin or spacing, or choose a larger sheet.")
     : !layout.fits
-      ? `You asked for ${layout.requested} ${layout.requested === 1 ? "copy" : "copies"}, but only ${layout.placed} fit. The sheet holds ${layout.capacity}. Nothing is cropped, stretched or overlapped to reach the number you asked for.`
-      : `${layout.placed} ${layout.placed === 1 ? "copy" : "copies"} on this sheet, with room for ${layout.capacity}.`;
+      ? tx(`You asked for ${layout.requested} ${layout.requested === 1 ? "copy" : "copies"}, but only ${layout.placed} fit. The sheet holds ${layout.capacity}. Nothing is cropped, stretched or overlapped to reach the number you asked for.`)
+      : tx(`${layout.placed} ${layout.placed === 1 ? "copy" : "copies"} on this sheet, with room for ${layout.capacity}.`);
   const ready = bitmap && stage === "ready";
 
   return (
     <section
-      aria-label="Passport photo maker"
+      aria-label={tx("Passport photo maker")}
       className="bg-white"
       onDragOver={(event) => {
         event.preventDefault();
@@ -476,7 +480,7 @@ export function PassportPhotoMaker({
         ref={input}
         type="file"
         accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-        aria-label="Choose a photo"
+        aria-label={tx("Choose a photo")}
         data-clarity-mask="true"
         className="sr-only"
         onChange={(event) => {
@@ -490,18 +494,17 @@ export function PassportPhotoMaker({
         <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
           <div className="min-w-0">
             <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
-              Position the crop for {formatMm(widthMm)} × {formatMm(heightMm)} mm
+              {tx(`Position the crop for ${formatMm(widthMm)} × ${formatMm(heightMm)} mm`)}
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--sit-muted)]">
-              Drag the photo to move the frame, or focus the preview and use the arrow keys. The preview shows exactly
-              the pixels that will be exported.
+              {tx("Drag the photo to move the frame, or focus the preview and use the arrow keys. The preview shows exactly the pixels that will be exported.")}
             </p>
             <div className="mt-4 flex items-center justify-center rounded-lg bg-[var(--sit-paper)] p-3">
               <canvas
                 ref={preview}
                 tabIndex={0}
                 role="img"
-                aria-label="Crop preview"
+                aria-label={tx("Crop preview")}
                 data-testid="passport-preview"
                 data-clarity-mask="true"
                 onPointerDown={beginGesture}
@@ -514,14 +517,14 @@ export function PassportPhotoMaker({
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-4">
               <label className="flex min-h-11 flex-1 items-center gap-3 text-xs font-medium text-[var(--sit-muted)]">
-                <span className="whitespace-nowrap">Zoom · {zoom.toFixed(2)}×</span>
+                <span className="whitespace-nowrap">{tx(`Zoom · ${zoom.toFixed(2)}×`)}</span>
                 <input
                   type="range"
                   min={1}
                   max={4}
                   step={0.05}
                   value={zoom}
-                  aria-label="Zoom"
+                  aria-label={tx("Zoom")}
                   onChange={(event) => changeZoom(Number(event.currentTarget.value))}
                   className="w-full min-w-32 accent-[#4264d8]"
                 />
@@ -531,7 +534,7 @@ export function PassportPhotoMaker({
                 onClick={() => resetCrop(bitmap, aspect)}
                 className="inline-flex min-h-11 items-center text-sm text-[var(--sit-muted)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]"
               >
-                Reset crop
+                {tx("Reset crop")}
               </button>
               <button
                 type="button"
@@ -541,7 +544,7 @@ export function PassportPhotoMaker({
                 }}
                 className="inline-flex min-h-11 items-center text-sm text-[var(--sit-muted)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#4264d8]"
               >
-                Choose another photo
+                {tx("Choose another photo")}
               </button>
             </div>
           </div>
@@ -549,7 +552,7 @@ export function PassportPhotoMaker({
           <div className="min-w-0">
             <fieldset>
               <legend className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sit-muted)]">
-                Print size
+                {tx("Print size")}
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {PRINT_SIZE_PRESETS.map((preset) => (
@@ -572,7 +575,7 @@ export function PassportPhotoMaker({
                         : "border-[var(--sit-control-line)] bg-white text-[var(--sit-ink)]"
                     } focus-visible:ring-2 focus-visible:ring-[#4264d8]`}
                   >
-                    {preset.shortLabel}
+                    {tx(preset.shortLabel)}
                   </button>
                 ))}
               </div>
@@ -581,7 +584,7 @@ export function PassportPhotoMaker({
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <NumberField
                 id="passport-photo-width"
-                label="Photo width"
+                label={tx("Photo width")}
                 value={widthMm}
                 min={MIN_PHOTO_MM}
                 max={MAX_PHOTO_MM}
@@ -591,7 +594,7 @@ export function PassportPhotoMaker({
               />
               <NumberField
                 id="passport-photo-height"
-                label="Photo height"
+                label={tx("Photo height")}
                 value={heightMm}
                 min={MIN_PHOTO_MM}
                 max={MAX_PHOTO_MM}
@@ -603,7 +606,7 @@ export function PassportPhotoMaker({
 
             <fieldset className="mt-5">
               <legend className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sit-muted)]">
-                Print sheet
+                {tx("Print sheet")}
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {SHEET_PRESETS.map((preset) => (
@@ -625,7 +628,7 @@ export function PassportPhotoMaker({
                         : "border-[var(--sit-control-line)] bg-white text-[var(--sit-ink)]"
                     } focus-visible:ring-2 focus-visible:ring-[#4264d8]`}
                   >
-                    {preset.shortLabel}
+                    {tx(preset.shortLabel)}
                   </button>
                 ))}
               </div>
@@ -634,17 +637,17 @@ export function PassportPhotoMaker({
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <NumberField
                 id="passport-copies"
-                label="Copies"
+                label={tx("Copies")}
                 value={copies}
                 min={1}
                 max={MAX_COPIES}
                 step={1}
-                suffix="photos"
+                suffix={tx("photos")}
                 onChange={setCopies}
               />
               <NumberField
                 id="passport-margin"
-                label="Margin"
+                label={tx("Margin")}
                 value={marginMm}
                 min={MIN_MARGIN_MM}
                 max={MAX_MARGIN_MM}
@@ -654,7 +657,7 @@ export function PassportPhotoMaker({
               />
               <NumberField
                 id="passport-spacing"
-                label="Spacing"
+                label={tx("Spacing")}
                 value={gapMm}
                 min={MIN_GAP_MM}
                 max={MAX_GAP_MM}
@@ -668,17 +671,18 @@ export function PassportPhotoMaker({
               <input
                 type="checkbox"
                 checked={guides}
-                aria-label="Add cut guides"
+                aria-label={tx("Add cut guides")}
                 onChange={(event) => setGuides(event.currentTarget.checked)}
                 className="h-5 w-5 accent-[#4264d8]"
               />
-              Add thin cut guides around each photo
+              {tx("Add thin cut guides around each photo")}
             </label>
 
             <p data-testid="passport-summary" className="mt-4 border-t border-[var(--sit-line)] pt-3 text-sm leading-6">
-              One photo is <strong>{layout.photoWidthPx} × {layout.photoHeightPx} px</strong> ({formatMm(widthMm)} ×{" "}
-              {formatMm(heightMm)} mm, {formatInches(widthMm, heightMm)}). The sheet is{" "}
-              <strong>{layout.sheetWidthPx} × {layout.sheetHeightPx} px</strong> at {PRINT_DPI} PPI.
+              {tx("One photo is")} <strong>{layout.photoWidthPx} × {layout.photoHeightPx} px</strong>{" "}
+              ({tx(`${formatMm(widthMm)} × ${formatMm(heightMm)} mm, ${formatInches(widthMm, heightMm)}`)}).{" "}
+              {tx("The sheet is")} <strong>{layout.sheetWidthPx} × {layout.sheetHeightPx} px</strong>{" "}
+              {tx(`at ${PRINT_DPI} PPI.`)}
             </p>
             <p
               data-testid="passport-capacity"
@@ -696,7 +700,7 @@ export function PassportPhotoMaker({
                 data-testid="passport-download-photo"
                 className="inline-flex min-h-11 flex-1 items-center justify-center border border-[var(--sit-control-line)] bg-white px-4 py-3 text-sm font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8]"
               >
-                Download single photo
+                {tx("Download single photo")}
               </button>
               <button
                 type="button"
@@ -705,7 +709,7 @@ export function PassportPhotoMaker({
                 data-testid="passport-download-sheet"
                 className="inline-flex min-h-11 flex-1 items-center justify-center bg-[var(--sit-accent)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
               >
-                Download print sheet
+                {tx("Download print sheet")}
               </button>
             </div>
 
@@ -713,7 +717,7 @@ export function PassportPhotoMaker({
               <svg
                 viewBox={`0 0 ${sheetPreset.widthMm} ${sheetPreset.heightMm}`}
                 role="img"
-                aria-label={`Print sheet preview: ${layout.placed} of ${layout.capacity} copies placed`}
+                aria-label={tx(`Print sheet preview: ${layout.placed} of ${layout.capacity} copies placed`)}
                 data-testid="sheet-preview"
                 data-copies={layout.placed}
                 data-columns={layout.columns}
@@ -745,9 +749,8 @@ export function PassportPhotoMaker({
                 ))}
               </svg>
               <p className="min-w-40 flex-1 text-xs leading-5 text-[var(--sit-muted)]">
-                Proportional sheet preview. {layout.columns} across, {layout.rows} down. Print the download at 100%
-                (actual size) with fit-to-page turned off, then measure the first copy with a ruler. Changing the margin
-                or spacing changes how many copies fit.
+                {tx("Proportional sheet preview.")}{" "}
+                {tx(`${layout.columns} across, ${layout.rows} down. Print the download at 100% (actual size) with fit-to-page turned off, then measure the first copy with a ruler. Changing the margin or spacing changes how many copies fit.`)}
               </p>
             </div>
 
@@ -775,10 +778,10 @@ export function PassportPhotoMaker({
             <circle cx="15" cy="8" r="1.5" />
           </svg>
           <h2 data-upload-heading className="text-xl font-semibold sm:text-2xl">
-            {dragging ? "Drop your photo here" : task.uploadHeading}
+            {dragging ? tx("Drop your photo here") : tx(task.uploadHeading ?? "")}
           </h2>
           <p className="mt-3 text-sm text-[var(--sit-muted)]">
-            One JPG, PNG or WebP photo, up to 25 MB. You pick the print size, the sheet and the copies.
+            {tx("One JPG, PNG or WebP photo, up to 25 MB. You pick the print size, the sheet and the copies.")}
           </p>
           <button
             ref={select}
@@ -786,12 +789,12 @@ export function PassportPhotoMaker({
             onClick={() => input.current?.click()}
             className="mt-6 inline-flex min-h-11 items-center justify-center bg-[var(--sit-accent)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
           >
-            Select photo
+            {tx("Select photo")}
           </button>
           <p className="mt-4 text-xs text-[var(--sit-muted)]">
-            Free. No account needed. The crop, the sheet and both downloads happen on this device. Need a plain{" "}
+            {tx("Free. No account needed. The crop, the sheet and both downloads happen on this device. Need a plain")}{" "}
             <a href={passportHref} className="font-medium underline underline-offset-4">
-              passport-size crop
+              {tx("passport-size crop")}
             </a>
             ?
           </p>
@@ -804,10 +807,10 @@ export function PassportPhotoMaker({
       )}
 
       <span role="status" aria-live="polite" className="sr-only">
-        {working === "sheet" ? "Building your print sheet" : working === "photo" ? "Building your photo" : ""}
+        {working === "sheet" ? tx("Building your print sheet") : working === "photo" ? tx("Building your photo") : ""}
       </span>
       <noscript>
-        <p className="p-5 text-sm">Enable JavaScript to crop a photo and build a print sheet in your browser.</p>
+        <p className="p-5 text-sm">{tx("Enable JavaScript to crop a photo and build a print sheet in your browser.")}</p>
       </noscript>
     </section>
   );

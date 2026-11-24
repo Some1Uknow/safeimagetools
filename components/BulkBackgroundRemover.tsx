@@ -21,6 +21,7 @@ import {
   type ImageJobStatus,
 } from "@/lib/image-client";
 import { makeCutoutPreview, prepareLocalPreview } from "@/lib/image-preview";
+import { editorText } from "@/lib/i18n/french-editor";
 import PremiumDialog from "./PremiumDialog";
 import { captureAnalyticsEvent, createAnalyticsId, type AnalyticsErrorCategory } from "@/lib/analytics";
 
@@ -150,7 +151,8 @@ function downloadName(file: File, suffix: string) {
   return `${base}-${suffix}.${outputExtension(preservedOutputFormat(file, true))}`;
 }
 
-export default function BulkBackgroundRemover() {
+export default function BulkBackgroundRemover({ locale = "en" }: { locale?: string } = {}) {
+  const tx = (text: string) => editorText(locale, text);
   const billing = useBillingState();
   const [items, setItems] = useState<Item[]>([]);
   const [isPreflighting, setIsPreflighting] = useState(false);
@@ -192,11 +194,11 @@ export default function BulkBackgroundRemover() {
     const existingBytes = items.reduce((sum, item) => sum + item.file.size, 0);
     const remainingCount = MAX_ITEMS - items.length;
     if (incoming.length > remainingCount) {
-      setValidationError(`This batch can hold ${MAX_ITEMS} images. Remove a file or choose fewer.`);
+      setValidationError(tx(`This batch can hold ${MAX_ITEMS} images. Remove a file or choose fewer.`));
       return;
     }
     if (existingBytes + incoming.reduce((sum, file) => sum + file.size, 0) > MAX_TOTAL_BYTES) {
-      setValidationError("The batch can contain up to 100 MiB of input images total.");
+      setValidationError(tx("The batch can contain up to 100 MiB of input images total."));
       return;
     }
 
@@ -214,10 +216,10 @@ export default function BulkBackgroundRemover() {
       };
       captureAnalyticsEvent("upload_started", uploadProperties, true);
       try {
-        if (file.size > MAX_ITEM_BYTES) throw new Error("Choose an image under 10 MB.");
+        if (file.size > MAX_ITEM_BYTES) throw new Error(tx("Choose an image under 10 MB."));
         const checked = await preflightBatchFile(file, { createThumbnail: async () => undefined });
         if (checked.width * checked.height > MAX_PIXELS || Math.max(checked.width, checked.height) > MAX_EDGE) {
-          throw new Error("Choose an image up to 8 megapixels with an edge no longer than 8,192 pixels.");
+          throw new Error(tx("Choose an image up to 8 megapixels with an edge no longer than 8,192 pixels."));
         }
         const normalizedFile = new File([file], file.name, { type: checked.format === "jpeg" ? "image/jpeg" : `image/${checked.format}`, lastModified: file.lastModified });
         const itemId = createAnalyticsId();
@@ -231,7 +233,7 @@ export default function BulkBackgroundRemover() {
           result: "failure",
           failure_category: error instanceof Error && error.message.includes("supported") ? "unsupported_format" : "invalid_image",
         }, true);
-        setValidationError(error instanceof Error ? error.message : "One of these files is not a supported still image.");
+        setValidationError(error instanceof Error ? error.message : tx("One of these files is not a supported still image."));
         break;
       }
     }
@@ -244,14 +246,14 @@ export default function BulkBackgroundRemover() {
     const controller = new AbortController();
     abortRef.current = controller;
     setIsProcessing(true);
-    setActiveMessage("Starting the sequential queue…");
+    setActiveMessage(tx("Starting the sequential queue…"));
     setValidationError("");
     try {
       for (const item of queued) {
         if (controller.signal.aborted) break;
         const exportId = createAnalyticsId();
         updateItem(item.id, (current) => ({ ...current, state: "processing", error: undefined }));
-        setActiveMessage(`Processing ${item.file.name}…`);
+        setActiveMessage(tx(`Processing ${item.file.name}…`));
         updateItem(item.id, (current) => ({ ...current, exportId }));
         const exportProperties = {
           ...analyticsContext,
@@ -316,7 +318,7 @@ export default function BulkBackgroundRemover() {
             updateItem(item.id, (current) => ({ ...current, state: "cancelled" }));
             break;
           }
-          const message = safeMessage(error);
+          const message = tx(safeMessage(error));
           updateItem(item.id, (current) => ({ ...current, state: "failed", error: message }));
           captureAnalyticsEvent(exportStarted ? "export_failed" : "upload_failed", {
             ...exportProperties,
@@ -331,7 +333,7 @@ export default function BulkBackgroundRemover() {
           activeJobIdRef.current = null;
         }
       }
-      if (!controller.signal.aborted) setActiveMessage("Queue finished. Review each cutout before downloading.");
+      if (!controller.signal.aborted) setActiveMessage(tx("Queue finished. Review each cutout before downloading."));
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setIsProcessing(false);
@@ -342,7 +344,7 @@ export default function BulkBackgroundRemover() {
     abortRef.current?.abort();
     const jobId = activeJobIdRef.current;
     if (jobId) void cancelImageJob(jobId, newImageOperationId()).catch(() => undefined);
-    setActiveMessage("Stopping after the current request…");
+    setActiveMessage(tx("Stopping after the current request…"));
   }, []);
 
   const downloadPreview = useCallback((item: Item) => {
@@ -384,7 +386,7 @@ export default function BulkBackgroundRemover() {
       downloadBlob(zip, "safeimagetools-bulk-background-remover.zip");
       captureAnalyticsEvent("download_clicked", { ...exportProperties, result: "success" }, true);
     } catch (error) {
-      setZipError(error instanceof Error ? error.message : "The ZIP could not be created. Download images individually.");
+      setZipError(error instanceof Error ? error.message : tx("The ZIP could not be created. Download images individually."));
       captureAnalyticsEvent("export_failed", { ...exportProperties, result: "failure", failure_category: "encoding_failure" }, true);
     } finally {
       setZipBusy(false);
@@ -394,12 +396,12 @@ export default function BulkBackgroundRemover() {
   const downloadHd = useCallback(async (item: Item) => {
     if (!item.jobId || !item.preview) return;
     if (billing.session.isPending) {
-      setActiveMessage("Checking account access before the HD download…");
+      setActiveMessage(tx("Checking account access before the HD download…"));
       await billing.refresh();
       return;
     }
     if (billing.session.data?.user && !billing.data) {
-      setActiveMessage("Checking your available credits before the HD download…");
+      setActiveMessage(tx("Checking your available credits before the HD download…"));
       await billing.refresh();
       return;
     }
@@ -420,7 +422,7 @@ export default function BulkBackgroundRemover() {
       output_format: preservedOutputFormat(item.file, true),
     };
     captureAnalyticsEvent("export_started", exportProperties, true);
-    setActiveMessage(`Preparing HD result for ${item.file.name}…`);
+    setActiveMessage(tx(`Preparing HD result for ${item.file.name}…`));
     try {
       const render = await createImageRender(item.jobId, 0, newImageOperationId(), controller.signal);
       await waitForRender(item.jobId, render.renderId, controller.signal, () => undefined);
@@ -431,7 +433,7 @@ export default function BulkBackgroundRemover() {
       captureAnalyticsEvent("result_viewed", { ...exportProperties, result: "success" }, true);
       downloadBlob(output, downloadName(item.file, "background-removed-hd"));
       captureAnalyticsEvent("download_clicked", { ...exportProperties, image_tier: "hd", result: "success" }, true);
-      setActiveMessage(`HD result downloaded for ${item.file.name}.`);
+      setActiveMessage(tx(`HD result downloaded for ${item.file.name}.`));
       void billing.refresh();
     } catch (error) {
       if (error instanceof ImageClientError && error.code === "premium_required") {
@@ -440,7 +442,7 @@ export default function BulkBackgroundRemover() {
         setPaywallItem(item);
         setDialogOpen(true);
       } else {
-        setActiveMessage(safeMessage(error));
+        setActiveMessage(tx(safeMessage(error)));
         captureAnalyticsEvent("export_failed", { ...exportProperties, result: "failure", failure_category: analyticsErrorCategory(error) }, true);
       }
     }
@@ -472,21 +474,21 @@ export default function BulkBackgroundRemover() {
           onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false); }}
           onDrop={(event) => { event.preventDefault(); setIsDragging(false); if (event.dataTransfer.files.length) void addFiles(event.dataTransfer.files, "drag_drop"); }}
         >
-          <p id="bulk-background-upload-heading" className="text-sm font-semibold text-[var(--sit-ink)]">Choose images to remove backgrounds</p>
-          <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Add up to {MAX_ITEMS} static JPG, PNG, or WebP photos. Each image runs one at a time.</p>
-          <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Up to 10 MB and 8 megapixels per image · 100 MiB total · previews follow account limits · each eligible HD result uses one credit</p>
-          <input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { if (event.currentTarget.files) void addFiles(event.currentTarget.files, "file_picker"); event.currentTarget.value = ""; }} className="sr-only" aria-label="Choose multiple JPG, PNG, or WebP images" disabled={isProcessing || isPreflighting} />
-          <button type="button" onClick={() => inputRef.current?.click()} disabled={isProcessing || isPreflighting} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{isPreflighting ? "Checking images…" : items.length ? "Add images" : "Choose images"}</button>
+          <p id="bulk-background-upload-heading" className="text-sm font-semibold text-[var(--sit-ink)]">{tx("Choose images to remove backgrounds")}</p>
+          <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx(`Add up to ${MAX_ITEMS} static JPG, PNG, or WebP photos. Each image runs one at a time.`)}</p>
+          <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx("Up to 10 MB and 8 megapixels per image · 100 MiB total · previews follow account limits · each eligible HD result uses one credit")}</p>
+          <input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { if (event.currentTarget.files) void addFiles(event.currentTarget.files, "file_picker"); event.currentTarget.value = ""; }} className="sr-only" aria-label={tx("Choose multiple JPG, PNG, or WebP images")} disabled={isProcessing || isPreflighting} />
+          <button type="button" onClick={() => inputRef.current?.click()} disabled={isProcessing || isPreflighting} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{isPreflighting ? tx("Checking images…") : items.length ? tx("Add images") : tx("Choose images")}</button>
           {validationError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{validationError}</p>}
         </div>
 
-        {items.length > 0 && <section className="overflow-hidden rounded-xl border border-[var(--sit-line)] bg-white" aria-label="Background removal queue">
+        {items.length > 0 && <section className="overflow-hidden rounded-xl border border-[var(--sit-line)] bg-white" aria-label={tx("Background removal queue")}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e6e1] px-3 py-3 sm:px-4">
-            <div><h3 className="text-sm font-semibold text-[var(--sit-ink)]">{items.length} {items.length === 1 ? "image" : "images"}</h3><p className="mt-0.5 text-xs text-[var(--sit-muted)]">{completed.length} ready · {queued.length} queued · {items.filter((item) => item.state === "failed").length} failed</p></div>
+            <div><h3 className="text-sm font-semibold text-[var(--sit-ink)]">{items.length} {tx(items.length === 1 ? "image" : "images")}</h3><p className="mt-0.5 text-xs text-[var(--sit-muted)]">{tx(`${completed.length} ready · ${queued.length} queued · ${items.filter((item) => item.state === "failed").length} failed`)}</p></div>
             <div className="flex flex-wrap gap-2">
-              {completed.length > 0 && <button type="button" onClick={() => void downloadZip()} disabled={zipBusy} className="min-h-9 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{zipBusy ? "Creating ZIP…" : "Download previews as ZIP"}</button>}
-              {queued.length > 0 && <button type="button" onClick={() => void processBatch()} disabled={isProcessing || isPreflighting} className="min-h-11 rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isProcessing ? "Processing…" : "Process queued images"}</button>}
-              {isProcessing && <button type="button" onClick={stopBatch} className="min-h-9 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Stop queue</button>}
+              {completed.length > 0 && <button type="button" onClick={() => void downloadZip()} disabled={zipBusy} className="min-h-9 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{zipBusy ? tx("Creating ZIP…") : tx("Download previews as ZIP")}</button>}
+              {queued.length > 0 && <button type="button" onClick={() => void processBatch()} disabled={isProcessing || isPreflighting} className="min-h-11 rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isProcessing ? tx("Processing…") : tx("Process queued images")}</button>}
+              {isProcessing && <button type="button" onClick={stopBatch} className="min-h-9 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Stop queue")}</button>}
             </div>
           </div>
           {activeMessage && <p className="px-3 pt-3 text-sm text-[var(--sit-link)] sm:px-4" role="status" aria-live="polite">{activeMessage}</p>}
@@ -495,20 +497,20 @@ export default function BulkBackgroundRemover() {
             {items.map((item) => <li key={item.id} className="flex min-w-0 flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-[#e1e2dd] bg-[var(--sit-surface)] sm:h-14 sm:w-14">
-                  {item.previewUrl ? <img src={item.previewUrl} alt={`Preview with background removed: ${item.file.name}`} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-[10px] font-bold text-[#777c74]">{item.file.type.split("/")[1]?.toUpperCase()}</div>}
+                  {item.previewUrl ? <img src={item.previewUrl} alt={tx(`Preview with background removed: ${item.file.name}`)} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-[10px] font-bold text-[#777c74]">{item.file.type.split("/")[1]?.toUpperCase()}</div>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="break-all text-sm font-medium text-[var(--sit-ink)]" title={item.file.name}>{item.file.name}</p>
-                  <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{item.state === "queued" ? "Queued" : item.state === "processing" ? "Processing background…" : item.state === "done" ? `Preview · ${item.previewWidth?.toLocaleString()} × ${item.previewHeight?.toLocaleString()}` : item.state === "cancelled" ? "Stopped" : "Could not process"}</p>
+                  <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{item.state === "queued" ? tx("Queued") : item.state === "processing" ? tx("Processing background…") : item.state === "done" ? tx(`Preview · ${item.previewWidth?.toLocaleString()} × ${item.previewHeight?.toLocaleString()}`) : item.state === "cancelled" ? tx("Stopped") : tx("Could not process")}</p>
                   {item.error && <p className="mt-1 text-xs leading-5 text-[#a33b33]" role="status">{item.error}</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
                 {item.state === "done" && item.preview && <>
-                  <button type="button" onClick={() => downloadPreview(item)} className="min-h-9 rounded border border-[#c9cbc5] px-2.5 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download preview</button>
-                  <button type="button" onClick={() => void downloadHd(item)} className="min-h-9 rounded bg-[var(--sit-accent)] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download HD · 1 credit</button>
+                  <button type="button" onClick={() => downloadPreview(item)} className="min-h-9 rounded border border-[#c9cbc5] px-2.5 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Download preview")}</button>
+                  <button type="button" onClick={() => void downloadHd(item)} className="min-h-9 rounded bg-[var(--sit-accent)] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Download HD · 1 credit")}</button>
                 </>}
-                {!isProcessing && <button type="button" onClick={() => removeItem(item.id)} aria-label={`Remove ${item.file.name} from batch`} className="min-h-8 px-2 text-xs font-medium text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Remove</button>}
+                {!isProcessing && <button type="button" onClick={() => removeItem(item.id)} aria-label={tx(`Remove ${item.file.name} from batch`)} className="min-h-8 px-2 text-xs font-medium text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Remove")}</button>}
               </div>
             </li>)}
           </ul>
@@ -516,12 +518,12 @@ export default function BulkBackgroundRemover() {
       </div>
 
       <aside className="h-fit rounded-xl border border-[var(--sit-line)] bg-white p-4 sm:p-5" aria-labelledby="bulk-background-details-heading">
-        <h2 id="bulk-background-details-heading" className="text-base font-semibold text-[var(--sit-ink)]">Processing details</h2>
-        <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Apply background removal to your queued photos.</p>
+        <h2 id="bulk-background-details-heading" className="text-base font-semibold text-[var(--sit-ink)]">{tx("Processing details")}</h2>
+        <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx("Apply background removal to your queued photos.")}</p>
         <div className="mt-4 space-y-4 text-xs leading-5 text-[var(--sit-muted)]">
-          <p><strong className="text-[var(--sit-ink)]">One at a time</strong><br />The queue runs each image through the existing background-removal process. A failed image does not stop the rest.</p>
-          <p><strong className="text-[var(--sit-ink)]">Preview and HD</strong><br />Review resized previews. Each eligible full-size HD result uses one credit. A ZIP contains previews; HD files download individually.</p>
-          <p><strong className="text-[var(--sit-ink)]">Privacy</strong><br />Photos are uploaded securely and removed within 24 hours.</p>
+          <p><strong className="text-[var(--sit-ink)]">{tx("One at a time")}</strong><br />{tx("The queue runs each image through the existing background-removal process. A failed image does not stop the rest.")}</p>
+          <p><strong className="text-[var(--sit-ink)]">{tx("Preview and HD")}</strong><br />{tx("Review resized previews. Each eligible full-size HD result uses one credit. A ZIP contains previews; HD files download individually.")}</p>
+          <p><strong className="text-[var(--sit-ink)]">{tx("Privacy")}</strong><br />{tx("Photos are uploaded securely and removed within 24 hours.")}</p>
         </div>
       </aside>
     </div>

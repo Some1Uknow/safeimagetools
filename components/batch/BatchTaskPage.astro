@@ -35,7 +35,7 @@ const guides = getGuidesForTool(`batch-${task}`);
 
   <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={tx(`${title} tool`)}>
     <div class="sit-workspace">
-      <BatchProcessor task={task} client:load />
+      <BatchProcessor task={task} locale={locale} client:load />
     </div>
   </section>
 

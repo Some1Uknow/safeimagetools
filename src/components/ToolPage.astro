@@ -166,29 +166,29 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
         </p>}
         <div class="sit-workspace">
         {tool.operation === "utility" && bulkUtilityTask ? (
-          <BatchProcessor task={bulkUtilityTask} uploadHeading={tool.uploadHeading} client:load />
+          <BatchProcessor task={bulkUtilityTask} uploadHeading={tool.uploadHeading} locale={locale} client:load />
         ) : tool.operation === "utility" ? (
-          <UtilityWorkspace task={tool} client:load />
+          <UtilityWorkspace task={tool} locale={locale} client:load />
         ) : tool.operation === "gemini-watermark" ? (
-          <GeminiWatermarkRemover task={tool} client:load />
+          <GeminiWatermarkRemover task={tool} locale={locale} client:load />
         ) : tool.operation === "redaction" ? (
-          <ImageRedactor task={tool} client:load />
+          <ImageRedactor task={tool} locale={locale} client:load />
         ) : tool.operation === "metadata" ? (
-          <MetadataRemover task={tool} client:load />
+          <MetadataRemover task={tool} locale={locale} client:load />
         ) : tool.operation === "metadata-viewer" ? (
-          <ExifViewer task={tool} removeHref={localizeHref("/remove-image-metadata", locale)} client:load />
+          <ExifViewer task={tool} locale={locale} removeHref={localizeHref("/remove-image-metadata", locale)} client:load />
         ) : tool.operation === "passport" ? (
-          <PassportPhotoMaker task={tool} passportHref={localizeHref("/passport-size-photo", locale)} client:load />
+          <PassportPhotoMaker task={tool} locale={locale} passportHref={localizeHref("/passport-size-photo", locale)} client:load />
         ) : tool.operation === "ai-detector" ? (
-          <AIImageDetector task={tool} client:load />
+          <AIImageDetector task={tool} locale={locale} client:load />
         ) : tool.conversion?.inputFormat === "heic" ? (
-          <HeicConverter task={tool} client:load />
+          <HeicConverter task={tool} locale={locale} client:load />
         ) : tool.operation === "conversion" ? (
-            <FormatConverter task={tool} embedded client:load />
+            <FormatConverter task={tool} locale={locale} embedded client:load />
           ) : tool.operation === "transform" ? (
-            <TransformTool task={tool} embedded client:load />
+            <TransformTool task={tool} locale={locale} embedded client:load />
           ) : tool.operation === "portrait-ai" ? (
-            <PortraitAIImageTool task={tool} action={tool.portraitAiAction ?? "remove-background"} backgroundMode={tool.portraitBackgroundMode} client:load />
+            <PortraitAIImageTool task={tool} locale={locale} action={tool.portraitAiAction ?? "remove-background"} backgroundMode={tool.portraitBackgroundMode} client:load />
           ) : (
             <ImageEditor task={displayTool} locale={locale} embedded client:load />
           )}

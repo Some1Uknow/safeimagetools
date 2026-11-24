@@ -1,6 +1,7 @@
 import { preservedOutputFormat, outputExtension, encodeCanvas } from "@/lib/output-format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
+import { editorText } from "@/lib/i18n/french-editor";
 import { inspectImageMetadata } from "@/lib/image-metadata";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 
@@ -8,7 +9,8 @@ const button = "inline-flex min-h-11 items-center justify-center px-5 py-3 text-
 const primary = `${button} bg-[var(--sit-accent)] text-white hover:bg-[var(--sit-accent-hover)]`;
 const secondary = `${button} border border-[var(--sit-line)] hover:bg-[var(--sit-paper)]`;
 
-export function GeminiWatermarkRemover({ task }: { task: ToolDefinition }) {
+export function GeminiWatermarkRemover({ task, locale = "en" }: { task: ToolDefinition; locale?: string }) {
+  const tx = (text: string) => editorText(locale, text);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const format = preservedOutputFormat(sourceFile);
   const [source, setSource] = useState<string | null>(null);
@@ -53,10 +55,10 @@ export function GeminiWatermarkRemover({ task }: { task: ToolDefinition }) {
     const selectedFiles = Array.from(files);
     if (selectedFiles.length === 0) return;
     reset();
-    if (selectedFiles.length !== 1) { setError("Choose one image at a time."); return; }
+    if (selectedFiles.length !== 1) { setError(tx("Choose one image at a time.")); return; }
     const file = selectedFiles[0];
     setSourceFile(file);
-    if (!file.size || file.size > 20 * 1024 * 1024) { setError("Choose a JPG, PNG or WebP image up to 20 MB."); return; }
+    if (!file.size || file.size > 20 * 1024 * 1024) { setError(tx("Choose a JPG, PNG or WebP image up to 20 MB.")); return; }
     const current = generation.current;
     ids.current = { task_attempt_id: createAnalyticsId(), export_id: createAnalyticsId() };
     captureAnalyticsEvent("upload_started", { ...context, ...ids.current });
@@ -64,7 +66,7 @@ export function GeminiWatermarkRemover({ task }: { task: ToolDefinition }) {
     try {
       const inspected = inspectImageMetadata(new Uint8Array(await file.arrayBuffer()));
       setSourceFile(new File([file], file.name, { type: `image/${inspected.format}` }));
-      if (inspected.width * inspected.height > 12_000_000 || inspected.width < 80 || inspected.height < 80) throw new Error("Choose an image at least 80 pixels per edge and no larger than 12 megapixels.");
+      if (inspected.width * inspected.height > 12_000_000 || inspected.width < 80 || inspected.height < 80) throw new Error(tx("Choose an image at least 80 pixels per edge and no larger than 12 megapixels."));
       if (current !== generation.current) return;
       const url = makeUrl(file);
       const loaded = new Image(); image.current = loaded;
@@ -76,7 +78,7 @@ export function GeminiWatermarkRemover({ task }: { task: ToolDefinition }) {
       captureAnalyticsEvent("image_loaded", { ...context, ...ids.current });
     } catch (failure) {
       if (current !== generation.current) return;
-      setError(failure instanceof Error ? failure.message : "This image could not be opened.");
+      setError(failure instanceof Error ? failure.message : tx("This image could not be opened."));
       captureAnalyticsEvent("upload_failed", { ...context, ...ids.current });
     } finally { if (current === generation.current) setBusy(false); }
   }
@@ -112,14 +114,14 @@ export function GeminiWatermarkRemover({ task }: { task: ToolDefinition }) {
     try {
       canvas.width = image.current.naturalWidth; canvas.height = image.current.naturalHeight;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Your browser could not prepare the image.");
+      if (!ctx) throw new Error(tx("Your browser could not prepare the image."));
       ctx.drawImage(image.current, 0, 0);
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       job = new Worker(new URL("../lib/gemini-watermark.worker.ts", import.meta.url), { type: "module" });
       worker.current = job;
-      timeout = setTimeout(() => fail("Processing took too long. Try a smaller original image."), 30_000);
+      timeout = setTimeout(() => fail(tx("Processing took too long. Try a smaller original image.")), 30_000);
       timer.current = timeout;
-      job.onerror = event => { event.preventDefault(); fail("Processing failed. Try another original Gemini image."); };
+      job.onerror = event => { event.preventDefault(); fail(tx("Processing failed. Try another original Gemini image.")); };
       job.onmessage = async (event: MessageEvent<{ width: number; height: number; pixels: Uint8ClampedArray<ArrayBuffer>; error?: string }>) => {
         if (current !== generation.current || settled) return;
         if (event.data.error) { fail(event.data.error); return; }
@@ -131,24 +133,24 @@ export function GeminiWatermarkRemover({ task }: { task: ToolDefinition }) {
           captureAnalyticsEvent("export_completed", { ...context, ...ids.current, output_format: format, result: "success" });
           captureAnalyticsEvent("result_viewed", { ...context, ...ids.current, output_format: format, result: "success" });
           finish();
-        } catch (failure) { fail(failure instanceof Error ? failure.message : "The result could not be saved."); }
+        } catch (failure) { fail(failure instanceof Error ? failure.message : tx("The result could not be saved.")); }
       };
       job.postMessage({ width: canvas.width, height: canvas.height, pixels }, [pixels.buffer]);
-    } catch (failure) { fail(failure instanceof Error ? failure.message : "Processing failed."); }
+    } catch (failure) { fail(failure instanceof Error ? failure.message : tx("Processing failed.")); }
   }
-  return <section aria-label="Gemini visible-watermark remover" className="p-5 sm:p-8" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!busy) void choose(event.dataTransfer.files); }}>
-    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="Choose Gemini image" className="sr-only" onChange={event => { if (event.target.files) void choose(event.target.files); }} disabled={busy} />
-    {!source ? <div className="py-8 text-center"><h2 data-upload-heading className="text-xl font-semibold">{task.uploadHeading}</h2><p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[var(--sit-muted)]">Choose a JPG, PNG or WebP image downloaded from Gemini.</p><button ref={select} className={`${primary} mt-5`} disabled={busy} onClick={() => input.current?.click()}>{busy ? "Opening image…" : "Select image"}</button><p className="mt-3 text-xs text-[var(--sit-muted)]">Image processing stays in your browser.</p></div> : <>
-      <p className="mb-4 text-sm leading-6 text-[var(--sit-muted)]">{dimensions.width} × {dimensions.height} pixels. {result ? "Compare the bottom-right corner and nearby detail before sharing." : "Remove the visible Gemini mark from the bottom-right corner."}</p>
+  return <section aria-label={tx("Gemini visible-watermark remover")} className="p-5 sm:p-8" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!busy) void choose(event.dataTransfer.files); }}>
+    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label={tx("Choose Gemini image")} className="sr-only" onChange={event => { if (event.target.files) void choose(event.target.files); }} disabled={busy} />
+    {!source ? <div className="py-8 text-center"><h2 data-upload-heading className="text-xl font-semibold">{tx(task.uploadHeading ?? "")}</h2><p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[var(--sit-muted)]">{tx("Choose a JPG, PNG or WebP image downloaded from Gemini.")}</p><button ref={select} className={`${primary} mt-5`} disabled={busy} onClick={() => input.current?.click()}>{busy ? tx("Opening image…") : tx("Select image")}</button><p className="mt-3 text-xs text-[var(--sit-muted)]">{tx("Image processing stays in your browser.")}</p></div> : <>
+      <p className="mb-4 text-sm leading-6 text-[var(--sit-muted)]">{dimensions.width} × {dimensions.height} pixels. {result ? tx("Compare the bottom-right corner and nearby detail before sharing.") : tx("Remove the visible Gemini mark from the bottom-right corner.")}</p>
       <div className={`grid gap-4 ${result ? "sm:grid-cols-2" : ""}`} data-clarity-mask="true">
-        <figure><img src={source} alt="Original image before visible watermark removal" className="mx-auto max-h-[55vh] max-w-full object-contain" /><figcaption className="mt-2 text-sm">Original</figcaption></figure>
-        {result && <figure><img src={result} alt="Processed image for comparison with the original" className="mx-auto max-h-[55vh] max-w-full object-contain" /><figcaption className="mt-2 text-sm">Processed copy</figcaption></figure>}
+        <figure><img src={source} alt={tx("Original image before visible watermark removal")} className="mx-auto max-h-[55vh] max-w-full object-contain" /><figcaption className="mt-2 text-sm">{tx("Original")}</figcaption></figure>
+        {result && <figure><img src={result} alt={tx("Processed image for comparison with the original")} className="mx-auto max-h-[55vh] max-w-full object-contain" /><figcaption className="mt-2 text-sm">{tx("Processed copy")}</figcaption></figure>}
       </div>
-      <div className="mt-5 flex flex-wrap gap-3">{result ? <a className={primary} href={result} download={`gemini-visible-mark-removed.${outputExtension(format)}`} onClick={() => captureAnalyticsEvent("download_clicked", { ...context, ...ids.current, output_format: format, result: "success" })}>Download image</a> : <button className={primary} disabled={busy} onClick={() => void process()}>{busy ? "Processing…" : "Remove visible mark"}</button>}
-      <button className={secondary} onClick={() => { reset(); requestAnimationFrame(() => select.current?.focus()); }}>{busy ? "Cancel" : "Choose another image"}</button></div>
+      <div className="mt-5 flex flex-wrap gap-3">{result ? <a className={primary} href={result} download={`gemini-visible-mark-removed.${outputExtension(format)}`} onClick={() => captureAnalyticsEvent("download_clicked", { ...context, ...ids.current, output_format: format, result: "success" })}>{tx("Download image")}</a> : <button className={primary} disabled={busy} onClick={() => void process()}>{busy ? tx("Processing…") : tx("Remove visible mark")}</button>}
+      <button className={secondary} onClick={() => { reset(); requestAnimationFrame(() => select.current?.focus()); }}>{busy ? tx("Cancel") : tx("Choose another image")}</button></div>
     </>}
     {error && <p role="alert" className="mt-4 max-w-2xl text-sm leading-6 text-[#9b2929]">{error}</p>}
-    <span role="status" aria-live="polite" className="sr-only">{busy ? "Processing image" : result ? "Processed copy ready" : ""}</span>
-    <noscript><p>Enable JavaScript to process your image in this browser.</p></noscript>
+    <span role="status" aria-live="polite" className="sr-only">{busy ? tx("Processing image") : result ? tx("Processed copy ready") : ""}</span>
+    <noscript><p>{tx("Enable JavaScript to process your image in this browser.")}</p></noscript>
   </section>;
 }

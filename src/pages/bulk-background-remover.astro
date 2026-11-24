@@ -29,7 +29,7 @@ const { locale, tx } = getPageTranslator(Astro.url);
 
     <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={tx("Bulk background removal tool")}>
       <div class="sit-workspace">
-        <BulkBackgroundRemover client:load />
+        <BulkBackgroundRemover locale={locale} client:load />
       </div>
     </section>
 

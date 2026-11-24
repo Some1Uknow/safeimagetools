@@ -31,10 +31,12 @@ import { getBatchCreditPlan } from "@/lib/batch/credit-tariff";
 import { createBatchFingerprint } from "@/lib/batch/fingerprint";
 import { finishBatchCreditOperation, reserveBatchCredits, settleBatchCreditItem } from "@/lib/batch/credits-client";
 import { captureAnalyticsEvent, type AnalyticsProperties } from "@/lib/analytics";
+import { editorText } from "@/lib/i18n/french-editor";
 
 interface BatchProcessorProps {
   task: BatchTask;
   uploadHeading?: string;
+  locale?: string;
 }
 
 type ZipStatus = "idle" | "creating" | "ready" | "error";
@@ -172,7 +174,8 @@ function containedPreviewRect(width: number, height: number, edge = 224) {
   };
 }
 
-export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
+export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProcessorProps) {
+  const tx = (text: string) => editorText(locale, text);
   const routeSlug = task === "crop" ? "bulk-crop" : task === "watermark" ? "bulk-watermark" : `batch-${task}`;
   const analyticsToolContext = useMemo(() => ({
     tool_id: routeSlug,
@@ -289,7 +292,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
   const creditPlan = useMemo(() => getBatchCreditPlan(selectedItems), [selectedItems]);
   const maxCreditCost = creditPlan.maxCredits;
   const selectionError = selectedCount > fileLimit
-    ? `This Batch job can include up to ${fileLimit} eligible images. Choose fewer images to continue.`
+    ? tx(`This Batch job can include up to ${fileLimit} eligible images. Choose fewer images to continue.`)
     : null;
   const completedItems = useMemo(
     () => items.filter((item) => item.status === "done" && item.result),
@@ -342,7 +345,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         }
         drawBatchWatermark(context, width, height, settings, logo);
       } catch {
-        if (!cancelled) setWatermarkPreviewError("Preview unavailable for this file. The selected watermark settings will still be used during processing.");
+        if (!cancelled) setWatermarkPreviewError(tx("Preview unavailable for this file. The selected watermark settings will still be used during processing."));
       } finally {
         source?.close();
         logo?.close();
@@ -479,7 +482,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
             ...existingItem,
             status: "invalid",
             selected: false,
-            error: error instanceof Error ? error.message : "This file could not be checked.",
+            error: error instanceof Error ? error.message : tx("This file could not be checked."),
           }
           : existingItem));
       }
@@ -585,7 +588,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
       updateSettings((current) => current.task === "watermark" ? { ...current, logoSelected: true } : current);
       setBatchActionError(null);
     } catch (error) {
-      setBatchActionError(error instanceof Error ? `Watermark logo: ${error.message}` : "Choose a valid JPG, PNG, or WebP watermark logo.");
+      setBatchActionError(error instanceof Error ? tx(`Watermark logo: ${error.message}`) : tx("Choose a valid JPG, PNG, or WebP watermark logo."));
     }
   }, [updateSettings]);
 
@@ -748,7 +751,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         const fingerprint = await createBatchFingerprint(queueItems, snapshot);
         const reservation = await reserveBatchCredits(operationId, task, fingerprint, billableItemIds);
         if (reservation.state !== "reserved" || reservation.reservedCredits !== billableItemIds.length) {
-          throw new Error("This batch reservation expired. Check your balance and start again.");
+          throw new Error(tx("This batch reservation expired. Check your balance and start again."));
         }
         reservationCreated = true;
         const reservedOperationId = operationId;
@@ -778,7 +781,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         confirmPaidResult: async (item) => {
           if (!item.billable || !operationId) return;
           const receipt = await settleBatchCreditItem(operationId, item.id, true);
-          if (receipt.state !== "consumed") throw new Error("Credit use could not be confirmed for this image. Retry it after checking your balance.");
+          if (receipt.state !== "consumed") throw new Error(tx("Credit use could not be confirmed for this image. Retry it after checking your balance."));
         },
         updateItem: applyQueueUpdate,
         shouldStop: () => stopRef.current,
@@ -788,7 +791,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
       });
     } catch (error) {
       batchFailureReason = reservationCreated ? "batch_runtime_failed" : "credit_reservation_failed";
-      setBatchActionError(error instanceof Error ? error.message : "Credits could not be reserved for this batch. Try again.");
+      setBatchActionError(error instanceof Error ? error.message : tx("Credits could not be reserved for this batch. Try again."));
       if (!reservationCreated) {
         const queuedIds = new Set(queueItems.map((item) => item.id));
         setItems((current) => current.map((item) => queuedIds.has(item.id) && item.status === "queued"
@@ -800,7 +803,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         try {
           await finishBatchCreditOperation(operationId);
         } catch {
-          setBatchActionError("We could not confirm that unused credits were released. Check your balance before starting another paid batch.");
+          setBatchActionError(tx("We could not confirm that unused credits were released. Check your balance before starting another paid batch."));
         }
         void billing.refresh();
       }
@@ -862,7 +865,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
   const requestCreditConfirmation = useCallback(() => {
     if (maxCreditCost === 0) { startNewBatch(); return; }
     if (billing.session.isPending || billing.loading) {
-      setBatchActionError("Checking your credit balance. Try again in a moment.");
+      setBatchActionError(tx("Checking your credit balance. Try again in a moment."));
       return;
     }
     if (!billing.session.data?.user) {
@@ -870,11 +873,11 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
       return;
     }
     if (billing.error || balance === null) {
-      setBatchActionError("We can’t verify your credit balance right now. Try again before starting this batch.");
+      setBatchActionError(tx("We can’t verify your credit balance right now. Try again before starting this batch."));
       return;
     }
     if (balance < maxCreditCost) {
-      setBatchActionError(`This batch can use up to ${maxCreditCost} credits. Your balance is ${balance}. Get credits or choose fewer images.`);
+      setBatchActionError(tx(`This batch can use up to ${maxCreditCost} credits. Your balance is ${balance}. Get credits or choose fewer images.`));
       openPremium("batch_limit");
       return;
     }
@@ -904,7 +907,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         retryItems.push({ ...item, billable, creditOperationId: undefined });
       }
     } catch (error) {
-      setBatchActionError(error instanceof Error ? error.message : "The previous credit charge could not be checked. Try again.");
+      setBatchActionError(error instanceof Error ? error.message : tx("The previous credit charge could not be checked. Try again."));
       return;
     }
     setItems((current) => current.map((item) => retryItems.some((retryItem) => retryItem.id === item.id)
@@ -1027,7 +1030,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         return;
       }
       setZipStatus("error");
-      setZipError(error instanceof Error ? error.message : "The ZIP file could not be created.");
+      setZipError(error instanceof Error ? error.message : tx("The ZIP file could not be created."));
       captureAnalyticsEvent("export_failed", {
         ...analyticsToolContext,
         flow_id: flowId,
@@ -1083,7 +1086,7 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
 
   return (
     <section className="rounded-xl border border-[var(--sit-line)] bg-white p-3 sm:p-5 lg:p-7" aria-labelledby="batch-tool-heading">
-      <h2 id="batch-tool-heading" data-upload-heading className="sr-only">{uploadHeading ?? `Choose images to ${title.toLowerCase()}`}</h2>
+      <h2 id="batch-tool-heading" data-upload-heading className="sr-only">{uploadHeading ?? tx(`Choose images to ${title.toLowerCase()}`)}</h2>
       <div className={`mx-auto grid gap-4 lg:gap-6 ${items.length && !batchCompleted ? "max-w-6xl lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,0.7fr)]" : "max-w-6xl grid-cols-1"}`}>
         <div className="min-w-0 space-y-4">
           <div
@@ -1103,65 +1106,65 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
               className="sr-only"
               onChange={handleFilesChange}
               disabled={isBusy}
-              aria-label={`Choose images to ${title.toLowerCase()}`}
+              aria-label={tx(`Choose images to ${title.toLowerCase()}`)}
             />
             {items.length > 0 && task === "watermark" ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-[var(--sit-ink)]">{items.length} {items.length === 1 ? "image" : "images"} added</p>
-                  <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">JPG, PNG, or WebP · add more images here</p>
+                  <p className="text-sm font-semibold text-[var(--sit-ink)]">{tx(`${items.length} ${items.length === 1 ? "image" : "images"} added`)}</p>
+                  <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx("JPG, PNG, or WebP · add more images here")}</p>
                 </div>
-                <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isBusy} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Add images</button>
+                <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isBusy} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{tx("Add images")}</button>
               </div>
             ) : (
               <>
-                <p className="text-sm font-semibold text-[var(--sit-ink)]">{uploadHeading ?? `Add images to ${title.toLowerCase()}`}</p>
-                <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{formatList} · {entitlement.state === "active" || entitlement.state === "wallet" ? "Up to 100 images per batch" : "First 5 ordinary images free"}</p>
-                <p data-upload-limits className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Up to 100 images retained · 32 MB and 24 MP per image. The first 5 ordinary images are free; any additional paid items follow the existing credit confirmation.</p>
+                <p className="text-sm font-semibold text-[var(--sit-ink)]">{uploadHeading ?? tx(`Add images to ${title.toLowerCase()}`)}</p>
+                <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx(formatList)} · {entitlement.state === "active" || entitlement.state === "wallet" ? tx("Up to 100 images per batch") : tx("First 5 ordinary images free")}</p>
+                <p data-upload-limits className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx("Up to 100 images retained · 32 MB and 24 MP per image. The first 5 ordinary images are free; any additional paid items follow the existing credit confirmation.")}</p>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isBusy}
                   className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
                 >
-                  {items.length ? "Add images" : "Choose images"}
+                  {items.length ? tx("Add images") : tx("Choose images")}
                 </button>
               </>
             )}
-            {jobStatus === "preflighting" && <p className="mt-3 text-xs text-[var(--sit-muted)]" role="status">Checking images one at a time…</p>}
-            {zipAddNotice && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">Wait for ZIP creation to finish before adding images. The current batch was kept unchanged.</p>}
+            {jobStatus === "preflighting" && <p className="mt-3 text-xs text-[var(--sit-muted)]" role="status">{tx("Checking images one at a time…")}</p>}
+            {zipAddNotice && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">{tx("Wait for ZIP creation to finish before adding images. The current batch was kept unchanged.")}</p>}
           </div>
 
-          {fileLimitNotice && <p className="rounded-lg border border-[#d5c69a] bg-[#fff9e7] p-3 text-sm text-[#554619]" role="status">{fileLimitNotice}</p>}
+          {fileLimitNotice && <p className="rounded-lg border border-[#d5c69a] bg-[#fff9e7] p-3 text-sm text-[#554619]" role="status">{tx(fileLimitNotice)}</p>}
 
           {task === "watermark" && representativeItem && (
             <figure data-watermark-preview className="rounded-xl border border-[#d8dad4] bg-white p-3 sm:p-4">
-              <h2 className="mb-3 text-sm font-semibold text-[var(--sit-ink)]">Live watermark preview</h2>
+              <h2 className="mb-3 text-sm font-semibold text-[var(--sit-ink)]">{tx("Live watermark preview")}</h2>
               <div className="flex min-h-64 w-full items-center justify-center overflow-hidden rounded-lg border border-[var(--sit-line)] bg-[var(--sit-paper)] p-3 sm:min-h-80 sm:p-5">
-                <canvas ref={watermarkPreviewRef} aria-label="Watermark preview on the first ready image" className="max-h-[min(60vh,480px)] max-w-full object-contain" />
+                <canvas ref={watermarkPreviewRef} aria-label={tx("Watermark preview on the first ready image")} className="max-h-[min(60vh,480px)] max-w-full object-contain" />
               </div>
-              <figcaption className="mt-3 break-all text-xs leading-5 text-[var(--sit-muted)]">Preview on {representativeItem.name}. The position, size, opacity, and tiling match the images you create.</figcaption>
+              <figcaption className="mt-3 break-all text-xs leading-5 text-[var(--sit-muted)]">{tx(`Preview on ${representativeItem.name}. The position, size, opacity, and tiling match the images you create.`)}</figcaption>
               {watermarkPreviewError && <p className="mt-2 text-xs text-[#7a5b0b]" role="status">{watermarkPreviewError}</p>}
             </figure>
           )}
 
           {items.length > 0 && (
-            <section className="overflow-hidden rounded-xl border border-[#d8dad4] bg-white" aria-label="Selected images">
+            <section className="overflow-hidden rounded-xl border border-[#d8dad4] bg-white" aria-label={tx("Selected images")}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e6e1] px-3 py-3 sm:px-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-[var(--sit-ink)]">Images</h2>
+                  <h2 className="text-sm font-semibold text-[var(--sit-ink)]">{tx("Images")}</h2>
                   <p className="mt-0.5 text-xs text-[var(--sit-muted)]" aria-live="polite">
-                    {readyItems.length} ready · {items.filter((item) => item.status === "invalid").length} invalid · {selectedCount} selected
+                    {tx(`${readyItems.length} ready · ${items.filter((item) => item.status === "invalid").length} invalid · ${selectedCount} selected`)}
                   </p>
                   {selectedCount >= fileLimit && selectableItems.some((item) => !item.selected) && (
                     <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">
-                      {entitlement.state === "active" || entitlement.state === "wallet" ? `Paid batches include up to ${fileLimit} eligible images.` : `Free batches include up to ${fileLimit} ordinary images.`} Uncheck one selected image to choose a different file.
+                      {tx(`${entitlement.state === "active" || entitlement.state === "wallet" ? `Paid batches include up to ${fileLimit} eligible images.` : `Free batches include up to ${fileLimit} ordinary images.`} Uncheck one selected image to choose a different file.`)}
                     </p>
                   )}
                 </div>
                 {selectableItems.length > FREE_BATCH_MAX_FILES && jobStatus !== "processing" && jobStatus !== "preflighting" && zipStatus !== "creating" && (
                   <button type="button" onClick={entitlement.state === "active" || entitlement.state === "wallet" ? selectAllEligible : selectFreeImages} className="min-h-9 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-                    {entitlement.state === "active" || entitlement.state === "wallet" ? "Select up to 100" : "Choose up to 5 free"}
+                    {entitlement.state === "active" || entitlement.state === "wallet" ? tx("Select up to 100") : tx("Choose up to 5 free")}
                   </button>
                 )}
               </div>
@@ -1187,38 +1190,38 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
                               checked={item.selected}
                               disabled={selectedCount >= fileLimit && !item.selected}
                               onChange={(event) => toggleSelected(item.id, event.currentTarget.checked)}
-                              aria-label={`Include ${item.name} in this batch`}
+                              aria-label={tx(`Include ${item.name} in this batch`)}
                             />
                           )}
                           <p className="min-w-0 break-all text-sm font-medium text-[var(--sit-ink)]">{item.name}</p>
                         </div>
                         <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">
                           {item.format ? `${fileFormatName(item.format)} · ${item.width} × ${item.height} · ${formatBytes(item.file.size)}` : formatBytes(item.file.size)}
-                          {previewDimensions ? ` · output ${previewDimensions}` : ""}
+                          {previewDimensions ? tx(` · output ${previewDimensions}`) : ""}
                         </p>
                         <p className={`mt-1 text-xs leading-5 ${item.status === "invalid" || item.status === "failed" ? "text-[#a33b33]" : "text-[var(--sit-muted)]"}`}>
-                          {item.status === "checking" ? "Checking…" :
-                            item.status === "invalid" ? (item.error ?? "Unsupported image.") :
-                              item.status === "queued" ? "Queued" :
-                                item.status === "processing" ? "Processing…" :
-                                  item.status === "done" ? item.result?.alreadyUnderTarget ? "Already under target. Original file kept." : `Done · ${formatBytes(item.result?.outputBytes ?? 0)}` :
-                                    item.status === "failed" ? (item.error ?? "Could not process this image.") :
-                                      item.status === "cancelled" ? (item.error ?? "Not processed. You can start another batch.") :
-                                      isCreditLocked(item) ? "Credits required for bulk HEIC conversion" : noChange ? settings.task === "convert" ? `Already ${fileFormatName(item.format)}. No conversion needed.` : "These settings do not change this image." : "Ready"}
+                          {item.status === "checking" ? tx("Checking…") :
+                            item.status === "invalid" ? (item.error ?? tx("Unsupported image.")) :
+                              item.status === "queued" ? tx("Queued") :
+                                item.status === "processing" ? tx("Processing…") :
+                                  item.status === "done" ? item.result?.alreadyUnderTarget ? tx("Already under target. Original file kept.") : tx(`Done · ${formatBytes(item.result?.outputBytes ?? 0)}`) :
+                                    item.status === "failed" ? (item.error ?? tx("Could not process this image.")) :
+                                      item.status === "cancelled" ? (item.error ?? tx("Not processed. You can start another batch.")) :
+                                      isCreditLocked(item) ? tx("Credits required for bulk HEIC conversion") : noChange ? settings.task === "convert" ? tx(`Already ${fileFormatName(item.format)}. No conversion needed.`) : tx("These settings do not change this image.") : tx("Ready")}
                         </p>
                         {item.status === "done" && item.result?.resized && (
-                          <p className="mt-1 text-xs text-[#7a5b0b]">Dimensions were reduced to reach the selected file-size target.</p>
+                          <p className="mt-1 text-xs text-[#7a5b0b]">{tx("Dimensions were reduced to reach the selected file-size target.")}</p>
                         )}
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-2">
                         {downloadable && (
                           <button type="button" onClick={() => downloadItem(item)} className="min-h-9 rounded border border-[#c9cbc5] px-2.5 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-                            {noChange && item.status === "ready" ? "Download original" : "Download"}
+                            {noChange && item.status === "ready" ? tx("Download original") : tx("Download")}
                           </button>
                         )}
                         {["ready", "invalid", "cancelled"].includes(item.status) && jobStatus !== "processing" && zipStatus !== "creating" && (
-                          <button type="button" onClick={() => removeItem(item.id)} className="min-h-8 px-2 text-xs text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={`Remove ${item.name}`}>
-                            Remove
+                          <button type="button" onClick={() => removeItem(item.id)} className="min-h-8 px-2 text-xs text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={tx(`Remove ${item.name}`)}>
+                            {tx("Remove")}
                           </button>
                         )}
                       </div>
@@ -1233,31 +1236,31 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         {items.length > 0 && !batchCompleted && <aside className="h-fit rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-settings-heading">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="batch-settings-heading" className="text-base font-semibold text-[var(--sit-ink)]">{title} settings</h2>
-              <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">Apply to all selected images. {selectedCount} selected.</p>
+              <h2 id="batch-settings-heading" className="text-base font-semibold text-[var(--sit-ink)]">{tx(`${title} settings`)}</h2>
+              <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx(`Apply to all selected images. ${selectedCount} selected.`)}</p>
             </div>
           </div>
 
-          {hasLockedHeic && <section aria-label="Credits for bulk HEIC conversion" className="mb-4 border border-[#d8dad4] bg-white p-4">
-            <p className="text-sm font-semibold">Bulk HEIC conversion uses 1 credit per converted image.</p>
-            <div className="mt-3 flex flex-wrap gap-3 text-sm"><button type="button" className="min-h-11 underline underline-offset-4" onClick={() => openPremium("batch_heic")}>Get credits</button><a className="underline underline-offset-4" href="/heic-to-jpg">Convert one HEIC photo free</a></div>
+          {hasLockedHeic && <section aria-label={tx("Credits for bulk HEIC conversion")} className="mb-4 border border-[#d8dad4] bg-white p-4">
+            <p className="text-sm font-semibold">{tx("Bulk HEIC conversion uses 1 credit per converted image.")}</p>
+            <div className="mt-3 flex flex-wrap gap-3 text-sm"><button type="button" className="min-h-11 underline underline-offset-4" onClick={() => openPremium("batch_heic")}>{tx("Get credits")}</button><a className="underline underline-offset-4" href="/heic-to-jpg">{tx("Convert one HEIC photo free")}</a></div>
           </section>}
           <fieldset disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="disabled:opacity-70">
           {settings.task === "crop" && (
             <div className="mt-4 space-y-4">
-              <p className="text-xs leading-5 text-[var(--sit-muted)]">Drag on the photo to mark the crop. Move the blue frame or resize its corner. This same relative crop is used for every selected image.</p>
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">{tx("Drag on the photo to mark the crop. Move the blue frame or resize its corner. This same relative crop is used for every selected image.")}</p>
               {representativeItem && settings.task === "crop" && (() => {
                 const box = containedPreviewRect(representativeItem.width ?? 1, representativeItem.height ?? 1);
                 return <figure className="mt-4">
-                  <div ref={cropPreviewRef} className="relative h-56 w-56 max-w-full touch-none overflow-hidden bg-[var(--sit-paper)] ring-1 ring-inset ring-[var(--sit-line)]" aria-label="Crop preview" onPointerDown={(event) => {
+                  <div ref={cropPreviewRef} className="relative h-56 w-56 max-w-full touch-none overflow-hidden bg-[var(--sit-paper)] ring-1 ring-inset ring-[var(--sit-line)]" aria-label={tx("Crop preview")} onPointerDown={(event) => {
                     const target = event.target as HTMLElement;
                     const resizeGrip = target.closest<HTMLElement>("[data-crop-resize]");
                     const resizeBounds = resizeGrip?.getBoundingClientRect();
                     const onVisibleResizeGrip = resizeBounds && event.clientX >= resizeBounds.right - 24 && event.clientY >= resizeBounds.bottom - 24;
                     beginCropGesture(event, onVisibleResizeGrip ? "resize" : target.closest("[data-crop-selection]") ? "move" : "draw");
                   }} onPointerMove={moveCropGesture} onPointerUp={endCropGesture} onPointerCancel={() => { cropGestureRef.current = null; }} onLostPointerCapture={() => { cropGestureRef.current = null; }}>
-                    {representativeItem.thumbnailUrl && <img src={representativeItem.thumbnailUrl} alt="Reference image crop preview" className="absolute inset-0 h-full w-full object-contain" />}
-                    <div data-crop-selection role="group" tabIndex={0} aria-label="Crop area" onKeyDown={(event) => {
+                    {representativeItem.thumbnailUrl && <img src={representativeItem.thumbnailUrl} alt={tx("Reference image crop preview")} className="absolute inset-0 h-full w-full object-contain" />}
+                    <div data-crop-selection role="group" tabIndex={0} aria-label={tx("Crop area")} onKeyDown={(event) => {
                       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
                       event.preventDefault(); const step = event.shiftKey ? 5 : 1;
                       updateCropRectangle(settings.x + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), settings.y + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0), settings.width, settings.height);
@@ -1267,86 +1270,86 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
                       width: box.width * settings.width / 100,
                       height: box.height * settings.height / 100,
                     }}>
-                      <span aria-hidden="true" className="absolute left-1 top-1 rounded bg-[#4264d8] px-1.5 py-0.5 text-[10px] font-semibold text-white">Crop area</span>
-                      <button type="button" data-crop-resize aria-label="Resize crop area" onKeyDown={(event) => {
+                      <span aria-hidden="true" className="absolute left-1 top-1 rounded bg-[#4264d8] px-1.5 py-0.5 text-[10px] font-semibold text-white">{tx("Crop area")}</span>
+                      <button type="button" data-crop-resize aria-label={tx("Resize crop area")} onKeyDown={(event) => {
                         if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
                         event.preventDefault(); event.stopPropagation(); const step = event.shiftKey ? 5 : 1;
                         updateCropRectangle(settings.x, settings.y, settings.width + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), settings.height + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0));
                       }} className="absolute bottom-0 right-0 z-10 inline-flex h-11 w-11 cursor-nwse-resize items-end justify-end rounded-full bg-transparent p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]"><span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white bg-[#4264d8] shadow" /></button>
                     </div>
                   </div>
-                  <figcaption className="mt-2 break-all text-[11px] leading-5 text-[var(--sit-muted)]">Crop preview on {representativeItem.name}; the same relative area is used for every selected image.</figcaption>
+                  <figcaption className="mt-2 break-all text-[11px] leading-5 text-[var(--sit-muted)]">{tx(`Crop preview on ${representativeItem.name}; the same relative area is used for every selected image.`)}</figcaption>
                 </figure>;
               })()}
             </div>
           )}
           {settings.task === "watermark" && (
             <div className="mt-4 space-y-4">
-              <label className="block text-xs font-medium text-[#343832]">Watermark text
+              <label className="block text-xs font-medium text-[#343832]">{tx("Watermark text")}
                 <input type="text" maxLength={100} value={settings.text} onChange={(event) => updateSettings((current) => current.task === "watermark" ? { ...current, text: event.target.value } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-sm" />
               </label>
-              <label className="block text-xs font-medium text-[#343832]">Or choose a logo image
-                <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void chooseWatermarkLogo(file); }} className="mt-1 block min-h-10 w-full text-xs" aria-label="Choose a watermark logo image" />
+              <label className="block text-xs font-medium text-[#343832]">{tx("Or choose a logo image")}
+                <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void chooseWatermarkLogo(file); }} className="mt-1 block min-h-10 w-full text-xs" aria-label={tx("Choose a watermark logo image")} />
               </label>
-              {watermarkLogo && <p className="flex items-center justify-between gap-2 text-xs text-[var(--sit-muted)]"><span className="min-w-0 truncate">Logo: {watermarkLogo.name}</span><button type="button" onClick={() => void chooseWatermarkLogo()} className="min-h-9 shrink-0 px-2 underline underline-offset-2">Remove logo</button></p>}
+              {watermarkLogo && <p className="flex items-center justify-between gap-2 text-xs text-[var(--sit-muted)]"><span className="min-w-0 truncate">{tx(`Logo: ${watermarkLogo.name}`)}</span><button type="button" onClick={() => void chooseWatermarkLogo()} className="min-h-9 shrink-0 px-2 underline underline-offset-2">{tx("Remove logo")}</button></p>}
               <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_5rem]">
-                <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">Place watermark</legend><div className="grid w-fit grid-cols-3 gap-1" aria-label="Watermark position">
+                <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">{tx("Place watermark")}</legend><div className="grid w-fit grid-cols-3 gap-1" aria-label={tx("Watermark position")}>
                   {["top-left", "top-right", "center", "bottom-left", "bottom-right"].map((position) => {
                     const label = position.replaceAll("-", " ");
                     const coordinates: Record<typeof position, string> = { "top-left": "col-start-1 row-start-1", "top-right": "col-start-3 row-start-1", center: "col-start-2 row-start-2", "bottom-left": "col-start-1 row-start-3", "bottom-right": "col-start-3 row-start-3" };
-                    return <button key={position} type="button" aria-label={`Place watermark ${label}`} aria-pressed={settings.position === position} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, position: position as typeof current.position } : current)} className={`${coordinates[position as keyof typeof coordinates]} min-h-11 min-w-11 rounded-lg border ${settings.position === position ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white hover:bg-[var(--sit-paper)]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]`}><span aria-hidden="true" className="mx-auto block h-2.5 w-2.5 rounded-full bg-[#4264d8]" /></button>;
+                    return <button key={position} type="button" aria-label={tx(`Place watermark ${label}`)} aria-pressed={settings.position === position} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, position: position as typeof current.position } : current)} className={`${coordinates[position as keyof typeof coordinates]} min-h-11 min-w-11 rounded-lg border ${settings.position === position ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white hover:bg-[var(--sit-paper)]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]`}><span aria-hidden="true" className="mx-auto block h-2.5 w-2.5 rounded-full bg-[#4264d8]" /></button>;
                   })}
                 </div></fieldset>
-                <label className="text-xs font-medium text-[#343832]">Text color
+                <label className="text-xs font-medium text-[#343832]">{tx("Text color")}
                   <input type="color" value={settings.color} onChange={(event) => updateSettings((current) => current.task === "watermark" ? { ...current, color: event.target.value } : current)} className="mt-1 h-11 w-full cursor-pointer rounded border border-[#c9cbc5] bg-white p-1" />
                 </label>
               </div>
-              <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">Size</legend><div className="grid grid-cols-3 gap-2">{[{ label: "Small", value: 8 }, { label: "Medium", value: 16 }, { label: "Large", value: 26 }].map((size) => <button key={size.value} type="button" aria-pressed={settings.scale === size.value} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, scale: size.value } : current)} className={`min-h-10 rounded-lg border text-xs font-semibold ${settings.scale === size.value ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white"}`}>{size.label}</button>)}</div></fieldset>
-              <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">Opacity</legend><div className="grid grid-cols-3 gap-2">{[{ label: "Subtle", value: 0.35 }, { label: "Standard", value: 0.55 }, { label: "Bold", value: 0.75 }].map((level) => <button key={level.value} type="button" aria-pressed={settings.opacity === level.value} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, opacity: level.value } : current)} className={`min-h-10 rounded-lg border text-xs font-semibold ${settings.opacity === level.value ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white"}`}>{level.label}</button>)}</div></fieldset>
-              <label className="flex min-h-11 items-center gap-3 text-sm text-[var(--sit-ink)]"><input type="checkbox" checked={settings.tiled} onChange={(event) => updateSettings((current) => current.task === "watermark" ? { ...current, tiled: event.target.checked } : current)} className="h-4 w-4 accent-[#1e211e]" />Tile across each image</label>
-              <p className="text-[11px] leading-5 text-[var(--sit-muted)]">The watermark is applied to each selected image in its original JPG, PNG, or WebP format. Your files stay on this device.</p>
+              <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">{tx("Size")}</legend><div className="grid grid-cols-3 gap-2">{[{ label: tx("Small"), value: 8 }, { label: tx("Medium"), value: 16 }, { label: tx("Large"), value: 26 }].map((size) => <button key={size.value} type="button" aria-pressed={settings.scale === size.value} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, scale: size.value } : current)} className={`min-h-10 rounded-lg border text-xs font-semibold ${settings.scale === size.value ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white"}`}>{size.label}</button>)}</div></fieldset>
+              <fieldset><legend className="mb-2 text-xs font-semibold text-[#343832]">{tx("Opacity")}</legend><div className="grid grid-cols-3 gap-2">{[{ label: tx("Subtle"), value: 0.35 }, { label: tx("Standard"), value: 0.55 }, { label: tx("Bold"), value: 0.75 }].map((level) => <button key={level.value} type="button" aria-pressed={settings.opacity === level.value} onClick={() => updateSettings((current) => current.task === "watermark" ? { ...current, opacity: level.value } : current)} className={`min-h-10 rounded-lg border text-xs font-semibold ${settings.opacity === level.value ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[#d8dad4] bg-white"}`}>{level.label}</button>)}</div></fieldset>
+              <label className="flex min-h-11 items-center gap-3 text-sm text-[var(--sit-ink)]"><input type="checkbox" checked={settings.tiled} onChange={(event) => updateSettings((current) => current.task === "watermark" ? { ...current, tiled: event.target.checked } : current)} className="h-4 w-4 accent-[#1e211e]" />{tx("Tile across each image")}</label>
+              <p className="text-[11px] leading-5 text-[var(--sit-muted)]">{tx("The watermark is applied to each selected image in its original JPG, PNG, or WebP format. Your files stay on this device.")}</p>
             </div>
           )}
           {settings.task === "resize" && (
             <div className="mt-4 space-y-4">
               <fieldset>
-                <legend className="text-xs font-semibold text-[#343832]">Resize method</legend>
+                <legend className="text-xs font-semibold text-[#343832]">{tx("Resize method")}</legend>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <label className={`flex min-h-10 cursor-pointer items-center gap-2 rounded border px-3 text-xs ${settings.method === "fit" ? "border-[var(--sit-accent)] bg-[var(--sit-surface)] font-semibold" : "border-[#d8dad4]"}`}>
                     <input type="radio" name="batch-resize-method" checked={settings.method === "fit"} onChange={() => updateSettings((current) => current.task === "resize" ? { ...current, method: "fit" } : current)} />
-                    Fit within
+                    {tx("Fit within")}
                   </label>
                   <label className={`flex min-h-10 cursor-pointer items-center gap-2 rounded border px-3 text-xs ${settings.method === "percentage" ? "border-[var(--sit-accent)] bg-[var(--sit-surface)] font-semibold" : "border-[#d8dad4]"}`}>
                     <input type="radio" name="batch-resize-method" checked={settings.method === "percentage"} onChange={() => updateSettings((current) => current.task === "resize" ? { ...current, method: "percentage" } : current)} />
-                    Percentage
+                    {tx("Percentage")}
                   </label>
                 </div>
               </fieldset>
               {settings.method === "fit" ? (
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="text-xs font-medium text-[#343832]">Maximum width
+                  <label className="text-xs font-medium text-[#343832]">{tx("Maximum width")}
                     <input type="number" min={1} max={16_384} value={settings.maxWidth} onChange={(event) => updateSettings((current) => current.task === "resize" ? { ...current, maxWidth: Number(event.target.value) } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-sm" />
                   </label>
-                  <label className="text-xs font-medium text-[#343832]">Maximum height
+                  <label className="text-xs font-medium text-[#343832]">{tx("Maximum height")}
                     <input type="number" min={1} max={16_384} value={settings.maxHeight} onChange={(event) => updateSettings((current) => current.task === "resize" ? { ...current, maxHeight: Number(event.target.value) } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-sm" />
                   </label>
                 </div>
               ) : (
-                <label className="block text-xs font-medium text-[#343832]">Scale each image by (%)
+                <label className="block text-xs font-medium text-[#343832]">{tx("Scale each image by (%)")}
                   <input type="number" min={1} max={500} value={settings.percentage} onChange={(event) => updateSettings((current) => current.task === "resize" ? { ...current, percentage: Number(event.target.value) } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-sm" />
                 </label>
               )}
-              <label className="block text-xs font-medium text-[#343832]">Output format
-                <select disabled value="original" className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm"><option value="original">Keep original format</option></select>
+              <label className="block text-xs font-medium text-[#343832]">{tx("Output format")}
+                <select disabled value="original" className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm"><option value="original">{tx("Keep original format")}</option></select>
               </label>
-              {showJpegBackground && <p className="text-xs leading-5 text-[var(--sit-muted)]">Transparent areas become white when output is JPG.</p>}
-              <p className="text-xs leading-5 text-[var(--sit-muted)]">Fit preserves each image’s aspect ratio, does not add padding, and does not enlarge smaller images.</p>
+              {showJpegBackground && <p className="text-xs leading-5 text-[var(--sit-muted)]">{tx("Transparent areas become white when output is JPG.")}</p>}
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">{tx("Fit preserves each image’s aspect ratio, does not add padding, and does not enlarge smaller images.")}</p>
             </div>
           )}
 
           {settings.task === "compress" && (
             <div className="mt-4 space-y-4">
-              <label className="block text-xs font-medium text-[#343832]">Target size per image (KB)
+              <label className="block text-xs font-medium text-[#343832]">{tx("Target size per image (KB)")}
                 <input type="number" min={MIN_COMPRESSION_TARGET_KB} max={32_768} value={settings.targetKb} onChange={(event) => updateSettings((current) => current.task === "compress" ? { ...current, targetKb: Number(event.target.value) } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] px-3 text-sm" />
               </label>
               <div className="flex flex-wrap gap-2">
@@ -1356,79 +1359,79 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
                   </button>
                 ))}
               </div>
-              <label className="block text-xs font-medium text-[#343832]">Output format
-                <select disabled value="auto" className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm"><option value="auto">Keep original format</option></select>
+              <label className="block text-xs font-medium text-[#343832]">{tx("Output format")}
+                <select disabled value="auto" className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm"><option value="auto">{tx("Keep original format")}</option></select>
               </label>
-              <p className="text-xs leading-5 text-[var(--sit-muted)]">Small file limits may reduce image dimensions.</p>
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">{tx("Small file limits may reduce image dimensions.")}</p>
             </div>
           )}
 
           {settings.task === "convert" && (
             <div className="mt-4 space-y-4">
-              <label className="block text-xs font-medium text-[#343832]">Convert all selected images to
+              <label className="block text-xs font-medium text-[#343832]">{tx("Convert all selected images to")}
                 <select value={settings.format} onChange={(event) => updateSettings((current) => current.task === "convert" ? { ...current, format: event.target.value as BatchImageFormat } : current)} className="mt-1 block min-h-10 w-full rounded border border-[#c9cbc5] bg-white px-3 text-sm">
                   <option value="webp">WebP</option><option value="jpeg">JPG</option><option value="png">PNG</option>
                 </select>
               </label>
               {(settings.format === "jpeg" || settings.format === "webp") && (
-                <label className="block text-xs font-medium text-[#343832]">Quality ({settings.quality}%)
+                <label className="block text-xs font-medium text-[#343832]">{tx(`Quality (${settings.quality}%)`)}
                   <input type="range" min={10} max={100} value={settings.quality} onChange={(event) => updateSettings((current) => current.task === "convert" ? { ...current, quality: Number(event.target.value) } : current)} className="mt-2 block w-full accent-[#1e211e]" />
                 </label>
               )}
               {settings.format === "jpeg" && items.some((item) => item.format === "png" || item.format === "webp" || item.format === "heic") && (
-                <label className="flex items-center justify-between gap-3 text-xs font-medium text-[#343832]">Background for transparent pixels
+                <label className="flex items-center justify-between gap-3 text-xs font-medium text-[#343832]">{tx("Background for transparent pixels")}
                   <input type="color" value={settings.background} onChange={(event) => updateSettings((current) => current.task === "convert" ? { ...current, background: event.target.value } : current)} className="h-10 w-14 cursor-pointer rounded border border-[#c9cbc5] bg-white p-1" />
                 </label>
               )}
-              <p className="text-xs leading-5 text-[var(--sit-muted)]">Images already in the target format remain available as originals and are excluded from the conversion ZIP.</p>
+              <p className="text-xs leading-5 text-[var(--sit-muted)]">{tx("Images already in the target format remain available as originals and are excluded from the conversion ZIP.")}</p>
             </div>
           )}
           </fieldset>
 
           {settings.task === "convert" && readyItems.length > 0 && eligibleItems.length === 0 && (
             <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]" role="status">
-              All ready images are already {fileFormatName(settings.format)}. Choose a different output format to create converted files.
+              {tx(`All ready images are already ${fileFormatName(settings.format)}. Choose a different output format to create converted files.`)}
             </p>
           )}
 
-          <details className="mt-4 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">Limits & details</summary>
-            <p>Browser safety limits apply to all users: up to {formatBytes(MAX_BATCH_INPUT_BYTES)} and {MAX_BATCH_INPUT_PIXELS / 1_000_000} megapixels per input image; up to {formatBytes(MAX_BATCH_OUTPUT_BYTES)} of completed outputs per batch. One ZIP can include up to {formatBytes(MAX_BATCH_ZIP_INPUT_BYTES)} so archive creation stays within device memory; larger results stay available individually.</p>
-            <p className="mt-1">Keep this tab open while images process. Images stay on your device.</p>
+          <details className="mt-4 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">{tx("Limits & details")}</summary>
+            <p>{tx(`Browser safety limits apply to all users: up to ${formatBytes(MAX_BATCH_INPUT_BYTES)} and ${MAX_BATCH_INPUT_PIXELS / 1_000_000} megapixels per input image; up to ${formatBytes(MAX_BATCH_OUTPUT_BYTES)} of completed outputs per batch. One ZIP can include up to ${formatBytes(MAX_BATCH_ZIP_INPUT_BYTES)} so archive creation stays within device memory; larger results stay available individually.`)}</p>
+            <p className="mt-1">{tx("Keep this tab open while images process. Images stay on your device.")}</p>
           </details>
 
-          {(entitlement.state === "active" || entitlement.state === "wallet") && <p className="mt-3 text-xs leading-5 text-[#2f6844]" role="status">Up to {PREMIUM_BATCH_MAX_FILES} images per paid batch. Each paid image uses 1 credit.</p>}
+          {(entitlement.state === "active" || entitlement.state === "wallet") && <p className="mt-3 text-xs leading-5 text-[#2f6844]" role="status">{tx(`Up to ${PREMIUM_BATCH_MAX_FILES} images per paid batch. Each paid image uses 1 credit.`)}</p>}
 
           {eligibleItems.length > FREE_BATCH_MAX_FILES && (
-            <section className="mt-4 rounded-lg border border-[#d8dad4] bg-white p-3 sm:p-4" aria-label="Bulk credit options">
+            <section className="mt-4 rounded-lg border border-[#d8dad4] bg-white p-3 sm:p-4" aria-label={tx("Bulk credit options")}>
               <p className="text-sm font-semibold leading-6 text-[var(--sit-ink)]">
-                {eligibleItems.length} images ready. The first 5 ordinary images are free; additional ordinary images and every HEIC conversion use 1 credit each.
+                {tx(`${eligibleItems.length} images ready. The first 5 ordinary images are free; additional ordinary images and every HEIC conversion use 1 credit each.`)}
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <button type="button" onClick={() => openPremium("batch_limit")} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Get credits</button>
+                <button type="button" onClick={() => openPremium("batch_limit")} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Get credits")}</button>
                 <button type="button" onClick={selectFreeImages} disabled={jobStatus === "processing" || jobStatus === "preflighting" || zipStatus === "creating"} className="min-h-11 flex-1 rounded-lg border border-[#c9cbc5] px-4 py-2 text-sm font-semibold text-[#343832] hover:bg-[var(--sit-paper)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-                  Choose up to 5 ordinary images free
+                  {tx("Choose up to 5 ordinary images free")}
                 </button>
               </div>
 
 
             </section>
           )}
-          {selectionError && <p className="mt-3 text-xs leading-5 text-[#a33b33]" role="alert">{selectionError}</p>}
+          {selectionError && <p className="mt-3 text-xs leading-5 text-[#a33b33]" role="alert">{tx(selectionError)}</p>}
           {selectedCount > 0 && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]" aria-live="polite">
-            Maximum cost for this selection: <strong>{maxCreditCost} {maxCreditCost === 1 ? "credit" : "credits"}</strong>.
-            {creditPlan.freeOrdinaryImages > 0 ? ` First ${creditPlan.freeOrdinaryImages} ordinary image${creditPlan.freeOrdinaryImages === 1 ? " is" : "s are"} free.` : ""}
-            {maxCreditCost > 0 && balance !== null ? ` Available balance: ${balance} ${balance === 1 ? "credit" : "credits"}.` : ""}
+            {tx("Maximum cost for this selection:")} <strong>{tx(`${maxCreditCost} ${maxCreditCost === 1 ? "credit" : "credits"}`)}</strong>.
+            {creditPlan.freeOrdinaryImages > 0 ? tx(` First ${creditPlan.freeOrdinaryImages} ordinary image${creditPlan.freeOrdinaryImages === 1 ? " is" : "s are"} free.`) : ""}
+            {maxCreditCost > 0 && balance !== null ? tx(` Available balance: ${balance} ${balance === 1 ? "credit" : "credits"}.`) : ""}
           </p>}
-          {batchActionError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{batchActionError}</p>}
+          {batchActionError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{tx(batchActionError)}</p>}
 
           {jobStatus === "processing" ? (
             <div className="mt-4 space-y-3" aria-live="polite" role="status">
               <p className="text-sm font-semibold text-[var(--sit-ink)]">
-                Processing {Math.min(jobProgress.completed + 1, jobProgress.total)} of {jobProgress.total}{currentProcessingItem ? ` · ${currentProcessingItem.name}` : ""}
+                {tx(`Processing ${Math.min(jobProgress.completed + 1, jobProgress.total)} of ${jobProgress.total}${currentProcessingItem ? ` · ${currentProcessingItem.name}` : ""}`)}
               </p>
-              <p className="text-xs text-[var(--sit-muted)]">Progress shows how many images have finished. Leave this tab open.</p>
-              <button type="button" onClick={stopAfterCurrent} disabled={stopRequested} className="min-h-10 w-full rounded border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Cancel this batch after the current image finishes">
-                {stopRequested ? "Canceling after current image…" : "Cancel batch after current image"}
+              <p className="text-xs text-[var(--sit-muted)]">{tx("Progress shows how many images have finished. Leave this tab open.")}</p>
+              <button type="button" onClick={stopAfterCurrent} disabled={stopRequested} className="min-h-10 w-full rounded border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={tx("Cancel this batch after the current image finishes")}>
+                {stopRequested ? tx("Canceling after current image…") : tx("Cancel batch after current image")}
               </button>
             </div>
           ) : (
@@ -1438,26 +1441,26 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
               disabled={selectedCount === 0 || Boolean(selectionError) || jobStatus === "preflighting" || zipStatus === "creating"}
               className="mt-4 min-h-12 w-full rounded-lg bg-[var(--sit-accent)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"
             >
-              {jobStatus === "preflighting" ? "Checking images…" : `${title} ${selectedCount} ${selectedCount === 1 ? "image" : "images"}`}
+              {jobStatus === "preflighting" ? tx("Checking images…") : tx(`${title} ${selectedCount} ${selectedCount === 1 ? "image" : "images"}`)}
             </button>
           )}
 
           {showReplaceNotice && (
-            <div className="mt-3 rounded-lg border border-[#d5c69a] bg-[#fff9e7] p-3" role="alertdialog" aria-label="Replace previous results">
-              <p className="text-xs leading-5 text-[#554619]">Starting this batch will replace the previous outputs. Download them first if you want to keep them.</p>
+            <div className="mt-3 rounded-lg border border-[#d5c69a] bg-[#fff9e7] p-3" role="alertdialog" aria-label={tx("Replace previous results")}>
+              <p className="text-xs leading-5 text-[#554619]">{tx("Starting this batch will replace the previous outputs. Download them first if you want to keep them.")}</p>
               <div className="mt-3 flex gap-2">
-                <button type="button" onClick={() => setShowReplaceNotice(false)} className="min-h-9 flex-1 rounded border border-[#c9cbc5] px-2 text-xs font-semibold">Cancel</button>
-                <button type="button" onClick={() => { setShowReplaceNotice(false); requestCreditConfirmation(); }} className="min-h-9 flex-1 rounded bg-[var(--sit-accent)] px-2 text-xs font-semibold text-white">Replace and continue</button>
+                <button type="button" onClick={() => setShowReplaceNotice(false)} className="min-h-9 flex-1 rounded border border-[#c9cbc5] px-2 text-xs font-semibold">{tx("Cancel")}</button>
+                <button type="button" onClick={() => { setShowReplaceNotice(false); requestCreditConfirmation(); }} className="min-h-9 flex-1 rounded bg-[var(--sit-accent)] px-2 text-xs font-semibold text-white">{tx("Replace and continue")}</button>
               </div>
             </div>
           )}
 
           {showCreditConfirm && <div className="mt-3 rounded-lg border border-[#c9b9ee] bg-[#f7f3ff] p-4" role="alertdialog" aria-labelledby="batch-credit-confirm-heading" aria-describedby="batch-credit-confirm-copy">
-            <h3 id="batch-credit-confirm-heading" className="text-sm font-semibold text-[var(--sit-ink)]">Confirm credit use</h3>
-            <p id="batch-credit-confirm-copy" className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">This batch can use up to {maxCreditCost} {maxCreditCost === 1 ? "credit" : "credits"}. We reserve that amount now and charge only for completed, validated results. Failed, cancelled, unchanged and unused items cost nothing. You can download completed results or create a ZIP without another charge.</p>
+            <h3 id="batch-credit-confirm-heading" className="text-sm font-semibold text-[var(--sit-ink)]">{tx("Confirm credit use")}</h3>
+            <p id="batch-credit-confirm-copy" className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{tx(`This batch can use up to ${maxCreditCost} ${maxCreditCost === 1 ? "credit" : "credits"}. We reserve that amount now and charge only for completed, validated results. Failed, cancelled, unchanged and unused items cost nothing. You can download completed results or create a ZIP without another charge.`)}</p>
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => setShowCreditConfirm(false)} className="min-h-10 flex-1 rounded border border-[#c9cbc5] px-3 text-xs font-semibold">Cancel</button>
-              <button type="button" onClick={startNewBatch} className="min-h-10 flex-1 rounded bg-[var(--sit-accent)] px-3 text-xs font-semibold text-white">Confirm and process</button>
+              <button type="button" onClick={() => setShowCreditConfirm(false)} className="min-h-10 flex-1 rounded border border-[#c9cbc5] px-3 text-xs font-semibold">{tx("Cancel")}</button>
+              <button type="button" onClick={startNewBatch} className="min-h-10 flex-1 rounded bg-[var(--sit-accent)] px-3 text-xs font-semibold text-white">{tx("Confirm and process")}</button>
             </div>
           </div>}
 
@@ -1468,13 +1471,13 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
         <section className="mx-auto mt-5 max-w-6xl rounded-xl border border-[#d8dad4] bg-white p-4 sm:p-5" aria-labelledby="batch-results-heading">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="batch-results-heading" className="text-lg font-semibold text-[var(--sit-ink)]">Bulk results</h2>
-              <p className="mt-1 text-sm text-[var(--sit-muted)]">{completedCount} ready · {failedCount} failed{cancelledCount ? ` · ${cancelledCount} not processed` : ""}</p>
-              {resultsUseEarlierSettings && <p className="mt-1 text-xs text-[#7a5b0b]" role="status">Previous results used earlier settings.</p>}
+              <h2 id="batch-results-heading" className="text-lg font-semibold text-[var(--sit-ink)]">{tx("Bulk results")}</h2>
+              <p className="mt-1 text-sm text-[var(--sit-muted)]">{tx(`${completedCount} ready · ${failedCount} failed${cancelledCount ? ` · ${cancelledCount} not processed` : ""}`)}</p>
+              {resultsUseEarlierSettings && <p className="mt-1 text-xs text-[#7a5b0b]" role="status">{tx("Previous results used earlier settings.")}</p>}
               {task === "compress" && completedCount > 0 && (
                 <p className="mt-1 text-xs text-[var(--sit-muted)]">
-                  Successful files: {formatBytes(aggregateCompression.originalBytes)} → {formatBytes(aggregateCompression.outputBytes)}
-                  {aggregateCompression.difference >= 0 ? ` · ${formatBytes(aggregateCompression.difference)} smaller` : ` · ${formatBytes(Math.abs(aggregateCompression.difference))} larger`}
+                  {tx(`Successful files: ${formatBytes(aggregateCompression.originalBytes)} → ${formatBytes(aggregateCompression.outputBytes)}`)}
+                  {aggregateCompression.difference >= 0 ? tx(` · ${formatBytes(aggregateCompression.difference)} smaller`) : tx(` · ${formatBytes(Math.abs(aggregateCompression.difference))} larger`)}
                 </p>
               )}
             </div>
@@ -1482,59 +1485,59 @@ export function BatchProcessor({ task, uploadHeading }: BatchProcessorProps) {
               <div className="flex flex-wrap gap-2">
                 {zipStatus === "creating" ? (
                   <>
-                    <span className="min-h-10 rounded bg-[var(--sit-surface)] px-3 py-2 text-xs text-[var(--sit-muted)]" role="status">Preparing ZIP {zipProgress.completed} of {zipProgress.total}…</span>
-                    <button type="button" onClick={cancelZip} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold">Cancel ZIP</button>
+                    <span className="min-h-10 rounded bg-[var(--sit-surface)] px-3 py-2 text-xs text-[var(--sit-muted)]" role="status">{tx(`Preparing ZIP ${zipProgress.completed} of ${zipProgress.total}…`)}</span>
+                    <button type="button" onClick={cancelZip} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold">{tx("Cancel ZIP")}</button>
                   </>
                 ) : (
-                  <button type="button" onClick={() => void createZip()} disabled={Boolean(zipBudgetError)} title={zipBudgetError ?? undefined} className="min-h-10 rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
-                    Download ZIP ({completedCount} {completedCount === 1 ? "image" : "images"})
+                  <button type="button" onClick={() => void createZip()} disabled={Boolean(zipBudgetError)} title={zipBudgetError ? tx(zipBudgetError) : undefined} className="min-h-10 rounded-lg bg-[var(--sit-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">
+                    {tx(`Download ZIP (${completedCount} ${completedCount === 1 ? "image" : "images"})`)}
                   </button>
                 )}
                 {zipBlob && zipStatus === "ready" && (
-                  <button type="button" onClick={() => { downloadBlob(zipBlob, getBatchArchiveFilename(task), ownedObjectUrlsRef.current); trackZipDownload(); }} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832]">Save ZIP again</button>
+                  <button type="button" onClick={() => { downloadBlob(zipBlob, getBatchArchiveFilename(task), ownedObjectUrlsRef.current); trackZipDownload(); }} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832]">{tx("Save ZIP again")}</button>
                 )}
               </div>
             )}
             {batchCompleted && <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setJobStatus("configuring")} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Back to settings</button>
+              <button type="button" onClick={() => setJobStatus("configuring")} className="min-h-10 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Back to settings")}</button>
             </div>}
           </div>
-          {batchActionError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{batchActionError}</p>}
-          {failedCount > 0 && jobStatus !== "processing" && <button type="button" onClick={retryFailed} className="mt-3 min-h-11 rounded-lg border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Retry {failedCount} failed {failedCount === 1 ? "image" : "images"} with original settings</button>}
-          {zipBudgetError && completedCount > 0 && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">{zipBudgetError} Individual downloads are still available.</p>}
-          {zipError && <p className="mt-3 text-xs text-[#a33b33]" role="alert">{zipError} Individual downloads are still available.</p>}
-          {outputBytes > 0 && <p className="mt-2 text-xs text-[var(--sit-muted)]">{zipBudgetError ? `Completed outputs total ${formatBytes(outputBytes)}; they are too large for one ZIP.` : `ZIP includes ${completedCount} completed output${completedCount === 1 ? "" : "s"} (${formatBytes(outputBytes)} before archiving).`} No-change originals and failed files are excluded.</p>}
-          {failedItems.length > 0 && <section className="mt-4 rounded-lg border border-[#ead1ce] bg-[#fff8f7] p-3" aria-label="Failed files">
-            <h3 className="text-sm font-semibold text-[#7b302a]">Files that need attention</h3>
+          {batchActionError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{tx(batchActionError)}</p>}
+          {failedCount > 0 && jobStatus !== "processing" && <button type="button" onClick={retryFailed} className="mt-3 min-h-11 rounded-lg border border-[#c9cbc5] px-4 text-sm font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx(`Retry ${failedCount} failed ${failedCount === 1 ? "image" : "images"} with original settings`)}</button>}
+          {zipBudgetError && completedCount > 0 && <p className="mt-3 text-xs text-[#7a5b0b]" role="status">{tx(`${zipBudgetError} Individual downloads are still available.`)}</p>}
+          {zipError && <p className="mt-3 text-xs text-[#a33b33]" role="alert">{tx(`${zipError} Individual downloads are still available.`)}</p>}
+          {outputBytes > 0 && <p className="mt-2 text-xs text-[var(--sit-muted)]">{zipBudgetError ? tx(`Completed outputs total ${formatBytes(outputBytes)}; they are too large for one ZIP.`) : tx(`ZIP includes ${completedCount} completed output${completedCount === 1 ? "" : "s"} (${formatBytes(outputBytes)} before archiving).`)} {tx("No-change originals and failed files are excluded.")}</p>}
+          {failedItems.length > 0 && <section className="mt-4 rounded-lg border border-[#ead1ce] bg-[#fff8f7] p-3" aria-label={tx("Failed files")}>
+            <h3 className="text-sm font-semibold text-[#7b302a]">{tx("Files that need attention")}</h3>
             <ul className="mt-2 divide-y divide-[#f0dfdd]">
               {failedItems.map((item) => <li key={item.id} className="py-2">
                 <p className="break-all text-sm font-medium text-[var(--sit-ink)]">{item.name}</p>
-                <p className="mt-1 text-xs leading-5 text-[#8b3932]" role="status">{item.error ?? "This image could not be processed."}</p>
+                <p className="mt-1 text-xs leading-5 text-[#8b3932]" role="status">{item.error ?? tx("This image could not be processed.")}</p>
               </li>)}
             </ul>
           </section>}
           <ul className="mt-4 divide-y divide-[#ecece8] border-t border-[#ecece8]">
             {outputList.map((item) => (
               <li key={item.id} className="flex min-w-0 items-center gap-3 py-3">
-                {outputPreviewUrls.get(item.id) && <img src={outputPreviewUrls.get(item.id)} alt={`Preview of ${item.result?.filename ?? "completed image"}`} className="h-14 w-14 shrink-0 rounded border border-[#e1e2dd] bg-[var(--sit-surface)] object-contain sm:h-16 sm:w-16" />}
+                {outputPreviewUrls.get(item.id) && <img src={outputPreviewUrls.get(item.id)} alt={tx(`Preview of ${item.result?.filename ?? "completed image"}`)} className="h-14 w-14 shrink-0 rounded border border-[#e1e2dd] bg-[var(--sit-surface)] object-contain sm:h-16 sm:w-16" />}
                 <div className="min-w-0 flex-1">
                   <p className="break-all text-sm font-medium text-[var(--sit-ink)]">{item.result?.filename}</p>
                   <p className="mt-1 text-xs text-[var(--sit-muted)]">
                     {item.result?.width} × {item.result?.height} · {formatBytes(item.result?.outputBytes ?? 0)} · {fileFormatName(item.result?.format)}
-                    {task === "compress" && item.result?.alreadyUnderTarget ? " · already under target, unchanged" : ""}
-                    {task === "resize" && item.result ? ` · from ${item.result.originalWidth} × ${item.result.originalHeight}` : ""}
+                    {task === "compress" && item.result?.alreadyUnderTarget ? tx(" · already under target, unchanged") : ""}
+                    {task === "resize" && item.result ? tx(` · from ${item.result.originalWidth} × ${item.result.originalHeight}`) : ""}
                   </p>
                 </div>
-                <button type="button" onClick={() => downloadItem(item)} className="min-h-10 shrink-0 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download</button>
+                <button type="button" onClick={() => downloadItem(item)} className="min-h-10 shrink-0 rounded border border-[#c9cbc5] px-3 text-xs font-semibold text-[#343832] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Download")}</button>
               </li>
             ))}
           </ul>
-          {jobProgress.total > FREE_BATCH_MAX_FILES && <p className="mt-3 text-xs text-[var(--sit-muted)]">The first {FREE_BATCH_MAX_FILES} ordinary images in a batch are free. Paid items use credits only after a successful result.</p>}
+          {jobProgress.total > FREE_BATCH_MAX_FILES && <p className="mt-3 text-xs text-[var(--sit-muted)]">{tx(`The first ${FREE_BATCH_MAX_FILES} ordinary images in a batch are free. Paid items use credits only after a successful result.`)}</p>}
         </section>
       )}
 
       <p className="mx-auto mt-4 max-w-6xl px-1 text-xs leading-5 text-[var(--sit-muted)]">
-        {items.filter((item) => item.format).length} images checked. Supported input: {formatList}. Output quality is the same for every free batch; no account or watermark is added.
+        {tx(`${items.filter((item) => item.format).length} images checked. Supported input: ${formatList}. Output quality is the same for every free batch; no account or watermark is added.`)}
       </p>
       <PremiumDialog batchCount={items.length} batchThumbnails={items.flatMap(item => item.thumbnailUrl ? [item.thumbnailUrl] : []).slice(0, 6)} onFreeBatch={selectFreeImages} open={premiumOpen} onOpenChange={setPremiumOpen} onCheckout={checkout.start} busy={checkout.busy} message={checkout.message} checkoutEnabled={!billing.session.data?.user || billing.data?.checkoutEnabled === true} subscriptionBlocked={Boolean(billing.data?.premiumActive || billing.data?.checkoutBlocked)} subscriptionNeedsAttention={Boolean(billing.data?.checkoutBlocked && !billing.data?.premiumActive)} context={{ source: premiumSource, toolId: `batch-${task}` }} />
     </section>
