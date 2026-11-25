@@ -3,7 +3,7 @@ import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib
 import { bulkTools } from "../../lib/bulk-tools";
 import { BrandWordmark } from "../../components/BrandWordmark";
 import { getPageTranslator } from "../../lib/i18n/server";
-import { localizeHref } from "../../lib/i18n/routes";
+import { englishOnlySuffix, localizeHref } from "../../lib/i18n/routes";
 
 interface Props { compact?: boolean }
 const { compact = false } = Astro.props;
@@ -127,7 +127,7 @@ const localizedHref = (href: string) => localizeHref(href, locale);
 
     <div class:list={["flex flex-col gap-5 text-xs sm:flex-row sm:items-center sm:justify-between", !compact && "mt-14 border-t border-[var(--sit-line)] pt-6"]}>
       {compact ? <div class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Site information"><a href={localizedHref("/privacy")} class="hover:text-[var(--sit-ink)]">{tx("Privacy")}</a><a href={localizedHref("/terms")} class="hover:text-[var(--sit-ink)]">{tx("Terms")}</a><a href={localizedHref("/contact")} class="hover:text-[var(--sit-ink)]">{tx("Contact")}</a><a href={localizedHref("/developers")} class="hover:text-[var(--sit-ink)]">{tx("Developers")}</a></div> : <div class="flex flex-wrap gap-x-4 gap-y-2" aria-label="Site information">
-        <a href={localizedHref("/account")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Your account")}</a>
+        <a href={localizedHref("/account")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Your account")}{englishOnlySuffix("/account", locale)}</a>
         <a href={localizedHref("/about")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("About")}</a>
         <a href={localizedHref("/brand")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Brand & assets")}</a>
         <a href={localizedHref("/privacy")} class="transition-colors hover:text-[var(--sit-ink)]">{tx("Privacy")}</a>

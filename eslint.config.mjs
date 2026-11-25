@@ -14,6 +14,8 @@ export default tseslint.config(
       "node_modules/**",
       "lib/vendor/**",
       "public/**",
+      "reports/**",
+      "geo-visibility/**",
       "videos/**",
     ],
   },

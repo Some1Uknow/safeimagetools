@@ -223,7 +223,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Place watermark (top-left|top-right|center|bottom-left|bottom-right)$/,
-    fr: (parts) => `Positionner le filigrane $({ "top-left": "en haut à gauche", "top-right": "en haut à droite", center: "au centre", "bottom-left": "en bas à gauche", "bottom-right": "en bas à droite" } as Record<string, string>)[parts[1]]}`,
+    fr: (parts) => `Positionner le filigrane ${({ "top-left": "en haut à gauche", "top-right": "en haut à droite", center: "au centre", "bottom-left": "en bas à gauche", "bottom-right": "en bas à droite" } as Record<string, string>)[parts[1]]}`,
   },
   {
     match: /^Quality \((\d+)%\)$/,

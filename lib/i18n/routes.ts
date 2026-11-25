@@ -71,6 +71,12 @@ export function getAlternates(pathname: string): Array<{ language: string; path:
   ];
 }
 
+/** Append a transition marker when a link leaves a draft locale for an English-only page. */
+export function englishOnlySuffix(href: string, locale: string): string {
+  if (locale === defaultLocale || !href.startsWith("/") || href.startsWith("//")) return "";
+  return localizeHref(href, locale) === href ? " (EN)" : "";
+}
+
 /** Localize known internal page links without touching assets or arbitrary URLs. */
 export function localizeHref(href: string, locale: string): string {
   if (!href.startsWith("/") || href.startsWith("//")) return href;
