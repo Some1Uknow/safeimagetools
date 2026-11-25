@@ -15,7 +15,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^([\d,]+) bytes · Limit: ([\d,]+) bytes · (.+)$/,
-    fr: (parts) => `${parts[1]} octets · Limite : ${parts[2]} octets · ${parts[3]}`,
+    fr: (parts) => `${parts[1]} octets · Limite : ${parts[2]} octets · ${parts[3]}`,
   },
   {
     match: /^([\d,]+) bytes maximum\.$/,
@@ -47,7 +47,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Kept in this image: (.+)\.$/,
-    fr: (parts) => `Conservé dans cette image : ${parts[1]}.`,
+    fr: (parts) => `Conservé dans cette image : ${parts[1]}.`,
   },
   {
     match: /^This batch can hold (\d+) images\. Remove a file or choose fewer\.$/,
@@ -67,7 +67,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Preview with background removed: (.+)$/,
-    fr: (parts) => `Aperçu avec l’arrière-plan supprimé : ${parts[1]}`,
+    fr: (parts) => `Aperçu avec l’arrière-plan supprimé : ${parts[1]}`,
   },
   {
     match: /^Preview · (.+)$/,
@@ -95,15 +95,15 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^(\d+) of 40 blur strength$/,
-    fr: (parts) => `Intensité du flou : ${parts[1]} sur 40`,
+    fr: (parts) => `Intensité du flou : ${parts[1]} sur 40`,
   },
   {
     match: /^Choose up to (\d+) (file|files) for this tool\.$/,
-    fr: (parts) => `Choisissez jusqu’à ${parts[1]} ${parts[2] === "file" ? "fichier" : "fichiers"} pour cet outil.`,
+    fr: (parts) => `Choisissez jusqu’à ${parts[1]} ${parts[2] === "file" ? "fichier" : "fichiers"} pour cet outil.`,
   },
   {
     match: /^(\d+) files selected$/,
-    fr: (parts) => `${parts[1]} fichier${parts[1] === "1" ? " sélectionné" : "s sélectionnés"}`,
+    fr: (parts) => `${parts[1]} fichier${parts[1] === "1" ? " sélectionné" : "s sélectionnés"}`,
   },
   {
     match: /^Photo (\d+) in collage$/,
@@ -127,7 +127,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^(Replace|Choose) photo (\d+)$/,
-    fr: (parts) => `${parts[1] === "Replace" ? "Remplacer" : "Choisir"} la photo ${parts[2]}`,
+    fr: (parts) => `${parts[1] === "Replace" ? "Remplacer" : "Choisir"} la photo ${parts[2]}`,
   },
   {
     match: /^Move (.+) up$/,
@@ -139,11 +139,11 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Add at least (\d+) (images for the animation|image page) to continue\.$/,
-    fr: (parts) => `Ajoutez au moins ${parts[1]} ${parts[2] === "images for the animation" ? "images pour l’animation" : "page d’image"} pour continuer.`,
+    fr: (parts) => `Ajoutez au moins ${parts[1]} ${parts[2] === "images for the animation" ? "images pour l’animation" : "page d’image"} pour continuer.`,
   },
   {
     match: /^Select at least (\d+) (file|files) to create a result\.$/,
-    fr: (parts) => `Sélectionnez au moins ${parts[1]} ${parts[2] === "file" ? "fichier" : "fichiers"} pour créer un résultat.`,
+    fr: (parts) => `Sélectionnez au moins ${parts[1]} ${parts[2] === "file" ? "fichier" : "fichiers"} pour créer un résultat.`,
   },
   {
     match: /^Preview of (.+)$/,
@@ -163,7 +163,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^(\d+) (image|images) added$/,
-    fr: (parts) => `${parts[1]} image${parts[2] === "images" ? "s" : ""} ajoutée${parts[2] === "images" ? "s" : ""}`,
+    fr: (parts) => `${parts[1]} image${parts[2] === "images" ? "s" : ""} ajoutée${parts[2] === "images" ? "s" : ""}`,
   },
   {
     match: /^This Batch job can include up to (\d+) eligible images\. Choose fewer images to continue\.$/,
@@ -171,11 +171,11 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Watermark logo: (.+)$/,
-    fr: (parts) => `Logo du filigrane : ${parts[1]}`,
+    fr: (parts) => `Logo du filigrane : ${parts[1]}`,
   },
   {
     match: /^This batch can use up to (\d+) credits?\. Your balance is ([\d,]+)\. Get credits or choose fewer images\.$/,
-    fr: (parts) => `Ce lot peut utiliser jusqu’à ${parts[1]} crédit${parts[1] === "1" ? "" : "s"}. Votre solde est de ${parts[2]}. Obtenez des crédits ou choisissez moins d’images.`,
+    fr: (parts) => `Ce lot peut utiliser jusqu’à ${parts[1]} crédit${parts[1] === "1" ? "" : "s"}. Votre solde est de ${parts[2]}. Obtenez des crédits ou choisissez moins d’images.`,
   },
   {
     match: /^Preview on (.+)\. The position, size, opacity, and tiling match the images you create\.$/,
@@ -187,7 +187,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^(Paid|Free) batches include up to (\d+) (eligible|ordinary) images\. Uncheck one selected image to choose a different file\.$/,
-    fr: (parts) => `Les lots ${parts[1] === "Paid" ? "payants" : "gratuits"} incluent jusqu’à ${parts[2]} images ${parts[3] === "eligible" ? "éligibles" : "ordinaires"}. Décochez une image sélectionnée pour choisir un autre fichier.`,
+    fr: (parts) => `Les lots ${parts[1] === "Paid" ? "payants" : "gratuits"} incluent jusqu’à ${parts[2]} images ${parts[3] === "eligible" ? "éligibles" : "ordinaires"}. Décochez une image sélectionnée pour choisir un autre fichier.`,
   },
   {
     match: /^Include (.+) in this batch$/,
@@ -211,15 +211,15 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Apply to all selected images\. (\d+) selected\.$/,
-    fr: (parts) => `Appliquer à toutes les images sélectionnées. ${parts[1]} sélectionnée${parts[1] === "1" ? "" : "s"}.`,
+    fr: (parts) => `Appliquer à toutes les images sélectionnées. ${parts[1]} sélectionnée${parts[1] === "1" ? "" : "s"}.`,
   },
   {
     match: /^Crop preview on (.+); the same relative area is used for every selected image\.$/,
-    fr: (parts) => `Aperçu du recadrage sur ${parts[1]} ; la même zone relative est utilisée pour chaque image sélectionnée.`,
+    fr: (parts) => `Aperçu du recadrage sur ${parts[1]} ; la même zone relative est utilisée pour chaque image sélectionnée.`,
   },
   {
     match: /^Logo: (.+)$/,
-    fr: (parts) => `Logo : ${parts[1]}`,
+    fr: (parts) => `Logo : ${parts[1]}`,
   },
   {
     match: /^Place watermark (top-left|top-right|center|bottom-left|bottom-right)$/,
@@ -235,7 +235,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Browser safety limits apply to all users: up to (\d+) and (\d+) megapixels per input image; up to (\d+) of completed outputs per batch\. One ZIP can include up to (\d+) so archive creation stays within device memory; larger results stay available individually\.$/,
-    fr: (parts) => `Les limites de sécurité du navigateur s’appliquent à tous les utilisateurs : jusqu’à ${parts[1]} et ${parts[2]} mégapixels par image d’entrée ; jusqu’à ${parts[3]} de sorties terminées par lot. Un ZIP peut contenir jusqu’à ${parts[4]} afin que la création de l’archive reste dans la mémoire de l’appareil ; les résultats plus volumineux restent disponibles individuellement.`,
+    fr: (parts) => `Les limites de sécurité du navigateur s’appliquent à tous les utilisateurs : jusqu’à ${parts[1]} et ${parts[2]} mégapixels par image d’entrée ; jusqu’à ${parts[3]} de sorties terminées par lot. Un ZIP peut contenir jusqu’à ${parts[4]} afin que la création de l’archive reste dans la mémoire de l’appareil ; les résultats plus volumineux restent disponibles individuellement.`,
   },
   {
     match: /^Up to (\d+) images per paid batch\. Each paid image uses 1 credit\.$/,
@@ -243,11 +243,11 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^(\d+) images ready\. The first 5 ordinary images are free; additional ordinary images and every HEIC conversion use 1 credit each\.$/,
-    fr: (parts) => `${parts[1]} images prêtes. Les 5 premières images ordinaires sont gratuites ; les images ordinaires supplémentaires et chaque conversion HEIC utilisent 1 crédit chacune.`,
+    fr: (parts) => `${parts[1]} images prêtes. Les 5 premières images ordinaires sont gratuites ; les images ordinaires supplémentaires et chaque conversion HEIC utilisent 1 crédit chacune.`,
   },
   {
     match: /^(\d+) credits?$/,
-    fr: (parts) => `${parts[1]} crédit${parts[1] === "1" ? "" : "s"}`,
+    fr: (parts) => `${parts[1]} crédit${parts[1] === "1" ? "" : "s"}`,
   },
   {
     match: /^First (\d+) ordinary (image is|images are) free\.$/,
@@ -255,27 +255,27 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Available balance: (\d+) credits?\.$/,
-    fr: (parts) => `Solde disponible : ${parts[1]} crédit${parts[1] === "1" ? "" : "s"}.`,
+    fr: (parts) => `Solde disponible : ${parts[1]} crédit${parts[1] === "1" ? "" : "s"}.`,
   },
   {
     match: /^Processing (\d+) of (\d+)( · (.+))?$/,
-    fr: (parts) => `Traitement de ${parts[1]} sur ${parts[2]}${parts[3] ?? ""}`,
+    fr: (parts) => `Traitement de ${parts[1]} sur ${parts[2]}${parts[3] ?? ""}`,
   },
   {
     match: /^(Resize|Compress|Convert|Crop|Watermark) (\d+) (image|images)$/,
-    fr: (parts) => `${({ Resize: "Redimensionner", Compress: "Compresser", Convert: "Convertir", Crop: "Recadrer", Watermark: "Filigraner" } as Record<string, string>)[parts[1]]} ${parts[2]} image${parts[3] === "images" ? "s" : ""}`,
+    fr: (parts) => `${({ Resize: "Redimensionner", Compress: "Compresser", Convert: "Convertir", Crop: "Recadrer", Watermark: "Filigraner" } as Record<string, string>)[parts[1]]} ${parts[2]} image${parts[3] === "images" ? "s" : ""}`,
   },
   {
     match: /^This batch can use up to (\d+) credits?\. We reserve that amount now and charge only for completed, validated results\. Failed, cancelled, unchanged and unused items cost nothing\. You can download completed results or create a ZIP without another charge\.$/,
-    fr: (parts) => `Ce lot peut utiliser jusqu’à ${parts[1]} crédit${parts[1] === "1" ? "" : "s"}. Nous réservons ce montant maintenant et ne facturons que les résultats terminés et validés. Les éléments en échec, annulés, inchangés et inutilisés ne coûtent rien. Vous pouvez télécharger les résultats terminés ou créer un ZIP sans frais supplémentaires.`,
+    fr: (parts) => `Ce lot peut utiliser jusqu’à ${parts[1]} crédit${parts[1] === "1" ? "" : "s"}. Nous réservons ce montant maintenant et ne facturons que les résultats terminés et validés. Les éléments en échec, annulés, inchangés et inutilisés ne coûtent rien. Vous pouvez télécharger les résultats terminés ou créer un ZIP sans frais supplémentaires.`,
   },
   {
     match: /^(\d+) ready · (\d+) failed( · (\d+) not processed)?$/,
-    fr: (parts) => `${parts[1]} prêtes · ${parts[2]} en échec${parts[3] ? ` · ${parts[4]} non traitées` : ""}`,
+    fr: (parts) => `${parts[1]} prêtes · ${parts[2]} en échec${parts[3] ? ` · ${parts[4]} non traitées` : ""}`,
   },
   {
     match: /^Successful files: (\d+) → (\d+)$/,
-    fr: (parts) => `Fichiers réussis : ${parts[1]} → ${parts[2]}`,
+    fr: (parts) => `Fichiers réussis : ${parts[1]} → ${parts[2]}`,
   },
   {
     match: /^ · (.+) smaller$/,
@@ -291,19 +291,19 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Download ZIP \((\d+) (image|images)\)$/,
-    fr: (parts) => `Télécharger le ZIP (${parts[1]} image${parts[2] === "images" ? "s" : ""})`,
+    fr: (parts) => `Télécharger le ZIP (${parts[1]} image${parts[2] === "images" ? "s" : ""})`,
   },
   {
     match: /^Retry (\d+) failed (image|images) with original settings$/,
-    fr: (parts) => `Réessayer ${parts[1]} image${parts[2] === "images" ? "s" : ""} en échec avec les réglages d’origine`,
+    fr: (parts) => `Réessayer ${parts[1]} image${parts[2] === "images" ? "s" : ""} en échec avec les réglages d’origine`,
   },
   {
     match: /^Completed outputs total (.+); they are too large for one ZIP\.$/,
-    fr: (parts) => `Les sorties terminées totalisent ${parts[1]} ; elles sont trop volumineuses pour un seul ZIP.`,
+    fr: (parts) => `Les sorties terminées totalisent ${parts[1]} ; elles sont trop volumineuses pour un seul ZIP.`,
   },
   {
     match: /^ZIP includes (\d+) completed (output|outputs) \((.+) before archiving\)\.$/,
-    fr: (parts) => `Le ZIP contient ${parts[1]} sortie${parts[2] === "outputs" ? "s" : ""} terminée${parts[2] === "outputs" ? "s" : ""} (${parts[3]} avant archivage).`,
+    fr: (parts) => `Le ZIP contient ${parts[1]} sortie${parts[2] === "outputs" ? "s" : ""} terminée${parts[2] === "outputs" ? "s" : ""} (${parts[3]} avant archivage).`,
   },
   {
     match: /^The first (\d+) ordinary images in a batch are free\. Paid items use credits only after a successful result\.$/,
@@ -311,19 +311,19 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^(\d+) images checked\. Supported input: (.+)\. Output quality is the same for every free batch; no account or watermark is added\.$/,
-    fr: (parts) => `${parts[1]} images vérifiées. Entrées prises en charge : ${parts[2]}. La qualité de sortie est la même pour chaque lot gratuit ; aucun compte ni filigrane n’est ajouté.`,
+    fr: (parts) => `${parts[1]} images vérifiées. Entrées prises en charge : ${parts[2]}. La qualité de sortie est la même pour chaque lot gratuit ; aucun compte ni filigrane n’est ajouté.`,
   },
   {
     match: /^The browser could not build the (photo|print sheet)\. Try again\.$/,
-    fr: (parts) => `Le navigateur n’a pas pu créer la ${parts[1] === "photo" ? "photo" : "planche d’impression"}. Réessayez.`,
+    fr: (parts) => `Le navigateur n’a pas pu créer la ${parts[1] === "photo" ? "photo" : "planche d’impression"}. Réessayez.`,
   },
   {
     match: /^You asked for (\d+) (copy|copies), but only (\d+) (copy|copies) fit\. The sheet holds (\d+)\. Nothing is cropped, stretched or overlapped to reach the number you asked for\.$/,
-    fr: (parts) => `Vous avez demandé ${parts[1]} copie${parts[2] === "copies" ? "s" : ""}, mais seulement ${parts[3]} copie${parts[4] === "copies" ? "s" : ""} ${parts[4] === "copies" ? "tiennent" : "tient"}. La planche peut en contenir ${parts[5]}. Rien n’est recadré, étiré ni superposé pour atteindre le nombre demandé.`,
+    fr: (parts) => `Vous avez demandé ${parts[1]} copie${parts[2] === "copies" ? "s" : ""}, mais seulement ${parts[3]} copie${parts[4] === "copies" ? "s" : ""} ${parts[4] === "copies" ? "tiennent" : "tient"}. La planche peut en contenir ${parts[5]}. Rien n’est recadré, étiré ni superposé pour atteindre le nombre demandé.`,
   },
   {
     match: /^(\d+) (copy|copies) on this sheet, with room for (\d+)\.$/,
-    fr: (parts) => `${parts[1]} copie${parts[2] === "copies" ? "s" : ""} sur cette planche, avec de la place pour ${parts[3]}.`,
+    fr: (parts) => `${parts[1]} copie${parts[2] === "copies" ? "s" : ""} sur cette planche, avec de la place pour ${parts[3]}.`,
   },
   {
     match: /^Position the crop for ([\d.]+) × ([\d.]+) mm$/,
@@ -339,11 +339,11 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^Print sheet preview: (\d+) of (\d+) copies placed$/,
-    fr: (parts) => `Aperçu de la planche d’impression : ${parts[1]} copie${parts[1] === "1" ? "" : "s"} placée${parts[1] === "1" ? "" : "s"} sur ${parts[2]}`,
+    fr: (parts) => `Aperçu de la planche d’impression : ${parts[1]} copie${parts[1] === "1" ? "" : "s"} placée${parts[1] === "1" ? "" : "s"} sur ${parts[2]}`,
   },
   {
     match: /^(\d+) across, (\d+) down\. Print the download at 100% \(actual size\) with fit-to-page turned off, then measure the first copy with a ruler\. Changing the margin or spacing changes how many copies fit\.$/,
-    fr: (parts) => `${parts[1]} en largeur, ${parts[2]} en hauteur. Imprimez le téléchargement à 100 % (taille réelle), sans l’option « ajuster à la page », puis mesurez la première copie avec une règle. Modifier la marge ou l’espacement change le nombre de copies qui tiennent.`,
+    fr: (parts) => `${parts[1]} en largeur, ${parts[2]} en hauteur. Imprimez le téléchargement à 100 % (taille réelle), sans l’option « ajuster à la page », puis mesurez la première copie avec une règle. Modifier la marge ou l’espacement change le nombre de copies qui tiennent.`,
   },
   {
     match: /^Tag (.+)$/,

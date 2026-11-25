@@ -49,7 +49,7 @@ async function smokeBrowser(browserType, { name, viewport, mobile = false, scree
     process.stdout.write(`Browser smoke: ${name} ${path}\n`);
     await page.goto(`${test.baseURL}/${path}`);
     await page.locator('astro-island[component-export="PortraitAIImageTool"]:not([ssr])').waitFor({ state: "attached" });
-    await page.locator('input[type="file"]').setInputFiles(fixture);
+    await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles(fixture);
     if (name === "WebKit mobile") await page.screenshot({ path: `/private/tmp/iluvimg-ux-review/mobile-${path}-selected.png` });
     await page.getByRole("button", { name: "Proceed" }).click();
     try {
@@ -108,7 +108,7 @@ try {
   const portraitBytes = await readFile(portraitPath);
   const portraitMetadata = await sharp(portraitBytes).metadata();
   await page.goto(`${test.baseURL}/background-remover`);
-  await page.locator('input[type="file"]').setInputFiles(portraitPath);
+  await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles(portraitPath);
   const selected = page.locator("section[data-portrait-ai-action]");
   await selected.locator("[data-image-filename]").waitFor();
   assert.equal(await selected.locator("[data-image-filename]").count(), 1, "selected filename appears once");
@@ -146,7 +146,7 @@ try {
   await page.getByRole("button", { name: "Select image", exact: true }).waitFor();
   assert.equal(await page.evaluate(() => sessionStorage.getItem("iloveimg.premium-image.v1")), null, "Go back clears the completed image context");
   await page.goto(`${test.baseURL}/blur-background`);
-  await page.locator('input[type="file"]').setInputFiles("reports/background-quality-2026-10-10/fixtures/05-plant.jpg");
+  await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles("reports/background-quality-2026-10-10/fixtures/05-plant.jpg");
   await page.getByRole("button", { name: "Proceed" }).click();
   await page.getByRole("heading", { name: "Image ready" }).waitFor({ timeout: 120_000 });
   const previewImage = page.locator('img[alt="Photo with a blurred background"]');
@@ -167,7 +167,7 @@ try {
   await page.evaluate(() => sessionStorage.clear());
   await page.goto(`${test.baseURL}/blur-background`);
   await page.waitForResponse((response) => response.url().includes("/api/billing/status") && response.status() === 200, { timeout: 15_000 });
-  await page.locator('input[type="file"]').setInputFiles("reports/background-quality-2026-10-10/fixtures/05-plant.jpg");
+  await page.locator('input[aria-label="Choose a JPG, PNG, or WebP photo"]').setInputFiles("reports/background-quality-2026-10-10/fixtures/05-plant.jpg");
   await page.getByRole("button", { name: "Proceed" }).click({ timeout: 120_000 });
   await page.getByRole("heading", { name: "Image ready" }).waitFor({ timeout: 120_000 });
   await page.getByRole("button", { name: /^Download HD(?! Premium)/ }).waitFor({ timeout: 15_000 });

@@ -18,7 +18,7 @@ const translations: Record<string, Partial<Record<MessageId, string>>> = {
     "language.choose": "Choisir la langue",
     "language.dismiss": "Ignorer",
     "language.suggestion": "Passer à {language}",
-    "language.unsaved": "Changer de langue peut quitter cette session de modification. Continuer ?",
+    "language.unsaved": "Changer de langue peut quitter cette session de modification. Continuer ?",
     "language.reviewBanner": "Brouillon de traduction ({locale}). Cette page est exclue de l’indexation.",
   },
   de: {
