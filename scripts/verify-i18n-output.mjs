@@ -14,6 +14,7 @@ const siteOrigin = (process.env.PUBLIC_SITE_URL ?? "https://safeimagetools.com")
 const escapedSiteOrigin = siteOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const sitemap = read("sitemap.xml");
+const stagingBuild = process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT === "staging";
 const draftLocales = localeDefinitions
   .filter((locale) => locale.code !== defaultLocale && locale.status === "draft")
   .map((locale) => locale.code);
@@ -44,7 +45,7 @@ for (const locale of publishedLocales) {
   ]) {
     const html = read(file);
     assert.match(html, new RegExp(`<html lang="${locale}"`), `${file} has the wrong html language`);
-    assert.match(html, /<meta name="robots" content="index,follow"/, `${file} must be indexable when published`);
+    assert.match(html, stagingBuild ? /<meta name="robots" content="noindex,nofollow"/ : /<meta name="robots" content="index,follow"/, `${file} robots policy is wrong for a ${stagingBuild ? "staging" : "published"} build`);
     assert.match(html, new RegExp(`rel="canonical" href="${escapedSiteOrigin}/${locale}(?:/|")`), `${file} has the wrong canonical`);
     assert.doesNotMatch(html, /data-i18n-review-only/, `${file} must not show the draft review banner`);
     for (const other of ["en", locale]) {
