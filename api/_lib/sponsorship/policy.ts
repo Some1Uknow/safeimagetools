@@ -1,3 +1,4 @@
+import { defaultLocale, getPublishedLocales } from '../../../lib/i18n/locales.ts';
 import { isDodoProviderLink } from '../../../lib/sponsorship-policy.ts';
 
 export const SPONSOR_HOST = 'safeimagetools.com';
@@ -9,6 +10,11 @@ export const MAX_BANNER_BYTES = 512 * 1024;
 export function eligiblePath(path: string): boolean {
   // Editorial pages only; never tool, account, payment or locale routes.
   return /^\/guides\/[a-z0-9-]+$/.test(path);
+}
+export function homepagePath(path: string): boolean {
+  // The default homepage plus the exact homepages of published locales only;
+  // draft or unknown locale prefixes stay rejected.
+  return path === '/' || getPublishedLocales().some((locale) => locale.code !== defaultLocale && path === `/${locale.code}`);
 }
 export function isAutomated(headers: Record<string, string | string[] | undefined>): boolean {
   const ua = headers['user-agent'];
