@@ -6,15 +6,17 @@ test.use({ locale: "fr-FR" });
 
 const siteOrigin = process.env.E2E_SITE_URL ?? "https://safeimagetools.com";
 
-test("French review homepage is localized, protected, and linked to English", async ({ page }) => {
+test("French homepage is localized, indexable, and linked to English", async ({ page }) => {
   const response = await page.goto("/fr");
 
   expect(response?.status()).toBe(200);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index,follow");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteOrigin}/fr`);
+  await expect(page.locator('link[rel="alternate"][hreflang="fr"]')).toHaveAttribute("href", `${siteOrigin}/fr`);
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute("href", `${siteOrigin}/`);
+  await expect(page.locator("[data-i18n-review-only]")).toHaveCount(0);
   await expect(page).toHaveTitle("Éditeur d’images en ligne gratuit – Redimensionner, compresser et convertir");
-  await expect(page.locator("[data-i18n-review-only]")).toBeVisible();
   await expect(page.locator('[data-language-choice="en"]')).toHaveAttribute("href", "/");
   expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
 });
@@ -37,7 +39,9 @@ test("localized tool routes preserve the locale in metadata and internal links",
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteOrigin}/fr/resize-image`);
   await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText("Redimensionner des images en ligne – pixels et dimensions exacts");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index,follow");
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute("href", `${siteOrigin}/resize-image`);
+  await expect(page.locator("[data-i18n-review-only]")).toHaveCount(0);
   expect(await page.locator('a[href^="/fr/"]').count()).toBeGreaterThan(5);
 });
 
