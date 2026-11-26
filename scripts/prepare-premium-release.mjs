@@ -14,7 +14,7 @@ function git(args) {
   return result.stdout;
 }
 
-const tracked = git(["ls-files", "-z", "--", "api", "background-service", "lib/premium-pricing.ts", "lib/image-preview-settings.ts", "lib/sponsorship-policy.ts", "lib/sponsorship-contract.ts", "scripts/staging-worker.mjs"])
+const tracked = git(["ls-files", "-z", "--", "api", "background-service", "lib/premium-pricing.ts", "lib/image-preview-settings.ts", "lib/sponsorship-policy.ts", "lib/sponsorship-contract.ts", "lib/i18n/locales.ts", "scripts/staging-worker.mjs"])
   .split("\0")
   .filter(Boolean)
   .filter(path => ![
@@ -23,7 +23,7 @@ const tracked = git(["ls-files", "-z", "--", "api", "background-service", "lib/p
     "background-service/detector-service.mjs",
     "background-service/detector.railway.json",
   ].includes(path));
-for (const required of ["lib/sponsorship-policy.ts", "lib/sponsorship-contract.ts"]) {
+for (const required of ["lib/sponsorship-policy.ts", "lib/sponsorship-contract.ts", "lib/i18n/locales.ts"]) {
   if (!tracked.includes(required)) throw new Error(`Tracked API dependency is missing from the release source set: ${required}`);
 }
 
