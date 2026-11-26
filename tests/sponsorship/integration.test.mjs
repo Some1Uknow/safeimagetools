@@ -261,6 +261,13 @@ test('PostgreSQL inventory, portal, moderation, billing and traffic integration'
   assert.equal(home.status,200);assert.ok(home.body.ads.length>0,'homepage delivery must not require a desktop flag');assert.equal(home.body.slots.length,6);
   const wrongPath=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/pricing'}),homeHeaders));
   assert.deepEqual(wrongPath.body.ads,[]);
+  const frenchHome=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/'}),{...homeHeaders,referer:`${process.env.BETTER_AUTH_URL}/fr`}));
+  assert.equal(frenchHome.body.slots.map((slot)=>slot.state).join(','),home.body.slots.map((slot)=>slot.state).join(','),'the published French homepage must share the English homepage inventory');
+  assert.deepEqual(frenchHome.body.ads.map((ad)=>[ad.position,ad.productName]),home.body.ads.map((ad)=>[ad.position,ad.productName]));
+  const draftLocaleHome=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/'}),{...homeHeaders,referer:`${process.env.BETTER_AUTH_URL}/de`}));
+  assert.deepEqual(draftLocaleHome.body.ads,[]);
+  const unknownLocaleHome=await responseOf(homeHandler,request('/api/sponsorship/home-slots',JSON.stringify({path:'/'}),{...homeHeaders,referer:`${process.env.BETTER_AUTH_URL}/xx`}));
+  assert.deepEqual(unknownLocaleHome.body.ads,[]);
   subscription.status='past_due';await reconcileSubscription(pool,subId,provider);assert.equal(await issueAd(pool,'/guides/test'),null);
   assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'1');
   subscription.status='expired';await reconcileSubscription(pool,subId,provider);assert.equal((await pool.query('SELECT count(*) FROM sponsor_slots WHERE campaign_id=$1',[c.id])).rows[0].count,'0');

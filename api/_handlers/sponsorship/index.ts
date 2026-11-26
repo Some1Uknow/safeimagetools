@@ -8,7 +8,7 @@ import { loadSponsorAsset } from '../../_lib/sponsorship/asset.ts';
 import { httpTrafficSnapshot } from '../../_lib/sponsorship/http-traffic.ts';
 import { trafficSnapshot } from '../../_lib/sponsorship/traffic.ts';
 import { digest, inventoryLock, issueAd, issueHomeSlots, paidEligibleSql, recordEvent, transaction } from '../../_lib/sponsorship/store.ts';
-import { eligiblePath, isAdmin, isAutomated, providerLink } from '../../_lib/sponsorship/policy.ts';
+import { eligiblePath, homepagePath, isAdmin, isAutomated, providerLink } from '../../_lib/sponsorship/policy.ts';
 import { screeningSummary } from '../../_lib/sponsorship/moderation.ts';
 import { joinWaitlist, notifyWaitlist, reviewCampaign, submitCampaign } from '../../_lib/sponsorship/service.ts';
 import { sponsorCheckoutConfigured, sponsorProvider, startCheckout } from '../../_lib/sponsorship/billing.ts';
@@ -47,7 +47,7 @@ export default async function handler(req:IncomingMessage,res:ServerResponse){
    }
    if(action==='home-slots'&&req.method==='POST'){
     const b=await body(req);const referer=typeof req.headers.referer==='string'?new URL(req.headers.referer):null;
-    if(b.path!=='/'||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||referer.pathname!=='/')return billingJson(res,200,{ads:[],slots:[]});
+    if(b.path!=='/'||!referer||referer.origin!==new URL(process.env.BETTER_AUTH_URL!).origin||!homepagePath(referer.pathname))return billingJson(res,200,{ads:[],slots:[]});
     const limited=await consumeRateLimits([{scope:'sponsor-home-global',identity:'all',limit:600,windowSeconds:60}]);
     return billingJson(res,200,limited.allowed?await issueHomeSlots(pool):{ads:[],slots:[]});
    }
