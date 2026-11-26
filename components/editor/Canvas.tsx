@@ -23,9 +23,11 @@ import {
 } from "@/lib/crop";
 import { getCanvasTextFont } from "@/lib/text-font";
 import { renderCompositeToCanvas } from "@/lib/render";
+import { editorText } from "@/lib/i18n/french-editor";
 
 interface CanvasProps {
   hideHud?: boolean;
+  locale?: string;
   image: HTMLImageElement | null;
   adjustments: Adjustments;
   transform: Transform;
@@ -71,6 +73,7 @@ function getImageSize(image: HTMLImageElement) {
 
 export function Canvas({
   hideHud = false,
+  locale = "en",
   image,
   adjustments,
   transform,
@@ -102,6 +105,7 @@ export function Canvas({
   shapeSettings,
   onDragEnd,
 }: CanvasProps) {
+  const tx = (text: string) => editorText(locale, text);
   const usesTouchGestures = !["draw", "text", "shapes"].includes(activeTool);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
@@ -668,7 +672,7 @@ export function Canvas({
   if (!image) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center bg-[var(--sit-surface)]">
-        <p className="text-sm text-[var(--sit-muted)]">No image loaded</p>
+        <p className="text-sm text-[var(--sit-muted)]">{tx("No image loaded")}</p>
       </div>
     );
   }
@@ -744,8 +748,8 @@ export function Canvas({
         <button
           type="button"
           onClick={onZoomOut}
-          title="Zoom out (-)"
-          aria-label="Zoom out"
+          title={tx("Zoom out (-)")}
+          aria-label={tx("Zoom out")}
           className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           −
@@ -753,7 +757,7 @@ export function Canvas({
         <button
           type="button"
           onClick={onZoomReset}
-          title="Reset zoom (0)"
+          title={tx("Reset zoom (0)")}
           className="flex h-7 min-w-[52px] items-center justify-center px-2 font-medium tabular-nums transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8]"
         >
           {Math.round(zoom * 100)}%
@@ -761,8 +765,8 @@ export function Canvas({
         <button
           type="button"
           onClick={onZoomIn}
-          title="Zoom in (+)"
-          aria-label="Zoom in"
+          title={tx("Zoom in (+)")}
+          aria-label={tx("Zoom in")}
           className="flex h-7 w-7 items-center justify-center text-base leading-none transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4264d8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           +

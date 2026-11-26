@@ -5,6 +5,7 @@ import { usePremiumCheckout } from "@/lib/use-premium-checkout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition, PortraitAIAction, PortraitBackgroundMode } from "@/lib/tools";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
+import { editorText } from "@/lib/i18n/french-editor";
 import {
   cancelImageJob,
   claimImageJob,
@@ -43,7 +44,7 @@ const DEFAULT_BLUR = 20;
 type Stage = "empty" | "selected" | "uploading" | "queued" | "processing" | "ready" | "error";
 type AccessState = "checking" | "signed-out" | "free" | "premium" | "unavailable";
 
-interface Props { task: ToolDefinition; action: PortraitAIAction; backgroundMode?: PortraitBackgroundMode }
+interface Props { task: ToolDefinition; action: PortraitAIAction; backgroundMode?: PortraitBackgroundMode; locale?: string }
 
 function checkerboardStyle(): React.CSSProperties {
   return {
@@ -148,7 +149,8 @@ async function pollRender(jobId: string, renderId: string, signal: AbortSignal, 
   throw new ImageClientError("Your HD image is taking longer than expected. Check again shortly.", "render_timeout", 0);
 }
 
-export function PortraitAIImageTool({ task, action, backgroundMode: initialBackgroundMode = "transparent" }: Props) {
+export function PortraitAIImageTool({ task, action, backgroundMode: initialBackgroundMode = "transparent", locale = "en" }: Props) {
+  const tx = (text: string) => editorText(locale, text);
   const toolContext = useMemo(() => getToolAnalyticsContext(task), [task]);
   const isBlur = action === "blur-background";
   const billing = useBillingState();
@@ -224,9 +226,9 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
   }, [makeObjectUrl, revokeObjectUrl]);
   const saveContext = useCallback((id: string, strength = blurStrength) => {
     const saved = saveImageContext({ jobId: id, action, strength, sourceFormat: file ? preservedOutputFormat(file) : restoredFormat });
-    setContinuityWarning(saved ? "" : "Keep this tab open. Your browser couldn’t save the image for your return from sign-in or checkout.");
+    setContinuityWarning(saved ? "" : tx("Keep this tab open. Your browser couldn’t save the image for your return from sign-in or checkout."));
     return saved;
-  }, [action, blurStrength, file, restoredFormat]);
+  }, [action, blurStrength, file, restoredFormat, locale]);
 
   useEffect(() => {
     if (toolContext) captureAnalyticsEvent("tool_viewed", toolContext);
@@ -254,7 +256,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     const status = billing.data;
     setAccess(billing.error ? "unavailable" : status.aiCreditsRemaining > 0 ? "premium" : "free");
     setPremiumActive(status.aiCreditsRemaining > 0 && !billing.error);
-    setAllowanceText(`${status.usage.remaining} subscription credits · ${status.purchasedCredits} purchased credits`);
+    setAllowanceText(tx(`${status.usage.remaining} subscription credits · ${status.purchasedCredits} purchased credits`));
     if (status.premiumActive && !premiumConfirmedRef.current) {
       premiumConfirmedRef.current = true;
       if (toolContext) captureAnalyticsEvent("subscription_confirmed", { ...toolContext, ...(status.plan ? { plan: status.plan } : {}) });
@@ -280,7 +282,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     let detectedFormat: Awaited<ReturnType<typeof detectSourceImageFormat>>;
     try { detectedFormat = await detectSourceImageFormat(selected); }
     catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Choose a static JPG, PNG, or WebP photo.");
+      setError(failure instanceof Error ? failure.message : tx("Choose a static JPG, PNG, or WebP photo."));
       if (toolContext) captureAnalyticsEvent("upload_failed", {
         ...uploadProperties,
         stage: "file_selection",
@@ -294,7 +296,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     const validatedProperties = { ...uploadProperties, input_format: detectedFormat };
     if (toolContext) captureAnalyticsEvent("upload_started", validatedProperties);
     if (sourceFile.size > MAX_FILE_BYTES) {
-      setError("Choose a photo smaller than 10 MB.");
+      setError(tx("Choose a photo smaller than 10 MB."));
       if (toolContext) captureAnalyticsEvent("upload_failed", {
         ...validatedProperties,
         stage: "file_selection",
@@ -308,7 +310,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     let bitmap: ImageBitmap;
     try { bitmap = await createImageBitmap(sourceFile); }
     catch {
-      setError("This photo could not be opened. Try a JPG, PNG, or WebP image.");
+      setError(tx("This photo could not be opened. Try a JPG, PNG, or WebP image."));
       if (toolContext) captureAnalyticsEvent("upload_failed", {
         ...validatedProperties,
         stage: "image_decode",
@@ -322,7 +324,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     const height = bitmap.height;
     bitmap.close();
     if (!width || !height || width * height > MAX_SOURCE_PIXELS || Math.max(width, height) > MAX_SOURCE_EDGE) {
-      setError("Choose an image up to 8 megapixels with an edge no longer than 8,192 pixels.");
+      setError(tx("Choose an image up to 8 megapixels with an edge no longer than 8,192 pixels."));
       if (toolContext) captureAnalyticsEvent("upload_failed", {
         ...validatedProperties,
         stage: "image_decode",
@@ -367,40 +369,40 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       input_pixel_bucket: getInputPixelBucket(width, height),
       upload_duration_ms: Math.round(performance.now() - uploadStartedAt),
     });
-  }, [makeObjectUrl, revokeObjectUrl, toolContext]);
+  }, [locale, makeObjectUrl, revokeObjectUrl, toolContext]);
 
   const acceptFiles = useCallback((files: FileList | null, uploadMethod: "file_picker" | "drag_drop") => {
     if (!files?.length) return;
     if (files.length > 1) {
-      setError("Choose one image at a time.");
+      setError(tx("Choose one image at a time."));
       return;
     }
     void acceptFile(files[0], uploadMethod);
-  }, [acceptFile]);
+  }, [acceptFile, locale]);
 
   const acceptBackgroundFile = useCallback(async (selected: File | undefined) => {
     setBackgroundError("");
     if (!selected) return;
     if (!selected.type || !["image/jpeg", "image/png", "image/webp"].includes(selected.type.toLowerCase())) {
-      setBackgroundError("Choose a static JPG, PNG, or WebP background photo.");
+      setBackgroundError(tx("Choose a static JPG, PNG, or WebP background photo."));
       return;
     }
     if (selected.size > MAX_FILE_BYTES) {
-      setBackgroundError("Choose a background photo smaller than 10 MB.");
+      setBackgroundError(tx("Choose a background photo smaller than 10 MB."));
       return;
     }
     let bitmap: ImageBitmap;
     try { bitmap = await createImageBitmap(selected); }
-    catch { setBackgroundError("This background photo could not be opened."); return; }
+    catch { setBackgroundError(tx("This background photo could not be opened.")); return; }
     const valid = bitmap.width > 0 && bitmap.height > 0 && bitmap.width * bitmap.height <= MAX_SOURCE_PIXELS && Math.max(bitmap.width, bitmap.height) <= MAX_SOURCE_EDGE;
     bitmap.close();
     if (!valid) {
-      setBackgroundError("Choose a background photo up to 8 megapixels with an edge no longer than 8,192 pixels.");
+      setBackgroundError(tx("Choose a background photo up to 8 megapixels with an edge no longer than 8,192 pixels."));
       return;
     }
     setBackgroundFile(selected);
     setBackgroundMode("image");
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     if (isBlur || stage !== "ready") return;
@@ -421,7 +423,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
           setBackgroundError("");
         }
       } catch {
-        if (sequence === backgroundSequenceRef.current) setBackgroundError("The selected background could not be applied. Choose another image or color.");
+        if (sequence === backgroundSequenceRef.current) setBackgroundError(tx("The selected background could not be applied. Choose another image or color."));
       }
     };
     void apply();
@@ -432,17 +434,17 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     setCurrentStatus(status);
     if (status.previewDimensions) setPreviewDimensions(status.previewDimensions);
     if (status.hdDimensions) setHdDimensions(status.hdDimensions);
-    if (status.state === "queued") { setStage("queued"); setStatusMessage("Waiting…"); }
-    else if (status.state === "processing") { setStage("processing"); setStatusMessage("Processing…"); }
-  }, []);
+    if (status.state === "queued") { setStage("queued"); setStatusMessage(tx("Waiting…")); }
+    else if (status.state === "processing") { setStage("processing"); setStatusMessage(tx("Processing…")); }
+  }, [locale]);
 
   const applyReadyPreview = useCallback(async (id: string, status: ImageJobStatus, signal: AbortSignal, strength: number) => {
-    if (!status.previewDimensions || !status.hdDimensions) throw new ImageClientError("This image result is incomplete. Choose it again.", "preview_missing", 0);
+    if (!status.previewDimensions || !status.hdDimensions) throw new ImageClientError(tx("This image result is incomplete. Choose it again."), "preview_missing", 0);
     const signed = await getImageDownload(id, "preview", undefined, signal);
     setPreviewDimensions(signed.dimensions);
     setHdDimensions(status.hdDimensions);
     if (isBlur || signed.clientPreview) {
-      if (!signed.sourceUrl || !signed.maskUrl) throw new ImageClientError("This blur preview is unavailable. Choose the image again.", "preview_missing", 0);
+      if (!signed.sourceUrl || !signed.maskUrl) throw new ImageClientError(tx("This blur preview is unavailable. Choose the image again."), "preview_missing", 0);
       let [sourceBlob, maskBlob] = await Promise.all([
         signed.clientPreview && originalFileRef.current ? Promise.resolve(originalFileRef.current) : fetchPrivateImage(signed.sourceUrl, signal),
         fetchPrivateImage(signed.maskUrl, signal),
@@ -464,7 +466,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       if (!isBlur) baseResultBlobRef.current = preview;
       setPreview(preview);
     } else {
-      if (!signed.downloadUrl) throw new ImageClientError("This image is unavailable. Choose it again.", "preview_missing", 0);
+      if (!signed.downloadUrl) throw new ImageClientError(tx("This image is unavailable. Choose it again."), "preview_missing", 0);
       const preview = await fetchPrivateImage(signed.downloadUrl, signal);
       if (!isBlur) baseResultBlobRef.current = preview;
       setPreview(preview);
@@ -480,7 +482,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       const exportId = exportIdRef.current ?? (exportIdRef.current = createAnalyticsId());
       captureAnalyticsEvent("preview_ready", { ...toolContext, task_attempt_id: taskAttemptId, export_id: exportId, attempt_number: attemptNumberRef.current || undefined, output_format: "png", image_tier: "preview" });
     }
-  }, [isBlur, makeObjectUrl, revokeObjectUrl, setPreview, toolContext]);
+  }, [isBlur, locale, makeObjectUrl, revokeObjectUrl, setPreview, toolContext]);
 
   const restoreSavedJob = useCallback(async (id: string, signal: AbortSignal, strength: number) => {
     let status: ImageJobStatus;
@@ -498,23 +500,23 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       clearImageContext();
       setJobId(null);
       setStage("empty");
-      setError("The upload did not finish. Choose the photo again to start.");
+      setError(tx("The upload did not finish. Choose the photo again to start."));
       return;
     }
     if (status.state === "failed" || status.state === "expired") {
       clearImageContext();
       setJobId(null);
       setStage("empty");
-      setError(status.errorCode === "cancelled" ? "This upload was cancelled. Choose a photo to try again." : errorText(new ImageClientError("This image is no longer available. Choose it again to continue.", status.errorCode ?? "job_expired", 410)));
+      setError(status.errorCode === "cancelled" ? tx("This upload was cancelled. Choose a photo to try again.") : tx(errorText(new ImageClientError(tx("This image is no longer available. Choose it again to continue."), status.errorCode ?? "job_expired", 410))));
       return;
     }
     if (status.state === "queued" || status.state === "processing") {
-      setStatusMessage(status.state === "queued" ? "Waiting…" : "Processing…");
+      setStatusMessage(status.state === "queued" ? tx("Waiting…") : tx("Processing…"));
       status = await pollImage(id, signal, setFromJobStatus);
-      if (status.state !== "ready") throw new ImageClientError(errorText(new ImageClientError("Image processing could not finish. Choose another photo and try again.", status.errorCode ?? "processing_failed", 0)), status.errorCode ?? "processing_failed", 0);
+      if (status.state !== "ready") throw new ImageClientError(tx(errorText(new ImageClientError(tx("Image processing could not finish. Choose another photo and try again."), status.errorCode ?? "processing_failed", 0))), status.errorCode ?? "processing_failed", 0);
     }
     if (status.state === "ready") await applyReadyPreview(id, status, signal, strength);
-  }, [applyReadyPreview, sessionUserId, setFromJobStatus]);
+  }, [applyReadyPreview, locale, sessionUserId, setFromJobStatus]);
 
   useEffect(() => {
     if (session.isPending) return;
@@ -525,10 +527,10 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     setRestoredFormat(saved.sourceFormat ?? "png");
     setJobId(saved.jobId);
     setStage("processing");
-    setStatusMessage("Checking your image…");
+    setStatusMessage(tx("Checking your image…"));
     setRestoreNotice(sessionUserId
-      ? "Returning to your image…"
-      : "This saved image is available only in this browser tab. Sign in here to keep it with your account.");
+      ? tx("Returning to your image…")
+      : tx("This saved image is available only in this browser tab. Sign in here to keep it with your account."));
     const controller = new AbortController();
     abortRef.current = controller;
     void restoreSavedJob(saved.jobId, controller.signal, saved.strength).catch((restoreError: unknown) => {
@@ -538,10 +540,10 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
         setJobId(null);
         setRestoreNotice("");
         setStage("empty");
-        setError("This saved image is unavailable for your account. Choose a photo to start again.");
+        setError(tx("This saved image is unavailable for your account. Choose a photo to start again."));
       } else {
         setStage("error");
-        setError(errorText(restoreError));
+        setError(tx(errorText(restoreError)));
       }
       setStatusMessage("");
     });
@@ -549,13 +551,13 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       controller.abort();
       if (restoredJobRef.current === saved.jobId) restoredJobRef.current = null;
     };
-  }, [action, restoreSavedJob, sessionUserId, session.isPending]);
+  }, [action, locale, restoreSavedJob, sessionUserId, session.isPending]);
 
   const startProcessing = useCallback(async () => {
     if (!file || isBusy) return;
     setIsBusy(true);
     setError("");
-    setStatusMessage("Preparing upload…");
+    setStatusMessage(tx("Preparing upload…"));
     setStage("uploading");
     const taskAttemptId = taskAttemptIdRef.current ?? (taskAttemptIdRef.current = createAnalyticsId());
     const exportId = createAnalyticsId();
@@ -587,7 +589,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
         }
         if (existing.state === "queued" || existing.state === "processing") {
           const result = await pollImage(activeJobId, controller.signal, setFromJobStatus);
-          if (result.state !== "ready") throw new ImageClientError("We couldn’t process this photo. Try another image.", result.errorCode ?? "processing_failed", 0);
+          if (result.state !== "ready") throw new ImageClientError(tx("We couldn’t process this photo. Try another image."), result.errorCode ?? "processing_failed", 0);
           await applyReadyPreview(activeJobId, result, controller.signal, blurStrength);
           void refreshAccess();
           if (toolContext) captureAnalyticsEvent("export_completed", { ...exportProperties, duration_ms: Math.round(performance.now() - exportStartedAt), result: "success" });
@@ -620,15 +622,15 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
         submitKeyRef.current = newImageOperationId();
         saveContext(created.jobId, blurStrength);
       }
-      setStatusMessage("Uploading…");
+      setStatusMessage(tx("Uploading…"));
       await uploadImage(created, file, controller.signal);
       await submitImageJob(activeJobId, submitKeyRef.current ?? (submitKeyRef.current = newImageOperationId()), controller.signal);
       createKeyRef.current = null;
       setStage("queued");
-      setStatusMessage("Waiting…");
+      setStatusMessage(tx("Waiting…"));
       if (toolContext) captureAnalyticsEvent("task_state_applied", { ...exportProperties, control_key: "portrait-ai-action", control_value: action });
       const result = await pollImage(activeJobId, controller.signal, setFromJobStatus);
-      if (result.state !== "ready") throw new ImageClientError(errorText(new ImageClientError("We couldn’t process this photo. Try another image.", result.errorCode ?? "processing_failed", 0)), result.errorCode ?? "processing_failed", 0);
+      if (result.state !== "ready") throw new ImageClientError(tx(errorText(new ImageClientError(tx("We couldn’t process this photo. Try another image."), result.errorCode ?? "processing_failed", 0))), result.errorCode ?? "processing_failed", 0);
       await applyReadyPreview(activeJobId, result, controller.signal, blurStrength);
       void refreshAccess();
       if (toolContext) captureAnalyticsEvent("export_completed", { ...exportProperties, duration_ms: Math.round(performance.now() - exportStartedAt), result: "success" });
@@ -636,19 +638,19 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       if (controller.signal.aborted || (processingError instanceof DOMException && processingError.name === "AbortError")) return;
       setStage("error");
       setStatusMessage("");
-      setError(errorText(processingError));
+      setError(tx(errorText(processingError)));
       if (toolContext) captureAnalyticsEvent("export_failed", { ...exportProperties, duration_ms: Math.round(performance.now() - exportStartedAt), result: "failure", failure_category: processingError instanceof ImageClientError && ["image_too_large", "upload_too_large"].includes(processingError.code) ? "invalid_image" : "unknown", reason_code: processingError instanceof ImageClientError ? processingError.code : "unknown" });
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setIsBusy(false);
     }
-  }, [action, applyReadyPreview, blurStrength, file, getImageJobStatus, isBusy, jobId, saveContext, setFromJobStatus, toolContext, refreshAccess]);
+  }, [action, applyReadyPreview, blurStrength, file, getImageJobStatus, isBusy, jobId, locale, saveContext, setFromJobStatus, toolContext, refreshAccess]);
 
   const cancelPendingJob = useCallback(async () => {
     if (!jobId || (stage !== "uploading" && stage !== "queued")) return;
     const pendingId = jobId;
     abortRef.current?.abort();
-    setStatusMessage("Cancelling upload…");
+    setStatusMessage(tx("Cancelling upload…"));
     try {
       await cancelImageJob(pendingId, newImageOperationId());
       clearImageContext();
@@ -659,27 +661,27 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       setCurrentStatus(null);
       setStage(file ? "selected" : "empty");
       setStatusMessage("");
-      setError("Upload cancelled. You can choose another photo.");
+      setError(tx("Upload cancelled. You can choose another photo."));
     } catch (cancelError) {
       if (cancelError instanceof ImageClientError && cancelError.status === 409) {
         const status = await getImageJobStatus(pendingId).catch(() => null);
         if (status?.state === "processing" || status?.state === "ready") {
           setFromJobStatus(status);
-          setError("Processing has already started, so this image can no longer be cancelled.");
+          setError(tx("Processing has already started, so this image can no longer be cancelled."));
           if (status.state === "ready") {
             const controller = new AbortController();
-            await applyReadyPreview(pendingId, status, controller.signal, blurStrength).catch((previewError) => setError(errorText(previewError)));
+            await applyReadyPreview(pendingId, status, controller.signal, blurStrength).catch((previewError) => setError(tx(errorText(previewError))));
           }
           return;
         }
       }
       setStage("error");
-      setError(errorText(cancelError));
+      setError(tx(errorText(cancelError)));
     } finally {
       setStatusMessage("");
       setIsBusy(false);
     }
-  }, [applyReadyPreview, blurStrength, file, jobId, setFromJobStatus, stage]);
+  }, [applyReadyPreview, blurStrength, file, jobId, locale, setFromJobStatus, stage]);
 
 
   const startOver = useCallback(() => {
@@ -722,10 +724,10 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
     void makeBlurPreview(sourceBlobRef.current, maskBlobRef.current, value).then((blob) => {
       if (sequence === previewSequenceRef.current) setPreview(blob);
     }).catch((previewError: unknown) => {
-      if (sequence === previewSequenceRef.current) setError(errorText(previewError));
+      if (sequence === previewSequenceRef.current) setError(tx(errorText(previewError)));
     });
     if (toolContext) captureAnalyticsEvent("control_changed", { ...toolContext, control_key: "blur-strength", control_value: value });
-  }, [jobId, saveContext, setPreview, stage, toolContext]);
+  }, [jobId, locale, saveContext, setPreview, stage, toolContext]);
 
   const handlePreviewDownload = useCallback(async () => {
     const blob = previewBlobRef.current;
@@ -741,23 +743,23 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       document.body.append(anchor); anchor.click(); anchor.remove();
       window.setTimeout(() => revokeObjectUrl(url), 60_000);
       if (toolContext) captureAnalyticsEvent("download_clicked", { ...toolContext, task_attempt_id: taskAttemptIdRef.current ?? undefined, export_id: exportIdRef.current ?? undefined, attempt_number: attemptNumberRef.current || undefined, output_format: format, image_tier: "preview" });
-    } catch (error) { setError(errorText(error)); }
-  }, [backgroundFile, backgroundMode, file, restoredFormat, isBlur, makeObjectUrl, revokeObjectUrl, toolContext]);
+    } catch (error) { setError(tx(errorText(error))); }
+  }, [backgroundFile, backgroundMode, file, locale, restoredFormat, isBlur, makeObjectUrl, revokeObjectUrl, toolContext]);
 
   const performHdDownload = useCallback(async () => {
     if (!jobId || (access !== "premium" && access !== "free") || isBusy) return;
     if (!isBlur && backgroundMode === "image" && !backgroundFile) {
-      setBackgroundError("Choose a background photo before downloading.");
+      setBackgroundError(tx("Choose a background photo before downloading."));
       return;
     }
     if (!saveContext(jobId, blurStrength)) {
-      setError("Keep this tab open while your HD image is prepared.");
+      setError(tx("Keep this tab open while your HD image is prepared."));
     }
     const signalController = new AbortController();
     abortRef.current = signalController;
     setIsBusy(true);
     setError("");
-    setStatusMessage("Preparing your HD image…");
+    setStatusMessage(tx("Preparing your HD image…"));
     const taskAttemptId = taskAttemptIdRef.current ?? (taskAttemptIdRef.current = createAnalyticsId());
     const exportId = createAnalyticsId();
     exportIdRef.current = exportId;
@@ -769,12 +771,12 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       let output: Blob;
       try {
         const signed = await getImageDownload(jobId, "hd", render.renderId, signalController.signal);
-        if (!signed.downloadUrl) throw new ImageClientError("This download is unavailable.", "download_failed", 0);
+        if (!signed.downloadUrl) throw new ImageClientError(tx("This download is unavailable."), "download_failed", 0);
         output = await fetchPrivateImage(signed.downloadUrl, signalController.signal);
       } catch (downloadError) {
         if (!(downloadError instanceof ImageClientError) || downloadError.code !== "download_expired") throw downloadError;
         const renewed = await getImageDownload(jobId, "hd", render.renderId, signalController.signal);
-        if (!renewed.downloadUrl) throw new ImageClientError("This download is unavailable.", "download_failed", 0);
+        if (!renewed.downloadUrl) throw new ImageClientError(tx("This download is unavailable."), "download_failed", 0);
         output = await fetchPrivateImage(renewed.downloadUrl, signalController.signal);
       }
       if (!isBlur && backgroundMode === "color") {
@@ -793,7 +795,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       anchor.click();
       anchor.remove();
       window.setTimeout(() => revokeObjectUrl(url), 60_000);
-      setStatusMessage("Your HD image is ready.");
+      setStatusMessage(tx("Your HD image is ready."));
       void refreshAccess();
       if (toolContext) captureAnalyticsEvent("download_clicked", { ...toolContext, task_attempt_id: taskAttemptId, export_id: exportId, attempt_number: attemptNumberRef.current || undefined, output_format: format, image_tier: "hd", result: "success", duration_ms: Math.round(performance.now() - downloadStartedAt) });
     } catch (downloadError) {
@@ -804,14 +806,14 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
         setCheckoutMessage("");
         setDialogOpen(true);
       }
-      setError(errorText(downloadError));
+      setError(tx(errorText(downloadError)));
       setStatusMessage("");
       if (toolContext && !(downloadError instanceof ImageClientError && downloadError.code === "premium_required") && !signalController.signal.aborted) captureAnalyticsEvent("download_failed", { ...toolContext, task_attempt_id: taskAttemptId, export_id: exportId, attempt_number: attemptNumberRef.current || undefined, output_format: "png", image_tier: "hd", result: "failure", failure_category: "download_error", reason_code: downloadError instanceof ImageClientError ? downloadError.code : "unknown", duration_ms: Math.round(performance.now() - downloadStartedAt) });
     } finally {
       if (abortRef.current === signalController) abortRef.current = null;
       setIsBusy(false);
     }
-  }, [restoredFormat, access, backgroundColor, backgroundFile, backgroundMode, blurStrength, file?.name, file?.size, file?.type, isBlur, isBusy, jobId, makeObjectUrl, revokeObjectUrl, saveContext, setFromJobStatus, toolContext, refreshAccess]);
+  }, [restoredFormat, access, backgroundColor, backgroundFile, backgroundMode, blurStrength, file?.name, file?.size, file?.type, isBlur, isBusy, jobId, locale, makeObjectUrl, revokeObjectUrl, saveContext, setFromJobStatus, toolContext, refreshAccess]);
 
   const handleHdClick = useCallback(() => {
     if (access === "premium" || access === "free") { void performHdDownload(); return; }
@@ -836,21 +838,21 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
   const processing = stage === "uploading" || stage === "queued" || stage === "processing";
   const active = stage !== "empty" || Boolean(jobId);
   const displayUrl = ready && !showOriginal ? resultUrl : sourceUrl;
-  const toolName = isBlur ? "Blur background" : task.cardTitle;
+  const toolName = isBlur ? tx("Blur background") : task.cardTitle;
   const resultAlt = isBlur
-    ? "Photo with a blurred background"
+    ? tx("Photo with a blurred background")
     : backgroundMode === "transparent"
-      ? "Photo preview with a transparent background"
+      ? tx("Photo preview with a transparent background")
       : backgroundMode === "image" && backgroundFile
-        ? "Photo cutout placed over the selected background image"
+        ? tx("Photo cutout placed over the selected background image")
         : backgroundMode === "color"
-          ? "Photo cutout placed over a solid color background"
-          : "Photo cutout ready for a background image";
+          ? tx("Photo cutout placed over a solid color background")
+          : tx("Photo cutout ready for a background image");
   const help = <details className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">
-    <summary className="min-h-11 cursor-pointer py-3 underline underline-offset-4">Help</summary>
-    <p>Choose a photo, select Proceed, then download your result.</p>
-    {currentStatus?.expiresAt && <p className="mt-2">Available until {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(currentStatus.expiresAt))} UTC.</p>}
-    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacy</a>
+    <summary className="min-h-11 cursor-pointer py-3 underline underline-offset-4">{tx("Help")}</summary>
+    <p>{tx("Choose a photo, select Proceed, then download your result.")}</p>
+    {currentStatus?.expiresAt && <p className="mt-2">{tx(`Available until ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(currentStatus.expiresAt))} UTC.`)}</p>}
+    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{tx("Privacy")}</a>
   </details>;
   const notices = <>
     {continuityWarning && <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]" role="status">{continuityWarning}</p>}
@@ -861,10 +863,10 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       {!active ? (
         <div className={`mx-auto max-w-3xl rounded-xl border-2 border-dashed bg-white px-5 py-10 text-center transition-colors sm:py-14 ${isDragging ? "border-[#4264d8]" : "border-[#c5c8bf]"}`}
           onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)} onDrop={(event) => { event.preventDefault(); setIsDragging(false); acceptFiles(event.dataTransfer.files, "drag_drop"); }}>
-          <h2 data-upload-heading className="text-xl font-semibold text-[var(--sit-ink)]">{task.uploadHeading}</h2>
-          <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-6 min-h-12 rounded-lg bg-[var(--sit-accent)] px-6 text-sm font-semibold text-white hover:bg-[#343934] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">Select image</button>
-          <p className="mt-4 text-xs text-[var(--sit-muted)]"><strong>JPG, PNG, WebP</strong> · up to <strong>10 MB</strong> · 8 megapixels</p>
-          <a href="/privacy" className="mt-3 inline-flex min-h-11 items-center text-xs text-[var(--sit-muted)] underline underline-offset-4">Privacy</a>
+          <h2 data-upload-heading className="text-xl font-semibold text-[var(--sit-ink)]">{tx(task.uploadHeading ?? "")}</h2>
+          <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-6 min-h-12 rounded-lg bg-[var(--sit-accent)] px-6 text-sm font-semibold text-white hover:bg-[#343934] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{tx("Select image")}</button>
+          <p className="mt-4 text-xs text-[var(--sit-muted)]"><strong>JPG, PNG, WebP</strong> · {tx("up to")} <strong>{tx("10 MB")}</strong> · {tx("8 megapixels")}</p>
+          <a href="/privacy" className="mt-3 inline-flex min-h-11 items-center text-xs text-[var(--sit-muted)] underline underline-offset-4">{tx("Privacy")}</a>
           {error && <p className="mt-3 text-sm text-[#8b3528]" role="alert">{error}</p>}
         </div>
       ) : (
@@ -872,40 +874,40 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
           <div className="relative flex min-h-0 flex-1 flex-col bg-[#e9eae5]">
             <TaskToolbar title={toolName} fileInputRef={fileInputRef} returnHref={`/${task.slug}`} openingDisabled={processing || isBusy} onBack={startOver} />
             <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 md:p-8" aria-busy={processing} data-image-frame data-clarity-mask="true">
-              {displayUrl ? <img src={displayUrl} alt={ready && !showOriginal ? resultAlt : "Selected photo"} className="h-full w-full object-contain" style={ready && !showOriginal && !isBlur && backgroundMode === "transparent" ? checkerboardStyle() : undefined} /> : <p className="p-4 text-sm text-[var(--sit-muted)]" role="status">{restoreNotice || "Restoring your image…"}</p>}
+              {displayUrl ? <img src={displayUrl} alt={ready && !showOriginal ? resultAlt : tx("Selected photo")} className="h-full w-full object-contain" style={ready && !showOriginal && !isBlur && backgroundMode === "transparent" ? checkerboardStyle() : undefined} /> : <p className="p-4 text-sm text-[var(--sit-muted)]" role="status">{restoreNotice || tx("Restoring your image…")}</p>}
               {processing && <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-white/80" role="status" aria-live="polite">
                 <svg aria-hidden="true" viewBox="0 0 48 48" className="h-14 w-14 animate-spin motion-reduce:animate-none" fill="none"><circle cx="24" cy="24" r="20" stroke="#cfd1c9" strokeWidth="4" /><path d="M24 4a20 20 0 0 1 20 20" stroke="#4264d8" strokeWidth="4" strokeLinecap="round" /></svg>
-                <span className="text-sm font-semibold text-[var(--sit-ink)]">Processing image…</span>
+                <span className="text-sm font-semibold text-[var(--sit-ink)]">{tx("Processing image…")}</span>
               </div>}
             </div>
             {file?.name && <p className="shrink-0 truncate px-4 pb-3 text-xs text-[var(--sit-muted)]" title={file.name} data-image-filename data-clarity-mask="true">{file.name}</p>}
           </div>
-          <aside className={`flex min-h-0 w-full shrink-0 flex-col md:h-full md:max-h-none md:w-[300px] ${ready ? "max-h-[48dvh]" : "max-h-[min(34dvh,260px)]"}`} aria-label="Image actions">
+          <aside className={`flex min-h-0 w-full shrink-0 flex-col md:h-full md:max-h-none md:w-[300px] ${ready ? "max-h-[48dvh]" : "max-h-[min(34dvh,260px)]"}`} aria-label={tx("Image actions")}>
             {ready ? <div className="flex min-h-0 flex-1 flex-col border-t border-[var(--sit-line)] bg-white md:border-l md:border-t-0">
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-0 md:p-4">
-                <h2 className="text-sm font-semibold text-[var(--sit-ink)]">Image ready</h2>
-                {sourceUrl && <div className="mt-2 flex gap-1" role="group" aria-label="Compare image">
-                  {[false, true].map((original) => <button key={String(original)} type="button" aria-pressed={showOriginal === original} onClick={() => setShowOriginal(original)} className={`min-h-11 flex-1 rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${showOriginal === original ? "bg-[var(--sit-accent)] text-white" : "bg-[#f0f1ed] text-[var(--sit-ink)] hover:bg-[#e5e6e0]"}`}>{original ? "Original" : "Result"}</button>)}
+                <h2 className="text-sm font-semibold text-[var(--sit-ink)]">{tx("Image ready")}</h2>
+                {sourceUrl && <div className="mt-2 flex gap-1" role="group" aria-label={tx("Compare image")}>
+                  {[false, true].map((original) => <button key={String(original)} type="button" aria-pressed={showOriginal === original} onClick={() => setShowOriginal(original)} className={`min-h-11 flex-1 rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${showOriginal === original ? "bg-[var(--sit-accent)] text-white" : "bg-[#f0f1ed] text-[var(--sit-ink)] hover:bg-[#e5e6e0]"}`}>{original ? tx("Original") : tx("Result")}</button>)}
                 </div>}
                 {!isBlur && <fieldset className="mt-4 rounded-lg border border-[var(--sit-line)] p-3">
-                  <legend className="px-1 text-xs font-semibold text-[var(--sit-ink)]">Background</legend>
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Choose background type">
+                  <legend className="px-1 text-xs font-semibold text-[var(--sit-ink)]">{tx("Background")}</legend>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={tx("Choose background type")}>
                     {([
                       ["transparent", "Transparent"],
                       ["color", "Solid color"],
                       ["image", "Photo"],
-                    ] as const).map(([mode, label]) => <button key={mode} type="button" aria-pressed={backgroundMode === mode} onClick={() => { setBackgroundMode(mode); setShowOriginal(false); setBackgroundError(""); }} className={`min-h-11 rounded-md border px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${backgroundMode === mode ? "border-[#4264d8] bg-[#eef1ff] text-[#2f469c]" : "border-[var(--sit-line)] bg-white text-[var(--sit-ink)] hover:bg-[var(--sit-paper)]"}`}>{label}</button>)}
+                    ] as const).map(([mode, label]) => <button key={mode} type="button" aria-pressed={backgroundMode === mode} onClick={() => { setBackgroundMode(mode); setShowOriginal(false); setBackgroundError(""); }} className={`min-h-11 rounded-md border px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] ${backgroundMode === mode ? "border-[#4264d8] bg-[#eef1ff] text-[#2f469c]" : "border-[var(--sit-line)] bg-white text-[var(--sit-ink)] hover:bg-[var(--sit-paper)]"}`}>{tx(label)}</button>)}
                   </div>
-                  {backgroundMode === "color" && <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-xs font-medium text-[var(--sit-ink)]">Background color <input aria-label="Background color" type="color" value={backgroundColor} onChange={(event) => { setBackgroundColor(event.currentTarget.value); setShowOriginal(false); }} className="h-10 w-14 cursor-pointer rounded border border-[var(--sit-line)] bg-white p-1" /></label>}
+                  {backgroundMode === "color" && <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-xs font-medium text-[var(--sit-ink)]">{tx("Background color")} <input aria-label={tx("Background color")} type="color" value={backgroundColor} onChange={(event) => { setBackgroundColor(event.currentTarget.value); setShowOriginal(false); }} className="h-10 w-14 cursor-pointer rounded border border-[var(--sit-line)] bg-white p-1" /></label>}
                   {backgroundMode === "image" && <div className="mt-3">
-                    <button type="button" onClick={() => backgroundInputRef.current?.click()} className="min-h-11 w-full rounded-md border border-[#cfd1c9] px-3 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{backgroundFile ? "Choose a different background photo" : "Choose background photo"}</button>
-                    <p className="mt-2 break-words text-[11px] leading-4 text-[var(--sit-muted)]">{backgroundFile ? backgroundFile.name : "JPG, PNG, or WebP · up to 10 MB and 8 megapixels"}</p>
+                    <button type="button" onClick={() => backgroundInputRef.current?.click()} className="min-h-11 w-full rounded-md border border-[#cfd1c9] px-3 text-xs font-semibold text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{backgroundFile ? tx("Choose a different background photo") : tx("Choose background photo")}</button>
+                    <p className="mt-2 break-words text-[11px] leading-4 text-[var(--sit-muted)]">{backgroundFile ? backgroundFile.name : tx("JPG, PNG, or WebP · up to 10 MB and 8 megapixels")}</p>
                   </div>}
                   {backgroundError && <p className="mt-2 text-xs text-[#8b3528]" role="alert">{backgroundError}</p>}
                 </fieldset>}
                 {isBlur && <div className="mt-3">
-                  <div className="flex items-center justify-between gap-3 text-sm font-medium text-[var(--sit-ink)]"><label htmlFor={`${task.slug}-blur-strength`}>Blur strength</label><span className="tabular-nums">{blurStrength}</span></div>
-                  <input id={`${task.slug}-blur-strength`} type="range" min={MIN_BLUR} max={MAX_BLUR} step="1" value={blurStrength} onChange={(event) => { setShowOriginal(false); handleStrengthChange(Number(event.currentTarget.value)); }} className="min-h-11 w-full accent-[#4264d8]" aria-valuetext={`${blurStrength} of 40 blur strength`} />
+                  <div className="flex items-center justify-between gap-3 text-sm font-medium text-[var(--sit-ink)]"><label htmlFor={`${task.slug}-blur-strength`}>{tx("Blur strength")}</label><span className="tabular-nums">{blurStrength}</span></div>
+                  <input id={`${task.slug}-blur-strength`} type="range" min={MIN_BLUR} max={MAX_BLUR} step="1" value={blurStrength} onChange={(event) => { setShowOriginal(false); handleStrengthChange(Number(event.currentTarget.value)); }} className="min-h-11 w-full accent-[#4264d8]" aria-valuetext={tx(`${blurStrength} of 40 blur strength`)} />
                 </div>}
                 {premiumActive && allowanceText && <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{allowanceText}</p>}
                 {statusMessage && <p className="mt-2 text-sm text-[#4264d8]" role="status" aria-live="polite">{statusMessage}</p>}
@@ -915,17 +917,17 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
               <div className="shrink-0 p-3 pt-0 md:p-4 md:pt-0 [&>section]:mt-3">
                 <DownloadOptions previewDimensions={previewDimensions} hdDimensions={hdDimensions} access={access} busy={isBusy} previewReady={Boolean(resultUrl) && (isBlur || backgroundMode !== "image" || Boolean(backgroundFile))} onPreviewDownload={handlePreviewDownload} onHdDownload={handleHdClick} onRetryAccess={() => void refreshAccess()} />
               </div>
-            </div> : <PanelShell action={processing ? "Processing…" : stage === "error" ? "Try again" : "Proceed"} onAction={() => void startProcessing()} busy={processing || isBusy || !sourceUrl} error={error}>
+            </div> : <PanelShell action={processing ? tx("Processing…") : stage === "error" ? tx("Try again") : tx("Proceed")} onAction={() => void startProcessing()} busy={processing || isBusy || !sourceUrl} error={error}>
               <h2 className="text-sm font-semibold text-[var(--sit-ink)]">{toolName}</h2>
-              <p className="mt-2 text-xs text-[var(--sit-muted)]">Output: <strong>{outputExtension(preservedOutputFormat(file ?? { type: `image/${restoredFormat}`, name: "image" }, !isBlur && backgroundMode === "transparent")).toUpperCase()}</strong></p>
-              {(stage === "uploading" || stage === "queued") && jobId && <button type="button" onClick={() => void cancelPendingJob()} className="mt-2 min-h-11 rounded-md border border-[#cfd1c9] px-3 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Cancel upload</button>}
+              <p className="mt-2 text-xs text-[var(--sit-muted)]">{tx("Output:")} <strong>{outputExtension(preservedOutputFormat(file ?? { type: `image/${restoredFormat}`, name: "image" }, !isBlur && backgroundMode === "transparent")).toUpperCase()}</strong></p>
+              {(stage === "uploading" || stage === "queued") && jobId && <button type="button" onClick={() => void cancelPendingJob()} className="mt-2 min-h-11 rounded-md border border-[#cfd1c9] px-3 text-sm font-medium text-[var(--sit-ink)] hover:bg-[var(--sit-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Cancel upload")}</button>}
               {notices}{help}
             </PanelShell>}
           </aside>
         </div>
       )}
-      <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { acceptFiles(event.currentTarget.files, "file_picker"); event.currentTarget.value = ""; }} className="sr-only" aria-label="Choose a JPG, PNG, or WebP photo" />
-      <input ref={backgroundInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void acceptBackgroundFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} className="sr-only" aria-label="Choose a JPG, PNG, or WebP background photo" />
+      <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { acceptFiles(event.currentTarget.files, "file_picker"); event.currentTarget.value = ""; }} className="sr-only" aria-label={tx("Choose a JPG, PNG, or WebP photo")} />
+      <input ref={backgroundInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void acceptBackgroundFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} className="sr-only" aria-label={tx("Choose a JPG, PNG, or WebP background photo")} />
       <PremiumDialog previewUrl={resultUrl} dimensions={hdDimensions} onFreePreview={handlePreviewDownload} monthlyResetAt={billing.data?.premiumActive ? billing.data.usage.resetsAt : null} subscriptionBlocked={Boolean(billing.data?.premiumActive || billing.data?.checkoutBlocked)} subscriptionNeedsAttention={Boolean(billing.data?.checkoutBlocked && !billing.data?.premiumActive)} open={dialogOpen} onOpenChange={setDialogOpen} onCheckout={(plan) => void startCheckout(plan)} busy={checkout.busy} message={checkout.message || checkoutMessage} context={{ source: "portrait_hd", toolId: task.slug }} checkoutEnabled={checkoutEnabled} />
     </section>
   );

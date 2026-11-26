@@ -41,7 +41,6 @@ jobs:
       PUBLIC_SPONSORSHIP_RELEASE_ENABLED: "true"
       PUBLIC_RELEASE_VERSION: ${{ github.sha }}
       TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/safeimagetools_test?application_name=premium-test
-      I18N_REVIEW_LOCALES: fr
       E2E_SITE_URL: https://safeimagetools-staging.raghu250407.workers.dev
     steps:
       - name: Check out the exact commit

@@ -1,6 +1,9 @@
 ---
 import InfoPage from "../components/InfoPage.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
+const { locale, tx } = getPageTranslator(Astro.url);
 ---
 
 <SiteLayout
@@ -10,27 +13,27 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 >
   <InfoPage title="About SafeImageTools" path="/about" schemaType="AboutPage">
     <section>
-      <p>SafeImageTools is built and maintained by Sekora Studios, an independent software studio. Choose a tool, edit your image, and download the result. Ordinary edits and resized AI previews are free without an account. Original-size AI downloads require sign-in and one available credit from a one-time pack or Premium subscription.</p>
+      <p>{tx("SafeImageTools is built and maintained by Sekora Studios, an independent software studio. Choose a tool, edit your image, and download the result. Ordinary edits and resized AI previews are free without an account. Original-size AI downloads require sign-in and one available credit from a one-time pack or Premium subscription.")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Simple tools for everyday image edits</h2>
-      <p class="mt-2">Use a dedicated tool to crop, change brightness, apply a filter, or set an aspect ratio. For several changes in one session, use the full image editor.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Simple tools for everyday image edits")}</h2>
+      <p class="mt-2">{tx("Use a dedicated tool to crop, change brightness, apply a filter, or set an aspect ratio. For several changes in one session, use the full image editor.")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Built to get the job done quickly</h2>
-      <p class="mt-2">Focused tool pages open with the relevant crop ratio, filter, or adjustment ready to use, so you can start editing straight away.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Built to get the job done quickly")}</h2>
+      <p class="mt-2">{tx("Focused tool pages open with the relevant crop ratio, filter, or adjustment ready to use, so you can start editing straight away.")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Where your image is processed</h2>
-      <p class="mt-2">Most tools process your image on your device. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback. The optional ChatGPT MCP connection processes a temporary ChatGPT attachment on a server and keeps the result briefly for preview and download. Read the <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/privacy">privacy policy</a> for details.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Where your image is processed")}</h2>
+      <p class="mt-2">{tx("Most tools process your image on your device. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback. The optional ChatGPT MCP connection processes a temporary ChatGPT attachment on a server and keeps the result briefly for preview and download.")} {tx("Read the")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={localizeHref("/privacy", locale)}>{tx("privacy policy")}</a> {tx("for details.")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Feedback and support</h2>
-      <p class="mt-2">Found a problem, have an idea, or have a privacy question? Email <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:safeimagetools@proton.me">safeimagetools@proton.me</a>. You can also visit the official <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://x.com/safeimagetools" rel="noopener noreferrer">SafeImageTools account on X</a> for public updates.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Feedback and support")}</h2>
+      <p class="mt-2">{tx("Found a problem, have an idea, or have a privacy question? Email")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:safeimagetools@proton.me">safeimagetools@proton.me</a>. {tx("You can also visit the official")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://x.com/safeimagetools" rel="noopener noreferrer">{tx("SafeImageTools account on X")}</a> {tx("for public updates.")}</p>
     </section>
   </InfoPage>
 </SiteLayout>

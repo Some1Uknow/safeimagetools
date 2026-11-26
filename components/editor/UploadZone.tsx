@@ -1,9 +1,12 @@
 "use client";
 
+import { editorText } from "@/lib/i18n/french-editor";
+
 import React, { useCallback, useState } from "react";
 import { FormatText } from "../FormatText";
 
 interface UploadZoneProps {
+  locale?: string;
   onFileSelect: (file: File, uploadMethod: "drag_drop") => void;
   onFilesSelect?: (files: File[], uploadMethod: "drag_drop") => void;
   onOpenFile: () => void;
@@ -20,6 +23,7 @@ interface UploadZoneProps {
 
 export function UploadZone({
   onFileSelect,
+  locale = "en",
   onFilesSelect,
   onOpenFile,
   isLoading,
@@ -31,6 +35,7 @@ export function UploadZone({
   detailText = "The editor checks the image contents and keeps the source format in the download. Convert AVIF to JPG, PNG, or WebP first.",
   errorMessage,
 }: UploadZoneProps) {
+  const tx = (text: string) => editorText(locale, text);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleDragOver = useCallback((event: React.DragEvent) => {
@@ -70,15 +75,15 @@ export function UploadZone({
         {isLoading ? (
           <div className="py-4">
             <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-[var(--sit-line)] border-t-[#1e211e]" />
-            <p className="mt-4 text-sm font-medium text-[var(--sit-ink)]">Opening image...</p>
+            <p className="mt-4 text-sm font-medium text-[var(--sit-ink)]">{tx("Opening image...")}</p>
           </div>
         ) : (
           <>
             <h2 id={headingId} data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[var(--sit-ink)] sm:text-2xl">
-              <FormatText>{taskTitle ?? "Select an image"}</FormatText>
+              <FormatText>{tx(taskTitle ?? "Select an image")}</FormatText>
             </h2>
             <p className="mt-3 text-base leading-7 text-[var(--sit-muted)]">
-              <FormatText>{dropText}</FormatText>
+              <FormatText>{tx(dropText)}</FormatText>
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
               <button
@@ -98,14 +103,14 @@ export function UploadZone({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 14.5v3A2.5 2.5 0 007.5 20h9a2.5 2.5 0 002.5-2.5v-3" />
                 </svg>
-                {buttonLabel}
+                {tx(buttonLabel)}
               </button>
             </div>
             <p data-upload-limits className="mt-5 text-sm leading-6 text-[var(--sit-muted)]"><FormatText>{limitsText}</FormatText></p>
-            <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{detailText}</p>
+            <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{tx(detailText)}</p>
             {errorMessage && (
               <p role="alert" className="mt-4 text-xs font-medium text-[#a33b33]">
-                {errorMessage}
+                {tx(errorMessage)}
               </p>
             )}
           </>

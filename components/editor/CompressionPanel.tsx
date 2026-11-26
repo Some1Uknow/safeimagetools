@@ -10,9 +10,11 @@ import {
 } from "@/lib/compress";
 import type { CompressionSettings } from "@/lib/types";
 import { PanelShell, fieldClass } from "./PanelShell";
+import { editorText } from "@/lib/i18n/french-editor";
 
 interface CompressionPanelProps {
   sourceFile: File;
+  locale?: string;
   settings: CompressionSettings;
   onSettingsChange: (settings: Partial<CompressionSettings>) => void;
   onCompress: () => void;
@@ -48,6 +50,7 @@ function formatTargetLabel(targetKb: number) {
 
 export function CompressionPanel({
   sourceFile,
+  locale = "en",
   settings,
   onSettingsChange,
   onCompress,
@@ -58,6 +61,7 @@ export function CompressionPanel({
   fixedTargetKb,
   fixedTargetBytes,
 }: CompressionPanelProps) {
+  const tx = (text: string) => editorText(locale, text);
   const targetInputValue = Number.isFinite(settings.targetKb) ? settings.targetKb : "";
   const targetBytes = fixedTargetBytes ?? Math.round((fixedTargetKb ?? settings.targetKb) * 1024);
   const targetValid =
@@ -72,12 +76,12 @@ export function CompressionPanel({
       onAction={onCompress}
       busy={isCompressing}
       disabled={!targetValid}
-      error={errorMessage ?? inlineTargetError}
-      action={isCompressing ? "Compressing…" : "Compress image"}
+      error={errorMessage ? tx(errorMessage) : inlineTargetError ? tx(inlineTargetError) : null}
+      action={tx(isCompressing ? "Compressing…" : "Compress image")}
     >
       <div className="space-y-2">
-        {fixedTargetKb !== undefined ? <p className="text-sm font-medium">{fixedTargetKb} KB or less</p> :
-          <label className="block text-xs text-[var(--sit-muted)]">Target size (KB)
+        {fixedTargetKb !== undefined ? <p className="text-sm font-medium">{tx(`${fixedTargetKb} KB or less`)}</p> :
+          <label className="block text-xs text-[var(--sit-muted)]">{tx("Target size (KB)")}
             <input
               id="compression-target-kb"
               className={fieldClass}
@@ -99,20 +103,20 @@ export function CompressionPanel({
             />
           </label>}
         <p className="text-xs leading-5 text-[var(--sit-muted)]">
-          {Number.isFinite(targetBytes) && <>{targetBytes.toLocaleString("en-US")} bytes maximum. </>}
-          Small limits may reduce dimensions.
+          {Number.isFinite(targetBytes) && <>{tx(`${targetBytes.toLocaleString("en-US")} bytes maximum.`)}{" "}</>}
+          {tx("Small limits may reduce dimensions.")}
         </p>
         <details className="text-xs text-[var(--sit-muted)]">
-          <summary className="min-h-9 cursor-pointer py-2">More options</summary>
+          <summary className="min-h-9 cursor-pointer py-2">{tx("More options")}</summary>
           <div className="space-y-2">
-            {fixedTargetKb === undefined && <label className="block">Preset
-              <select aria-label="Compression preset" className={fieldClass} value={Number.isFinite(settings.targetKb) ? settings.targetKb : ""} onChange={event => onSettingsChange({targetKb: Number(event.target.value)})}>
-                <option value={Number.isFinite(settings.targetKb) ? settings.targetKb : ""}>Current target</option>
+            {fixedTargetKb === undefined && <label className="block">{tx("Preset")}
+              <select aria-label={tx("Compression preset")} className={fieldClass} value={Number.isFinite(settings.targetKb) ? settings.targetKb : ""} onChange={event => onSettingsChange({targetKb: Number(event.target.value)})}>
+                <option value={Number.isFinite(settings.targetKb) ? settings.targetKb : ""}>{tx("Current target")}</option>
                 {COMPRESSION_PRESETS_KB.map(target => <option key={target} value={target}>{formatTargetLabel(target)}</option>)}
               </select>
             </label>}
-            <label className="block">Format
-              <select aria-label="Output format" disabled className={fieldClass} value={settings.format} onChange={event => onSettingsChange({format: event.target.value as CompressionSettings["format"]})}>
+            <label className="block">{tx("Format")}
+              <select aria-label={tx("Output format")} disabled className={fieldClass} value={settings.format} onChange={event => onSettingsChange({format: event.target.value as CompressionSettings["format"]})}>
                 {FORMATS.filter(format => format.value === settings.format).map(format => <option key={format.value} value={format.value}>{format.label}</option>)}
               </select>
             </label>

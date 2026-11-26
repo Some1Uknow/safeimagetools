@@ -3,6 +3,9 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import BulkBackgroundRemover from "../../components/BulkBackgroundRemover";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
+const { locale, tx } = getPageTranslator(Astro.url);
 ---
 
 <SiteLayout
@@ -14,31 +17,31 @@ import BulkBackgroundRemover from "../../components/BulkBackgroundRemover";
     <SiteNav />
     <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
       <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
-        <a href="/" class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)]">Home</a>
+        <a href={localizeHref("/", locale)} class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)]">{tx("Home")}</a>
         <span aria-hidden="true" class="px-2">/</span>
-        <a href="/bulk-tools" class="underline underline-offset-2 hover:text-[var(--sit-ink)]">Bulk tools</a>
+        <a href={localizeHref("/bulk-tools", locale)} class="underline underline-offset-2 hover:text-[var(--sit-ink)]">{tx("Bulk tools")}</a>
         <span aria-hidden="true" class="px-2">/</span>
-        <span>Bulk background remover</span>
+        <span>{tx("Bulk background remover")}</span>
       </nav>
-      <h1 class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">Bulk background remover</h1>
-      <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]">Add a group of product photos, portraits, or other images with clear subjects. Each image runs one at a time through the existing background-removal process.</p>
+      <h1 class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{tx("Bulk background remover")}</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]">{tx("Add a group of product photos, portraits, or other images with clear subjects. Each image runs one at a time through the existing background-removal process.")}</p>
     </header>
 
-    <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label="Bulk background removal tool">
+    <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={tx("Bulk background removal tool")}>
       <div class="sit-workspace">
-        <BulkBackgroundRemover client:load />
+        <BulkBackgroundRemover locale={locale} client:load />
       </div>
     </section>
 
     <section class="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
-      <h2 class="text-xl font-semibold tracking-[-0.025em]">How the background removal queue works</h2>
-      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">Choose up to 20 static JPG, PNG, or WebP photos, with a maximum of 10 MB and 8 megapixels per image and 100 MiB total input. The queue processes one image at a time. Your account’s existing image-processing limits still apply, and one failed image does not remove the other completed previews.</p>
-      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">Preview downloads are resized PNGs. Each eligible original-size HD background-removal result uses one credit after successful processing. The ordinary batch allowance for browser-based resizing and conversion does not apply to AI background removal. A ZIP contains completed previews; HD results are downloaded individually.</p>
-      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">The subject photos are uploaded securely for AI processing and follow a 24-hour retention and deletion policy. Your files are not used for the local ZIP step. Choose images with one clear subject and review edges around hair, glass, and overlapping objects.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.025em]">{tx("How the background removal queue works")}</h2>
+      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">{tx("Choose up to 20 static JPG, PNG, or WebP photos, with a maximum of 10 MB and 8 megapixels per image and 100 MiB total input. The queue processes one image at a time. Your account’s existing image-processing limits still apply, and one failed image does not remove the other completed previews.")}</p>
+      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">{tx("Preview downloads are resized PNGs. Each eligible original-size HD background-removal result uses one credit after successful processing. The ordinary batch allowance for browser-based resizing and conversion does not apply to AI background removal. A ZIP contains completed previews; HD results are downloaded individually.")}</p>
+      <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">{tx("The subject photos are uploaded securely for AI processing and follow a 24-hour retention and deletion policy. Your files are not used for the local ZIP step. Choose images with one clear subject and review edges around hair, glass, and overlapping objects.")}</p>
       <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        <a href="/background-remover" class="underline underline-offset-4">Remove one background</a>
-        <a href="/transparent-background-maker" class="underline underline-offset-4">Make a transparent PNG</a>
-        <a href="/batch-resize" class="underline underline-offset-4">Resize multiple images</a>
+        <a href={localizeHref("/background-remover", locale)} class="underline underline-offset-4">{tx("Remove one background")}</a>
+        <a href={localizeHref("/transparent-background-maker", locale)} class="underline underline-offset-4">{tx("Make a transparent PNG")}</a>
+        <a href={localizeHref("/batch-resize", locale)} class="underline underline-offset-4">{tx("Resize multiple images")}</a>
       </div>
     </section>
     <SiteFooter />

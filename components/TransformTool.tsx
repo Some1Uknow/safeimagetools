@@ -4,6 +4,7 @@ import { GesturePreview } from "./GesturePreview";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ToolDefinition } from "@/lib/tools";
+import { editorText } from "@/lib/i18n/french-editor";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext } from "@/lib/analytics";
 import {
   getDefaultOutputFormat,
@@ -20,6 +21,7 @@ import { FormatText } from "./FormatText";
 interface TransformToolProps {
   task?: ToolDefinition;
   embedded?: boolean;
+  locale?: string;
 }
 
 interface SourceImage {
@@ -107,7 +109,8 @@ function canvasToBlob(canvas: HTMLCanvasElement, format: OutputFormat, quality: 
   });
 }
 
-export function TransformTool({ task }: TransformToolProps) {
+export function TransformTool({ task, locale = "en" }: TransformToolProps) {
+  const tx = (text: string) => editorText(locale, text);
   const toolContext = useMemo(() => getToolAnalyticsContext(task), [task]);
   const transformMode: TransformMode = task?.focus?.transformMode ?? "rotate";
   const isFlipMode = transformMode === "flip";
@@ -162,7 +165,7 @@ export function TransformTool({ task }: TransformToolProps) {
     if (toolContext) captureAnalyticsEvent("upload_started", uploadProperties);
     if (!isImage(file)) {
       setStage("upload");
-      setError("Choose a browser-readable image such as JPG, PNG, or WebP.");
+      setError(tx("Choose a browser-readable image such as JPG, PNG, or WebP."));
       if (toolContext) captureAnalyticsEvent("upload_failed", {
         ...uploadProperties,
         stage: "file_selection",
@@ -186,7 +189,7 @@ export function TransformTool({ task }: TransformToolProps) {
       const image = await loadImage(url);
       const width = image.naturalWidth || image.width;
       const height = image.naturalHeight || image.height;
-      if (!width || !height) throw new Error("The image has no usable dimensions.");
+      if (!width || !height) throw new Error(tx("The image has no usable dimensions."));
       setSource({ file, url, width, height });
       setFormat(getDefaultOutputFormat(file));
       setRotation(0);
@@ -201,7 +204,7 @@ export function TransformTool({ task }: TransformToolProps) {
     } catch {
       URL.revokeObjectURL(url);
       setStage("upload");
-      setError("This image could not be read by your browser. Try another file.");
+      setError(tx("This image could not be read by your browser. Try another file."));
       if (toolContext) captureAnalyticsEvent("upload_failed", {
         ...uploadProperties,
         stage: "image_decode",
@@ -227,7 +230,7 @@ export function TransformTool({ task }: TransformToolProps) {
         if (cancelled || !previewCanvasRef.current) return;
         const context = previewCanvasRef.current.getContext("2d");
         context?.clearRect(0, 0, previewCanvasRef.current.width, previewCanvasRef.current.height);
-        setError("The preview could not be updated. Try choosing the image again.");
+        setError(tx("The preview could not be updated. Try choosing the image again."));
       });
     return () => {
       cancelled = true;
@@ -274,7 +277,7 @@ export function TransformTool({ task }: TransformToolProps) {
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas is unavailable.");
+      if (!context) throw new Error(tx("Canvas is unavailable."));
 
       if (format === "jpeg") {
         context.fillStyle = "#ffffff";
@@ -294,7 +297,7 @@ export function TransformTool({ task }: TransformToolProps) {
         captureAnalyticsEvent("result_viewed", { ...exportProperties, result: "success" });
       }
     } catch {
-      setError("The transformed image could not be created. Try another format or image.");
+      setError(tx("The transformed image could not be created. Try another format or image."));
       if (toolContext) captureAnalyticsEvent("export_failed", { ...exportProperties, duration_ms: Math.round(performance.now() - exportStartedAt), result: "failure", failure_category: "canvas_error" });
     } finally {
       setIsExporting(false);
@@ -315,21 +318,21 @@ export function TransformTool({ task }: TransformToolProps) {
     setError(null);
   }, []);
 
-  const uploadHeading = task?.uploadHeading ?? (isFlipMode ? "Choose an image to flip" : "Choose an image to rotate");
+  const uploadHeading = task?.uploadHeading ? tx(task.uploadHeading) : (isFlipMode ? tx("Choose an image to flip") : tx("Choose an image to rotate"));
   const transformedDimensions = source ? getTransformedDimensions(source.width, source.height, rotation) : null;
   const transformState = { rotation, flipX, flipY } satisfies TransformState;
   const transformSelected = hasTransform(transformState);
   const statusText = isFlipMode
     ? flipX && flipY
-      ? "Horizontal and vertical flip selected"
+      ? tx("Horizontal and vertical flip selected")
       : flipX
-        ? "Horizontal flip selected"
+        ? tx("Horizontal flip selected")
         : flipY
-          ? "Vertical flip selected"
-          : "No flip selected"
+          ? tx("Vertical flip selected")
+          : tx("No flip selected")
     : rotation === 0
-      ? "No rotation selected"
-      : `${rotation}° rotation selected`;
+      ? tx("No rotation selected")
+      : tx(`${rotation}° rotation selected`);
 
   if (stage === "upload") {
     return (
@@ -348,13 +351,13 @@ export function TransformTool({ task }: TransformToolProps) {
             if (file) void selectFile(file, "drag_drop");
           }}
         >
-          <h2 id="transform-upload-title" data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[var(--sit-ink)] sm:text-2xl"><FormatText>{isLoading ? "Opening image…" : uploadHeading}</FormatText></h2>
-          <p className="mt-3 text-base leading-7 text-[var(--sit-muted)]"><FormatText>Drop an image here, or choose one from your device.</FormatText></p>
+          <h2 id="transform-upload-title" data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[var(--sit-ink)] sm:text-2xl"><FormatText>{isLoading ? tx("Opening image…") : uploadHeading}</FormatText></h2>
+          <p className="mt-3 text-base leading-7 text-[var(--sit-muted)]"><FormatText>{tx("Drop an image here, or choose one from your device.")}</FormatText></p>
           <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" onChange={handleFileChange} />
-          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[var(--sit-accent)] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"><FormatText>{isLoading ? "Opening…" : "Select image"}</FormatText></button>
-          <p className="mt-6 text-sm leading-6 text-[var(--sit-muted)]"><FormatText>JPG, PNG, WebP</FormatText></p>
-          <details className="mt-2 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">Other formats & privacy</summary><p>Also opens SVG, BMP, AVIF and static GIF when supported. SVG becomes a flat image; animated GIFs use the first frame. Images stay on your device.</p></details>
-          {error && <p role="alert" className="mt-4 text-sm font-medium text-[#a33b33]"><FormatText>{error}</FormatText></p>}
+          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[var(--sit-accent)] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"><FormatText>{isLoading ? tx("Opening…") : tx("Select image")}</FormatText></button>
+          <p className="mt-6 text-sm leading-6 text-[var(--sit-muted)]"><FormatText>{tx("JPG, PNG, WebP")}</FormatText></p>
+          <details className="mt-2 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">{tx("Other formats & privacy")}</summary><p>{tx("Also opens SVG, BMP, AVIF and static GIF when supported. SVG becomes a flat image; animated GIFs use the first frame. Images stay on your device.")}</p></details>
+          {error && <p role="alert" className="mt-4 text-sm font-medium text-[#a33b33]"><FormatText>{tx(error)}</FormatText></p>}
         </div>
       </section>
     );
@@ -364,15 +367,15 @@ export function TransformTool({ task }: TransformToolProps) {
     return (
       <section className="fixed inset-0 z-[70] flex h-[100dvh] flex-col overflow-y-auto bg-[var(--sit-surface)] lg:static lg:h-auto lg:min-h-[520px]" data-tool-active="true" aria-labelledby="transform-result-title" data-transform-mode={transformMode}>
         <header className="flex items-center justify-between border-b border-[var(--sit-line)] bg-white px-4 py-4 sm:px-6">
-          <div><h2 id="transform-result-title" className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">Image ready</h2></div>
-          <button type="button" onClick={startOver} className="border border-[var(--sit-line)] px-3 py-2 text-xs font-medium text-[var(--sit-muted)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
+          <div><h2 id="transform-result-title" className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">{tx("Image ready")}</h2></div>
+          <button type="button" onClick={startOver} className="border border-[var(--sit-line)] px-3 py-2 text-xs font-medium text-[var(--sit-muted)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Choose another image")}</button>
         </header>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-3 lg:gap-5 lg:py-8 lg:px-8">
-          <img src={result.url} alt={isFlipMode ? "Flipped image preview" : "Rotated image preview"} width={result.width} height={result.height} decoding="async" data-clarity-mask="true" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
+          <img src={result.url} alt={isFlipMode ? tx("Flipped image preview") : tx("Rotated image preview")} width={result.width} height={result.height} decoding="async" data-clarity-mask="true" className="max-h-[min(32dvh,260px)] lg:max-h-[min(52dvh,520px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" />
           <div className="text-center text-xs tabular-nums text-[var(--sit-muted)]"><p className="text-base font-semibold text-[var(--sit-ink)]">{result.width} × {result.height}px</p><p className="mt-1">{result.format.toUpperCase()} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {formatBytes(result.blob.size)}</p></div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, task_attempt_id: result.taskAttemptId, export_id: result.exportId, attempt_number: attemptNumberRef.current, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Download image</a>
-            <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Edit again</button>
+            <a href={result.url} download={result.filename} data-clarity-mask="true" onClick={() => toolContext && captureAnalyticsEvent("download_clicked", { ...toolContext, task_attempt_id: result.taskAttemptId, export_id: result.exportId, attempt_number: attemptNumberRef.current, output_format: result.format, result: "success" })} className="inline-flex items-center justify-center bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Download image")}</a>
+            <button type="button" onClick={editAgain} className="text-sm font-medium text-[#4d514c] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Edit again")}</button>
           </div>
         </div>
       </section>
@@ -392,47 +395,47 @@ export function TransformTool({ task }: TransformToolProps) {
                 width={transformedDimensions?.width}
                 height={transformedDimensions?.height}
                 role="img"
-                aria-label={isFlipMode ? "Flipped image preview" : "Rotated image preview"}
+                aria-label={isFlipMode ? tx("Flipped image preview") : tx("Rotated image preview")}
                 className="max-h-[min(28dvh,230px)] lg:max-h-[min(56dvh,560px)] max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.16)]"
               >
-                {isFlipMode ? "Flipped image preview" : "Rotated image preview"}
+                {isFlipMode ? tx("Flipped image preview") : tx("Rotated image preview")}
               </canvas>
             )}
           </GesturePreview>
         </div>
         <div className="bg-white p-3 lg:p-7">
-          <h2 id="transform-editor-title" className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">{isFlipMode ? "Flip image" : "Rotate image"}</h2>
-          <p className="hidden lg:block mt-2 text-sm leading-6 text-[var(--sit-muted)]">{isFlipMode ? "Mirror the image horizontally or vertically before downloading." : "Correct the image orientation before downloading."}</p>
+          <h2 id="transform-editor-title" className="hidden lg:block text-xl font-semibold tracking-[-0.03em] text-[var(--sit-ink)]">{isFlipMode ? tx("Flip image") : tx("Rotate image")}</h2>
+          <p className="hidden lg:block mt-2 text-sm leading-6 text-[var(--sit-muted)]">{isFlipMode ? tx("Mirror the image horizontally or vertically before downloading.") : tx("Correct the image orientation before downloading.")}</p>
           {source && <p data-clarity-mask="true" className="hidden lg:block mt-4 truncate text-xs text-[var(--sit-muted)]" title={source.file.name}>{source.file.name} <span aria-hidden="true" className="px-1 text-[#a5a8a1]">•</span> {source.width} × {source.height}px{transformedDimensions && (transformedDimensions.width !== source.width || transformedDimensions.height !== source.height) && <><span aria-hidden="true" className="px-1 text-[#a5a8a1]">→</span>{transformedDimensions.width} × {transformedDimensions.height}px</>}</p>}
           {isFlipMode ? (
             <div className="mt-2 lg:mt-6 grid grid-cols-2 gap-2">
-              <button type="button" data-transform-action="flip-horizontal" onClick={() => setFlipX((value) => !value)} aria-pressed={flipX} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] aria-pressed:border-[var(--sit-accent)] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↔ Flip horizontal</button>
-              <button type="button" data-transform-action="flip-vertical" onClick={() => setFlipY((value) => !value)} aria-pressed={flipY} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] aria-pressed:border-[var(--sit-accent)] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↕ Flip vertical</button>
+              <button type="button" data-transform-action="flip-horizontal" onClick={() => setFlipX((value) => !value)} aria-pressed={flipX} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] aria-pressed:border-[var(--sit-accent)] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↔ {tx("Flip horizontal")}</button>
+              <button type="button" data-transform-action="flip-vertical" onClick={() => setFlipY((value) => !value)} aria-pressed={flipY} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] aria-pressed:border-[var(--sit-accent)] aria-pressed:bg-[#f0f1ed] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">↕ {tx("Flip vertical")}</button>
             </div>
           ) : (
             <div className="mt-2 lg:mt-6 grid grid-cols-3 gap-2">
-              <button type="button" data-transform-action="rotate-left" onClick={() => setRotation((value) => (value + 270) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate left 90 degrees">↶ Rotate left</button>
-              <button type="button" data-transform-action="rotate-right" onClick={() => setRotation((value) => (value + 90) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate right 90 degrees">↷ Rotate right</button>
-              <button type="button" data-transform-action="rotate-180" onClick={() => setRotation((value) => (value + 180) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label="Rotate 180 degrees">180°</button>
+              <button type="button" data-transform-action="rotate-left" onClick={() => setRotation((value) => (value + 270) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={tx("Rotate left 90 degrees")}>↶ {tx("Rotate left")}</button>
+              <button type="button" data-transform-action="rotate-right" onClick={() => setRotation((value) => (value + 90) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={tx("Rotate right 90 degrees")}>↷ {tx("Rotate right")}</button>
+              <button type="button" data-transform-action="rotate-180" onClick={() => setRotation((value) => (value + 180) % 360)} className="border border-[var(--sit-line)] px-2 py-2.5 text-xs font-medium text-[var(--sit-ink)] hover:bg-[#f0f1ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={tx("Rotate 180 degrees")}>180°</button>
             </div>
           )}
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-[var(--sit-muted)]" aria-live="polite" data-transform-status>{statusText}</p>
-            <button type="button" onClick={resetTransforms} className="text-xs font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Reset</button>
+            <button type="button" onClick={resetTransforms} className="text-xs font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Reset")}</button>
           </div>
-          <details className="mt-2 text-xs text-[var(--sit-muted)]"><summary className="min-h-9 cursor-pointer py-2">More options</summary><div className="space-y-2 pb-2">
-            <label htmlFor="transform-format" className="block text-sm font-medium text-[var(--sit-ink)]">Download format</label>
+          <details className="mt-2 text-xs text-[var(--sit-muted)]"><summary className="min-h-9 cursor-pointer py-2">{tx("More options")}</summary><div className="space-y-2 pb-2">
+            <label htmlFor="transform-format" className="block text-sm font-medium text-[var(--sit-ink)]">{tx("Download format")}</label>
             <select id="transform-format" disabled value={format} onChange={(event) => setFormat(event.target.value as OutputFormat)} className="mt-2 w-full border border-[var(--sit-line)] bg-white px-3 py-2.5 text-base text-[var(--sit-ink)] focus:border-[#4264d8] focus:outline-none focus:ring-1 focus:ring-[#4264d8]">
-              <option value="png">PNG (lossless)</option>
-              <option value="jpeg">JPG (smaller photos)</option>
+              <option value="png">{tx("PNG (lossless)")}</option>
+              <option value="jpeg">{tx("JPG (smaller photos)")}</option>
               <option value="webp">WebP</option>
             </select>
-            {format !== "png" && <label className="mt-5 block text-sm font-medium text-[var(--sit-ink)]" htmlFor="transform-quality">Quality <span className="float-right font-mono text-xs font-normal text-[var(--sit-muted)]">{quality}%</span><input id="transform-quality" type="range" min="50" max="100" step="1" value={quality} onChange={(event) => setQuality(Number(event.target.value))} className="mt-3 w-full accent-[#4264d8]" /></label>}
+            {format !== "png" && <label className="mt-5 block text-sm font-medium text-[var(--sit-ink)]" htmlFor="transform-quality">{tx("Quality")} <span className="float-right font-mono text-xs font-normal text-[var(--sit-muted)]">{quality}%</span><input id="transform-quality" type="range" min="50" max="100" step="1" value={quality} onChange={(event) => setQuality(Number(event.target.value))} className="mt-3 w-full accent-[#4264d8]" /></label>}
           </div>
           </details>
           {error && <p role="alert" className="mt-5 text-xs font-medium text-[#a33b33]">{error}</p>}
-          <button type="button" onClick={() => void exportImage()} disabled={!source || isExporting || !transformSelected} className="mt-3 lg:mt-7 inline-flex w-full items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isExporting ? "Preparing download…" : isFlipMode ? "Flip image" : "Rotate image"}</button>
-          <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">Choose another image</button>
+          <button type="button" onClick={() => void exportImage()} disabled={!source || isExporting || !transformSelected} className="mt-3 lg:mt-7 inline-flex w-full items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{isExporting ? tx("Preparing download…") : isFlipMode ? tx("Flip image") : tx("Rotate image")}</button>
+          <button type="button" onClick={startOver} className="mt-3 w-full py-2 text-sm font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Choose another image")}</button>
 
         </div>
       </div>

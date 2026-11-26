@@ -71,3 +71,6 @@ yarn-error.log*
 
 # Reproducible optimized ONNX build output
 /.cache/onnx-wasm/
+
+# Local GEO/SEO research artifacts (kept on disk, excluded from releases)
+/geo-*/

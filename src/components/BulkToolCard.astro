@@ -4,9 +4,11 @@ import ToolDemo from "./ToolDemo.astro";
 import ToolIcon from "./ToolIcon.astro";
 import { getLocaleFromPath } from "../../lib/i18n/locales";
 import { localizeHref } from "../../lib/i18n/routes";
+import { createTranslator } from "../../lib/i18n/messages";
 interface Props { tool: BulkToolDefinition; order?: number }
 const { tool, order = 0 } = Astro.props;
 const locale = getLocaleFromPath(Astro.url.pathname);
+const { tx } = createTranslator(locale);
 ---
 <a href={localizeHref(`/${tool.slug}`, locale)} class="sit-tool-entry group" data-related-tool="true" data-tool-id={tool.slug} data-canonical-slug={`/${tool.slug}`} data-family={tool.slug.startsWith("batch-") ? "batch" : "ai-image"} data-catalogue-family="bulk" data-operation={tool.slug.startsWith("batch-") ? tool.slug : tool.operation} data-catalogue-tool={`/${tool.slug}`} data-catalogue-primary="true" data-catalogue-group="bulk" data-catalogue-order={order}>
   <div class="sit-tool-thumbnail">
@@ -15,8 +17,8 @@ const locale = getLocaleFromPath(Astro.url.pathname);
   <div class="sit-tool-caption">
     <ToolIcon name="batch" class="mt-1 h-6 w-6 shrink-0" color="currentColor" />
     <div>
-      <h3 class="tracking-[-0.02em]">{tool.title}</h3>
-      <p class="mt-1 text-[var(--sit-muted)]">{tool.description}</p>
+      <h3 class="tracking-[-0.02em]">{tx(tool.title)}</h3>
+      <p class="mt-1 text-[var(--sit-muted)]">{tx(tool.description)}</p>
     </div>
   </div>
 </a>

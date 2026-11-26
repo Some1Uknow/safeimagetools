@@ -1,6 +1,9 @@
 ---
 import InfoPage from "../components/InfoPage.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
+const { locale, tx } = getPageTranslator(Astro.url);
 ---
 
 <SiteLayout
@@ -10,28 +13,28 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 >
   <InfoPage title="Developers" path="/developers">
     <section>
-      <p>SafeImageTools is a website of free image tools. Crop, resize, compress, convert, and similar edits run in the visitor's browser. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback.</p>
+      <p set:html={tx("SafeImageTools is a website of free image tools. Crop, resize, compress, convert, and similar edits run in the visitor's browser. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback.")}></p>
     </section>
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">There is no public image REST API</h2>
-      <p class="mt-2">Do not send image files to <code>/api/*</code>. Those routes belong to the signed-in website. Unknown API paths return JSON with <code>error.code</code>, <code>error.message</code>, and <code>error.hint</code>. A rate-limited response can include <code>Retry-After</code>. There is no GraphQL API.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("There is no public image REST API")}</h2>
+      <p class="mt-2">{tx("Do not send image files to")} <code>/api/*</code>. {tx("Those routes belong to the signed-in website. Unknown API paths return JSON with")} <code>error.code</code>, <code>error.message</code>, {tx("and")} <code>error.hint</code>. {tx("A rate-limited response can include")} <code>Retry-After</code>. {tx("There is no GraphQL API.")}</p>
     </section>
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Resources for agents</h2>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Resources for agents")}</h2>
       <ul class="mt-2 list-disc space-y-1 pl-5">
-        <li><a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/llms.txt">llms.txt</a> lists tools, privacy notes, and policy links.</li>
-        <li><a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/openapi.json">openapi.json</a> is an OpenAPI 3.1 description of these public pages only.</li>
-        <li><a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/sitemap.xml">sitemap.xml</a> lists indexable URLs.</li>
-        <li>A request to a public page with <code>Accept: text/markdown</code> returns Markdown and <code>Vary: Accept</code>. <code>Accept: text/html</code> still returns HTML.</li>
+        <li><a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/llms.txt">llms.txt</a> {tx("lists tools, privacy notes, and policy links.")}</li>
+        <li><a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/openapi.json">openapi.json</a> {tx("is an OpenAPI 3.1 description of these public pages only.")}</li>
+        <li><a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/sitemap.xml">sitemap.xml</a> {tx("lists indexable URLs.")}</li>
+        <li>{tx("A request to a public page with")} <code>Accept: text/markdown</code> {tx("returns Markdown and")} <code>Vary: Accept</code>. <code>Accept: text/html</code> {tx("still returns HTML.")}</li>
       </ul>
     </section>
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">ChatGPT MCP</h2>
-      <p class="mt-2">Agent image transforms use <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://mcp.iloveimg.fun/mcp">https://mcp.iloveimg.fun/mcp</a>. Health check: <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://mcp.iloveimg.fun/health">https://mcp.iloveimg.fun/health</a>. That server reads a temporary ChatGPT attachment and stages the result for a short time. It is not account storage.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("ChatGPT MCP")}</h2>
+      <p class="mt-2">{tx("Agent image transforms use")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://mcp.iloveimg.fun/mcp">https://mcp.iloveimg.fun/mcp</a>. {tx("Health check:")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="https://mcp.iloveimg.fun/health">https://mcp.iloveimg.fun/health</a>. {tx("That server reads a temporary ChatGPT attachment and stages the result for a short time. It is not account storage.")}</p>
     </section>
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Support</h2>
-      <p class="mt-2">Questions: <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:safeimagetools@proton.me">safeimagetools@proton.me</a>. Also see <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/about">About</a>, <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/privacy">Privacy</a>, and <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="/contact">Contact</a>.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Support")}</h2>
+      <p class="mt-2">{tx("Questions:")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href="mailto:safeimagetools@proton.me">safeimagetools@proton.me</a>. {tx("Also see")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={localizeHref("/about", locale)}>{tx("About")}</a>, <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={localizeHref("/privacy", locale)}>{tx("Privacy")}</a>, {tx("and")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={localizeHref("/contact", locale)}>{tx("Contact")}</a>.</p>
     </section>
   </InfoPage>
 </SiteLayout>

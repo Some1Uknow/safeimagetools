@@ -3,6 +3,12 @@ import GuideAttribution from "../../components/GuideAttribution.astro";
 import GuideWorkedExample from "../../components/GuideWorkedExample.astro";
 import InfoPage from "../../components/InfoPage.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getPageTranslator } from "../../../lib/i18n/server";
+import { localizeHref } from "../../../lib/i18n/routes";
+const { locale, tx } = getPageTranslator(Astro.url);
+/** Translate inline guide HTML, then point its internal links at the current locale. */
+const localHtml = (value: string) =>
+  tx(value).replace(/href="(\/[^"]*)"/g, (_match, path: string) => `href="${localizeHref(path, locale)}"`);
 ---
 
 <SiteLayout
@@ -16,39 +22,39 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     parentBreadcrumb={{ label: "Guides", href: "/guides" }}
   >
     <GuideAttribution title="Cropping vs resizing an image" description="Understand how cropping changes the visible frame and resizing changes pixel dimensions, then choose the right order for exact image sizes." path="/guides/crop-vs-resize" updated="2026-10-30" />
-    <p>Cropping changes what stays visible. Resizing changes the pixel width and height. Crop first, then resize when you need both.</p>
-    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" href="/crop-image">Crop an image</a></p>
+    <p>{tx("Cropping changes what stays visible. Resizing changes the pixel width and height. Crop first, then resize when you need both.")}</p>
+    <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" href={localizeHref("/crop-image", locale)}>{tx("Crop an image")}</a></p>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">What each action changes</h2>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("What each action changes")}</h2>
       <div class="mt-4 overflow-x-auto border border-[#dedfd9] bg-white">
         <table class="w-full min-w-[32rem] border-collapse text-left text-sm text-[#555a54]">
-          <thead class="bg-[#f1f1ed] text-[#343934]"><tr><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Action</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">What changes</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">Use it when</th></tr></thead>
+          <thead class="bg-[#f1f1ed] text-[#343934]"><tr><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{tx("Action")}</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{tx("What changes")}</th><th scope="col" class="border-b border-[#dedfd9] px-3 py-2 font-medium">{tx("Use it when")}</th></tr></thead>
           <tbody>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Crop</th><td class="px-3 py-2">The visible frame; pixels outside it are removed.</td><td class="px-3 py-2">You need a different composition or aspect ratio.</td></tr>
-            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Fit</th><td class="px-3 py-2">The output canvas; the full image stays visible with padding.</td><td class="px-3 py-2">You need exact dimensions without cutting off the source.</td></tr>
-            <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">Resize</th><td class="px-3 py-2">The output width and height in pixels.</td><td class="px-3 py-2">You need specific dimensions and the proportions already match.</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">{tx("Crop")}</th><td class="px-3 py-2">{tx("The visible frame; pixels outside it are removed.")}</td><td class="px-3 py-2">{tx("You need a different composition or aspect ratio.")}</td></tr>
+            <tr class="border-b border-[#e4e5df]"><th scope="row" class="px-3 py-2 font-medium text-[#343934]">{tx("Fit")}</th><td class="px-3 py-2">{tx("The output canvas; the full image stays visible with padding.")}</td><td class="px-3 py-2">{tx("You need exact dimensions without cutting off the source.")}</td></tr>
+            <tr><th scope="row" class="px-3 py-2 font-medium text-[#343934]">{tx("Resize")}</th><td class="px-3 py-2">{tx("The output width and height in pixels.")}</td><td class="px-3 py-2">{tx("You need specific dimensions and the proportions already match.")}</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="mt-3">The resize tool defaults to fitting the complete image inside the requested canvas. Stretching happens only when you explicitly choose it. Crop first when you want to remove edges, or fit when no part of the source should be lost.</p>
+      <p class="mt-3">{tx("The resize tool defaults to fitting the complete image inside the requested canvas. Stretching happens only when you explicitly choose it. Crop first when you want to remove edges, or fit when no part of the source should be lost.")}</p>
     </section>
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">When to crop first, then resize</h2>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("When to crop first, then resize")}</h2>
       <ul class="mt-3 list-disc space-y-2 pl-5">
-        <li>Change the composition by removing edges or centering a subject: crop the area you want to keep.</li>
-        <li>Match a frame ratio such as <a href="/crop-image-4x5" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">4:5 portrait</a>, <a href="/crop-image-3x4" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">3:4 portrait</a>, <a href="/crop-image-4x3" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">4:3 landscape</a>, or <a href="/crop-image-16x9" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">16:9 landscape</a>: crop to that ratio before choosing final pixel dimensions. For a square output, use <a href="/square-image-cropper" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Square Image Cropper</a> to cut edges or <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a> to keep the whole image visible.</li>
-        <li>Meet an exact pixel size: set the required square dimensions with <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a>, or choose a widescreen output such as <a href="/resize-image-1920x1080" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">1920 × 1080</a>.</li>
-        <li>Keep the full image when its proportions already match the destination: resize with the aspect ratio linked and skip cropping.</li>
+        <li set:html={localHtml("Change the composition by removing edges or centering a subject: crop the area you want to keep.")}></li>
+        <li set:html={localHtml(`Match a frame ratio such as <a href="/crop-image-4x5" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">4:5 portrait</a>, <a href="/crop-image-3x4" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">3:4 portrait</a>, <a href="/crop-image-4x3" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">4:3 landscape</a>, or <a href="/crop-image-16x9" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">16:9 landscape</a>: crop to that ratio before choosing final pixel dimensions. For a square output, use <a href="/square-image-cropper" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Square Image Cropper</a> to cut edges or <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a> to keep the whole image visible.`)}></li>
+        <li set:html={localHtml(`Meet an exact pixel size: set the required square dimensions with <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a>, or choose a widescreen output such as <a href="/resize-image-1920x1080" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">1920 × 1080</a>.`)}></li>
+        <li>{tx("Keep the full image when its proportions already match the destination: resize with the aspect ratio linked and skip cropping.")}</li>
       </ul>
     </section>
 
     <GuideWorkedExample kind="framing" />
 
     <section>
-      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">Choose the tool for the job</h2>
-      <p class="mt-2">Open <a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Crop Image</a> to set a new frame, or use <a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a> to set pixel dimensions. The <a href="/guides/image-aspect-ratios" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">aspect-ratio guide</a> lists common shapes. For a square image, use <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a> to retain the full photo, or <a href="/square-image-cropper" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Square Image Cropper</a> to remove edges; for an application upload, read <a href="/guides/how-to-resize-photo-for-a-form" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">how to resize a photo for an online form</a>.</p>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Choose the tool for the job")}</h2>
+      <p class="mt-2" set:html={localHtml(`Open <a href="/crop-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Crop Image</a> to set a new frame, or use <a href="/resize-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Resize Image</a> to set pixel dimensions. The <a href="/guides/image-aspect-ratios" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">aspect-ratio guide</a> lists common shapes. For a square image, use <a href="/square-image" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Make an Image Square</a> to retain the full photo, or <a href="/square-image-cropper" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">Square Image Cropper</a> to remove edges; for an application upload, read <a href="/guides/how-to-resize-photo-for-a-form" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">how to resize a photo for an online form</a>.`)}></p>
     </section>
   </InfoPage>
 </SiteLayout>

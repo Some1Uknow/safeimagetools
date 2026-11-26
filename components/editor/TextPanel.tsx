@@ -1,9 +1,11 @@
 "use client";
 
 import type { TextSettings, TextOverlay } from "@/lib/types";
+import { editorText } from "@/lib/i18n/french-editor";
 
 interface TextPanelProps {
   settings: TextSettings;
+  locale?: string;
   onSettingsChange: (settings: Partial<TextSettings>) => void;
   texts: TextOverlay[];
   selectedTextId: string | null;
@@ -41,6 +43,7 @@ const COLORS = [
 
 export function TextPanel({
   settings,
+  locale = "en",
   onSettingsChange,
   texts,
   selectedTextId,
@@ -49,13 +52,14 @@ export function TextPanel({
   onRemoveText,
   onAddText,
 }: TextPanelProps) {
+  const tx = (text: string) => editorText(locale, text);
   const selectedText = texts.find((t) => t.id === selectedTextId);
 
   return (
     <div className="flex min-h-0 max-h-[inherit] w-full md:w-full flex-col border-t md:border-t-0 md:border-l border-gray-200 bg-white md:h-full md:max-h-full">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 md:py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Text</h2>
+        <h2 className="text-sm font-semibold text-gray-900">{tx("Text")}</h2>
         <button
           onClick={onAddText}
           className="flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-900"
@@ -73,7 +77,7 @@ export function TextPanel({
               d="M12 4.5v15m7.5-7.5h-15"
             />
           </svg>
-          Add Text
+          {tx("Add Text")}
         </button>
       </div>
 
@@ -82,7 +86,7 @@ export function TextPanel({
         {/* Text input */}
         <div className="mb-4 md:mb-6">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Text Content
+            {tx("Text Content")}
           </h3>
           <textarea
             value={selectedText?.text ?? settings.text}
@@ -93,7 +97,7 @@ export function TextPanel({
                 onSettingsChange({ text: e.target.value });
               }
             }}
-            placeholder="Enter your text..."
+            placeholder={tx("Enter your text...")}
             className="h-24 w-full resize-none rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-gray-400 focus:outline-none"
           />
         </div>
@@ -101,7 +105,7 @@ export function TextPanel({
         {/* Font family */}
         <div className="mb-6">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Font
+            {tx("Font")}
           </h3>
           <select
             value={selectedText?.fontFamily ?? settings.fontFamily}
@@ -125,7 +129,7 @@ export function TextPanel({
         {/* Font size */}
         <div className="mb-6">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Size
+            {tx("Size")}
           </h3>
           <div className="flex flex-wrap gap-2">
             {FONT_SIZES.map((size) => (
@@ -156,7 +160,7 @@ export function TextPanel({
         {/* Style options */}
         <div className="mb-6">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Style
+            {tx("Style")}
           </h3>
           <div className="flex gap-2">
             <button
@@ -299,7 +303,7 @@ export function TextPanel({
         {/* Color */}
         <div className="mb-4 md:mb-6">
           <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Color
+            {tx("Color")}
           </h3>
           <div className="grid grid-cols-5 gap-2">
             {COLORS.map((color) => (
@@ -325,7 +329,7 @@ export function TextPanel({
             ))}
           </div>
           <div className="mt-2 md:mt-3 flex items-center gap-2">
-            <label className="text-xs text-gray-500">Custom:</label>
+            <label className="text-xs text-gray-500">{tx("Custom:")}</label>
             <input
               type="color"
               value={selectedText?.color ?? settings.color}
@@ -345,7 +349,7 @@ export function TextPanel({
         {texts.length > 0 && (
           <div className="mb-4 md:mb-6">
             <h3 className="mb-2 md:mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Text Layers
+              {tx("Text Layers")}
             </h3>
             <div className="space-y-2">
               {texts.map((text) => (
@@ -367,7 +371,7 @@ export function TextPanel({
                       style={{ backgroundColor: text.color }}
                     />
                     <span className="truncate text-xs text-gray-600">
-                      {text.text || "Empty text"}
+                      {text.text || tx("Empty text")}
                     </span>
                   </div>
                   <button
@@ -399,11 +403,11 @@ export function TextPanel({
 
         {/* Tips */}
         <div className="rounded-lg bg-gray-50 p-3 hidden md:block">
-          <h4 className="mb-2 text-xs font-medium text-gray-700">Tips</h4>
+          <h4 className="mb-2 text-xs font-medium text-gray-700">{tx("Tips")}</h4>
           <ul className="space-y-1 text-xs text-gray-500">
-            <li>• Click on canvas to place text</li>
-            <li>• Drag text to reposition</li>
-            <li>• Select text layer to edit</li>
+            <li>{tx("• Click on canvas to place text")}</li>
+            <li>{tx("• Drag text to reposition")}</li>
+            <li>{tx("• Select text layer to edit")}</li>
           </ul>
         </div>
       </div>

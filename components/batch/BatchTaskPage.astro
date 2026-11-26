@@ -3,6 +3,8 @@ import SiteNav from "../../src/components/SiteNav.astro";
 import SiteFooter from "../../src/components/SiteFooter.astro";
 import { BatchProcessor } from "./BatchProcessor";
 import { getGuidesForTool } from "../../lib/guides";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
 import type { BatchTask } from "../../lib/batch/types";
 
 interface Props {
@@ -13,6 +15,7 @@ interface Props {
 }
 
 const { task, title, h1, intro } = Astro.props;
+const { locale, tx } = getPageTranslator(Astro.url);
 const guides = getGuidesForTool(`batch-${task}`);
 ---
 
@@ -20,32 +23,32 @@ const guides = getGuidesForTool(`batch-${task}`);
   <SiteNav />
   <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
     <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
-      <a href="/" class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)]">Home</a>
+      <a href={localizeHref("/", locale)} class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)]">{tx("Home")}</a>
       <span aria-hidden="true" class="px-2">/</span>
-      <a href="/bulk-tools" class="underline underline-offset-2">Bulk tools</a>
+      <a href={localizeHref("/bulk-tools", locale)} class="underline underline-offset-2">{tx("Bulk tools")}</a>
       <span aria-hidden="true" class="px-2">/</span>
-      <span>{title}</span>
+      <span>{tx(title)}</span>
     </nav>
-    <h1 id="batch-tool-heading" class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{h1}</h1>
-    <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]">{intro}</p>
+    <h1 id="batch-tool-heading" class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{tx(h1)}</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]">{tx(intro)}</p>
   </header>
 
-  <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={`${title} tool`}>
+  <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={tx(`${title} tool`)}>
     <div class="sit-workspace">
-      <BatchProcessor task={task} client:load />
+      <BatchProcessor task={task} locale={locale} client:load />
     </div>
   </section>
 
   <section class="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
-    <h2 class="text-xl font-semibold tracking-[-0.025em]">How bulk {task === "compress" ? "compression" : task === "convert" ? "conversion" : "resizing"} works</h2>
+    <h2 class="text-xl font-semibold tracking-[-0.025em]">{tx(`How bulk ${task === "compress" ? "compression" : task === "convert" ? "conversion" : "resizing"} works`)}</h2>
     <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
-      Choose {task === "convert" ? "HEIC, JPG, PNG, or WebP" : "JPG, PNG, or WebP"} images, check the files, and apply the same {task} operation. Images stay on your device. The first five eligible ordinary JPG, PNG, or WebP images are free; each successfully processed eligible ordinary image after that uses one credit. Failed or unsupported files are not charged. A verified account with enough credits can process up to 100 files. Download results individually or as a ZIP.
+      {tx(task === "convert" ? "Choose HEIC, JPG, PNG, or WebP images, check the files, and apply the same convert operation. Images stay on your device. The first five eligible ordinary JPG, PNG, or WebP images are free; each successfully processed eligible ordinary image after that uses one credit. Failed or unsupported files are not charged. A verified account with enough credits can process up to 100 files. Download results individually or as a ZIP." : "Choose JPG, PNG, or WebP images, check the files, and apply the same " + task + " operation. Images stay on your device. The first five eligible ordinary JPG, PNG, or WebP images are free; each successfully processed eligible ordinary image after that uses one credit. Failed or unsupported files are not charged. A verified account with enough credits can process up to 100 files. Download results individually or as a ZIP.")}
     </p>
     <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
-      Failed or unsupported files stay visible in the list. A failure on one image does not remove results from the others. Keep this page open until processing finishes.
+      {tx("Failed or unsupported files stay visible in the list. A failure on one image does not remove results from the others. Keep this page open until processing finishes.")}
     </p>
-    {task === "convert" && <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">Each successfully converted HEIC or HEIF file uses one credit, even when the batch contains fewer than five files. Supported still files are up to 20 MiB, 24 megapixels, and 8,192 pixels per edge. <a href="/heic-to-jpg" class="underline underline-offset-4">Convert one HEIC photo free</a>.</p>}
-    {guides.length > 0 && <div class="mt-6"><h2 class="text-xl font-semibold">Useful guides</h2><ul class="mt-3 space-y-2">{guides.map(guide => <li><a href={`/guides/${guide.slug}`} class="text-sm underline underline-offset-4">{guide.title}</a></li>)}</ul></div>}
+    {task === "convert" && <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">{tx("Each successfully converted HEIC or HEIF file uses one credit, even when the batch contains fewer than five files. Supported still files are up to 20 MiB, 24 megapixels, and 8,192 pixels per edge.")} <a href={localizeHref("/heic-to-jpg", locale)} class="underline underline-offset-4">{tx("Convert one HEIC photo free")}</a>.</p>}
+    {guides.length > 0 && <div class="mt-6"><h2 class="text-xl font-semibold">{tx("Useful guides")}</h2><ul class="mt-3 space-y-2">{guides.map(guide => <li><a href={localizeHref(`/guides/${guide.slug}`, locale)} class="text-sm underline underline-offset-4">{tx(guide.title)}</a></li>)}</ul></div>}
   </section>
   <SiteFooter />
 </main>

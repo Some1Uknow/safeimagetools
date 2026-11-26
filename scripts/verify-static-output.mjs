@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stripLocale } from "../lib/i18n/locales.ts";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -215,7 +216,7 @@ const sitemap = read("sitemap.xml");
 assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
-const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/");
+const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/").filter((route) => stripLocale(route) === route);
 const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize", "/bulk-background-remover"];
 const collectionRoutes = ["/bulk-tools"];
 const sitemapToolRoutes = routes.filter(
