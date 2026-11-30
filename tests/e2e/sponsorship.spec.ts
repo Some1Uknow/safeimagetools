@@ -251,7 +251,7 @@ test('homepage paid banners stay visible and clickable across screen widths',asy
 test('homepage distinguishes reservations, paid verification and safe published creative',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
  let assets=0;
- const slots=[{position:1,state:'reserved'},{position:2,state:'published'},{position:3,state:'verifying',productName:'Northstar Compressor'},{position:4,state:'reserved'},{position:5,state:'reserved'},...Array.from({length:1},(_,i)=>({position:6,state:'free'}))];
+ const slots=[{position:1,state:'reserved'},{position:2,state:'published'},{position:3,state:'verifying',productName:'Northstar Compressor'},{position:4,state:'reserved'},{position:5,state:'reserved'},...Array.from({length:1},()=>({position:6,state:'free'}))];
  const sharp=(await import('sharp')).default;
  const creative=await sharp({create:{width:300,height:300,channels:3,background:'#4264d8'}}).png().toBuffer();
  await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[{position:2,productName:'Approved Sponsor',token:'a'.repeat(43),asset:'/api/sponsorship/asset?token=approved'}],slots}}));

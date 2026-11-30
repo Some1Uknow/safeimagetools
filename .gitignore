@@ -74,3 +74,19 @@ yarn-error.log*
 
 # Local GEO/SEO research artifacts (kept on disk, excluded from releases)
 /geo-*/
+
+# Internal operational artifacts — kept on disk, excluded from the public tree
+/reports/*
+!/reports/thumbnail-refresh-2026-11-07/
+/videos/
+/archive/
+/docs/FAQ-RESEARCH-2026-10-12.md
+/docs/image-tool-saas-content-research.md
+/docs/STAGING_SESSIONS.md
+/docs/staging-push-workflow.md
+/docs/WORKTREE-*.md
+/docs/WORKTREE-*.csv
+/docs/PREMIUM-PRODUCTION-READINESS.md
+/docs/BATCH_PASS_V1.md
+/docs/ASTRO-LOCALIZATION-PLAN.md
+/docs/growth/

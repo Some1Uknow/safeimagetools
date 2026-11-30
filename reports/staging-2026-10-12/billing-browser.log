@@ -1,3 +1,0 @@
-B13 Chromium desktop: PASS; signed-in account shows local subscription state, no-store status, and no false Premium grant.
-B02 Chromium desktop: PASS; concurrent browser checkout requests reuse one provider operation and approved test host.
-B13 WebKit mobile 320px: PASS; account billing summary renders without horizontal overflow.
