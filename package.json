@@ -2,6 +2,12 @@
   "name": "safeimagetools",
   "version": "0.1.0",
   "private": true,
+  "description": "Privacy-first, in-browser image tools (resize, compress, convert, crop, AI image detector and more).",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Some1Uknow/safeimagetools"
+  },
   "type": "module",
   "scripts": {
     "dev": "I18N_REVIEW_LOCALES=${I18N_REVIEW_LOCALES:-fr} astro dev",
