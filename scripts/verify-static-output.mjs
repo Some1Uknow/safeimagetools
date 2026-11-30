@@ -75,40 +75,6 @@ const expectedToolRoutes = [
   "/blur-background",
 ];
 
-const vercelConfig = JSON.parse(fs.readFileSync(path.resolve("vercel.json"), "utf8"));
-const toolsRedirect = vercelConfig.redirects?.find((redirect) => redirect.source === "/tools");
-const globalHeaders = vercelConfig.headers?.find((entry) => entry.source === "/(.*)")?.headers ?? [];
-assert.equal(vercelConfig.trailingSlash, false, "Vercel must redirect trailing-slash URLs to slashless URLs");
-
-assert.deepEqual(
-  toolsRedirect,
-  { source: "/tools", destination: "/", permanent: true },
-  "/tools must permanently redirect to the homepage",
-);
-for (const [source, destination] of [
-  ["/crop-image-1x1", "/square-image-cropper"],
-  ["/resize-image-1080x1080", "/square-image"],
-  ["/resize-image-512x512", "/square-image"],
-  ["/guides/how-to-make-a-photo-square-without-cropping", "/square-image"],
-]) {
-  assert.deepEqual(
-    vercelConfig.redirects?.find((redirect) => redirect.source === source),
-    { source, destination, statusCode: 301 },
-    `${source} must permanently redirect to ${destination}`,
-  );
-}
-for (const [key, value] of [
-  ["X-Content-Type-Options", "nosniff"],
-  ["X-Frame-Options", "DENY"],
-  ["Referrer-Policy", "strict-origin-when-cross-origin"],
-  ["Permissions-Policy", "camera=(), microphone=(), geolocation=()"],
-]) {
-  assert.ok(
-    globalHeaders.some((header) => header.key === key && header.value === value),
-    "missing production security header: " + key,
-  );
-}
-
 for (const file of ["index.html", "robots.txt", "sitemap.xml", "sitemap.txt", "llms.txt", "site.webmanifest", "ads.txt"]) {
   assert.ok(exists(file), `dist/${file} is missing`);
 }

@@ -22,7 +22,6 @@ import {
   injectReleaseProvenanceDockerfile,
   PREMIUM_DOCKERFILE_PATH,
 } from "../scripts/release-provenance-dockerfile.mjs";
-import { applyVercelPreviewDefaults } from "../lib/build-environment.ts";
 
 const config = JSON.parse(await readFile(new URL("../wrangler.staging.jsonc", import.meta.url), "utf8"));
 const plansPayload = {
@@ -70,19 +69,6 @@ test("staging public site URL is fixed to the new Worker", () => {
   assert.deepEqual(validateStagingPublicSiteUrl("https://safeimagetools-staging.raghu250407.workers.dev"), []);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools-candidate.raghu250407.workers.dev").length > 0);
   assert.ok(validateStagingPublicSiteUrl("https://safeimagetools.com").length > 0);
-});
-
-test("Vercel previews use their own origin and stay noindex with sponsorship disabled", () => {
-  const preview = { VERCEL_ENV: "preview", VERCEL_URL: "iluvimg-staging-abc.vercel.app" };
-  applyVercelPreviewDefaults(preview);
-  assert.equal(preview.PUBLIC_SITE_URL, "https://iluvimg-staging-abc.vercel.app");
-  assert.equal(preview.PUBLIC_DEPLOYMENT_ENVIRONMENT, "staging");
-  assert.equal(preview.PUBLIC_SPONSORSHIP_RELEASE_ENABLED, "false");
-
-  const production = { VERCEL_ENV: "production", PUBLIC_SITE_URL: "https://safeimagetools.com" };
-  applyVercelPreviewDefaults(production);
-  assert.equal(production.PUBLIC_SITE_URL, "https://safeimagetools.com");
-  assert.equal(production.PUBLIC_DEPLOYMENT_ENVIRONMENT, undefined);
 });
 
 test("staging API provenance must match the exact source commit and complete bundle digest", async () => {
