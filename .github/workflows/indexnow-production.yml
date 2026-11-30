@@ -27,7 +27,7 @@ jobs:
           node-version: "24"
       - name: Submit published URLs
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD^ HEAD | grep -Eq '^(src/|components/|lib/|public/|scripts/seo/|\.github/workflows/indexnow-production\.yml|astro\.config\.ts|vercel\.json)'; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD^ HEAD | grep -Eq '^(src/|components/|lib/|public/|scripts/seo/|\.github/workflows/indexnow-production\.yml|astro\.config\.ts)'; then
             node scripts/seo/submit-indexnow.mjs
           else
             echo 'No site files changed; skipping IndexNow.'

@@ -1,0 +1,88 @@
+[
+  {
+    "id": "mobile-home-2026-11-06T18-56-55-945Z-1",
+    "url": "http://127.0.0.1:58358/",
+    "route": "/",
+    "strategy": "mobile",
+    "lighthouseVersion": "12.8.2",
+    "sourceRevision": "a4d4de33ae2047028bedb1ad5292ca1ee8b22f11",
+    "workingTreeDirty": true,
+    "timestamp": "2026-11-06T18:57:11.821Z",
+    "scores": {
+      "performance": 97,
+      "accessibility": 100,
+      "bestPractices": 96,
+      "seo": 85
+    },
+    "metrics": {
+      "fcpSeconds": 1.507,
+      "lcpSeconds": 2.496,
+      "cls": 0,
+      "tbtMs": 0
+    },
+    "lcpElement": {
+      "type": "node",
+      "lhId": "page-0-H1",
+      "path": "1,HTML,1,BODY,1,MAIN,2,HEADER,0,H1",
+      "selector": "body.bg-[var(--sit-paper)] > main.sit-tool-page > header.sit-page-width > h1.text-4xl",
+      "boundingRect": {
+        "top": 93,
+        "bottom": 168,
+        "left": 20,
+        "right": 392,
+        "width": 372,
+        "height": 75
+      },
+      "snippet": "<h1 class=\"text-4xl font-semibold tracking-[-0.05em] sm:text-5xl\">",
+      "nodeLabel": "Free online image editor without watermark"
+    },
+    "layoutShiftCulprits": [],
+    "reportPath": "reports/lighthouse/mobile-home-2026-11-06T18-56-55-945Z-1.report.json",
+    "htmlPath": "reports/lighthouse/mobile-home-2026-11-06T18-56-55-945Z-1.report.html",
+    "tracePath": "reports/lighthouse/mobile-home-2026-11-06T18-56-55-945Z-1-0.trace.json",
+    "devtoolsLogPath": "reports/lighthouse/mobile-home-2026-11-06T18-56-55-945Z-1-0.devtoolslog.json"
+  },
+  {
+    "id": "desktop-home-2026-11-06T18-57-15-798Z-1",
+    "url": "http://127.0.0.1:58392/",
+    "route": "/",
+    "strategy": "desktop",
+    "lighthouseVersion": "12.8.2",
+    "sourceRevision": "a4d4de33ae2047028bedb1ad5292ca1ee8b22f11",
+    "workingTreeDirty": true,
+    "timestamp": "2026-11-06T18:57:30.257Z",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 96,
+      "seo": 92
+    },
+    "metrics": {
+      "fcpSeconds": 0.391,
+      "lcpSeconds": 0.635,
+      "cls": 0,
+      "tbtMs": 0
+    },
+    "lcpElement": {
+      "type": "node",
+      "lhId": "page-0-H1",
+      "path": "1,HTML,1,BODY,1,MAIN,2,HEADER,0,H1",
+      "selector": "body.bg-[var(--sit-paper)] > main.sit-tool-page > header.sit-page-width > h1.text-4xl",
+      "boundingRect": {
+        "top": 117,
+        "bottom": 172,
+        "left": 35,
+        "right": 1315,
+        "width": 1280,
+        "height": 55
+      },
+      "snippet": "<h1 class=\"text-4xl font-semibold tracking-[-0.05em] sm:text-5xl\">",
+      "nodeLabel": "Free online image editor without watermark"
+    },
+    "layoutShiftCulprits": [],
+    "reportPath": "reports/lighthouse/desktop-home-2026-11-06T18-57-15-798Z-1.report.json",
+    "htmlPath": "reports/lighthouse/desktop-home-2026-11-06T18-57-15-798Z-1.report.html",
+    "tracePath": "reports/lighthouse/desktop-home-2026-11-06T18-57-15-798Z-1-0.trace.json",
+    "devtoolsLogPath": "reports/lighthouse/desktop-home-2026-11-06T18-57-15-798Z-1-0.devtoolslog.json"
+  }
+]

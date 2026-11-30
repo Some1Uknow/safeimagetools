@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "frontier-community-forensics-2026-08",
+  "description": "Exploratory frontier detector profile. Calibration from Thermostatic calibrator.json (slope 1.0, intercept -0.7403357915937764, raw boundary 1.359375).",
+  "model": {
+    "name": "community-forensics-frontier-detector-2026-08",
+    "repository": "Thermostatic/community-forensics-frontier-detector-2026-08",
+    "revision": "16db135220b318d811b207db576d90368980b595",
+    "artifact": "community_forensics_frontier_fp16.onnx",
+    "sha256": "d75791ba2fa59146025d342cfaafa9ddeab24af117642a94f752ee4c1619375d",
+    "bytes": 43778110
+  },
+  "onnx": { "inputName": null, "outputName": null, "inputShape": [1,3,384,384], "inputType": "float32", "outputShape": [1,1], "outputType": "float32" },
+  "preprocessing": {
+    "resize": { "mode": "shortest-edge", "edge": 440, "interpolation": "bilinear" },
+    "crop": { "mode": "center", "size": 384 },
+    "normalization": { "mean": [0.485,0.456,0.406], "std": [0.229,0.224,0.225], "divisor": 255 }
+  },
+  "calibration": { "method": "sigmoid-linear", "slope": 1.0, "intercept": -0.7403357915937764, "rawLogitBoundary": 1.359375 },
+  "thresholds": { "low": 0.35, "high": 0.65 },
+  "variants": [
+    { "name": "center", "policy": "center-crop", "aggregation": "single-logit" },
+    { "name": "global", "policy": "global-resize", "aggregation": "single-logit" },
+    { "name": "multi-crop", "policy": "five-region-mean", "aggregation": "mean-logit", "experiment": "five-region-mean" }
+  ],
+  "experiments": {
+    "five-region-mean": {
+      "description": "Five 50%-side regions resized directly to 384; arithmetic mean of raw logits.",
+      "regionFraction": 0.5,
+      "regionOrder": ["top-left","top-right","bottom-left","bottom-right","center"],
+      "resize": "direct-to-input",
+      "interpolation": "bilinear"
+    }
+  }
+}

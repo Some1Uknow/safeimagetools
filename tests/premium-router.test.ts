@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { glob, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import handler, { normalizeRewrittenUrl } from "../api/router.ts";
 
 test("rewrite transport capture does not pollute strict billing queries", () => {
@@ -28,11 +28,18 @@ test("unknown API routes return a structured JSON 404", async () => {
 });
 
 
-test("lazy API packaging includes shared preview settings and image handlers", async () => {
-  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
-  const files = new Set<string>();
-  for await (const file of glob(config.functions["api/**/*.ts"].includeFiles)) files.add(file);
-  for (const required of ["api/_handlers/images/download.ts", "api/_lib/image-config.ts", "lib/premium-pricing.ts", "lib/image-preview-settings.ts"]) {
-    assert.ok(files.has(required), `Vercel function payload must include ${required}`);
+test("the API release source set includes the shared image handlers and settings", async () => {
+  const script = await readFile(new URL("../scripts/prepare-premium-release.mjs", import.meta.url), "utf8");
+  const trackedList = script.match(/git\(\["ls-files", "-z", "--", ([^\]]+)\]/)?.[1] ?? "";
+  for (const required of ["\"api\"", "lib/premium-pricing.ts", "lib/image-preview-settings.ts"]) {
+    assert.ok(trackedList.includes(required), `API release source set must include ${required}`);
   }
+  assert.ok(
+    await import("node:fs").then(fs => fs.existsSync(new URL("../api/_handlers/images/download.ts", import.meta.url))),
+    "api/_handlers/images/download.ts must exist",
+  );
+  assert.ok(
+    await import("node:fs").then(fs => fs.existsSync(new URL("../api/_lib/image-config.ts", import.meta.url))),
+    "api/_lib/image-config.ts must exist",
+  );
 });
