@@ -84,7 +84,12 @@ assert.match(
   /href="https:\/\/x\.com\/safeimagetools"/,
   "about page must link to the official SafeImageTools X account",
 );
-assert.doesNotMatch(about, /github\.com|GitHub/i, "about page must not expose a private source repository");
+const publicSourceUrl = "https://github.com/Some1Uknow/safeimagetools";
+assert.ok(about.includes(`href="${publicSourceUrl}"`), "about page must link to the public source repository");
+const release = process.env.PUBLIC_RELEASE_VERSION?.trim();
+if (release && /^[0-9a-f]{40}$/i.test(release)) {
+  assert.ok(about.includes(`href="${publicSourceUrl}/tree/${release}"`), "about page must link to the source for the built revision");
+}
 
 assert.match(
   contact,

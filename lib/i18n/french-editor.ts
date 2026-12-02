@@ -311,7 +311,7 @@ const editorPatterns: readonly MessagePattern[] = [
   },
   {
     match: /^(\d+) images checked\. Supported input: (.+)\. Output quality is the same for every free batch; no account or watermark is added\.$/,
-    fr: (parts) => `${parts[1]} images vérifiées. Entrées prises en charge : ${parts[2]}. La qualité de sortie est la même pour chaque lot gratuit ; aucun compte ni filigrane n’est ajouté.`,
+    fr: (parts) => `${parts[1]} images vérifiées. Entrées prises en charge : ${editorDictionary[parts[2]] ?? parts[2]}. La qualité de sortie est la même pour chaque lot gratuit ; aucun compte ni filigrane n’est ajouté.`,
   },
   {
     match: /^The browser could not build the (photo|print sheet)\. Try again\.$/,

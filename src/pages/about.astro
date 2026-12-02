@@ -4,6 +4,9 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import { getPageTranslator } from "../../lib/i18n/server";
 import { localizeHref } from "../../lib/i18n/routes";
 const { locale, tx } = getPageTranslator(Astro.url);
+const repository = "https://github.com/Some1Uknow/safeimagetools";
+const release = import.meta.env.PUBLIC_RELEASE_VERSION?.trim();
+const source = release && /^[0-9a-f]{40}$/i.test(release) ? `${repository}/tree/${release}` : undefined;
 ---
 
 <SiteLayout
@@ -29,6 +32,11 @@ const { locale, tx } = getPageTranslator(Astro.url);
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Where your image is processed")}</h2>
       <p class="mt-2">{tx("Most tools process your image on your device. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback. The optional ChatGPT MCP connection processes a temporary ChatGPT attachment on a server and keeps the result briefly for preview and download.")} {tx("Read the")} <a class="underline decoration-[#b9bcb6] underline-offset-4 hover:text-[#1e211e]" href={localizeHref("/privacy", locale)}>{tx("privacy policy")}</a> {tx("for details.")}</p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("Open source")}</h2>
+      <p class="mt-2"><a class="underline underline-offset-4" href={repository}>{tx("Official SafeImageTools GitHub repository")}</a>{source && <> · <a class="underline underline-offset-4" href={source}>{tx("Corresponding source for this version")}</a></>}</p>
     </section>
 
     <section>

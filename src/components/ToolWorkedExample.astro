@@ -1,0 +1,47 @@
+---
+import { getPageTranslator } from "../../lib/i18n/server";
+
+interface Props {
+  kind: "batch-convert" | "image-enhancer" | "square-image";
+}
+
+const { kind } = Astro.props;
+const { tx } = getPageTranslator(Astro.url);
+const examples = {
+  "batch-convert": {
+    title: "Example: JPG and PNG to WebP in one batch",
+    description: "We selected WebP for a batch with one JPG, one PNG, and one WebP. The ZIP contains the two converted WebP files. The existing WebP stayed available as an original.",
+    files: [],
+  },
+  "image-enhancer": {
+    title: "Before and after manual enhancement",
+    description: "We set Brightness to +18, Contrast to +12, and Sharpness to +25. Both images are 720 × 480 pixels.",
+    files: [
+      { src: "/examples/tool-workflows/enhancer-before.png", width: 720, height: 480, alt: "Before: low-contrast illustration with muted shapes" },
+      { src: "/examples/tool-workflows/enhancer-after.png", width: 720, height: 480, alt: "After: the same illustration with brighter tones and more defined edges" },
+    ],
+  },
+  "square-image": {
+    title: "Before and after square padding",
+    description: "We fitted the entire 1200 × 800 PNG into a 1080 × 1080 square with black padding. The new space is above and below the image.",
+    files: [
+      { src: "/examples/resize/source.png", width: 1200, height: 800, alt: "Before: rectangular illustration with shapes near its edges" },
+      { src: "/examples/tool-workflows/square-black.png", width: 1080, height: 1080, alt: "After: the full illustration with black padding above and below" },
+    ],
+  },
+};
+const example = examples[kind];
+---
+
+<section class="mt-8 border-t border-[var(--sit-line)] pt-6">
+  <h2 class="text-xl font-semibold">{tx(example.title)}</h2>
+  <p class="mt-2 text-sm leading-6 text-[var(--sit-muted)]">{tx(example.description)}</p>
+  {kind === "batch-convert" ? <a class="mt-2 inline-block text-sm underline underline-offset-4" href="/examples/tool-workflows/batch-webp.zip" download>{tx("Download the example ZIP")}</a> :
+    <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
+      {example.files.map(file => <figure class="min-w-0">
+        <img src={file.src} width={file.width} height={file.height} alt={tx(file.alt)} loading="lazy" decoding="async" class="h-auto max-h-72 max-w-full object-contain" />
+        <figcaption class="mt-1 text-sm">{tx(file.alt)}</figcaption>
+      </figure>)}
+    </div>
+  }
+</section>

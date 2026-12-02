@@ -107,3 +107,23 @@ test("empty backend API 404 becomes JSON without changing other backend errors",
     globalThis.fetch = originalFetch;
   }
 });
+
+test("only the production Worker alias adds noindex to served pages", async () => {
+  const { env } = environment();
+  for (const [host, expected] of [
+    ["safeimagetools.raghu250407.workers.dev", "noindex"],
+    ["safeimagetools.com", null],
+    ["safeimagetools-staging.raghu250407.workers.dev", null],
+  ] as const) {
+    for (const [path, accept, method] of [
+      ["/fr/batch-convert", "text/html", "GET"],
+      ["/resize-image", "text/html", "HEAD"],
+      ["/guides/example", "text/markdown", "GET"],
+      ["/style.css", "text/css", "GET"],
+    ] as const) {
+      const response = await worker.fetch(new Request(`https://${host}${path}`, { method, headers: { Accept: accept } }), env);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("X-Robots-Tag"), path.endsWith(".css") ? null : expected);
+    }
+  }
+});

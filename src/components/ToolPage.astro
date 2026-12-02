@@ -25,6 +25,7 @@ import ToolContent from "./ToolContent.astro";
 import FormatText from "./FormatText.astro";
 import ToolsDirectory from "./ToolsDirectory.astro";
 import TrustSignals from "./TrustSignals.astro";
+import ToolWorkedExample from "./ToolWorkedExample.astro";
 import CompressionExamples from "./CompressionExamples.astro";
 import ResizeWorkedExample from "./ResizeWorkedExample.astro";
 import { getGuidesForTool } from "../../lib/guides";
@@ -203,6 +204,7 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
         />
         {tool.operation === "compression" && <CompressionExamples />}
         {tool.slug === "resize-image" && <ResizeWorkedExample />}
+        {(tool.slug === "image-enhancer" || tool.slug === "square-image") && <ToolWorkedExample kind={tool.slug} />}
         {relatedGuides.length > 0 && <section class="mt-10 border-t border-[var(--sit-line)] pt-6">
           <h2 class="text-xl font-semibold">{tx("Useful guides")}</h2>
           <ul class="mt-3 space-y-3">{relatedGuides.map((guide) => <li><a href={localizeHref(`/guides/${guide.slug}`, locale)} class="underline underline-offset-4">{tx(guide.title)}</a><p class="mt-1 text-sm leading-6 text-[var(--sit-muted)]">{tx(guide.summary)}</p></li>)}</ul>

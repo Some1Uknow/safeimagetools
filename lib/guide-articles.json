@@ -531,9 +531,10 @@
       },
       {
         "heading": "When should I use a dedicated tool?",
-        "paragraphs": [
-          "Brighten Image and Darken Image are useful when you only need a quick overall lightness change. Use Adjust Image when you want to combine tonal controls and judge their effect together. Keep an untouched source so you can restart an edit."
-        ]
+        "blocks": [{
+          "type": "p",
+          "text": "Brighten Image and Darken Image are useful for overall lightness. Use the <a href=\"/image-enhancer\">manual image enhancer</a> for brightness, contrast, and sharpness together. Use Adjust Image when you also need shadows or highlights."
+        }]
       }
     ],
     "questions": [
@@ -1552,7 +1553,7 @@
     "summary": "Manual tone and edge controls, with honest limits on blurry shots.",
     "tool": {
       "href": "/image-enhancer",
-      "label": "Open image enhancer"
+      "label": "Open the manual image enhancer"
     },
     "answer": "Open Image Enhancer, raise brightness or contrast if the photo is dark or flat, and add a little sharpness if edges look soft. Inspect at full view. The tool does not invent missing detail, remove motion blur, or increase resolution.",
     "steps": [
@@ -2113,9 +2114,10 @@
     "sections": [
       {
         "heading": "PNG and small limits",
-        "paragraphs": [
-          "JPG can get smaller by lowering quality. PNG often cannot hit a tiny limit because it is not compressed the same way. If the tool says the limit was missed, raise the target or switch to JPG when the form allows it."
-        ]
+        "blocks": [{
+          "type": "p",
+          "text": "JPG can get smaller by lowering quality. PNG often cannot hit a tiny limit in the signature resizer because it keeps the same dimensions. If the form specifies 50 KB and allows smaller dimensions, use <a href=\"/compress-image-to-50kb\">Compress Image to 50 KB</a> and check the result before submitting."
+        }]
       },
       {
         "heading": "Where the file goes next",

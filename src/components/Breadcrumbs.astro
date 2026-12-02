@@ -6,14 +6,26 @@ interface BreadcrumbItem {
 
 interface Props {
   items: BreadcrumbItem[];
+  schemaPath?: string;
 }
 
-const { items } = Astro.props;
+const { items, schemaPath } = Astro.props;
 import { getPageTranslator } from "../../lib/i18n/server";
 import { localizeHref } from "../../lib/i18n/routes";
 const { locale, tx } = getPageTranslator(Astro.url);
+const schema = schemaPath && Astro.site ? {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: items.map((item, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: tx(item.label),
+    item: new URL(localizeHref(item.href ?? schemaPath, locale), Astro.site).href,
+  })),
+} : undefined;
 ---
 
+{schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)}></script>}
 <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
   <ol class="flex flex-wrap items-center gap-2">
     {items.map((item, index) => (
