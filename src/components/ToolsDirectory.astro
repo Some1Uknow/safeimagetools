@@ -6,16 +6,19 @@ import { bulkTools } from "../../lib/bulk-tools";
 import BulkToolCard from "./BulkToolCard.astro";
 import ToolCatalogueCard from "./ToolCatalogueCard.astro";
 import ToolIcon from "./ToolIcon.astro";
-import { getLocaleFromPath } from "../../lib/i18n/locales";
+import { getPageTranslator } from "../../lib/i18n/server";
 import { localizeHref } from "../../lib/i18n/routes";
 import { publicSponsorshipReleaseEnabled } from "../../lib/sponsorship-policy.ts";
 
-interface Props { showSponsors?: boolean }
-const { showSponsors = false } = Astro.props;
+interface Props {
+  showSponsors?: boolean;
+  showResizeLink?: boolean;
+}
+const { showSponsors = false, showResizeLink = false } = Astro.props;
 const sponsorshipReleaseEnabled = publicSponsorshipReleaseEnabled(import.meta.env.PUBLIC_SPONSORSHIP_RELEASE_ENABLED);
 const allCatalogueTools = getCatalogueToolDefinitions();
 let catalogueOrder = 0;
-const locale = getLocaleFromPath(Astro.url.pathname);
+const { locale, tx } = getPageTranslator(Astro.url);
 const families = getToolFamilyDefinitions()
   .map((family) => ({
     ...family,
@@ -100,6 +103,12 @@ const popularEntries = popularSlugs
           <ToolCatalogueCard tool={tool} cataloguePrimary={primary} catalogueGroup={tool.family} catalogueOrder={order} />
         ))}
       </div>
+      {showResizeLink && (
+        <p class="mt-3 text-sm leading-6 text-[var(--sit-muted)]">
+          {tx("Need a specific print or form size?")}{" "}
+          <a href={localizeHref("/resize-cm-mm", locale)} class="inline-block py-1 font-medium text-[var(--sit-link)] underline underline-offset-4">{tx("Resize in cm or mm")}</a>
+        </p>
+      )}
     </section>
 
     <div data-all-categories>

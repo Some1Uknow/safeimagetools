@@ -39,7 +39,7 @@ export type ResizeFormat = ExportFormat;
 
 export type ResizeMode = "crop" | "fit" | "stretch";
 
-export type ResizeBackground = "white" | "black" | "transparent";
+export type ResizeBackground = "white" | "black" | "transparent" | `#${string}`;
 
 export interface Point {
   x: number;
@@ -169,6 +169,7 @@ export interface ResizeSettings {
   format: ResizeFormat;
   mode: ResizeMode;
   background: ResizeBackground;
+  maximumBytes?: number;
 }
 
 export const DEFAULT_ADJUSTMENTS: Adjustments = {

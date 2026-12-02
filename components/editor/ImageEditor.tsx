@@ -134,6 +134,7 @@ function getResizeErrorMessage(error: unknown) {
 
   switch (error.code) {
     case "invalid-dimensions":
+    case "file-size-limit":
       return error.message;
     case "unsupported-format":
       return "Your browser couldn't create that output format. Try PNG, JPEG, or WebP instead.";
@@ -1207,7 +1208,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
   const handleResizeSettingsChange = useCallback(
     (nextSettings: Partial<ResizeSettings>) => {
       const lockedDimensions = task?.focus?.resizeDimensions;
-      const lockedFormat = preservedOutputFormat(sourceFile);
+      const lockedFormat = task?.slug === "resize-image" ? undefined : preservedOutputFormat(sourceFile);
       const lockedResizeMode = task?.focus?.lockedResizeMode;
       const allowedResizeModes = task?.focus?.allowedResizeModes;
       setResizeSettings((prev) => ({
@@ -1355,6 +1356,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         format,
         mode: resizeSettings.mode,
         background: resizeSettings.background,
+        maximumBytes: format === "jpeg" ? resizeSettings.maximumBytes : undefined,
       });
       setResult(nextResult);
       setStage("result");
@@ -1719,7 +1721,8 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
             imageHeight={image.naturalHeight || image.height}
             lockedDimensions={task?.focus?.resizeDimensions}
             squareOnly={task?.focus?.squareOutput}
-            lockedFormat={preservedOutputFormat(sourceFile)}
+            generalResize={task?.slug === "resize-image"}
+            lockedFormat={task?.slug === "resize-image" ? undefined : preservedOutputFormat(sourceFile)}
             allowedResizeModes={task?.focus?.allowedResizeModes}
             lockedResizeMode={task?.focus?.lockedResizeMode}
             hideStretch={Boolean(task?.focus?.squareOutput || task?.focus?.resizeDimensions)}

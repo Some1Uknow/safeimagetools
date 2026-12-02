@@ -633,7 +633,7 @@ const toolDefinitions: ToolDefinition[] = [
         "Your image is processed locally in your browser and is not uploaded to us.",
       steps: [
         "Select an image from your device.",
-        "Enter a width and height and choose how the image should fit. The download keeps the source JPG, PNG or WebP format.",
+        "Set the width and height and choose how the image should fit. Keep the original format or export as JPG, PNG or WebP.",
         "Resize the image, check the exact output dimensions and proportions, and download it.",
       ],
       limitations: [
@@ -649,7 +649,7 @@ const toolDefinitions: ToolDefinition[] = [
         {
           question: "How do I resize without stretching the image?",
           answer:
-            "Keep aspect ratio turned on. Changing the width then updates the height automatically, and changing the height updates the width.",
+            "Keep aspect ratio on to link the dimensions. If you need an exact width and height with different proportions, turn it off and choose Fit without cropping or Crop to fill.",
         },
       ],
     },

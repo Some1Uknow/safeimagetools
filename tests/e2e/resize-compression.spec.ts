@@ -42,3 +42,32 @@ test("can leave compression settings without losing the resized result", async (
   await page.reload();
   await expect(page.getByRole("button", { name: /^Select / })).toBeVisible();
 });
+
+test("general resize exports independent dimensions with a JPEG size limit", async ({ page }) => {
+  await openImage(page, "resize-image");
+  await page.getByRole("checkbox", { name: "Keep aspect ratio" }).uncheck();
+  await page.locator("#resize-width").fill("180");
+  await page.locator("#resize-height").fill("100");
+  await expect(page.locator("#resize-width")).toHaveValue("180");
+  await page.getByLabel("Output format").selectOption("jpeg");
+  await page.getByLabel("Maximum file size (optional)").fill("5");
+  await activate(page, page.getByRole("button", { name: "Resize image", exact: true }).last());
+  const resized = await downloadImage(page);
+  expect([resized.metadata.width, resized.metadata.height]).toEqual([180, 100]);
+  expect(resized.metadata.format).toBe("jpeg");
+  expect(resized.bytes).toBeLessThanOrEqual(5120);
+});
+
+test("general resize supports percentage and social presets", async ({ page }) => {
+  await openImage(page, "resize-image");
+  await page.getByLabel("Resize by").selectOption("percentage");
+  await page.getByLabel("Scale (%)", { exact: true }).fill("50");
+  await page.getByLabel("Resize by").selectOption("pixels");
+  await expect(page.locator("#resize-width")).toHaveValue("120");
+  await expect(page.locator("#resize-height")).toHaveValue("80");
+  await page.getByLabel("Resize by").selectOption("social");
+  await page.getByLabel("Resize preset").selectOption("1080x1920");
+  await page.getByLabel("Resize by").selectOption("pixels");
+  await expect(page.locator("#resize-width")).toHaveValue("1080");
+  await expect(page.locator("#resize-height")).toHaveValue("1920");
+});

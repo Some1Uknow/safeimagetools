@@ -12,8 +12,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Example: 600 × 800 JPG under 50,000 bytes",
         paragraphs: [
-          "Set width to 600 pixels, height to 800 pixels, output format to JPG, and the exact byte ceiling to 50,000. In a Chromium export, the sample below measured 600 × 800 pixels and 26,593 bytes. File size varies with the image and browser.",
-          "If the tool cannot meet the ceiling, it reports the actual byte count and keeps the requested dimensions. For a file-size limit alone, the 50 KB compressor can reduce the pixel dimensions when needed.",
+          "Set width to 600 pixels, height to 800 pixels, output format to JPG, and the exact byte ceiling to 50,000. The sample was exported in Chromium. File size varies with the image and browser.",
+          "Check the exported file’s exact byte count. If the tool can’t meet the size limit, it reports the actual size and keeps your dimensions.",
+          "For a file-size limit alone, the 50 KB compressor can reduce the pixel dimensions when needed.",
         ],
         links: [
           { href: "/examples/worked/exact-pixels-under-50kb.jpg", label: "Download the 600 × 800 JPG example (26,593 bytes)" },
@@ -27,7 +28,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Example: 50 × 25 mm at 100 DPI",
         paragraphs: [
-          "Enter 50 mm wide, 25 mm high, and 100 DPI. The tool previews a 197 × 98 pixel canvas. Show whole photo keeps the complete image and may add padding. Fill and crop uses the same canvas and can trim the edges.",
+          "At 100 DPI, 50 × 25 mm gives you a 197 × 98 pixel canvas. Choose Show whole photo to keep the full image, or Fill and crop to cover the canvas.",
           "The download summary shows the output dimensions, format, and exact file size in bytes. JPG and PNG embed the selected resolution. For WebP, DPI is used to calculate the pixel dimensions.",
         ],
       },
@@ -36,9 +37,7 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
         paragraphs: [
           "Use the pixel width and height from the physical-size result to check a file-size range while keeping those dimensions. If the form also checks embedded DPI, verify that metadata again after re-encoding.",
         ],
-        links: [
-          { href: "/resize-pixels-kb", label: "Keep exact pixel dimensions and target a file-size range" },
-        ],
+        links: [{ href: "/resize-pixels-kb", label: "Resize to exact pixels and KB" }],
       },
     ],
   },
@@ -1209,19 +1208,28 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
   "resize-image": {
     sections: [
       {
+        heading: "More resize options",
+        paragraphs: ["Does your form specify a physical size or a file-size limit?"],
+        links: [
+          { href: "/resize-cm-mm", label: "Resize in cm or mm" },
+          { href: "/resize-pixels-kb", label: "Resize to exact pixels and KB" },
+        ],
+      },
+      {
         heading: "When an upload also has a file-size limit",
         paragraphs: [
-          "Correct pixel dimensions do not guarantee a small enough file. Resize and download first, then compress the result if the destination also sets a KB limit. Inspect the final dimensions after compression because a very small target can reduce them.",
+          "For a JPEG, set a maximum file size in KB or MB before resizing. The tool keeps your chosen dimensions and tells you if it cannot meet the limit.",
+          "Use the exact pixels and KB tool if your form specifies a minimum and maximum file size or you need to check a limit for PNG or WebP.",
         ],
         links: [
-          { href: "/compress-image", label: "Compress the resized image to a file-size limit" },
-          { href: "/compress-image-to-50kb", label: "Use a 50 KB compression target" },
+          { href: "/resize-pixels-kb", label: "Check exact dimensions against a file-size range" },
         ],
       },
       {
         heading: "Resize an image by width and height",
         paragraphs: [
-          "Resizing changes the number of pixels in the output image. Enter the width and height you need, then choose whether to crop to fill, fit without cropping, or explicitly stretch the source. With Keep aspect ratio turned on, changing one dimension automatically recalculates the other from the original image proportions.",
+          "Choose Exact dimensions to enter a width and height in pixels. Keep aspect ratio links the two fields. Turn it off to set them independently, then choose how the image should fit.",
+          "Use Percentage to scale both dimensions together or Social media presets to start with a common size.",
         ],
       },
       {
@@ -1560,8 +1568,9 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       {
         heading: "Exact widescreen resize vs a 16:9 crop",
         paragraphs: [
-          "Resizing creates the exact 1920 × 1080 canvas. The default Fit without cropping behavior keeps the complete source with padding when proportions differ. Cropping to 16:9 instead lets you choose which widescreen area remains visible.",
+          "Fit without cropping keeps the whole image and adds padding if needed. Crop to fill covers the 16:9 frame by trimming edges. To position the crop yourself, use the 16:9 cropper first.",
         ],
+        links: [{ href: "/crop-image-16x9", label: "Crop to 16:9" }],
       },
     ],
     faqs: [
