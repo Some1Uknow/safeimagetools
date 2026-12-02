@@ -252,6 +252,8 @@ for (const route of [
 }
 
 const homepage = read("index.html");
+const popularTools = homepage.match(/<section\b[^>]*data-popular-section[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
+assert.match(popularTools, /<a\b[^>]*href="\/resize-cm-mm"[^>]*>Resize in cm or mm<\/a>/, "Popular tools should link to the cm/mm resizer in the English production build");
 assert.match(homepage, /src="\/brand\/safeimagetools-logo-wordmark-480\.webp"[^>]*srcset="\/brand\/safeimagetools-logo-wordmark-240\.webp 240w, \/brand\/safeimagetools-logo-wordmark-480\.webp 480w"/);
 assert.match(homepage, /sizes="\(min-width: 1280px\) 240px, \(min-width: 640px\) 210px, 116px"/);
 const homepageMarkdown = read("agent-markdown/index.md");

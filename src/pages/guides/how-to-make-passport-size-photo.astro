@@ -43,6 +43,7 @@ const { locale, tx } = getPageTranslator(Astro.url);
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("4. Resize only when the application asks for it")}</h2>
       <p class="mt-2">{tx("After the crop is right, use the tool’s fixed output or the general")} <a href={localizeHref("/resize-image", locale)} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{tx("image resize tool")}</a> {tx("when the application specifies exact pixel dimensions. Keep the image proportional and avoid stretching it.")}</p>
+      <p class="mt-2">{tx("If the application also sets a file-size limit, use the cropped photo to")} <a href={localizeHref("/resize-pixels-kb", locale)} class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{tx("resize to exact pixels and KB")}</a>.</p>
     </section>
 
     <section>

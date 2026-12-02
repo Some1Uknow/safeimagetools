@@ -18,6 +18,7 @@ export const RESIZE_PRESETS = [
 
 export type ResizeErrorCode =
   | "invalid-dimensions"
+  | "file-size-limit"
   | "invalid-image"
   | "encoding-failure"
   | "unsupported-format";
@@ -39,6 +40,7 @@ export interface ResizeEncodeOptions {
   format: ResizeFormat;
   mode: ResizeMode;
   background: ResizeBackground;
+  maximumBytes?: number;
 }
 
 export type ResizeEncoder = (options: ResizeEncodeOptions) => Promise<Blob>;
@@ -51,6 +53,7 @@ export interface ResizeOptions {
   format: ResizeFormat;
   mode?: ResizeMode;
   background?: ResizeBackground;
+  maximumBytes?: number;
   encoder?: ResizeEncoder;
 }
 
@@ -248,7 +251,7 @@ export function calculateAspectLockedDimensions(
 }
 
 function createCanvasEncoder(): ResizeEncoder {
-  return async ({ image, width, height, format, mode, background }) => {
+  return async ({ image, width, height, format, mode, background, maximumBytes }) => {
     if (typeof document === "undefined") {
       throw new ResizeError(
         "encoding-failure",
@@ -273,7 +276,7 @@ function createCanvasEncoder(): ResizeEncoder {
 
     const canvasBackground = getResizeCanvasBackground(format, background);
     if (canvasBackground !== "transparent") {
-      context.fillStyle = canvasBackground === "black" ? "#000000" : "#ffffff";
+      context.fillStyle = canvasBackground;
       context.fillRect(0, 0, width, height);
     }
 
@@ -298,34 +301,36 @@ function createCanvasEncoder(): ResizeEncoder {
 
     const mimeType = getMimeType(format);
     const quality = format === "png" ? undefined : 0.92;
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (nextBlob) => {
-          if (nextBlob) resolve(nextBlob);
-          else reject(new Error("Canvas returned no image data."));
-        },
-        mimeType,
-        quality,
-      );
-    }).catch(() => {
-      throw new ResizeError(
-        "encoding-failure",
-        "Your browser could not create the resized image.",
-      );
+    const encode = (quality?: number) => new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob?.size) {
+          reject(new ResizeError("encoding-failure", "Your browser could not create the resized image."));
+        } else if (blob.type.toLowerCase() !== mimeType) {
+          reject(new ResizeError("unsupported-format", "Your browser could not encode this image in the requested format."));
+        } else {
+          resolve(blob);
+        }
+      }, mimeType, quality);
     });
 
-    if (blob.size <= 0) {
-      throw new ResizeError(
-        "encoding-failure",
-        "Your browser could not create the resized image.",
-      );
-    }
-
-    if (blob.type.toLowerCase() !== mimeType) {
-      throw new ResizeError(
-        "unsupported-format",
-        `Your browser could not encode this image as ${format === "jpeg" ? "JPEG" : format.toUpperCase()}.`,
-      );
+    let blob = await encode(quality);
+    if (maximumBytes !== undefined && blob.size > maximumBytes) {
+      let low = 0;
+      let high = quality ?? 0.92;
+      blob = await encode(low);
+      if (blob.size > maximumBytes) {
+        throw new ResizeError("file-size-limit", "The JPEG cannot meet that file-size limit at these dimensions. Increase the limit or reduce the dimensions.");
+      }
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const candidateQuality = (low + high) / 2;
+        const candidate = await encode(candidateQuality);
+        if (candidate.size <= maximumBytes) {
+          blob = candidate;
+          low = candidateQuality;
+        } else {
+          high = candidateQuality;
+        }
+      }
     }
 
     return blob;
@@ -340,6 +345,10 @@ export async function resizeImage(options: ResizeOptions): Promise<ResizeResult>
   const height = normalizeResizeDimension(options.height);
   const mode = options.mode ?? "fit";
   const background = options.background ?? "white";
+  const { maximumBytes } = options;
+  if (maximumBytes !== undefined && (options.format !== "jpeg" || !Number.isSafeInteger(maximumBytes) || maximumBytes < 1)) {
+    throw new ResizeError("file-size-limit", "Enter a positive file-size limit for JPEG output.");
+  }
   const encoder = options.encoder ?? createCanvasEncoder();
 
   let blob: Blob;
@@ -351,6 +360,7 @@ export async function resizeImage(options: ResizeOptions): Promise<ResizeResult>
       format: options.format,
       mode,
       background,
+      ...(maximumBytes === undefined ? {} : { maximumBytes }),
     });
   } catch (error) {
     if (error instanceof ResizeError) throw error;
