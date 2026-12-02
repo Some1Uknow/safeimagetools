@@ -9,6 +9,7 @@ interface Env {
 }
 
 const contentSignal = "ai-train=no, search=yes, ai-input=yes";
+const productionWorkersHost = "safeimagetools.raghu250407.workers.dev";
 const discoveryLink = '</llms.txt>; rel="describedby", </openapi.json>; rel="service-desc", </developers>; rel="service-doc"';
 const privatePage = /^\/(?:advertise\/(?:admin|portal)|api|account|billing|subscribe|sign-in|sign-up|forgot-password|reset-password)(?:\.html|\/|$)/;
 const detectorModelPath = "/models/detectra-v3-vits16-384-d8709d3c39aa69ab862748badce0d4a06e90bf4c.onnx";
@@ -187,6 +188,7 @@ export default {
         if (asset.ok && asset.headers.get("Content-Type")?.toLowerCase().includes("text/markdown")) {
           const outgoing = new Response(request.method === "HEAD" ? null : asset.body, asset);
           outgoing.headers.set("Content-Type", "text/markdown; charset=utf-8");
+          if (incoming.hostname === productionWorkersHost) outgoing.headers.set("X-Robots-Tag", "noindex");
           outgoing.headers.set("Content-Signal", contentSignal);
           outgoing.headers.set("Cache-Control", "private, no-store");
           outgoing.headers.set("Vary", "Accept");
@@ -197,6 +199,9 @@ export default {
         }
       }
       const assetResponse = addPublicContentSignal(varyByAccept(await env.ASSETS.fetch(request)), incoming.pathname);
+      if (incoming.hostname === productionWorkersHost && /^(text\/html|text\/markdown)\b/i.test(assetResponse.headers.get("Content-Type") ?? "")) {
+        assetResponse.headers.set("X-Robots-Tag", "noindex");
+      }
       if ((request.method === "GET" || request.method === "HEAD") && (incoming.pathname === "/" || incoming.pathname === "/index.html") && assetResponse.ok) {
         assetResponse.headers.set("Link", discoveryLink);
       }

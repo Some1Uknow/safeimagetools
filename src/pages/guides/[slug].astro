@@ -158,7 +158,7 @@ function guideBlocks(blocks: readonly unknown[], where: string): GuideBlock[] {
               </tbody>
             </table>
           </div>;
-        }) : "paragraphs" in section && section.paragraphs.map((paragraph) => <p class="mt-3">{tx(paragraph)}</p>)}
+        }) : "paragraphs" in section && section.paragraphs?.map((paragraph) => <p class="mt-3">{tx(paragraph)}</p>)}
       </section>;
     })}
     {"questions" in guide && guide.questions && guide.questions.length > 0 && <section>

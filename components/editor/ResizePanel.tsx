@@ -114,6 +114,7 @@ export function ResizePanel({
       <option value="white">{tx("White")}</option><option value="black">{tx("Black")}</option><option value="transparent" disabled={settings.format === "jpeg"}>{tx("Transparent (PNG/WebP)")}</option>
       {generalResize && <option value="custom">{tx("Custom color")}</option>}
     </select>
+    {showSquareOptions && settings.format === "jpeg" && <span className="mt-1 block">{tx("JPEG is kept as JPEG and uses solid padding. Start with a PNG or WebP for transparent padding.")}</span>}
     {generalResize && customPadding && <input aria-label={tx("Padding color")} type="color" value={settings.background} className={fieldClass} onChange={event => onSettingsChange({ background: event.target.value as `#${string}` })} />}
   </label>;
 

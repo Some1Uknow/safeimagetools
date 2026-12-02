@@ -40,6 +40,7 @@ for (const locale of publishedLocales) {
     `${locale}.html`,
     `${locale}/resize-image.html`,
     `${locale}/bulk-crop.html`,
+    `${locale}/bulk-watermark.html`,
     `${locale}/guides/image-aspect-ratios.html`,
     `${locale}/faq.html`,
   ]) {
@@ -55,6 +56,13 @@ for (const locale of publishedLocales) {
 
   const localizedHomepage = read(`${locale}.html`);
   assert.match(localizedHomepage, new RegExp(`href="/${locale}/resize-image"`), `${locale} navigation must stay localized`);
+}
+
+if (publishedLocales.includes("fr")) {
+  assert.match(read("fr/bulk-crop.html"), /<title>Recadrer des images par lot \| SafeImageTools<\/title>/);
+  const watermark = read("fr/bulk-watermark.html");
+  assert.match(watermark, /<title>Filigraner des images par lot \| SafeImageTools<\/title>/);
+  assert.match(watermark, /<meta name="description" content="Ajoutez le même texte ou logo à plusieurs images/);
 }
 
 if (reviewLocales.length > 0) {

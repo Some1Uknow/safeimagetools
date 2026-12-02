@@ -185,13 +185,14 @@ const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) 
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/").filter((route) => stripLocale(route) === route);
 const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize", "/bulk-background-remover"];
 const collectionRoutes = ["/bulk-tools"];
+const pricingRoute = "/pricing";
 const sitemapToolRoutes = routes.filter(
-  (route) => route !== "/" && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route) && !collectionRoutes.includes(route),
+  (route) => route !== "/" && route !== pricingRoute && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route) && !collectionRoutes.includes(route),
 );
 assert.equal(
   routes.length,
-  1 + sitemapToolRoutes.length + batchRoutes.length + collectionRoutes.length + trustRoutes.length + guideRoutes.length,
-  "the sitemap route count must match the homepage, tool, guide, and trust route sets",
+  2 + sitemapToolRoutes.length + batchRoutes.length + collectionRoutes.length + trustRoutes.length + guideRoutes.length,
+  "the sitemap route count must match the homepage, pricing, tool, guide, and trust route sets",
 );
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
 assert.doesNotMatch(sitemap, /<changefreq>|<priority>/, "sitemap must not use ignored changefreq or priority tags");
@@ -200,6 +201,7 @@ assert.ok(
   "sitemap must use the configured site origin",
 );
 assert.ok(routes.includes("/"), "sitemap must include the homepage");
+assert.ok(routes.includes(pricingRoute), "sitemap must include the canonical pricing page");
 for (const route of [...expectedToolRoutes, ...batchRoutes, ...collectionRoutes, ...guideRoutes, ...trustRoutes]) {
   assert.ok(routes.includes(route), "sitemap must include route: " + route);
 }
@@ -555,7 +557,8 @@ const expectedTitles = new Map([
   ["/crop-image-16x9", "Crop Image to 16:9 Online | SafeImageTools"],
   ["/crop-image-9x16", "Crop Image to 9:16 Online | SafeImageTools"],
   ["/brighten-image", "Brighten Image Online for Free | SafeImageTools"],
-  ["/image-enhancer", "Image Enhancer Online | SafeImageTools"],
+  ["/image-enhancer", "Manual Image Enhancer Online | SafeImageTools"],
+  ["/batch-convert", "Batch Image Converter Online | SafeImageTools"],
   ["/darken-image", "Darken Image Online for Free | SafeImageTools"],
   ["/grayscale-image", "Make an Image Grayscale Online | SafeImageTools"],
   ["/invert-image", "Invert Image Colors Online for Free | SafeImageTools"],
@@ -828,15 +831,19 @@ for (const { route, file } of pageEntries) {
   assert.ok(h1, route + " is missing an H1");
   assert.ok(canonical, route + " is missing a canonical link");
   assert.doesNotMatch(html, /href="\/tools(?:["?#])/, route + " still links to the redirected /tools route");
-  assert.doesNotMatch(html, /github\.com\/Some1Uknow\//i, route + " still exposes the private source repository");
+  const htmlWithoutPublicSourceLinks = route === "/about"
+    ? html.replace(/href="https:\/\/github\.com\/Some1Uknow\/safeimagetools(?:\/tree\/[0-9a-f]{40})?"/gi, "")
+    : html;
+  assert.doesNotMatch(htmlWithoutPublicSourceLinks, /github\.com\/Some1Uknow\//i, route + " references an unapproved source repository");
   assert.doesNotMatch(html, /raghav\.codes/i, route + " still references the old production origin");
   assert.doesNotMatch(html, /data-canonical-slug="\/tools"/, route + " still treats /tools as a canonical internal target");
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
   assertNoAdSense(html);
   assert.doesNotMatch(html, /iLuvImage/, route + " still exposes the obsolete iLuvImage name");
-  if (route !== "/" && !batchRoutes.includes(route)) {
+  if (route !== "/" && route !== pricingRoute && (!batchRoutes.includes(route) || route === "/batch-convert")) {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
   }
+  if (route === "/batch-convert") assert.equal(title, expectedTitles.get(route));
   if (expectedToolRoutes.includes(route)) {
     assert.doesNotMatch(html, /component-export="SponsoredUnit"/, "Tools must not mount sponsorship units");
     assert.equal(title, expectedTitles.get(route), route + " title does not match the requested value");
@@ -865,8 +872,10 @@ for (const { route, file } of pageEntries) {
   assert.equal(jargon, null, route + " contains internal implementation language" + (jargon ? `: "${jargon[0]}"` : ""));
   const filler = findGenericFiller(`${description} ${h1 ?? ""}`);
   assert.equal(filler, null, route + " contains generic or placeholder filler in its summary copy" + (filler ? `: "${filler[0]}"` : ""));
-  for (const trustRoute of trustRoutes) {
-    assert.match(html, new RegExp(`href="${trustRoute}"`), route + " footer is missing " + trustRoute);
+  if (route !== pricingRoute) {
+    for (const trustRoute of trustRoutes) {
+      assert.match(html, new RegExp(`href="${trustRoute}"`), route + " footer is missing " + trustRoute);
+    }
   }
   if (route === "/bulk-background-remover") {
     assert.match(html, /data-testid="bulk-background-remover"/, "bulk background remover must hydrate its sequential tool");
