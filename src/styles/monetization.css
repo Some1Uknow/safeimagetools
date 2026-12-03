@@ -14,13 +14,11 @@ body:has(.sit-paywall[open]){overflow:hidden}.sit-paywall{position:fixed;margin:
 .sit-pricing .sit-hero h1{font-size:clamp(38px,4vw,52px);line-height:1.08}
 .sit-pricing .sit-lead{margin-top:12px!important;font-size:17px;max-width:620px}
 .sit-purchase-section{max-width:960px}
-.sit-account-state{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 16px;margin:0 0 20px;border:1px solid var(--sit-line);border-left:3px solid #8b6be8;border-radius:12px;background:#fff;font-size:13px}
+.sit-account-state{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 16px;margin:0 0 20px;border:1px solid var(--sit-line);border-radius:12px;background:#fff;font-size:13px}
 .sit-account-state strong{font-size:13px;font-weight:650}
 .sit-account-state p{margin-top:2px!important;color:var(--sit-muted);font-size:12px;line-height:1.5}
 .sit-account-state>a{flex-shrink:0;color:#6032c4;font-size:12px;font-weight:650}
-.sit-account-state-wallet{border-left-color:#9a8db2}
 .sit-account-state-zero,.sit-account-state-attention{background:#f8f5ff}
-.sit-account-state-ended{border-left-color:#aa9875}
 .sit-offer-topline{margin-bottom:16px}
 .sit-pack-grid{grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
 .sit-pack{display:flex;flex-direction:column;padding:24px;border-radius:18px}
