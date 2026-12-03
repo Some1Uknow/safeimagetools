@@ -4,16 +4,17 @@ import { usePremiumCheckout } from "@/lib/use-premium-checkout";
 import { trackPremium } from "@/lib/premium-analytics";
 import { currentPremiumFlow, notifyPremiumFlow } from "@/lib/premium-flow";
 import MonetizationOffers, { type PurchaseCategory } from "./MonetizationOffers";
-import { CREDIT_PACKS, formatOfferPrice } from "@/lib/premium-pricing";
+import { CREDIT_PACKS, formatOfferPrice, PREMIUM_MONTHLY_CREDITS } from "@/lib/premium-pricing";
+import { FREE_BATCH_MAX_FILES, PREMIUM_BATCH_MAX_FILES } from "@/lib/batch/limits";
 import "../src/styles/monetization.css";
 
 const faqs = [
   ["What can I do for free?", "Everyday editing, compression, resizing, cropping and format conversion are free. Background removal and blur include a free preview; credits are used for successful full-size HD results and eligible larger batches."],
   ["What do credits cover?", "Credits cover successful HD background removal, blur and background replacement, bulk background removal, and eligible batch processing. Each eligible image uses one credit on success. Failed, cancelled and unchanged results are not charged. Repeat downloads and background changes on the same processed image do not use another credit. One-Time packs and Premium credits work for the same paid operations."],
-  ["Do One-Time credits expire?", "No. Purchased One-Time credits do not expire. Premium credits refresh monthly and unused monthly credits do not roll over."],
-  ["How does Yearly Premium work?", "$19.99 is billed once per year. You receive 200 credits each month during the subscription, not all at once. The plan renews yearly unless you cancel."],
+  ["Do One-Time credits expire?", "Purchased One-Time credits never expire. Premium credits refresh monthly and unused monthly credits do not roll over on either billing plan."],
+  ["How does Yearly Premium work?", `${formatOfferPrice("yearly")} is billed once per year. You receive ${PREMIUM_MONTHLY_CREDITS} credits each month during the subscription. The plan renews yearly unless you cancel.`],
   ["What happens when I run out of credits?", "Everyday tools remain free. Choose a One-Time pack or Premium if checkout is available for your account."],
-  ["Can I process multiple images?", "Yes. Eligible resize, compression and conversion batches can include up to 100 files when the account is eligible and available credits cover the estimated cost. The first 5 eligible ordinary images are free. Bulk background removal has a separate limit of 20 images per queue; preview limits and credits for successful HD results still apply."],
+  ["Can I process multiple images?", `The first ${FREE_BATCH_MAX_FILES} eligible JPG, PNG or WebP images per batch are free. Each additional successful ordinary image and each successful HEIC batch conversion uses one credit. A verified account with enough credits can process up to ${PREMIUM_BATCH_MAX_FILES} files within the tool’s limits. Bulk background removal has a separate limit of 20 images per queue.`],
   ["Can I cancel Premium?", "Manage or cancel Premium from your account. Access continues through the paid term; purchased One-Time credits remain separate."],
 ];
 

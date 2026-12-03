@@ -7,8 +7,8 @@
 <h1 align="center">SafeImageTools</h1>
 
 <p align="center">
-  <b>Privacy-first image tools that run entirely in your browser.</b><br/>
-  Resize, compress, convert, crop, batch and edit images without uploading them anywhere.
+  <b>SafeImageTools is a free online image toolkit from Sekora Studios for resizing, compressing, converting, and editing photos.</b><br/>
+  Ordinary edits and batch resizing, compression and conversion run in your browser.
 </p>
 
 <p align="center">
@@ -25,17 +25,12 @@
   <a href="https://safeimagetools.com"><img alt="Website" src="https://img.shields.io/website?url=https%3A%2F%2Fsafeimagetools.com"></a>
 </p>
 
-Almost every "free online image tool" uploads your photos to a server, where
-they can be stored, read by third parties or used for training. SafeImageTools
-takes the opposite position: **your images never leave your device.** Reading,
-editing and exporting all happen locally with Canvas and WebAssembly — the
-server only ships static pages. English and French interfaces, ~48 tools,
-mobile and desktop, no account or ads required.
+Resize, compress, convert, crop and export photos on your device with Canvas
+and WebAssembly. The hosted site has English and French interfaces for desktop
+and mobile. The processing location for each workflow is listed below.
 
 ## Features
 
-- 🔒 **Private by architecture, not by promise** — free tools are 100%
-  client-side; there is no upload endpoint for them to leak through.
 - 🛠 **~48 image tools** on one shared client-side engine, generated from a
   typed registry: resize, compress, convert, crop, adjust, filters, redact,
   EXIF, AI detection, batch — [full list below](#tools).
@@ -44,28 +39,28 @@ mobile and desktop, no account or ads required.
   PDF).
 - 📦 **Batch processing** — resize/compress/convert/crop/watermark many files
   at once with ZIP export, all on-device.
-- 🤖 **Local AI models** — background removal (U²-Net) and AI image
-  detection run as ONNX models *in your browser*; nothing is sent anywhere.
+- 🤖 **AI tools** — remove backgrounds, blur backgrounds and check images for
+  signs of AI generation. See the processing details below.
 - 🌐 **Localization** — English and French, community-translatable.
 - 📄 **Privacy tooling** — blur-based redaction, EXIF stripping and an
   EXIF viewer so you can check before you share.
 - ⚡ **Fast and crawlable** — a static Astro site: prerendered pages, tiny
-  islands, works offline once loaded.
+  islands and local processing for ordinary edits.
 - 🧪 **Seriously tested** — 200+ unit tests plus Playwright browser suites
   that contract-test output formats across Chrome and WebKit.
 - 🆓 **Open source (AGPL-3.0-only)** — audit it, fork it, self-host it.
 
 ## Privacy
 
-Like [Squoosh](https://github.com/GoogleChromeLabs/squoosh), SafeImageTools
-never sends your image to a server. All image processing happens locally in
-your browser.
+SafeImageTools processes ordinary edits such as resizing, compression and
+conversion locally in your browser.
 
 | What | Where it happens |
 |---|---|
-| Free tool processing (all ~48 tools) | Your browser — Canvas/WASM/ONNX. No upload, no copy, no retention. |
+| Ordinary editing, including batch resizing, compression and conversion | Your browser. |
 | Batch ZIP creation | Your device. |
-| AI detection & background removal | Your browser, with locally-bundled models. |
+| Background removal, blur and related workflows | Server processing under a 24-hour job-file retention and deletion policy. |
+| AI image detection | In-memory server processing without saving the image, with on-device detection as a fallback. |
 | Account sign-in, premium heavy jobs, payments | The optional API backend — only if *you* choose those features on the hosted site. |
 
 Analytics on the hosted site are opt-in-by-build, event-only (no page views,
@@ -75,7 +70,7 @@ entirely. A self-hosted instance has no analytics by default.
 ## Tools
 
 All tools are available at `https://safeimagetools.com/<slug>`, are generated
-from `lib/tools.ts`, and work without an account.
+from `lib/tools.ts`. Ordinary single-image editing works without an account.
 
 | Category | Tools (live links) |
 |---|---|
@@ -88,9 +83,16 @@ from `lib/tools.ts`, and work without an account.
 | **AI** | [AI image detector](https://safeimagetools.com/ai-image-detector) · [Gemini watermark remover](https://safeimagetools.com/gemini-watermark-remover) |
 | **Batch** | [batch resize](https://safeimagetools.com/batch-resize) · [batch compress](https://safeimagetools.com/batch-compress) · [batch convert](https://safeimagetools.com/batch-convert) · [bulk crop](https://safeimagetools.com/bulk-crop) · [bulk watermark](https://safeimagetools.com/bulk-watermark) · [background remover](https://safeimagetools.com/bulk-background-remover) |
 
-Batch tools include the first five eligible JPG/PNG/WebP images free; larger
-batches use the Premium allowance or purchased credits on the hosted service.
-ZIP creation and image processing always stay on-device.
+Batch resize, compression and conversion include the first five eligible JPG,
+PNG or WebP images per batch free. Each additional eligible ordinary file uses
+one credit on success. Each successful HEIC batch conversion uses one credit
+from the first file. A verified account with enough credits can process up to
+100 files, subject to tool and browser limits. Image processing and ZIP creation
+for these batch tools stay on your device.
+
+[Premium](https://safeimagetools.com/pricing) costs $1.99/month or $19.99/year.
+Both plans provide 200 credits each month with no rollover. One-time Starter
+(10 credits for $0.99) and Max (75 credits for $3.99) credits never expire.
 
 ## Quick start
 
@@ -189,12 +191,13 @@ docs/                 developer and tool-authoring documentation
 
 ## FAQ
 
-**Do my images really never leave my browser?** For every free tool, yes —
-you can verify it yourself in your browser's network tab, or by reading the
-code: there is no upload call in the free-tool path.
+**Where are images processed?** Ordinary editing happens on your device.
+Background workflows use a server and follow a 24-hour job-file retention and
+deletion policy. AI detection can use in-memory server processing.
 
-**Does it work offline?** Yes, once a tool page has loaded, everything runs
-locally.
+**Does it work offline?** Ordinary editing can run locally after the tool and
+its dependencies load. Sign-in, credit checks and server processing require
+a connection.
 
 **What's the catch with the AI tools?** None — the ONNX models are bundled
 and run in your browser via WebAssembly.

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getSitemapUrls } from "../../lib/sitemap";
+import { getGuideDefinitions } from "../../lib/guides";
 
 export const prerender = true;
 
@@ -17,12 +18,16 @@ export const GET: APIRoute = ({ site }) => {
     throw new Error("Astro site URL is required to generate sitemap.xml.");
   }
 
+  // The source dates describe edits to the English articles. Translations have
+  // no independent modification dates in the guide inventory.
+  const guideDates = new Map(getGuideDefinitions().map((guide) => [`/guides/${guide.slug}`, guide.updated]));
   const entries = getSitemapUrls(site)
     .map((url) => {
-      const escapedUrl = escapeXml(url);
+      const updated = guideDates.get(new URL(url).pathname);
       return [
         "  <url>",
-        `    <loc>${escapedUrl}</loc>`,
+        `    <loc>${escapeXml(url)}</loc>`,
+        ...(updated ? [`    <lastmod>${escapeXml(updated)}</lastmod>`] : []),
         "  </url>",
       ].join("\n");
     })

@@ -196,6 +196,15 @@ assert.equal(
 );
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "sitemap URLs must be unique");
 assert.doesNotMatch(sitemap, /<changefreq>|<priority>/, "sitemap must not use ignored changefreq or priority tags");
+const datedSitemapEntries = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)]
+  .map(([, url, date]) => [new URL(url).pathname, date]);
+const expectedGuideDates = guideArticles.filter((guide) => guide.updated)
+  .map((guide) => [`/guides/${guide.slug}`, guide.updated]);
+assert.deepEqual(datedSitemapEntries.sort(), expectedGuideDates.sort(), "sitemap dates must match the English guide inventory");
+for (const [, date] of datedSitemapEntries) {
+  assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(new Date(date).toISOString().slice(0, 10), date, "lastmod must be a valid calendar date");
+}
 assert.ok(
   sitemapUrls.every((url) => new URL(url).origin === expectedSiteOrigin),
   "sitemap must use the configured site origin",
@@ -1121,7 +1130,9 @@ assert.deepEqual(
 const llms = read("llms.txt");
 assert.equal([...llms.matchAll(/^# /gm)].length, 1, "llms.txt must contain exactly one H1 heading");
 assert.match(llms, /^# SafeImageTools$/m);
-assert.match(llms, /^SafeImageTools has free online image editing tools\./m);
+assert.match(llms, /^SafeImageTools is a free online image toolkit from Sekora Studios\b/m);
+assert.match(llms, /Unused subscription credits do not roll over\./);
+assert.match(llms, /one-time purchases and these credits never expire\./);
 assert.match(llms, /^## Tools$/m);
 assert.match(llms, /^## When to use SafeImageTools$/m);
 assert.match(llms, /local browser-side processing/);

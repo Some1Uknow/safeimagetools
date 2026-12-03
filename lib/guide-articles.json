@@ -1742,7 +1742,7 @@
   },
   {
     "slug": "safeimagetools-vs-tinypng-iloveimg-squoosh",
-    "updated": "2026-10-29",
+    "updated": "2026-12-03",
     "title": "SafeImageTools, TinyPNG, iloveimg.com, and Squoosh",
     "seoTitle": "TinyPNG, Squoosh, and compress tools | SafeImageTools",
     "description": "A plain look at compress, convert, and resize on SafeImageTools next to TinyPNG, iloveimg.com, and Squoosh.",
@@ -1769,8 +1769,22 @@
       {
         "heading": "What you can do for free",
         "paragraphs": [
-          "Ordinary single-image edits on SafeImageTools do not ask you to sign in. Batch work past the free allowance uses credits. TinyPNG and iloveimg.com publish their own free limits. Squoosh does not add an account.",
+          "Ordinary single-image edits on SafeImageTools do not ask you to sign in. Batch Resize, Batch Compress, and Batch Convert process the first five eligible JPG, PNG, or WebP images in each batch free. Each additional successful ordinary image uses one credit. Each successful HEIC batch conversion uses a credit from the first file. A verified account with enough credits can process up to 100 files within tool and browser limits. TinyPNG and iloveimg.com publish their own free limits. Squoosh does not add an account.",
           "SafeImageTools does not stamp a watermark on these downloads. If another site's free plan adds one, that will be on their pricing page."
+        ]
+      },
+      {
+        "heading": "Measured batch results",
+        "paragraphs": [
+          "On December 3, 2026, we ran Batch Resize, Batch Compress and Batch Convert in Chromium 158 on an Apple Silicon Mac. We generated JPEGs from four geometric fixtures, opened each tool, ran it through the browser interface and read the ZIP contents to verify the outputs.",
+          "All five JPEGs resized to 480 pixels wide and went from 89,103 to 30,922 bytes combined. With a 10 KB compression target per image, all five ZIP entries were at or below 10,240 bytes. The five WebP conversions totalled 30,508 bytes. All three batches ran without signing in.",
+          "We repeated the 480-pixel resize with 50 JPEGs and a simulated one-time credit wallet. All 50 exported at the requested width. Their combined size went from 1,070,798 to 320,253 bytes, and the test wallet charged 45 credits. We monitored browser requests. The free runs sent no request bodies. The larger run sent JSON for credit reservation and settlement."
+        ]
+      },
+      {
+        "heading": "Which tool suits the job?",
+        "paragraphs": [
+          "SafeImageTools handles a small batch in the browser with a ZIP download. TinyPNG accepts uploads for compression. Squoosh is useful when you want to inspect compression on one image. BulkImagePro also offers browser-based bulk editing. XnConvert is an installable option for large folders and chained edits."
         ]
       }
     ],
@@ -1788,7 +1802,9 @@
       "compress-image",
       "convert-image",
       "remove-image-metadata",
-      "redact-image"
+      "redact-image",
+      "batch-compress",
+      "batch-resize"
     ],
     "sources": [
       {
@@ -1806,6 +1822,15 @@
       {
         "href": "/privacy",
         "label": "SafeImageTools privacy policy"
+      },
+      {
+        "href": "https://bulkimagepro.com/about/",
+        "label": "BulkImagePro about page"
+      },
+      {
+        "href": "https://www.xnview.com/en/batch-image-converter/",
+        "label": "XnConvert batch workflow"
+
       }
     ]
   },
