@@ -107,7 +107,7 @@ test("pricing uses the global navigation without duplicate branding", async ({ p
   await expect(page.getByRole("link", { name: "Back to tools" })).toBeVisible();
 });
 
-test("brand lockup scales with its text and fits the navigation", async ({ page }) => {
+test("brand lockup keeps the icon 20% larger than the text and fits the navigation", async ({ page }) => {
   await page.route("**/api/auth/get-session", route => route.fulfill({ json: null }));
   await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: false } }));
   for (const [path, placements] of [
@@ -148,9 +148,9 @@ test("brand lockup scales with its text and fits the navigation", async ({ page 
         expect(metrics.weight).toBe("700");
         expect(metrics.color).toBe("rgb(17, 24, 39)");
         expect(metrics.whiteSpace).toBe("nowrap");
-        expect(Math.abs(metrics.iconWidth - metrics.size)).toBeLessThan(0.03);
-        expect(Math.abs(metrics.iconHeight - metrics.size)).toBeLessThan(0.03);
-        expect(Math.abs(metrics.textHeight - metrics.iconHeight)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.iconWidth - metrics.size * 1.2)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.iconHeight - metrics.size * 1.2)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.textHeight - metrics.size)).toBeLessThan(0.03);
         expect(Math.abs(metrics.centerOffset)).toBeLessThan(0.03);
       }
       if (path === "/") {

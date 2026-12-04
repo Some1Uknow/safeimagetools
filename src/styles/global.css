@@ -69,7 +69,7 @@ body {
   --brand-size: clamp(18px, 2.4vw, 22px);
 }
 
-@media (max-width: 374px) {
+@media (max-width: 399px) {
   .brand-lockup[data-brand-placement="header"] {
     --brand-size: clamp(14px, 4.5vw, 18px);
   }
@@ -82,8 +82,8 @@ body {
 
 .brand-lockup > svg {
   flex: none;
-  width: 1em;
-  height: 1em;
+  width: 1.2em;
+  height: 1.2em;
 }
 
 *,
