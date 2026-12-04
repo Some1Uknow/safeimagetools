@@ -110,18 +110,18 @@ test("pricing uses the global navigation without duplicate branding", async ({ p
 test("brand lockup scales with its text and fits the navigation", async ({ page }) => {
   await page.route("**/api/auth/get-session", route => route.fulfill({ json: null }));
   await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: false } }));
-  for (const width of [320, 375, 768, 1280]) {
-    await page.setViewportSize({ width, height: 850 });
-    for (const [path, placements] of [
-      ["/", ["header", "footer"]],
-      ["/sign-in", ["auth"]],
-      ["/sign-up", ["auth"]],
-      ["/forgot-password", ["auth"]],
-      ["/reset-password", ["auth"]],
-    ] as const) {
-      await page.goto(path);
-      await page.reload();
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  for (const [path, placements] of [
+    ["/", ["header", "footer"]],
+    ["/sign-in", ["auth"]],
+    ["/sign-up", ["auth"]],
+    ["/forgot-password", ["auth"]],
+    ["/reset-password", ["auth"]],
+  ] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
       for (const placement of placements) {
         const lockup = page.locator(`[data-brand-placement="${placement}"]`);
         await expect(lockup).toBeVisible();
