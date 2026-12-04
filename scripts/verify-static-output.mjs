@@ -265,8 +265,7 @@ for (const route of [
 const homepage = read("index.html");
 const popularTools = homepage.match(/<section\b[^>]*data-popular-section[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
 assert.match(popularTools, /<a\b[^>]*href="\/resize-cm-mm"[^>]*>Resize in cm or mm<\/a>/, "Popular tools should link to the cm/mm resizer in the English production build");
-assert.match(homepage, /src="\/brand\/safeimagetools-logo-wordmark-480\.webp"[^>]*srcset="\/brand\/safeimagetools-logo-wordmark-240\.webp 240w, \/brand\/safeimagetools-logo-wordmark-480\.webp 480w"/);
-assert.match(homepage, /sizes="\(min-width: 1280px\) 240px, \(min-width: 640px\) 210px, 116px"/);
+assert.match(homepage, /data-brand-placement="header"[^>]*><svg[^>]*viewBox="0 0 80 80"[^>]*aria-hidden="true"[\s\S]*?<span>SafeImageTools<\/span>/);
 const homepageMarkdown = read("agent-markdown/index.md");
 assert.match(homepageMarkdown, /^---\ntitle: "Free Online Image Editor – Resize, Compress & Convert"/);
 assert.match(homepageMarkdown, /^# Free online image editor — resize, compress and convert images$/m);
@@ -307,10 +306,10 @@ assert.ok(homepage.includes('<meta property="og:image" content="' + expectedSite
 assert.match(homepage, /<meta property="og:image:width" content="1200"/);
 assert.match(homepage, /<meta property="og:image:height" content="630"/);
 assert.match(homepage, /<meta name="twitter:card" content="summary_large_image"/);
-assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest\?v=2"/);
-assert.match(homepage, /<link rel="icon" type="image\/svg\+xml" href="\/brand\/safeimagetools-icon\.svg\?v=2"/);
-assert.match(homepage, /<link rel="icon" type="image\/x-icon" href="\/favicon\.ico\?v=2" sizes="16x16 32x32 48x48"/);
-assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=2"/);
+assert.match(homepage, /<link rel="manifest" href="\/site\.webmanifest\?v=3"/);
+assert.match(homepage, /<link rel="icon" type="image\/svg\+xml" href="\/brand\/safeimagetools-icon\.svg\?v=3"/);
+assert.match(homepage, /<link rel="icon" type="image\/x-icon" href="\/favicon\.ico\?v=3" sizes="16x16 32x32 48x48"/);
+assert.match(homepage, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=3"/);
 assert.ok(homepage.includes('<link rel="sitemap" href="' + expectedSiteOrigin + '/sitemap.xml"'));
 assert.match(homepage, /"@type":"WebSite"/, "homepage is missing WebSite JSON-LD");
 assert.match(homepage, /"@type":"WebApplication"/, "homepage is missing WebApplication JSON-LD");
@@ -1121,9 +1120,9 @@ assert.equal(manifest.start_url, "/");
 assert.deepEqual(
   manifest.icons.map(({ src, sizes, purpose }) => ({ src, sizes, purpose })),
   [
-    { src: "/icons/pwa-192x192.png?v=2", sizes: "192x192", purpose: "any" },
-    { src: "/icons/pwa-512x512.png?v=2", sizes: "512x512", purpose: "any" },
-    { src: "/icons/pwa-maskable-512x512.png?v=2", sizes: "512x512", purpose: "maskable" },
+    { src: "/icons/pwa-192x192.png?v=3", sizes: "192x192", purpose: "any" },
+    { src: "/icons/pwa-512x512.png?v=3", sizes: "512x512", purpose: "any" },
+    { src: "/icons/pwa-maskable-512x512.png?v=3", sizes: "512x512", purpose: "maskable" },
   ],
 );
 

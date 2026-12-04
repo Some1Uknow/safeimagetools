@@ -3,6 +3,7 @@ import { getCatalogueToolDefinitions } from "../../lib/tools";
 import { bulkTools } from "../../lib/bulk-tools";
 import ToolIcon from "./ToolIcon.astro";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
+import { BrandLockup } from "../../components/BrandLockup";
 import NavAccount from "../../components/auth/NavAccount";
 import { getPageTranslator } from "../../lib/i18n/server";
 import { stripLocale } from "../../lib/i18n/locales";
@@ -39,17 +40,8 @@ const getProVisibility = locale === "en"
 ---
 <nav class="relative z-40 border-b border-[var(--sit-line)] bg-white" aria-label="Primary">
   <div class="mx-auto flex min-h-16 max-w-[1600px] items-center gap-1 px-2 sm:min-h-[72px] sm:gap-6 sm:px-6">
-    <a href={localizedHref("/")} class="flex min-h-11 w-fit shrink-0 items-center justify-center" aria-label="SafeImageTools home">
-      <img
-        src="/brand/safeimagetools-logo-wordmark-480.webp"
-        srcset="/brand/safeimagetools-logo-wordmark-240.webp 240w, /brand/safeimagetools-logo-wordmark-480.webp 480w"
-        sizes="(min-width: 1280px) 240px, (min-width: 640px) 210px, 116px"
-        alt="SafeImageTools"
-        width="480"
-        height="135"
-        decoding="async"
-        class="block h-auto w-[116px] shrink-0 sm:w-[210px] xl:w-[240px]"
-      />
+    <a href={localizedHref("/")} class="flex min-h-11 w-fit shrink-0 items-center justify-center" aria-label="SafeImageTools">
+      <BrandLockup placement="header" />
     </a>
     <div class="flex min-w-0 flex-1 items-center gap-1">
       {primary.map(link => <a href={localizedHref(link.href)} aria-current={pathname === link.href ? "page" : undefined} class:list={["hidden min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm font-semibold transition-colors hover:text-[var(--sit-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4264d8] min-[1440px]:inline-flex", active(link.href,link.family) ? "text-[var(--sit-accent)]" : "text-[var(--sit-ink)]"]}><ToolIcon name={link.family} class="h-5 w-5 shrink-0" />{tx(link.label)}</a>)}

@@ -4,7 +4,7 @@ import { authClient } from "../../lib/auth-client";
 import { clearBillingState } from "../../lib/billing-state";
 import BillingSummary from "./BillingSummary";
 import PremiumBenefits from "../PremiumBenefits";
-import { BrandWordmark } from "../BrandWordmark";
+import { BrandLockup } from "../BrandLockup";
 import { AccountIcon } from "../icons/AccountIcon";
 import { AccountDashboard, type AccountSection } from "./AccountDashboard";
 
@@ -53,7 +53,7 @@ function errorMessage(error: unknown): string {
 
 function AuthShell({ children, title, intro }: { children: ReactNode; title: string; intro: string }) {
   const content = <div className="mx-auto w-full max-w-md">
-    <a href="/" className="inline-flex min-h-11 items-center"><BrandWordmark className="w-40" alt="SafeImageTools home" /></a>
+    <a href="/" className="inline-flex min-h-11 items-center" aria-label="SafeImageTools"><BrandLockup placement="auth" /></a>
     <h1 className="mt-10 text-3xl font-semibold tracking-tight text-[#172554] sm:text-4xl">{title}</h1>
     <p className="mt-3 text-base leading-7 text-[#5b6472]">{intro}</p>
     {children}

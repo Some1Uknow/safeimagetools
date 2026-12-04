@@ -32,6 +32,7 @@ const navBilling = (userId: string) => ({ data: {
 for (const signedIn of [false, true]) test(`navigation controls do not overlap at supported widths (${signedIn ? "signed in" : "signed out"})`, async ({ page }) => {
   await page.route("**/api/auth/get-session", route => route.fulfill({ json: signedIn ? { user: navUser, session: { id: "nav-session", token: "test", userId: navUser.id, expiresAt: new Date(Date.now() + 86400000).toISOString() } } : null }));
   await page.route("**/api/billing/status", route => route.fulfill({ json: navBilling(navUser.id) }));
+  await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: false } }));
   for (const width of [320, 360, 390, 768, 1280, 1365, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
@@ -99,11 +100,68 @@ test("pricing uses the global navigation without duplicate branding", async ({ p
   await page.goto("/pricing");
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
-  await expect(page.getByRole("link", { name: "SafeImageTools home" })).toHaveCount(1);
-  const wordmark = page.locator('img[src="/brand/safeimagetools-logo-wordmark-480.webp"]');
-  await expect(wordmark).toHaveCount(1);
-  await expect(wordmark).toHaveAttribute("srcset", /safeimagetools-logo-wordmark-240\.webp 240w, \/brand\/safeimagetools-logo-wordmark-480\.webp 480w/);
-  await expect(wordmark).toHaveAttribute("sizes", "(min-width: 1280px) 240px, (min-width: 640px) 210px, 116px");
-  await expect(page.locator('img[src="/brand/safeimagetools-wordmark.svg"]')).toHaveCount(0);
+  const home = page.getByRole("link", { name: "SafeImageTools", exact: true });
+  await expect(home).toHaveCount(1);
+  await expect(home.getByText("SafeImageTools", { exact: true })).toBeVisible();
+  await expect(home.locator('svg[aria-hidden="true"]')).toHaveAttribute("viewBox", "0 0 80 80");
+  await expect(home.locator("img")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to tools" })).toBeVisible();
+});
+
+test("brand lockup scales with its text and fits the navigation", async ({ page }) => {
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: null }));
+  await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: false } }));
+  for (const width of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const [path, placements] of [
+      ["/", ["header", "footer"]],
+      ["/sign-in", ["auth"]],
+      ["/sign-up", ["auth"]],
+      ["/forgot-password", ["auth"]],
+      ["/reset-password", ["auth"]],
+    ] as const) {
+      await page.goto(path);
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      for (const placement of placements) {
+        const lockup = page.locator(`[data-brand-placement="${placement}"]`);
+        await expect(lockup).toBeVisible();
+        const metrics = await lockup.evaluate(element => {
+          const icon = element.querySelector("svg")!.getBoundingClientRect();
+          const wordmark = element.querySelector("span")!;
+          const text = wordmark.getBoundingClientRect();
+          const style = getComputedStyle(wordmark);
+          return {
+            font: style.fontFamily,
+            loaded: [...document.fonts].some(face => face.family === "Bricolage Grotesque" && face.weight === "700" && face.status === "loaded"),
+            weight: style.fontWeight,
+            color: style.color,
+            whiteSpace: style.whiteSpace,
+            size: Number.parseFloat(style.fontSize),
+            iconWidth: icon.width,
+            iconHeight: icon.height,
+            textHeight: text.height,
+            centerOffset: icon.top + icon.height / 2 - (text.top + text.height / 2),
+          };
+        });
+        expect(metrics.font).toContain("Bricolage Grotesque");
+        expect(metrics.loaded).toBe(true);
+        expect(metrics.weight).toBe("700");
+        expect(metrics.color).toBe("rgb(17, 24, 39)");
+        expect(metrics.whiteSpace).toBe("nowrap");
+        expect(Math.abs(metrics.iconWidth - metrics.size)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.iconHeight - metrics.size)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.textHeight - metrics.iconHeight)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.centerOffset)).toBeLessThan(0.03);
+      }
+      if (path === "/") {
+        const nav = page.getByRole("navigation", { name: "Primary" });
+        const brand = (await nav.locator(".brand-lockup").boundingBox())!;
+        const tools = (await nav.locator("[data-tools-navigation] summary").boundingBox())!;
+        const more = (await nav.locator("[data-secondary-navigation] > summary").boundingBox())!;
+        expect(brand.x + brand.width).toBeLessThanOrEqual(tools.x);
+        expect(more.x + more.width).toBeLessThanOrEqual(width);
+      }
+    }
+  }
 });

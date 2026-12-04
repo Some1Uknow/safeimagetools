@@ -107,23 +107,13 @@ test("wordmark artwork is centered and batch tools are easy to find", async ({ p
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Login", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", {name:"SafeImageTools home"}).locator("img")).toHaveCount(1);
-  const centerOffset = await nav.locator('img[src="/brand/safeimagetools-logo-wordmark-480.webp"]').evaluate(async image => {
-    const img = image as HTMLImageElement;
-    await img.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext("2d")!; ctx.drawImage(img, 0, 0);
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    let first = canvas.height, last = 0;
-    for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
-      const i = (y * canvas.width + x) * 4;
-      if (pixels[i + 3] > 20 && Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) < 235) { first = Math.min(first, y); last = Math.max(last, y); }
-    }
-    const box = img.getBoundingClientRect(), nav = img.closest("nav")!.getBoundingClientRect();
-    return Math.abs(box.y + (first + last) / 2 * box.width / canvas.width - (nav.y + nav.height / 2));
+  const brand = nav.getByRole("link", { name: "SafeImageTools", exact: true });
+  const centerOffset = await brand.locator(".brand-lockup").evaluate(lockup => {
+    const icon = lockup.querySelector("svg")!.getBoundingClientRect();
+    const text = lockup.querySelector("span")!.getBoundingClientRect();
+    return icon.top + icon.height / 2 - (text.top + text.height / 2);
   });
-  expect(centerOffset).toBeLessThan(1.5);
+  expect(Math.abs(centerOffset)).toBeLessThan(1.5);
   await nav.getByLabel("Browse image tools").click();
   for (const route of ["batch-resize", "bulk-background-remover"]) {
     await expect(nav.locator(`a[href="/${route}"]`)).toBeVisible();

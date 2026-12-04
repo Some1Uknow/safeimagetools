@@ -72,8 +72,20 @@ async function renderIconBuffer(
     .toBuffer();
 }
 
-async function writeIcon(size, destination, scale = 0.98, canvasBackground) {
-  await writeFile(destination, await renderIconBuffer(size, scale, canvasBackground));
+const iconSvg = await readFile(iconSvgPath);
+
+async function renderAppIcon(size, scale = 1, background = { r: 0, g: 0, b: 0, alpha: 0 }) {
+  const markSize = Math.round(size * scale);
+  const offset = Math.floor((size - markSize) / 2);
+  const mark = await sharp(iconSvg).resize(markSize, markSize).png().toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 4, background } })
+    .composite([{ input: mark, left: offset, top: offset }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
+
+async function writeIcon(size, destination, scale, background) {
+  await writeFile(destination, await renderAppIcon(size, scale, background));
 }
 
 function createIco(frames) {
@@ -104,15 +116,10 @@ await mkdir(path.join(root, "plugins", "safeimagetools-chatgpt", "assets"), { re
 const wordmarkPath = path.join(brandDir, "safeimagetools-wordmark.png");
 await sharp(wordmarkSvgPath).png({ compressionLevel: 9 }).toFile(wordmarkPath);
 await copyFile(wordmarkPath, path.join(brandDir, "iluvimage-wordmark.png"));
-await writeFile(compactLogoPath, await renderIconBuffer(192));
+await writeFile(compactLogoPath, await renderAppIcon(192));
 
 const logoForSvg = await renderIconBuffer(256);
 const logoDataUri = `data:image/png;base64,${logoForSvg.toString("base64")}`;
-await writeFile(
-  iconSvgPath,
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="SafeImageTools image mark"><image href="${logoDataUri}" width="256" height="256" preserveAspectRatio="xMidYMid meet"/></svg>\n`,
-);
-
 const socialSvg = await readFile(socialSvgPath, "utf8");
 const logoReference = 'href="/safeimagetools-logo.png"';
 if (!socialSvg.includes(logoReference)) {
@@ -138,8 +145,8 @@ await Promise.all([
 ]);
 
 const faviconFrames = await Promise.all(
-  [16, 32, 48].map(async (size) => ({ size, png: await renderIconBuffer(size) })),
+  [16, 32, 48].map(async (size) => ({ size, png: await renderAppIcon(size) })),
 );
 await writeFile(path.join(publicDir, "favicon.ico"), createIco(faviconFrames));
 
-console.log("Generated SafeImageTools assets from public/safeimagetools-logo.png.");
+console.log("Generated SafeImageTools brand assets.");

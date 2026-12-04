@@ -1,7 +1,7 @@
 ---
 import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
 import { bulkTools } from "../../lib/bulk-tools";
-import { BrandWordmark } from "../../components/BrandWordmark";
+import { BrandLockup } from "../../components/BrandLockup";
 import { getPageTranslator } from "../../lib/i18n/server";
 import { englishOnlySuffix, localizeHref } from "../../lib/i18n/routes";
 
@@ -23,8 +23,8 @@ const localizedHref = (href: string) => localizeHref(href, locale);
   <div class:list={["mx-auto max-w-7xl px-4 sm:px-6", compact ? "py-5" : "py-14 sm:py-16"]}>
     {!compact && <div class="grid gap-12 lg:grid-cols-[minmax(220px,0.85fr)_minmax(0,2.15fr)] lg:gap-16">
       <section>
-        <a href={localizedHref("/")} class="inline-flex items-center" aria-label="SafeImageTools home">
-          <BrandWordmark />
+        <a href={localizedHref("/")} class="inline-flex items-center" aria-label="SafeImageTools">
+          <BrandLockup placement="footer" />
         </a>
         <script is:inline async type="text/javascript" src="https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js"></script>
         <div

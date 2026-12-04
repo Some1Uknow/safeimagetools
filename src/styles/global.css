@@ -8,6 +8,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url('/fonts/bricolage-grotesque-700-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
 :root {
   --sit-ink: #241b35;
   --sit-muted: #625d6c;
@@ -42,9 +50,35 @@ body {
   font-family: "SIT Jakarta", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Crop only the PNG's transparent padding; center the visible artwork, not its canvas. */
-.brand-wordmark { display: block; aspect-ratio: 508 / 76; flex-shrink: 0; }
-.brand-wordmark img { display: block; width: 100%; max-width: none; height: auto; }
+.brand-lockup {
+  --brand-size: clamp(20px, 3vw, 28px);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.28em;
+  color: #111827;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: var(--brand-size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.brand-lockup[data-brand-placement="header"] {
+  --brand-size: clamp(18px, 2.4vw, 22px);
+}
+
+/* Reserve the wordmark's advance width while the preloaded font resolves. */
+.brand-lockup > span {
+  inline-size: 7.7em;
+}
+
+.brand-lockup > svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
 
 *,
 *::before,
