@@ -69,6 +69,12 @@ body {
   --brand-size: clamp(18px, 2.4vw, 22px);
 }
 
+@media (max-width: 374px) {
+  .brand-lockup[data-brand-placement="header"] {
+    --brand-size: clamp(14px, 4.5vw, 18px);
+  }
+}
+
 /* Reserve the wordmark's advance width while the preloaded font resolves. */
 .brand-lockup > span {
   inline-size: 7.7em;
@@ -130,6 +136,27 @@ input, textarea { caret-color: #4264d8; }
   text-decoration: none;
   box-shadow: 0 1px 0 rgba(86, 48, 170, 0.04);
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+@media (max-width: 419px) {
+  .sit-nav-credit-badge {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+
+  .sit-nav-credit-badge > .sit-nav-credit-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 374px) {
+  .sit-nav-credit-badge > .sit-nav-credit-coin {
+    display: none;
+  }
 }
 
 .sit-nav-credit-badge:hover {

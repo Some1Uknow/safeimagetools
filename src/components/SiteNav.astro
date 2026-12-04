@@ -39,7 +39,7 @@ const getProVisibility = locale === "en"
   : "hidden min-[900px]:inline-flex min-[1440px]:hidden min-[1600px]:inline-flex";
 ---
 <nav class="relative z-40 border-b border-[var(--sit-line)] bg-white" aria-label="Primary">
-  <div class="mx-auto flex min-h-16 max-w-[1600px] items-center gap-1 px-2 sm:min-h-[72px] sm:gap-6 sm:px-6">
+  <div class="mx-auto flex min-h-16 max-w-[1600px] items-center gap-1 px-2 max-[360px]:gap-0.5 sm:min-h-[72px] sm:gap-6 sm:px-6">
     <a href={localizedHref("/")} class="flex min-h-11 w-fit shrink-0 items-center justify-center" aria-label="SafeImageTools">
       <BrandLockup placement="header" />
     </a>

@@ -32,8 +32,7 @@ const navBilling = (userId: string) => ({ data: {
 for (const signedIn of [false, true]) test(`navigation controls do not overlap at supported widths (${signedIn ? "signed in" : "signed out"})`, async ({ page }) => {
   await page.route("**/api/auth/get-session", route => route.fulfill({ json: signedIn ? { user: navUser, session: { id: "nav-session", token: "test", userId: navUser.id, expiresAt: new Date(Date.now() + 86400000).toISOString() } } : null }));
   await page.route("**/api/billing/status", route => route.fulfill({ json: navBilling(navUser.id) }));
-  await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: false } }));
-  for (const width of [320, 360, 390, 768, 1280, 1365, 1440]) {
+  for (const width of [320, 360, 375, 390, 768, 1280, 1365, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Primary" });

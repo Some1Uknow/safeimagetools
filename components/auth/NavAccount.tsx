@@ -45,7 +45,7 @@ export default function NavAccount({ locale }: NavAccountProps) {
       className="sit-nav-credit-badge">
       <span className="sit-nav-credit-count">{exactBalance}</span>
       <span className="sit-nav-credit-coin" aria-hidden="true">🪙</span>
-      <span>Credits{enSuffix}</span>
+      <span className="sit-nav-credit-label">Credits{enSuffix}</span>
     </a>}
     {account}
   </div>;
