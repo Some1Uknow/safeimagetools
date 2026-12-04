@@ -225,6 +225,11 @@ body:has(.preview-sidebar-drawer[open]) { overflow: hidden; }
     padding-inline-start: var(--preview-sidebar-width);
   }
 
+  body:has(.preview-sidebar):not([data-preview-sidebar-collapsed]) :is([data-workflow-stage="edit"], [data-workflow-stage="result"], [data-tool-active="true"]) {
+    inset-inline-start: var(--preview-sidebar-width);
+    width: auto;
+  }
+
   .preview-sidebar {
     display: flex;
     position: fixed;
