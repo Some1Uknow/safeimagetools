@@ -3,6 +3,7 @@ import frStatic from "./fr/static.json";
 import frEditor from "./fr/editor.json";
 
 export const sourceMessages = {
+  "batch.allowance": "The first {free} eligible JPG, PNG, or WebP images per batch are free. With a verified account and enough credits, you can process up to {max} files within the tool’s limits.",
   "language.choose": "Choose language",
   "language.dismiss": "Dismiss",
   "language.suggestion": "Switch to {language}",
@@ -15,6 +16,7 @@ export type MessageValues = Record<string, string | number | boolean | Date>;
 
 const translations: Record<string, Partial<Record<MessageId, string>>> = {
   fr: {
+    "batch.allowance": "Les {free} premières images JPG, PNG ou WebP admissibles de chaque lot sont gratuites. Avec un compte vérifié et assez de crédits, vous pouvez traiter jusqu’à {max} fichiers dans les limites de l’outil.",
     "language.choose": "Choisir la langue",
     "language.dismiss": "Ignorer",
     "language.suggestion": "Passer à {language}",

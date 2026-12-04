@@ -37,21 +37,19 @@ for (const tool of bulkTools) test(`${tool.slug}: homepage navigation exposes a 
 
 test("Bulk filter includes primary crop and watermark cards", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Bulk", exact: true }).click();
   for (const route of ["/bulk-crop", "/bulk-watermark"]) {
-    await expect(page.locator(`[data-catalogue-tool="${route}"]`)).toBeVisible();
+    const card = page.locator(`[data-catalogue-tool="${route}"]`);
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toBeVisible();
   }
-  await expect(page.locator('[data-catalogue-tool="/crop-image"]')).toBeHidden();
 });
 
 test("single-image watermark is discoverable from the homepage", async ({ page }) => {
   await page.goto("/");
   const single = page.locator('[data-catalogue-tool="/watermark-image"]');
+  await single.scrollIntoViewIfNeeded();
   await expect(single).toBeVisible();
   await expect(single).toContainText("Add a Watermark to Photos Online");
-
-  await page.getByRole("button", { name: "Watermark", exact: true }).click();
-  await expect(single).toBeVisible();
   await expect(page.locator('[data-catalogue-tool="/bulk-watermark"]')).toBeVisible();
 
   await single.click();
@@ -62,17 +60,16 @@ test("single-image watermark is discoverable from the homepage", async ({ page }
 
 test("utility thumbnails decode responsive images and retain lazy WebP fallbacks", async ({ page }) => {
   const entries = [
-    ["Crop", "bulk-crop"], ["Convert", "image-to-avif"], ["Privacy", "blur-face"],
-    ["Resize", "resize-pixels-kb"], ["Compress", "signature-resizer"], ["Editor", "combine-images"],
-    ["Resize", "resize-cm-mm"], ["Crop", "circle-crop"], ["Crop", "photo-collage"],
-    ["Watermark", "watermark-image"], ["Watermark", "bulk-watermark"], ["Documents", "image-to-pdf"],
-    ["Documents", "pdf-to-image"], ["Developer", "favicon-generator"], ["Developer", "og-image-generator"],
-    ["Developer", "image-to-base64"], ["GIF & animation", "gif-maker"], ["GIF & animation", "video-to-gif"],
-    ["GIF & animation", "compress-gif"],
+    "bulk-crop", "image-to-avif", "blur-face",
+    "resize-pixels-kb", "signature-resizer", "combine-images",
+    "resize-cm-mm", "circle-crop", "photo-collage",
+    "watermark-image", "bulk-watermark", "image-to-pdf",
+    "pdf-to-image", "favicon-generator", "og-image-generator",
+    "image-to-base64", "gif-maker", "video-to-gif",
+    "compress-gif",
   ] as const;
   await page.goto("/");
-  for (const [family, slug] of entries) {
-    await page.getByRole("button", { name: family, exact: true }).click();
+  for (const slug of entries) {
     const card = page.locator(`[data-catalogue-tool="/${slug}"]`);
     await expect(card).toBeVisible();
     await card.scrollIntoViewIfNeeded();
@@ -100,7 +97,6 @@ test("utility thumbnails decode responsive images and retain lazy WebP fallbacks
 
   // Emulate a browser that cannot select the AVIF source and exercise the real
   // img/srcset fallback instead of assuming its declared URL will decode.
-  await page.getByRole("button", { name: "Documents", exact: true }).click();
   const pdfCard = page.locator('[data-catalogue-tool="/image-to-pdf"]');
   await pdfCard.scrollIntoViewIfNeeded();
   await pdfCard.locator("source").evaluate(source => source.remove());

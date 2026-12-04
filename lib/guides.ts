@@ -2,6 +2,7 @@ import guideArticles from "./guide-articles.json";
 
 export interface GuideDefinition {
   slug: string;
+  updated?: string;
   title: string;
   seoTitle: string;
   description: string;
@@ -70,6 +71,12 @@ const competitorGuideSlugs = new Set([
 export function getGuidesForTool(slug: string): readonly GuideDefinition[] {
   const matches = guideArticles.filter((guide) => guide.relatedTools.includes(slug));
   const selected = matches.slice(0, 3);
+  const batchComparison = slug === "batch-resize" || slug === "batch-compress"
+    ? matches.find((guide) => guide.slug === "safeimagetools-vs-tinypng-iloveimg-squoosh")
+    : undefined;
+  if (batchComparison && !selected.includes(batchComparison)) {
+    return [...selected.slice(0, 2), batchComparison];
+  }
   const inbound = matches.find(
     (guide) =>
       competitorGuideSlugs.has(guide.slug) &&

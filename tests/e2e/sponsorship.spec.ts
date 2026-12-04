@@ -136,7 +136,7 @@ test('homepage popup presents the ad form and keeps traffic optional',async({pag
  await page.route('**/api/sponsorship/home-slots',route=>route.fulfill({json:{ads:[],slots:freeHomeSlots}}));
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:publicSnapshot}));
  await page.goto('/');
- const trigger=page.getByRole('button',{name:'Sponsor position 1',exact:true});await trigger.click();
+ const trigger=page.getByRole('button',{name:/^Sponsor position 1(?: · Your logo here)?$/});await trigger.click();
  const popup=page.getByRole('dialog');await expect(popup).toBeVisible();
  await expect(popup.getByRole('heading',{name:'Sponsor a position'})).toBeVisible();
  await expect(popup.getByLabel('Website link')).toBeVisible();
@@ -259,7 +259,7 @@ test('homepage distinguishes reservations, paid verification and safe published 
  await page.route('**/api/sponsorship/impression',route=>route.fulfill({json:{counted:true}}));
  await page.goto('/');
  await expect(page.getByRole('note',{name:'Sponsor position 1 is reserved'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Sponsor position 1',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:/^Sponsor position 1(?: · Your logo here)?$/})).toHaveCount(0);
  const reserved=page.getByRole('note',{name:'Sponsor position 1 is reserved'});
  await expect(reserved).toHaveCSS('background-image','none');
  const approvedTile=page.getByRole('button',{name:'Approved Sponsor (sponsor, opens in a new tab)',exact:true});
@@ -276,7 +276,7 @@ test('homepage distinguishes reservations, paid verification and safe published 
  await expect(page.locator('.home-sponsor-box.is-verifying img')).toHaveCount(0);
  await expect(page.getByRole('note',{name:'Sponsor position 4 is reserved'})).toBeVisible();
  await expect(page.getByRole('note',{name:'Sponsor position 5 is reserved'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Sponsor position 3',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:/^Sponsor position 3(?: · Your logo here)?$/})).toHaveCount(0);
  expect(assets).toBe(1);
  for(const width of [1440,1024,768,390,320]){
   await page.setViewportSize({width,height:800});
@@ -359,7 +359,7 @@ test('signed-in advertisers preserve square banner edges before hosted test chec
  const sharp=(await import('sharp')).default;
  await page.route('**/api/sponsorship/apply',route=>{submitted=route.request().postDataJSON();return route.fulfill({json:{checkoutUrl:'https://test.checkout.dodopayments.com/session/popup-test'}});});
  await page.route('https://test.checkout.dodopayments.com/session/popup-test',route=>route.fulfill({body:'Test hosted checkout'}));
- await page.goto('/');await page.getByRole('button',{name:'Sponsor position 1',exact:true}).click();
+ await page.goto('/');await page.getByRole('button',{name:/^Sponsor position 1(?: · Your logo here)?$/}).click();
  const popup=page.getByRole('dialog');
  await expect(popup.getByLabel('Your name')).toHaveValue('');await expect(popup.getByLabel('Contact email')).toHaveValue('');
  await popup.getByLabel('Product name').fill('Acme Compressor');

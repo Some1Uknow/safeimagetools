@@ -1,0 +1,169 @@
+---
+import { bulkTools } from "../../lib/bulk-tools";
+import { BrandLockup } from "../../components/BrandLockup";
+import { getCatalogueToolDefinitions, getToolFamilyDefinitions } from "../../lib/tools";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
+import { publicSponsorshipReleaseEnabled } from "../../lib/sponsorship-policy";
+import { stripLocale } from "../../lib/i18n/locales";
+import ToolIcon from "./ToolIcon.astro";
+import "../styles/sidebar-preview.css";
+
+const { locale, tx } = getPageTranslator(Astro.url);
+const href = (path: string) => localizeHref(path, locale);
+const sponsorHref = publicSponsorshipReleaseEnabled(import.meta.env.PUBLIC_SPONSORSHIP_RELEASE_ENABLED)
+  ? href("/") + "?sponsor=1"
+  : href("/advertise");
+const current = stripLocale(Astro.url.pathname);
+const tools = getCatalogueToolDefinitions();
+const totalToolCount = new Set([...tools, ...bulkTools].map(tool => tool.slug)).size;
+const toolIcons: Record<string, string> = {
+  "bulk-crop": "crop",
+  "circle-crop": "crop-circle",
+  "photo-collage": "collage",
+  "combine-images": "collage",
+  "square-image": "resize-square",
+  "passport-size-photo": "passport",
+  "passport-photo-maker": "passport",
+  "resize-cm-mm": "ruler",
+  "image-enhancer": "enhance",
+  "redact-image": "redact",
+  "remove-image-metadata": "metadata-remove",
+  "exif-viewer": "metadata-view",
+  "blur-face": "blur-background",
+  "ai-image-detector": "scan-image",
+  "gemini-watermark-remover": "erase",
+  "transparent-background-maker": "remove-background",
+  "white-background-maker": "background",
+  "change-image-background-color": "background",
+  "add-background-to-photo": "background",
+  "image-to-pdf": "document",
+  "jpg-to-pdf": "document",
+  "png-to-pdf": "document",
+  "pdf-to-image": "document-image",
+  "pdf-to-jpg": "document-image",
+  "pdf-to-png": "document-image",
+  "favicon-generator": "favicon",
+  "og-image-generator": "social-image",
+  "image-to-base64": "code",
+  "gif-maker": "film",
+  "video-to-gif": "video",
+  "compress-gif": "compress",
+  "watermark-image": "stamp",
+  "bulk-watermark": "stamp",
+};
+const groups = getToolFamilyDefinitions()
+  .map(family => ({ ...family, entries: tools.filter(tool => tool.family === family.id) }))
+  .filter(family => family.entries.length);
+---
+
+<aside id="preview-tool-sidebar" class="preview-sidebar">
+  <div class="preview-sidebar-heading">
+    <a class="preview-sidebar-brand" href={href("/")} aria-label="SafeImageTools">
+      <BrandLockup placement="header" />
+    </a>
+    <button type="button" class="preview-sidebar-collapse" aria-label={tx("Collapse tool sidebar")} aria-controls="preview-tool-sidebar" aria-expanded="true">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16.5 9l-3 3 3 3"/></svg>
+    </button>
+    <button type="button" class="preview-sidebar-close" aria-label={tx("Close tool sidebar")}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <a class="preview-sidebar-search" href={href("/") + "#tool-catalogue-search"}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2" stroke-linecap="round"/></svg>
+    {tx("Search image tools")}
+  </a>
+  <nav class="preview-sidebar-links" aria-label={tx("Image tools")}>
+    <a href={href("/")} aria-current={current === "/" ? "page" : undefined}>
+      <ToolIcon name="tools" class="size-5 shrink-0" /><span>{tx("All tools")}</span>
+      <span class="preview-sidebar-count">{totalToolCount}</span>
+    </a>
+    <a href={href("/bulk-tools")} aria-current={current === "/bulk-tools" ? "page" : undefined}>
+      <ToolIcon name="batch" class="size-5 shrink-0" /><span>{tx("Bulk tools")}</span>
+      <span class="preview-sidebar-count">{bulkTools.length}</span>
+    </a>
+    <ul class="preview-sidebar-groups">
+      {groups.map(group => (
+        <li>
+          <details open={group.entries.some(tool => current === `/${tool.slug}`)}>
+            <summary>
+              <ToolIcon name={group.id} class="size-5 shrink-0" />
+              <span>{tx(group.label)}</span>
+              <span class="preview-sidebar-count">{group.entries.length}</span>
+              <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m6 3 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <ul>
+              {group.entries.map(tool => (
+                <li>
+                  <a href={href(`/${tool.slug}`)} aria-current={current === `/${tool.slug}` ? "page" : undefined}>
+                    <ToolIcon tool={tool} name={toolIcons[tool.slug]} color="#000" class="size-4 shrink-0" />
+                    <span>{tx(tool.cardTitle)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <div class="preview-sidebar-footer">
+    <a href={href("/guides")}>{tx("Guides")}</a>
+    <a href={sponsorHref}>{tx("Sponsor a slot")}</a>
+  </div>
+</aside>
+
+<dialog class="preview-sidebar-drawer" aria-label={tx("Image tools")}></dialog>
+
+<script>
+  const sidebar = document.querySelector<HTMLElement>("#preview-tool-sidebar");
+  const drawer = document.querySelector<HTMLDialogElement>(".preview-sidebar-drawer");
+  const toggle = document.querySelector<HTMLButtonElement>(".preview-sidebar-toggle");
+  if (sidebar && drawer && toggle) {
+    const desktop = matchMedia("(min-width: 1024px)");
+    const close = sidebar.querySelector<HTMLButtonElement>(".preview-sidebar-close");
+    const collapse = sidebar.querySelector<HTMLButtonElement>(".preview-sidebar-collapse");
+    const syncExpanded = () => {
+      const collapsed = document.body.hasAttribute("data-preview-sidebar-collapsed");
+      sidebar.inert = desktop.matches && collapsed;
+      toggle.setAttribute("aria-expanded", String(desktop.matches ? !collapsed : drawer.open));
+      collapse?.setAttribute("aria-expanded", String(!collapsed));
+    };
+
+    toggle.addEventListener("click", () => {
+      if (desktop.matches) {
+        document.body.removeAttribute("data-preview-sidebar-collapsed");
+        syncExpanded();
+        collapse?.focus({ preventScroll: true });
+      } else {
+        if (!drawer.contains(sidebar)) drawer.append(sidebar);
+        drawer.showModal();
+        close?.focus();
+        syncExpanded();
+      }
+    });
+
+    collapse?.addEventListener("click", () => {
+      document.body.setAttribute("data-preview-sidebar-collapsed", "");
+      syncExpanded();
+      toggle.focus();
+    });
+
+    close?.addEventListener("click", () => drawer.close());
+    drawer.addEventListener("click", event => {
+      if (event.target === drawer) drawer.close();
+      if (event.target instanceof Element && event.target.closest("a")) drawer.close();
+    });
+    drawer.addEventListener("close", () => {
+      syncExpanded();
+    });
+    desktop.addEventListener("change", () => {
+      if (desktop.matches && drawer.contains(sidebar)) {
+        if (drawer.open) drawer.close();
+        drawer.before(sidebar);
+      }
+      syncExpanded();
+    });
+    syncExpanded();
+  }
+</script>

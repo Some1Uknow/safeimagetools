@@ -2,6 +2,8 @@ import type { APIRoute } from "astro";
 import { getCatalogueToolDefinitions } from "../../lib/tools";
 import { getGuideDefinitions } from "../../lib/guides";
 
+import { CREDIT_PACKS, formatOfferPrice, PREMIUM_MONTHLY_CREDITS } from "../../lib/premium-pricing";
+
 export const prerender = true;
 
 const policyLinks = [
@@ -32,7 +34,7 @@ export const GET: APIRoute = ({ site }) => {
   const lines = [
     "# SafeImageTools",
     "",
-    "SafeImageTools has free online image editing tools. Most tools process images on your device. Background removal and blur upload supported photos securely for processing on the server under a 24-hour retention and deletion policy. Related background workflows, including bulk removal, use the same processing path. AI image detection can upload an image for in-memory processing without saving it, with a browser fallback. The optional ChatGPT MCP connection processes temporary attachments on a server.",
+    "SafeImageTools is a free online image toolkit from Sekora Studios for resizing, compressing, converting, and editing photos. Most tools process images on your device. Background removal and blur upload supported photos securely for processing on the server under a 24-hour retention and deletion policy. Related background workflows, including bulk removal, use the same processing path. AI image detection can upload an image for in-memory processing without saving it, with a browser fallback. The optional ChatGPT MCP connection processes temporary attachments on a server.",
     "",
     "## Operator and support",
     "",
@@ -73,6 +75,12 @@ export const GET: APIRoute = ({ site }) => {
     "",
     "- Use a focused tool URL when the required task is known; use the full editor when several supported edits are needed in one session.",
     "- Use ordinary browser tools when local browser-side processing is preferred. Background workflows upload images; AI image detection may also use a server. Use the optional ChatGPT MCP connection when a ChatGPT attachment should be transformed server-side and returned with a preview and download link.",
+    "",
+    "## Pricing and credits (USD)",
+    "",
+    `- Monthly Premium is ${formatOfferPrice("monthly")} per month and Yearly Premium is ${formatOfferPrice("yearly")} per year. Both provide ${PREMIUM_MONTHLY_CREDITS} credits each month. Unused subscription credits do not roll over.`,
+    `- Starter provides ${CREDIT_PACKS.starter.credits} credits for ${formatOfferPrice("starter")}. Max provides ${CREDIT_PACKS.max.credits} credits for ${formatOfferPrice("max")}. Both are one-time purchases and these credits never expire.`,
+    `- [Pricing and credit rules](${absoluteUrl("/pricing")})`,
     "",
     "## Privacy and processing",
     "",

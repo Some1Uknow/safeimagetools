@@ -7,17 +7,23 @@ import { BatchProcessor } from "./BatchProcessor";
 import { getGuidesForTool } from "../../lib/guides";
 import { getPageTranslator } from "../../lib/i18n/server";
 import { localizeHref } from "../../lib/i18n/routes";
+import { FREE_BATCH_MAX_FILES, PREMIUM_BATCH_MAX_FILES } from "../../lib/batch/limits";
 import type { BatchTask } from "../../lib/batch/types";
 
 interface Props {
-  task: BatchTask;
+  task: Extract<BatchTask, "compress" | "resize" | "convert">;
   title: string;
   h1: string;
   intro: string;
 }
 
 const { task, title, h1, intro } = Astro.props;
-const { locale, tx } = getPageTranslator(Astro.url);
+const { locale, t, tx } = getPageTranslator(Astro.url);
+const processingNotice = {
+  compress: "Your images are compressed in your browser.",
+  resize: "Your images are resized in your browser.",
+  convert: "Your images are converted in your browser.",
+}[task];
 const guides = getGuidesForTool(`batch-${task}`);
 ---
 
@@ -38,6 +44,11 @@ const guides = getGuidesForTool(`batch-${task}`);
   </header>
 
   <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={tx(`${title} tool`)}>
+    <p class="mb-3 text-sm leading-6 text-[var(--sit-muted)]">
+      {tx(processingNotice)} {t("batch.allowance", { free: FREE_BATCH_MAX_FILES, max: PREMIUM_BATCH_MAX_FILES })}
+      {task === "convert" && tx(" Each successful HEIC or HEIF conversion uses one credit.")}
+      <a href={localizeHref("/pricing", locale)} class="underline underline-offset-2">{tx("See pricing and credit rules")}</a>.
+    </p>
     <div class="sit-workspace">
       <BatchProcessor task={task} locale={locale} client:load />
     </div>

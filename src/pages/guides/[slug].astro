@@ -119,6 +119,19 @@ function guideBlocks(blocks: readonly unknown[], where: string): GuideBlock[] {
       <ol class="mt-3 list-decimal space-y-3 pl-5">{guide.steps.map((step) => <li>{tx(step)}</li>)}</ol>
     </section>}
     {guide.slug === "how-to-compress-an-image-to-100kb" && <GuideWorkedExample kind="compression" />}
+    {guide.slug === "safeimagetools-vs-tinypng-iloveimg-squoosh" && <section>
+      <h2 class="text-xl font-semibold text-[#1e211e]">{tx("Resize 50 images in one batch")}</h2>
+      <p class="mt-3">{tx("Choose 50 JPEGs in Batch Resize, set a maximum width of 480 pixels, and allow enough height to preserve their proportions. Review the 45-credit estimate, confirm, then download the ZIP. This demonstration uses a simulated credit wallet.")}</p>
+      <video class="mt-4 h-auto w-full" width="1440" height="960" controls playsinline preload="none">
+        <source src="/examples/batch/resize-50.webm" type="video/webm" />
+        <track kind="captions" src="/examples/batch/resize-50-en.vtt" srclang="en" label="English" default={locale === "en"} />
+        <track kind="captions" src="/examples/batch/resize-50-fr.vtt" srclang="fr" label="Français" default={locale === "fr"} />
+      </video>
+      <ul class="mt-4 space-y-2">
+        <li><a href="/examples/batch/resize-50-inputs.zip" class="underline underline-offset-4">{tx("Download the 50 input JPEGs (ZIP)")}</a></li>
+        <li><a href={localizeHref("/about", locale)} class="underline underline-offset-4">{tx("Find the benchmark script in the project source")}</a></li>
+      </ul>
+    </section>}
     {"commands" in guide && guide.commands?.map((command) => <figure>
       <figcaption class="mb-2 text-sm">{tx(command.label)}</figcaption>
       <pre class="overflow-x-auto bg-[#f6f6f3] p-4 text-sm"><code>{command.code}</code></pre>

@@ -1,23 +1,23 @@
 import { test, expect } from "./helpers";
 
 test("compact navigation links only to available tools and closes with Escape", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
   const box = await nav.boundingBox();
-  const minimumHeight = page.viewportSize()!.width < 640 ? 64 : 72;
-  expect(box!.height).toBeGreaterThanOrEqual(minimumHeight);
-  expect(box!.height).toBeLessThanOrEqual(minimumHeight + 2);
-  const summary = nav.locator("summary");
-  await summary.click();
-  await expect(nav.locator("details")).toHaveAttribute("open", "");
-  for (const link of await nav.locator("details a").all()) {
+  expect(box!.height).toBeGreaterThanOrEqual(77);
+  expect(box!.height).toBeLessThanOrEqual(79);
+  const toggle = nav.getByLabel("Toggle tool sidebar");
+  await toggle.click();
+  const drawer = page.locator(".preview-sidebar-drawer");
+  await expect(drawer).toHaveAttribute("open", "");
+  for (const link of await page.locator("#preview-tool-sidebar a").all()) {
     const href = await link.getAttribute("href");
     const response = await page.request.get(href!);
     expect(response.status(), href!).toBe(200);
   }
   await page.keyboard.press("Escape");
-  await expect(nav.locator("details")).not.toHaveAttribute("open", "");
-  await expect(summary).toBeFocused();
+  await expect(drawer).not.toHaveAttribute("open", "");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -32,7 +32,7 @@ const navBilling = (userId: string) => ({ data: {
 for (const signedIn of [false, true]) test(`navigation controls do not overlap at supported widths (${signedIn ? "signed in" : "signed out"})`, async ({ page }) => {
   await page.route("**/api/auth/get-session", route => route.fulfill({ json: signedIn ? { user: navUser, session: { id: "nav-session", token: "test", userId: navUser.id, expiresAt: new Date(Date.now() + 86400000).toISOString() } } : null }));
   await page.route("**/api/billing/status", route => route.fulfill({ json: navBilling(navUser.id) }));
-  for (const width of [320, 360, 390, 768, 1280, 1365, 1440]) {
+  for (const width of [320, 360, 375, 390, 768, 1280, 1365, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Primary" });
@@ -43,20 +43,22 @@ for (const signedIn of [false, true]) test(`navigation controls do not overlap a
       await expect(credits).toBeVisible();
       await expect(credits).toHaveAttribute("href", "/account#premium");
       await expect(credits).toHaveAttribute("aria-label", "112 Credits");
+      const creditsBox = (await credits.boundingBox())!;
+      const accountBox = (await account.boundingBox())!;
+      expect(creditsBox.x + creditsBox.width, `credits/account overlap at ${width}px`).toBeLessThanOrEqual(accountBox.x + 1);
     } else {
       await expect(credits).toHaveCount(0);
     }
-    const summary = nav.getByLabel("Browse image tools");
-    const menuBox = (await summary.boundingBox())!, accountBox = (await account.boundingBox())!;
-    if (signedIn) {
-      const creditsBox = (await credits.boundingBox())!;
-      expect(menuBox.x + menuBox.width, `menu/credits overlap at ${width}px`).toBeLessThanOrEqual(creditsBox.x + 1);
-      expect(creditsBox.x + creditsBox.width, `credits/account overlap at ${width}px`).toBeLessThanOrEqual(accountBox.x + 1);
+    if (width >= 1024) {
+      // The persistent tool sidebar replaces the compact tools menu at desktop widths.
+      await expect(page.locator("#preview-tool-sidebar")).toBeVisible();
+    } else {
+      await nav.getByLabel("Toggle tool sidebar").click();
+      const drawer = page.locator(".preview-sidebar-drawer");
+      await expect(drawer).toHaveAttribute("open", "");
+      await page.keyboard.press("Escape");
+      await expect(drawer).not.toHaveAttribute("open", "");
     }
-    await summary.click();
-    await expect(nav.locator("details[data-tools-navigation]")).toHaveAttribute("open", "");
-    await page.keyboard.press("Escape");
-    await expect(summary).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
@@ -99,11 +101,72 @@ test("pricing uses the global navigation without duplicate branding", async ({ p
   await page.goto("/pricing");
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
-  await expect(page.getByRole("link", { name: "SafeImageTools home" })).toHaveCount(1);
-  const wordmark = page.locator('img[src="/brand/safeimagetools-logo-wordmark-480.webp"]');
-  await expect(wordmark).toHaveCount(1);
-  await expect(wordmark).toHaveAttribute("srcset", /safeimagetools-logo-wordmark-240\.webp 240w, \/brand\/safeimagetools-logo-wordmark-480\.webp 480w/);
-  await expect(wordmark).toHaveAttribute("sizes", "(min-width: 1280px) 240px, (min-width: 640px) 210px, 116px");
-  await expect(page.locator('img[src="/brand/safeimagetools-wordmark.svg"]')).toHaveCount(0);
+  const home = page.getByRole("link", { name: "SafeImageTools", exact: true });
+  await expect(home).toHaveCount(1);
+  await expect(home.getByText("SafeImageTools", { exact: true })).toBeVisible();
+  await expect(home.locator('svg[aria-hidden="true"]')).toHaveAttribute("viewBox", "0 0 80 80");
+  await expect(home.locator("img")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to tools" })).toBeVisible();
+});
+
+test("brand lockup keeps the icon 20% larger than the text and fits the navigation", async ({ page }) => {
+  await page.route("**/api/auth/get-session", route => route.fulfill({ json: null }));
+  await page.route("**/api/auth/capabilities", route => route.fulfill({ json: { google: false } }));
+  for (const [path, placements] of [
+    ["/", ["header", "footer"]],
+    ["/sign-in", ["auth"]],
+    ["/sign-up", ["auth"]],
+    ["/forgot-password", ["auth"]],
+    ["/reset-password", ["auth"]],
+  ] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      for (const placement of placements) {
+        const lockup = page.locator(`[data-brand-placement="${placement}"]:visible`);
+        await expect(lockup).toBeVisible();
+        const metrics = await lockup.evaluate(element => {
+          const icon = element.querySelector("svg")!.getBoundingClientRect();
+          const wordmark = element.querySelector("span")!;
+          const text = wordmark.getBoundingClientRect();
+          const style = getComputedStyle(wordmark);
+          return {
+            font: style.fontFamily,
+            loaded: [...document.fonts].some(face => face.family === "Bricolage Grotesque" && face.weight === "700" && face.status === "loaded"),
+            weight: style.fontWeight,
+            color: style.color,
+            whiteSpace: style.whiteSpace,
+            size: Number.parseFloat(style.fontSize),
+            iconWidth: icon.width,
+            iconHeight: icon.height,
+            textHeight: text.height,
+            centerOffset: icon.top + icon.height / 2 - (text.top + text.height / 2),
+          };
+        });
+        expect(metrics.font).toContain("Bricolage Grotesque");
+        expect(metrics.loaded).toBe(true);
+        expect(metrics.weight).toBe("700");
+        expect(metrics.color).toBe("rgb(17, 24, 39)");
+        expect(metrics.whiteSpace).toBe("nowrap");
+        expect(Math.abs(metrics.iconWidth - metrics.size * 1.2)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.iconHeight - metrics.size * 1.2)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.textHeight - metrics.size)).toBeLessThan(0.03);
+        expect(Math.abs(metrics.centerOffset)).toBeLessThan(0.03);
+      }
+      if (path === "/") {
+        const nav = page.getByRole("navigation", { name: "Primary" });
+        const brandLocator = nav.locator(".brand-lockup:visible");
+        const brand = (await brandLocator.count()) > 0 ? await brandLocator.boundingBox() : null;
+        const more = (await nav.locator("[data-secondary-navigation] > summary").boundingBox())!;
+        if (brand) expect(brand.x + brand.width).toBeLessThanOrEqual(more.x + 1);
+        if (await nav.locator("[data-tools-navigation] summary").isVisible()) {
+          const tools = (await nav.locator("[data-tools-navigation] summary").boundingBox())!;
+          if (brand) expect(brand.x + brand.width).toBeLessThanOrEqual(tools.x);
+        }
+        expect(more.x + more.width).toBeLessThanOrEqual(width);
+      }
+    }
+  }
 });
