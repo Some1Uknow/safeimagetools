@@ -1078,7 +1078,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
       </div>
     </div>}
 
-    {stage === "result" && <div className="fixed inset-x-0 bottom-0 top-[64px] z-30 flex min-h-0 flex-col overflow-hidden bg-[var(--sit-surface)] sm:top-[72px]">
+    {stage === "result" && <div className="absolute inset-0 z-30 flex min-h-0 flex-col overflow-hidden bg-[var(--sit-surface)]">
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--sit-line)] bg-white px-4 sm:px-6">
         <h1 className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">{resultHeading}</h1>
         <button type="button" onClick={reset} className="border border-[var(--sit-line)] px-3 py-2 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{tx("Choose another file")}</button>
