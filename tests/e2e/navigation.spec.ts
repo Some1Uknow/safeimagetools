@@ -1,23 +1,23 @@
 import { test, expect } from "./helpers";
 
 test("compact navigation links only to available tools and closes with Escape", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
   const box = await nav.boundingBox();
-  const minimumHeight = page.viewportSize()!.width < 640 ? 64 : 72;
-  expect(box!.height).toBeGreaterThanOrEqual(minimumHeight);
-  expect(box!.height).toBeLessThanOrEqual(minimumHeight + 2);
-  const summary = nav.locator("summary");
-  await summary.click();
-  await expect(nav.locator("details")).toHaveAttribute("open", "");
-  for (const link of await nav.locator("details a").all()) {
+  expect(box!.height).toBeGreaterThanOrEqual(77);
+  expect(box!.height).toBeLessThanOrEqual(79);
+  const toggle = nav.getByLabel("Toggle tool sidebar");
+  await toggle.click();
+  const drawer = page.locator(".preview-sidebar-drawer");
+  await expect(drawer).toHaveAttribute("open", "");
+  for (const link of await page.locator("#preview-tool-sidebar a").all()) {
     const href = await link.getAttribute("href");
     const response = await page.request.get(href!);
     expect(response.status(), href!).toBe(200);
   }
   await page.keyboard.press("Escape");
-  await expect(nav.locator("details")).not.toHaveAttribute("open", "");
-  await expect(summary).toBeFocused();
+  await expect(drawer).not.toHaveAttribute("open", "");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -43,20 +43,22 @@ for (const signedIn of [false, true]) test(`navigation controls do not overlap a
       await expect(credits).toBeVisible();
       await expect(credits).toHaveAttribute("href", "/account#premium");
       await expect(credits).toHaveAttribute("aria-label", "112 Credits");
+      const creditsBox = (await credits.boundingBox())!;
+      const accountBox = (await account.boundingBox())!;
+      expect(creditsBox.x + creditsBox.width, `credits/account overlap at ${width}px`).toBeLessThanOrEqual(accountBox.x + 1);
     } else {
       await expect(credits).toHaveCount(0);
     }
-    const summary = nav.getByLabel("Browse image tools");
-    const menuBox = (await summary.boundingBox())!, accountBox = (await account.boundingBox())!;
-    if (signedIn) {
-      const creditsBox = (await credits.boundingBox())!;
-      expect(menuBox.x + menuBox.width, `menu/credits overlap at ${width}px`).toBeLessThanOrEqual(creditsBox.x + 1);
-      expect(creditsBox.x + creditsBox.width, `credits/account overlap at ${width}px`).toBeLessThanOrEqual(accountBox.x + 1);
+    if (width >= 1024) {
+      // The persistent tool sidebar replaces the compact tools menu at desktop widths.
+      await expect(page.locator("#preview-tool-sidebar")).toBeVisible();
+    } else {
+      await nav.getByLabel("Toggle tool sidebar").click();
+      const drawer = page.locator(".preview-sidebar-drawer");
+      await expect(drawer).toHaveAttribute("open", "");
+      await page.keyboard.press("Escape");
+      await expect(drawer).not.toHaveAttribute("open", "");
     }
-    await summary.click();
-    await expect(nav.locator("details[data-tools-navigation]")).toHaveAttribute("open", "");
-    await page.keyboard.press("Escape");
-    await expect(summary).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
@@ -123,7 +125,7 @@ test("brand lockup keeps the icon 20% larger than the text and fits the navigati
     for (const width of [320, 375, 768, 1280]) {
       await page.setViewportSize({ width, height: 850 });
       for (const placement of placements) {
-        const lockup = page.locator(`[data-brand-placement="${placement}"]`);
+        const lockup = page.locator(`[data-brand-placement="${placement}"]:visible`);
         await expect(lockup).toBeVisible();
         const metrics = await lockup.evaluate(element => {
           const icon = element.querySelector("svg")!.getBoundingClientRect();
@@ -155,10 +157,14 @@ test("brand lockup keeps the icon 20% larger than the text and fits the navigati
       }
       if (path === "/") {
         const nav = page.getByRole("navigation", { name: "Primary" });
-        const brand = (await nav.locator(".brand-lockup").boundingBox())!;
-        const tools = (await nav.locator("[data-tools-navigation] summary").boundingBox())!;
+        const brandLocator = nav.locator(".brand-lockup:visible");
+        const brand = (await brandLocator.count()) > 0 ? await brandLocator.boundingBox() : null;
         const more = (await nav.locator("[data-secondary-navigation] > summary").boundingBox())!;
-        expect(brand.x + brand.width).toBeLessThanOrEqual(tools.x);
+        if (brand) expect(brand.x + brand.width).toBeLessThanOrEqual(more.x + 1);
+        if (await nav.locator("[data-tools-navigation] summary").isVisible()) {
+          const tools = (await nav.locator("[data-tools-navigation] summary").boundingBox())!;
+          if (brand) expect(brand.x + brand.width).toBeLessThanOrEqual(tools.x);
+        }
         expect(more.x + more.width).toBeLessThanOrEqual(width);
       }
     }

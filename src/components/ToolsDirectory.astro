@@ -15,6 +15,7 @@ interface Props {
   showResizeLink?: boolean;
 }
 const { showSponsors = false, showResizeLink = false } = Astro.props;
+const sidebarPreview = import.meta.env.PUBLIC_SIDEBAR_PREVIEW !== "false";
 const sponsorshipReleaseEnabled = publicSponsorshipReleaseEnabled(import.meta.env.PUBLIC_SPONSORSHIP_RELEASE_ENABLED);
 const allCatalogueTools = getCatalogueToolDefinitions();
 let catalogueOrder = 0;
@@ -42,8 +43,8 @@ const popularEntries = popularSlugs
 
 <section class="sit-catalogue sit-page-width">
   <div data-tool-catalogue>
-    <h2 class="sr-only">Browse image tools by category</h2>
-    <div class="sit-home-layout">
+    <div class:list={["sit-home-layout", sidebarPreview && showSponsors && "preview-home-layout"]}>
+      <slot name="preview-intro" />
       <div class="sit-home-filters" role="group" aria-label="Filter image tools by category">
       <button
         type="button"
@@ -69,7 +70,15 @@ const popularEntries = popularSlugs
         </button>
       ))}
     </div>
-      {showSponsors && sponsorshipReleaseEnabled && <div class="sit-home-sponsors"><HomeSponsorStrip client:load /></div>}
+      {showSponsors && sponsorshipReleaseEnabled && (
+        <div class:list={["sit-home-sponsors", sidebarPreview && "preview-sponsors"]}>
+          <HomeSponsorStrip railLabels={sidebarPreview ? {
+            heading: tx("Sponsors"),
+            advertise: tx("Advertise here"),
+            empty: tx("Your logo here"),
+          } : undefined} client:load />
+        </div>
+      )}
       <p id="batch-tools" class="mb-7 text-sm leading-6 text-[var(--sit-muted)]">
         Working with multiple images? <a href={localizeHref("/bulk-tools", locale)} class="inline-flex min-h-11 items-center font-semibold text-[var(--sit-link)] underline underline-offset-4">Try bulk tools here <span aria-hidden="true" class="ml-1">→</span></a>
       </p>
@@ -90,6 +99,7 @@ const popularEntries = popularSlugs
         />
       </div>
     </div>
+    <h2 class="sr-only">Browse image tools by category</h2>
 
     <section class="sit-catalogue-group" data-popular-section aria-labelledby="popular-tools-heading">
       <div class="sit-catalogue-group-heading">

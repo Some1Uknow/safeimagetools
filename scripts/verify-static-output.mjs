@@ -277,7 +277,7 @@ for (const route of ["account", "sign-in", "sign-up", "subscribe", "forgot-passw
 }
 assert.match(read("agent-markdown/pricing.md"), /200 credits each month/);
 assert.match(homepage, /<title>Free Online Image Editor – Resize, Compress &amp; Convert<\/title>/);
-assert.match(homepage, /<h1\b[^>]*>Free online image editor — resize, compress and convert images<\/h1>/);
+assert.match(homepage, /<h1\b[^>]*>Free online image editor — (?:<span>)?resize, compress and convert images(?:<\/span>)?<\/h1>/);
 assert.ok(homepage.indexOf("<h1") < homepage.indexOf("<h2"), "homepage H1 must precede section headings in source order");
 assert.match(homepage, /Free everyday image tools with no watermarks/);
 assert.match(homepage, /Are these image tools free\?/);
@@ -829,7 +829,7 @@ for (const { route, file } of pageEntries) {
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-  const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
+  const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]?.replace(/<[^>]+>/g, "").trim();
   const h1Count = [...html.matchAll(/<h1\b/g)].length;
   assert.ok(title, route + " is missing a title");
   assert.ok(description, route + " is missing a meta description");

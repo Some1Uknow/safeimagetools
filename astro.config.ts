@@ -47,6 +47,7 @@ const site = resolveSiteUrl(isProductionBuild);
 validateToolDefinitions();
 
 export default defineConfig({
+  ...(process.env.PUBLIC_SIDEBAR_PREVIEW !== "false" && { devToolbar: { enabled: false } }),
   site,
   output: "static",
   trailingSlash: "never",
