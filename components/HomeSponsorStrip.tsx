@@ -25,7 +25,7 @@ function SponsorTrafficDisclosure(){
   </div>
  </div>;
 }
-export default function HomeSponsorStrip(){
+export default function HomeSponsorStrip({ railLabels }: { railLabels?: { heading: string; advertise: string; empty: string } }){
  const billing=useBillingState();
  const [ads,setAds]=useState<HomeAd[]>([]),[slots,setSlots]=useState<HomeSlot[]>([]),[inventoryState,setInventoryState]=useState<InventoryState>('loading'),[open,setOpen]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
@@ -66,9 +66,16 @@ export default function HomeSponsorStrip(){
  },[open]);
  // Unknown inventory is never presented as available; paid delivery still waits for eligibility.
  if(knownPremium)return null;
+ const openSponsor=(button:HTMLButtonElement)=>{
+  trigger.current=button;
+  setOpen(true);
+ };
  return <section className="home-sponsors" aria-label="Sponsorship positions" data-home-sponsors>
-  <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>6 founding positions · $29.00/month</span></div>
-  <div className="home-sponsors-row" aria-label="Six sponsor positions">{Array.from({length:6},(_,i)=>{
+  {railLabels ? <div className="preview-sponsors-heading">
+   <h2>{railLabels.heading}</h2>
+   <button type="button" aria-haspopup="dialog" onClick={event=>openSponsor(event.currentTarget)}>{railLabels.advertise} <span aria-hidden="true">↗</span></button>
+  </div> : <div className="home-sponsors-heading"><p>Support useful, everyday tools <span>Sponsored</span></p><span>6 founding positions · $29.00/month</span></div>}
+  <div className={railLabels ? "home-sponsors-row preview-sponsor-row" : "home-sponsors-row"} aria-label="Six sponsor positions">{Array.from({length:6},(_,i)=>{
    const position=i+1,ad=ads.find(a=>a.position===position),slot=slots.find(s=>s.position===position);
    if(inventoryState!=='available')return <div className="home-sponsor-box is-inventory-unknown" key={position} role="status" aria-label={`Sponsor position ${position} availability ${inventoryState}`}>
     {inventoryState==='loading'?<span className="home-sponsor-loading-spinner" aria-hidden="true"/>:<span>Unavailable</span>}
@@ -77,7 +84,7 @@ export default function HomeSponsorStrip(){
    if(slot?.state==='verifying')return slot.productName?<div className="home-sponsor-box is-verifying" key={position} role="note" aria-label={`${slot.productName} — URL verification in progress`}><span className="home-sponsor-lettermark" aria-hidden="true">{sponsorLettermark(slot.productName)}</span><span className="home-sponsor-brand" title={slot.productName}>{slot.productName}</span><span className="home-sponsor-verifying"><span className="home-sponsor-verifying-dot" aria-hidden="true"/>Verifying</span></div>:<div className="home-sponsor-box is-reserved" key={position} role="note" aria-label={`Sponsor position ${position} is reserved`}><span>Reserved</span></div>;
    // Occupied inventory is never rendered as a free invitation and never exposes unapproved creative.
    if(slot?.state==='reserved'||slot?.state==='published')return <div className="home-sponsor-box is-reserved" key={position} role="note" aria-label={`Sponsor position ${position} is reserved`}><span>Reserved</span></div>;
-   return <div className="home-sponsor-box" key={position}><button type="button" aria-label={`Sponsor position ${position}`} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setOpen(true);}}><span aria-hidden="true">+</span></button></div>;
+   return <div className="home-sponsor-box" key={position}><button type="button" aria-label={railLabels ? `Sponsor position ${position} · ${railLabels.empty}` : `Sponsor position ${position}`} aria-haspopup="dialog" onClick={event=>openSponsor(event.currentTarget)}><span aria-hidden="true">+</span>{railLabels?.empty}</button></div>;
   })}</div>
   <dialog ref={dialog} className="sponsor-popup" aria-labelledby="sponsor-popup-title" onCancel={e=>{e.preventDefault();setOpen(false);}} onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="sponsor-popup-content"><button type="button" className="sponsor-popup-close" aria-label="Close sponsorship popup" autoFocus onClick={()=>setOpen(false)}>×</button>

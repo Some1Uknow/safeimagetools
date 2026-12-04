@@ -39,6 +39,7 @@ interface Props {
 }
 
 const { tool, homepage = false } = Astro.props;
+const sidebarPreview = import.meta.env.PUBLIC_SIDEBAR_PREVIEW !== "false";
 const { locale, tx } = getPageTranslator(Astro.url);
 const bulkUtilityTask = tool.utilityId === "bulk-crop" ? "crop" : tool.utilityId === "bulk-watermark" ? "watermark" : null;
 
@@ -121,6 +122,7 @@ const renderedSections = homepage
 const localizedHomepageFaqs = homepageFaqs.map(translateFaq);
 const localizedSeoFaqs = toolSeoContent?.faqs?.map(translateFaq);
 const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online") : tx(displayTool.h1);
+const homepageHeadingBreak = renderedH1.indexOf(" — ");
 ---
 
 <main class="sit-tool-page min-h-screen bg-[var(--sit-paper)] text-[var(--sit-ink)]">
@@ -130,16 +132,27 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
       breadcrumbItems={breadcrumbItems}
     />
   )}
-  <SiteNav />
+  <SiteNav>
+    <div slot="preview-context">
+      {sidebarPreview && (homepage ? <span>{tx("All tools")}</span> : <Breadcrumbs items={breadcrumbItems} />)}
+    </div>
+  </SiteNav>
 
   {tool.kind === "directory" ? (
     <>
-      <header class:list={[homepage ? "sit-page-width sit-directory-header" : "mx-auto max-w-7xl border-b border-[var(--sit-line)] px-4 pb-6 pt-4 sm:px-6 sm:pb-8 sm:pt-5"]}>
+      {!(homepage && sidebarPreview) && <header class:list={[homepage ? "sit-page-width sit-directory-header" : "mx-auto max-w-7xl border-b border-[var(--sit-line)] px-4 pb-6 pt-4 sm:px-6 sm:pb-8 sm:pt-5"]}>
         {!homepage && <Breadcrumbs items={breadcrumbItems} />}
         <h1 class="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">{renderedH1}</h1>
         <p class="mt-2 max-w-xl text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={displayTool.intro} /></p>
-      </header>
-      <ToolsDirectory showSponsors={homepage} showResizeLink={homepage && locale === "en"} />
+      </header>}
+      <ToolsDirectory showSponsors={homepage} showResizeLink={homepage && locale === "en"}>
+        {homepage && sidebarPreview && (
+          <header slot="preview-intro" class="preview-home-intro">
+            <h1>{homepageHeadingBreak < 0 ? renderedH1 : <>{renderedH1.slice(0, homepageHeadingBreak + 3)}<span>{renderedH1.slice(homepageHeadingBreak + 3)}</span></>}</h1>
+            <p><FormatText text={displayTool.intro} /></p>
+          </header>
+        )}
+      </ToolsDirectory>
       {homepage && <TrustSignals />}
       <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <ToolContent
@@ -151,7 +164,7 @@ const renderedH1 = tool.slug === "invert-image" ? tx("Invert image colors online
     </>
   ) : (
     <>
-      <header data-tool-intro class="mx-auto max-w-7xl px-4 pb-5 pt-4 sm:px-6 sm:pt-5">
+      <header data-tool-intro data-preview-tool-intro={sidebarPreview || undefined} class="mx-auto max-w-7xl px-4 pb-5 pt-4 sm:px-6 sm:pt-5">
         <Breadcrumbs items={breadcrumbItems} />
         <h1 class="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">{renderedH1}</h1>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]"><FormatText text={displayTool.intro} /></p>

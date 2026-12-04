@@ -1,4 +1,13 @@
 {
+  "Sponsor a slot": "Commanditer un emplacement",
+  "Your logo here": "Votre logo ici",
+  "Advertise here": "Annoncez ici",
+  "Sponsors": "Commanditaires",
+  "Collapse tool sidebar": "Réduire le menu des outils",
+  "Close tool sidebar": "Fermer le menu des outils",
+  "Toggle tool sidebar": "Afficher ou masquer le menu des outils",
+  "Search image tools": "Rechercher des outils image",
+  "Image tools": "Outils image",
   "Ordinary single-image edits on SafeImageTools do not ask you to sign in. Batch Resize, Batch Compress, and Batch Convert process the first five eligible JPG, PNG, or WebP images in each batch free. Each additional successful ordinary image uses one credit. Each successful HEIC batch conversion uses a credit from the first file. A verified account with enough credits can process up to 100 files within tool and browser limits. TinyPNG and iloveimg.com publish their own free limits. Squoosh does not add an account.": "Les retouches individuelles courantes sur SafeImageTools sont accessibles sans compte. Le redimensionnement, la compression et la conversion par lots sont gratuits pour les cinq premières images JPG, PNG ou WebP admissibles de chaque lot. Chaque image supplémentaire traitée avec succès utilise un crédit. Chaque conversion HEIC par lots réussie utilise un crédit dès le premier fichier. Avec un compte vérifié et assez de crédits, vous pouvez traiter jusqu’à 100 fichiers dans les limites de l’outil et du navigateur. TinyPNG et iloveimg.com publient leurs propres limites gratuites. Squoosh ne nécessite pas de compte.",
   "Measured batch results": "Résultats des essais par lots",
   "On December 3, 2026, we ran Batch Resize, Batch Compress and Batch Convert in Chromium 158 on an Apple Silicon Mac. We generated JPEGs from four geometric fixtures, opened each tool, ran it through the browser interface and read the ZIP contents to verify the outputs.": "Le 3 décembre 2026, nous avons testé le redimensionnement, la compression et la conversion par lots dans Chromium 158 sur un Mac Apple Silicon. Nous avons généré des JPEG à partir de quatre illustrations géométriques et vérifié les fichiers contenus dans les archives ZIP exportées.",
