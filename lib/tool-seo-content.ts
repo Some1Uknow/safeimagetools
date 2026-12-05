@@ -2393,6 +2393,58 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       { question: "Is the PDF to PNG conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
     ],
   },
+  "gta-6-wallpaper-maker": {
+    sections: [
+      {
+        heading: "Wallpaper download vs. wallpaper creation",
+        paragraphs: [
+          "Most GTA 6 wallpaper searches are download intent: people want ready-made official artwork saved to their device. This page serves creation intent instead — you already have the best source material, a screenshot you captured yourself, and you want it fitted to your exact screen.",
+          "A 4K capture from a console or PC already contains more detail than a compressed wallpaper downloaded from a fan site, so cropping your own screenshot usually gives a sharper result.",
+        ],
+        links: [
+          { href: "/crop-image-16x9", label: "Crop to 16:9 first" },
+          { href: "/resize-image", label: "General image resizer" },
+        ],
+      },
+      {
+        heading: "Example: a 3840 × 2160 capture for a phone lock screen",
+        paragraphs: [
+          "Open a 3840 × 2160 gameplay capture, set the output to 1080 × 1920, and keep crop to fill. The tool centers on the most detailed area and trims the sides, which is usually the right call for vertical phone wallpapers.",
+          "If your subject sits near an edge, crop the exact area first with the crop step, then resize. That keeps the framing you chose.",
+        ],
+        links: [
+          { href: "/gta-6-thumbnail-maker", label: "Make a YouTube thumbnail instead" },
+          { href: "/remove-image-metadata", label: "Remove screenshot metadata before sharing" },
+        ],
+      },
+    ],
+  },
+  "gta-6-thumbnail-maker": {
+    sections: [
+      {
+        heading: "A workflow built for gameplay screenshots",
+        paragraphs: [
+          "Generic thumbnail makers start from blank canvases and stock templates. This page starts from your capture: the crop is locked to 16:9 the moment your screenshot opens, the text tool is one click away, and the resize step defaults to a YouTube-ready 1920 × 1080.",
+          "Keep the text short and high-contrast. Thumbnails render small on mobile home screens, so a two-to-four word headline over a brightened frame outperforms busy compositions.",
+        ],
+        links: [
+          { href: "/crop-image-16x9", label: "General 16:9 cropper" },
+          { href: "/adjust-image", label: "Color and brightness adjustments" },
+        ],
+      },
+      {
+        heading: "Before you upload to YouTube",
+        paragraphs: [
+          "YouTube currently recommends 3840 × 2160 thumbnails with a minimum width of 640 pixels, JPG or PNG format, a 16:9 ratio, and a 50 MB limit on desktop and mobile. The 2 MB / 1280 × 720 numbers still quoted on many blogs are outdated — verify in YouTube Help before final upload.",
+          "Screenshots can carry metadata. If you plan to share the file itself rather than only upload it, strip it first.",
+        ],
+        links: [
+          { href: "/remove-image-metadata", label: "Remove image metadata" },
+          { href: "/compress-image", label: "Compress large exports" },
+        ],
+      },
+    ],
+  },
 };
 
 export function getToolSeoContent(slug: string): ToolSeoContent | undefined {

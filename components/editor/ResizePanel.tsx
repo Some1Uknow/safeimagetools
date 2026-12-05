@@ -58,6 +58,9 @@ const SOCIAL_PRESET_LABELS: Record<string, string> = {
   "1080 × 1350": "Instagram portrait",
   "1080 × 1920": "Stories and Reels",
   "1920 × 1080": "Widescreen video",
+  "2560 × 1440": "Widescreen monitor",
+  "3440 × 1440": "Ultrawide monitor",
+  "3840 × 2160": "4K monitor",
   "1200 × 628": "Link preview",
 };
 

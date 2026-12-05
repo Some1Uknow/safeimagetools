@@ -33,6 +33,8 @@ const relatedSlugs: Record<string, readonly string[]> = {
   "resize-image-1080x1920": ["resize-image", "crop-image-9x16", "resize-image-1920x1080"],
   "resize-image-1920x1080": ["resize-image", "crop-image-16x9", "resize-image-1080x1920"],
   "resize-image-512x512": ["resize-image", "square-image", "square-image-cropper"],
+  "gta-6-wallpaper-maker": ["resize-image", "crop-image-16x9", "gta-6-thumbnail-maker"],
+  "gta-6-thumbnail-maker": ["gta-6-wallpaper-maker", "crop-image-16x9", "compress-image"],
   "jpg-to-png": ["convert-image", "jpg-to-webp", "compress-image", "png-to-jpg"],
   "png-to-jpg": ["convert-image", "png-to-webp", "compress-image", "jpg-to-png"],
   "jpg-to-webp": ["convert-image", "jpg-to-png", "compress-image", "webp-to-jpg"],

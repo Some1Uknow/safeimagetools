@@ -1039,6 +1039,136 @@ const toolDefinitions: ToolDefinition[] = [
     indexable: false,
   },
   {
+    slug: "gta-6-wallpaper-maker",
+    kind: "task",
+    family: "resize",
+    operation: "resize",
+    title: "GTA 6 Wallpaper Maker from Your Screenshots",
+    seoTitle: "GTA 6 Wallpaper Maker from Your Screenshots | SafeImageTools",
+    cardTitle: "GTA 6 Wallpaper Maker",
+    cardDescription: "Turn your own GTA 6 gameplay screenshots into phone, desktop, and ultrawide wallpapers.",
+    description:
+      "Turn your own GTA 6 gameplay screenshots into wallpapers. Crop for phone, desktop, and ultrawide sizes, keep the whole frame, and export in your browser.",
+    h1: "Make a GTA 6 wallpaper from your own screenshot",
+    intro:
+      "Use your own gameplay screenshot, pick a wallpaper size, and export a crisp wallpaper — no downloads of someone else's art.",
+    uploadHeading: "Choose an image to make a GTA 6 wallpaper",
+    activeTool: "crop",
+    focus: {
+      allowedTools: ["crop", "resize"],
+      continueAfterCrop: true,
+      allowedAspectRatios: ["free", "16:9", "9:16"],
+      resizeMode: "crop",
+      allowedResizeModes: ["crop", "fit"],
+      defaultResizeDimensions: { width: 1920, height: 1080 },
+    },
+    content: {
+      whatItDoes:
+        "Resizes a gameplay screenshot to a wallpaper canvas. Crop to fill keeps the most detailed part of the frame; fit without cropping keeps the entire screenshot and adds padding.",
+      bestFor:
+        "Players who captured their own GTA 6 moments and want a phone lock screen, desktop background, or ultrawide monitor wallpaper at the right resolution.",
+      privacy:
+        "Your screenshot is processed locally in your browser and is not uploaded to a SafeImageTools server.",
+      steps: [
+        "Select a screenshot you captured in-game.",
+        "Optionally crop the exact area first, then choose a preset size or enter custom dimensions. Crop to fill cuts edges; fit preserves the whole frame.",
+        "Check the output preview, then download the wallpaper as PNG, JPG, or WebP.",
+      ],
+      limitations: [
+        "This tool works with your own screenshots. It does not distribute Rockstar Games artwork, logos, or promotional wallpapers.",
+        "Ultrawide crops such as 3440 × 1440 are wider than 16:9, so crop to fill trims more from the top and bottom of a standard screenshot.",
+        "Enlarging a low-resolution capture cannot add detail that the original screenshot did not contain.",
+      ],
+      faqs: [
+        {
+          question: "What size should a GTA 6 wallpaper be?",
+          answer:
+            "Match your screen. Common presets: 1080 × 1920 for phones, 1920 × 1080 for desktop, 2560 × 1440 and 3840 × 2160 for high-resolution monitors, and 3440 × 1440 for ultrawide. Custom dimensions are supported for any screen.",
+        },
+        {
+          question: "Can I download GTA 6 wallpapers here?",
+          answer:
+            "No. This is a maker, not a gallery. You bring your own screenshot and we resize and crop it. SafeImageTools does not host or distribute Rockstar Games artwork.",
+        },
+        {
+          question: "How do I keep the whole screenshot in the wallpaper?",
+          answer:
+            "Choose fit without cropping. The entire frame stays visible and any unused area becomes padding you can set to white, black, transparent, or a custom color.",
+        },
+        {
+          question: "Is SafeImageTools affiliated with Rockstar Games?",
+          answer:
+            "No. SafeImageTools is an independent browser utility. Grand Theft Auto and GTA are trademarks of Take-Two Interactive and Rockstar Games, which does not sponsor or endorse this tool.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gta-6-thumbnail-maker",
+    kind: "editor",
+    family: "crop",
+    operation: "editor",
+    title: "GTA 6 YouTube Thumbnail Maker from Screenshots",
+    seoTitle: "GTA 6 YouTube Thumbnail Maker from Screenshots | SafeImageTools",
+    cardTitle: "GTA 6 Thumbnail Maker",
+    cardDescription: "Turn your own GTA 6 screenshots into 16:9 YouTube thumbnails with text and color edits.",
+    description:
+      "Make a YouTube thumbnail from your own GTA 6 screenshot. Crop to 16:9, add title text, adjust color, resize, and export — all in your browser.",
+    h1: "Make a GTA 6 YouTube thumbnail from your screenshot",
+    intro:
+      "Crop your screenshot to 16:9, add your title text, tune the colors, and export a thumbnail ready for upload.",
+    uploadHeading: "Choose an image for a GTA 6 YouTube thumbnail",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "16:9" },
+    focus: {
+      allowedTools: ["crop", "adjustments", "text", "resize", "export"],
+      allowedAspectRatios: ["16:9"],
+      lockedAspectRatio: "16:9",
+      defaultResizeDimensions: { width: 1920, height: 1080 },
+    },
+    content: {
+      whatItDoes:
+        "Crops your screenshot to a locked 16:9 frame, lets you place a headline with the text tool, adjust brightness, contrast, and color, then resize and export.",
+      bestFor:
+        "YouTubers and clip channels turning their own GTA 6 gameplay captures into click-ready thumbnails without Canva-style templates or stock GTA artwork.",
+      privacy:
+        "Your screenshot is edited locally in your browser and is never uploaded to a SafeImageTools server.",
+      steps: [
+        "Select a screenshot you captured in-game.",
+        "Drag the 16:9 crop frame over the strongest part of the frame and apply it.",
+        "Add your video title as text, adjust brightness, contrast, and saturation, then resize and export as JPG or PNG.",
+      ],
+      limitations: [
+        "The crop frame is locked to 16:9 because YouTube displays custom video thumbnails in that ratio.",
+        "This editor works with your own screenshots. It does not supply Rockstar Games artwork, logos, or ready-made GTA 6 template graphics.",
+      ],
+      faqs: [
+        {
+          question: "What are YouTube's thumbnail requirements?",
+          answer:
+            "YouTube's current guidance for custom video thumbnails: a 16:9 aspect ratio, image formats such as JPG or PNG, a minimum width of 640 pixels, a recommended resolution of 3840 × 2160, and a file-size limit of 50 MB on desktop and mobile uploads. Check YouTube Help for the latest numbers.",
+        },
+        {
+          question: "What size should a GTA 6 thumbnail be?",
+          answer:
+            "16:9 is fixed by the crop. 1920 × 1080 is a safe default that stays sharp on most layouts; enter 3840 × 2160 in the resize step if you want YouTube's recommended resolution.",
+        },
+        {
+          question: "Can I add text to my thumbnail here?",
+          answer:
+            "Yes. The text tool places a headline anywhere on the image, with adjustable font, size, and color, so the thumbnail reads clearly at small sizes.",
+        },
+        {
+          question: "Is this an official GTA 6 tool?",
+          answer:
+            "No. SafeImageTools is an independent utility and is not affiliated with, sponsored, or endorsed by Rockstar Games or Take-Two Interactive. You edit your own screenshots.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
     slug: "tools",
     kind: "directory",
     family: "directory",
