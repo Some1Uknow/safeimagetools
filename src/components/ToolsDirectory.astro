@@ -40,7 +40,7 @@ const popularEntries = popularSlugs
   .map((slug) => catalogueEntries.find((entry) => entry.tool.slug === slug))
   .filter((entry): entry is (typeof catalogueEntries)[number] => Boolean(entry));
 // Seasonal or high-interest tools surfaced at the very top of the catalogue.
-const HOT_TOOL_SLUGS = ["gta-6-thumbnail-maker", "gta-6-wallpaper-maker"];
+const HOT_TOOL_SLUGS = ["gta-6-thumbnail-maker", "gta-6-wallpaper-maker", "gta-6-filters", "discord-image-compressor"];
 const hotEntries = HOT_TOOL_SLUGS
   .map((slug) => catalogueEntries.find((entry) => entry.tool.slug === slug))
   .filter((entry): entry is (typeof catalogueEntries)[number] => Boolean(entry));
@@ -177,7 +177,7 @@ const hotEntries = HOT_TOOL_SLUGS
 
 <script>
   const POPULAR_TOOL_SLUGS = ["editor", "resize-image", "compress-image", "crop-image", "convert-image"];
-  const HOT_TOOL_SLUGS = ["gta-6-thumbnail-maker", "gta-6-wallpaper-maker"];
+  const HOT_TOOL_SLUGS = ["gta-6-thumbnail-maker", "gta-6-wallpaper-maker", "gta-6-filters", "discord-image-compressor"];
 
   document.querySelectorAll<HTMLElement>("[data-tool-catalogue]").forEach((catalogue) => {
     const buttons = Array.from(catalogue.querySelectorAll<HTMLButtonElement>("[data-tool-filter]"));

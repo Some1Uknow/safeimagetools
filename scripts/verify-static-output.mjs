@@ -184,7 +184,7 @@ assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/site
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/").filter((route) => stripLocale(route) === route);
 const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize", "/bulk-background-remover"];
-const collectionRoutes = ["/bulk-tools"];
+const collectionRoutes = ["/bulk-tools", "/gaming-image-tools"];
 const pricingRoute = "/pricing";
 const sitemapToolRoutes = routes.filter(
   (route) => route !== "/" && route !== pricingRoute && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route) && !collectionRoutes.includes(route),
@@ -442,6 +442,18 @@ const primaryCatalogueRoutes = new Set([
   "/change-image-background-color",
   "/add-background-to-photo",
   "/blur-background",
+  "/gta-6-thumbnail-maker",
+  "/gta-6-wallpaper-maker",
+  "/gta-6-screenshot-compressor",
+  "/discord-image-compressor",
+  "/4k-screenshot-resizer",
+  "/gaming-screenshot-enhancer",
+  "/gta-online-crew-emblem-resizer",
+  "/gaming-avatar-cropper",
+  "/fivem-server-logo-resizer",
+  "/fivem-loading-screen-resizer",
+  "/gta-6-filters",
+  "/gta-wasted-banner",
 ]);
 for (const route of [...indexableToolRoutes, ...batchRoutes]) {
   const marker = `data-catalogue-tool="${route}"`;
