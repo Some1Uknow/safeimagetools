@@ -1103,14 +1103,14 @@ if (isStagingBuild) {
     assertNoAdSense(read("subscribe.html"));
   }
 } else {
-assert.match(robots, /^User-agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: \/\n/);
+assert.match(robots, /^User-agent: \*\nAllow: \/\n\n/);
+assert.doesNotMatch(robots, /Content-Signal/, "production robots.txt must not publish unknown robot directives");
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
 assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must use the configured site origin");
 assert.match(robotsSitemap, /sitemap\.xml$/);
 assert.doesNotMatch(robots, /sitemap-index\.xml|sitemap-0\.xml/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
-assert.match(robots, /Content-Signal: search=yes, ai-input=yes, ai-train=no/, "production robots.txt must publish the public content signal");
 }
 
 const manifest = JSON.parse(read("site.webmanifest"));
