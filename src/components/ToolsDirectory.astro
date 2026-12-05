@@ -39,6 +39,11 @@ const popularSlugs = ["editor", "resize-image", "compress-image", "crop-image", 
 const popularEntries = popularSlugs
   .map((slug) => catalogueEntries.find((entry) => entry.tool.slug === slug))
   .filter((entry): entry is (typeof catalogueEntries)[number] => Boolean(entry));
+// Seasonal or high-interest tools surfaced at the very top of the catalogue.
+const HOT_TOOL_SLUGS = ["gta-6-thumbnail-maker", "gta-6-wallpaper-maker"];
+const hotEntries = HOT_TOOL_SLUGS
+  .map((slug) => catalogueEntries.find((entry) => entry.tool.slug === slug))
+  .filter((entry): entry is (typeof catalogueEntries)[number] => Boolean(entry));
 ---
 
 <section class="sit-catalogue sit-page-width">
@@ -101,6 +106,26 @@ const popularEntries = popularSlugs
     </div>
     <h2 class="sr-only">Browse image tools by category</h2>
 
+    {hotEntries.length > 0 && (
+      <section class="sit-catalogue-group" data-hot-section aria-labelledby="hot-tools-heading">
+        <div class="sit-catalogue-group-heading">
+          <div>
+            <h2 class="sit-catalogue-group-title" id="hot-tools-heading">{tx("Hot")}
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ml-1 inline h-5 w-5 align-[-3px] text-[#e0592a]">
+                <path d="M12 3c.5 3-1.8 4.2-3 6-1.2 1.8-1.5 4.5.6 6.6a4.9 4.9 0 0 0 7.6-6c-.8-1.4-2-2.1-2.4-3.6 1.9.8 3 2.2 3.7 3.9A6.9 6.9 0 0 1 12 21a7 7 0 0 1-7-7c0-2.9 1.6-4.6 3.2-6.4C9.7 5.9 11 4.6 12 3Z" stroke-linejoin="round" />
+              </svg>
+            </h2>
+            <p class="sit-catalogue-group-note">{tx("Timely tools riding a wave of interest right now.")}</p>
+          </div>
+        </div>
+        <div class="sit-catalogue-grid" data-hot-grid>
+          {hotEntries.map(({ tool, primary, order }) => (
+            <ToolCatalogueCard tool={tool} cataloguePrimary={primary} catalogueGroup={tool.family} catalogueOrder={order} />
+          ))}
+        </div>
+      </section>
+    )}
+
     <section class="sit-catalogue-group" data-popular-section aria-labelledby="popular-tools-heading">
       <div class="sit-catalogue-group-heading">
         <div>
@@ -126,7 +151,7 @@ const popularEntries = popularSlugs
         <section class="sit-catalogue-group" data-catalogue-category-section={family.id} aria-labelledby={`catalogue-${family.id}-heading`}>
           <h2 class="sit-catalogue-group-title" id={`catalogue-${family.id}-heading`}>{family.label}</h2>
           <div class="sit-catalogue-grid" data-catalogue-grid={family.id}>
-            {family.entries.filter(({ tool }) => !popularSlugs.includes(tool.slug)).map(({ tool, primary, order }) => (
+            {family.entries.filter(({ tool }) => !popularSlugs.includes(tool.slug) && !HOT_TOOL_SLUGS.includes(tool.slug)).map(({ tool, primary, order }) => (
               <ToolCatalogueCard tool={tool} cataloguePrimary={primary} catalogueGroup={family.id} catalogueOrder={order} />
             ))}
           </div>
@@ -152,6 +177,7 @@ const popularEntries = popularSlugs
 
 <script>
   const POPULAR_TOOL_SLUGS = ["editor", "resize-image", "compress-image", "crop-image", "convert-image"];
+  const HOT_TOOL_SLUGS = ["gta-6-thumbnail-maker", "gta-6-wallpaper-maker"];
 
   document.querySelectorAll<HTMLElement>("[data-tool-catalogue]").forEach((catalogue) => {
     const buttons = Array.from(catalogue.querySelectorAll<HTMLButtonElement>("[data-tool-filter]"));
@@ -159,6 +185,8 @@ const popularEntries = popularSlugs
     const cardsByPath = new Map(cards.map((card) => [card.dataset.catalogueTool ?? "", card]));
     const grids = new Map(Array.from(catalogue.querySelectorAll<HTMLElement>("[data-catalogue-grid]"))
       .map((grid) => [grid.dataset.catalogueGrid ?? "", grid]));
+    const hotGrid = catalogue.querySelector<HTMLElement>("[data-hot-grid]");
+    const hotSection = catalogue.querySelector<HTMLElement>("[data-hot-section]");
     const popularGrid = catalogue.querySelector<HTMLElement>("[data-popular-grid]");
     const popularSection = catalogue.querySelector<HTMLElement>("[data-popular-section]");
     const categorySections = Array.from(catalogue.querySelectorAll<HTMLElement>("[data-catalogue-category-section]"));
@@ -217,6 +245,13 @@ const popularEntries = popularSlugs
         button.dataset.active = String(isAll);
       });
 
+      if (hotGrid && hotSection) {
+        HOT_TOOL_SLUGS.forEach((slug) => {
+          const card = cardsByPath.get(`/${slug}`);
+          if (card) hotGrid.append(card);
+        });
+        hotSection.hidden = false;
+      }
       POPULAR_TOOL_SLUGS.forEach((slug) => {
         const path = `/${slug}`;
         const card = cardsByPath.get(path);
@@ -228,6 +263,7 @@ const popularEntries = popularSlugs
     function renderFilter(filter: string, label: string) {
       restoreCardsToCategories();
       popularSectionElement.hidden = true;
+      if (hotSection) hotSection.hidden = true;
       categorySections.forEach((section) => { section.hidden = true; });
       resultsSectionElement.hidden = false;
       const query = searchInputElement.value.trim();
