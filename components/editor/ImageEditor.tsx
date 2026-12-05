@@ -1741,7 +1741,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
         : "fixed inset-0 z-[70] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--sit-surface)]";
 
   return (
-    <div className={rootClassName} data-workflow-stage={stage} data-tool-active={stage !== "upload" ? "true" : "false"}>
+    <div className={rootClassName} data-workflow-stage={stage} data-editor-workspace={task?.kind === "editor" && stage !== "upload" ? "true" : undefined} data-tool-active={stage !== "upload" ? "true" : "false"}>
       {/* Hidden file input */}
       <input
         ref={fileInputRef}

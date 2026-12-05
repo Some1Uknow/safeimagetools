@@ -1,0 +1,141 @@
+import sharp from "sharp";
+import { test, expect, fixture } from "./helpers";
+import type { Page } from "@playwright/test";
+
+async function upload(page: Page, format: "png" | "jpeg" = "png") {
+  const file = await fixture(format);
+  await page.locator('input[type="file"]').first().setInputFiles(file);
+}
+
+async function download(page: Page) {
+  const trigger = page.getByRole("link").or(page.getByRole("button")).filter({ hasText: /download/i }).first();
+  const download = page.waitForEvent("download");
+  await trigger.click();
+  const file = await download;
+  const path = await file.path();
+  expect(path, "downloaded file path").toBeTruthy();
+  return { name: file.suggestedFilename(), bytes: await sharp(await readFileSafe(path!)).toBuffer() };
+}
+
+async function readFileSafe(path: string) {
+  const { readFile } = await import("node:fs/promises");
+  return readFile(path);
+}
+
+test("gaming image tools collection page links the gaming family", async ({ page }) => {
+  await page.goto("/gaming-image-tools");
+  await expect(page.getByRole("heading", { level: 1, name: /gaming image tools/i })).toBeVisible();
+  for (const label of ["GTA 6 Thumbnail Maker", "GTA 6 Wallpaper Maker", "GTA 6 Style Filters", "Discord Image Compressor"]) {
+    await expect(page.getByRole("link", { name: new RegExp(label, "i") }).first()).toBeVisible();
+  }
+  const body = await page.locator("main").innerText();
+  expect(body).toContain("not affiliated");
+});
+
+test("discord-image-compressor exports under the entered target", async ({ page }) => {
+  await page.goto("/discord-image-compressor");
+  await upload(page, "jpeg");
+  await page.locator("#compression-target-kb").fill("100");
+  await page.getByRole("button", { name: "Compress image", exact: true }).last().click();
+  const { bytes } = await download(page);
+  expect(bytes.length).toBeGreaterThan(1000);
+  expect(bytes.length).toBeLessThanOrEqual(100 * 1024);
+});
+
+test("gta-6-screenshot-compressor exports under a megabyte target", async ({ page }) => {
+  await page.goto("/gta-6-screenshot-compressor");
+  await upload(page, "jpeg");
+  await page.locator("#compression-target-kb").fill("200");
+  await page.getByRole("button", { name: "Compress image", exact: true }).last().click();
+  const { bytes } = await download(page);
+  expect(bytes.length).toBeGreaterThan(1000);
+  expect(bytes.length).toBeLessThanOrEqual(200 * 1024);
+});
+
+test("gaming-avatar-cropper crops 1:1 and exports exactly 512 × 512", async ({ page }) => {
+  await page.goto("/gaming-avatar-cropper");
+  await upload(page);
+  await page.getByRole("button", { name: /crop/i }).first().click();
+  await page.getByRole("button", { name: /apply|crop image/i }).first().click();
+  await page.getByRole("button", { name: /resize to 512/i }).click();
+  await page.getByRole("button", { name: /download|export|create result/i }).first().click();
+  const { name, bytes } = await download(page);
+  const meta = await sharp(bytes).metadata();
+  expect(meta.width).toBe(512);
+  expect(meta.height).toBe(512);
+  expect(name).toMatch(/\.(png|jpe?g|webp)$/i);
+});
+
+test("fivem-server-logo-resizer exports exactly 512 × 512", async ({ page }) => {
+  await page.goto("/fivem-server-logo-resizer");
+  await upload(page);
+  await page.getByRole("button", { name: /resize|create result/i }).first().click();
+  const { bytes } = await download(page);
+  const meta = await sharp(bytes).metadata();
+  expect(meta.width).toBe(512);
+  expect(meta.height).toBe(512);
+});
+
+test("fivem-loading-screen-resizer exports exactly 1920 × 1080", async ({ page }) => {
+  await page.goto("/fivem-loading-screen-resizer");
+  await upload(page);
+  await page.getByRole("button", { name: /resize|create result/i }).first().click();
+  const { bytes } = await download(page);
+  const meta = await sharp(bytes).metadata();
+  expect(meta.width).toBe(1920);
+  expect(meta.height).toBe(1080);
+});
+
+test("4k-screenshot-resizer defaults to 1920 × 1080 output", async ({ page }) => {
+  await page.goto("/4k-screenshot-resizer");
+  await upload(page);
+  await page.getByRole("button", { name: /resize|create result/i }).first().click();
+  const { bytes } = await download(page);
+  const meta = await sharp(bytes).metadata();
+  expect(meta.width).toBe(1920);
+  expect(meta.height).toBe(1080);
+});
+
+test("gta-online-crew-emblem-resizer exports exactly 512 × 512", async ({ page }) => {
+  await page.goto("/gta-online-crew-emblem-resizer");
+  await upload(page);
+  await page.getByRole("button", { name: /resize|create result/i }).first().click();
+  const { bytes } = await download(page);
+  const meta = await sharp(bytes).metadata();
+  expect(meta.width).toBe(512);
+  expect(meta.height).toBe(512);
+});
+
+test("gta-6-filters applies the default grade and exports", async ({ page }) => {
+  await page.goto("/gta-6-filters");
+  await upload(page);
+  await page.getByRole("button", { name: /download|export|create result/i }).first().click();
+  const { name, bytes } = await download(page);
+  expect(bytes.length).toBeGreaterThan(100);
+  expect(name).toMatch(/\.(png|jpe?g|webp)$/i);
+});
+
+test("gta-wasted-banner starts on the wasted grade and discloses independence", async ({ page }) => {
+  await page.goto("/gta-wasted-banner");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Wasted");
+  const body = await page.locator("main").innerText();
+  expect(body).toContain("not affiliated");
+});
+
+test("gta-6-filters discloses independence and non-AI nature", async ({ page }) => {
+  await page.goto("/gta-6-filters");
+  const body = await page.locator("main").innerText();
+  expect(body).toContain("not affiliated");
+  expect(body).toContain("not AI");
+});
+
+test("new gaming pages render headings and metadata in French", async ({ page }) => {
+  for (const slug of ["gaming-image-tools", "discord-image-compressor", "gta-6-filters", "gaming-avatar-cropper"]) {
+    await page.goto(`/fr/${slug}`);
+    await expect(page).toHaveTitle(/GTA|gaming|Discord/i);
+    const body = await page.locator("main").innerText();
+    expect(body.length).toBeGreaterThan(200);
+    const html = await page.content();
+    expect(html).toContain('hreflang="fr"');
+  }
+});

@@ -82,6 +82,16 @@
   color: var(--sit-ink);
 }
 
+body:has(.preview-sidebar) { --preview-nav-height: 69px; }
+
+@media (640px <= width < 1024px) {
+  body:has(.preview-sidebar) { --preview-nav-height: 77px; }
+}
+
+@media (width < 1024px) {
+  body:has(.preview-sidebar) [data-editor-workspace="true"] { top: var(--preview-nav-height); }
+}
+
 .preview-sidebar-brand { padding: 1.5rem 1rem 1rem; }
 
 .preview-sidebar-search {
