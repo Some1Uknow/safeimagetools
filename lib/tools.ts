@@ -31,7 +31,11 @@ export type ToolOperation =
   | "gemini-watermark"
   | "redaction"
   | "portrait-ai"
-  | "utility";
+  | "utility"
+  | "gta-wallpaper"
+  | "gta-thumbnail"
+  | "gta-emblem"
+  | "gta-wasted-banner";
 
 export type PortraitAIAction = "remove-background" | "blur-background";
 export type PortraitBackgroundMode = "transparent" | "color" | "image";
@@ -1043,58 +1047,56 @@ const toolDefinitions: ToolDefinition[] = [
     slug: "gta-6-wallpaper-maker",
     kind: "task",
     family: "gaming",
-    operation: "resize",
-    title: "GTA 6 Wallpaper Maker from Your Screenshots",
-    seoTitle: "GTA 6 Wallpaper Maker from Your Screenshots | SafeImageTools",
+    operation: "gta-wallpaper",
+    title: "GTA 6 Wallpaper Maker with Ready-Made Art",
+    seoTitle: "GTA 6 Wallpaper Maker — Custom Sizes, Overlays | SafeImageTools",
     cardTitle: "GTA 6 Wallpaper Maker",
-    cardDescription: "Turn your own GTA 6 gameplay screenshots into phone, desktop, and ultrawide wallpapers.",
+    cardDescription: "Build a phone, desktop or ultrawide wallpaper from original GTA-inspired art or your own screenshot, with overlays and inner shadows.",
     description:
-      "Turn your own GTA 6 gameplay screenshots into wallpapers. Crop for phone, desktop, and ultrawide sizes, keep the whole frame, and export in your browser.",
-    h1: "Make a GTA 6 wallpaper from your own screenshot",
+      "Make a GTA 6 wallpaper in your browser. Pick a phone, tablet or desktop size, choose art or upload a screenshot, add overlays, then export JPG or PNG.",
+    h1: "Make a GTA 6 wallpaper",
     intro:
-      "Use your own gameplay screenshot, pick a wallpaper size, and export a crisp wallpaper — no downloads of someone else's art.",
+      "Pick your screen, choose original GTA-inspired artwork or your own screenshot, then frame, darken, shade and layer it before exporting at the exact device resolution.",
     uploadHeading: "Choose an image to make a GTA 6 wallpaper",
-    activeTool: "crop",
-    focus: {
-      allowedTools: ["crop", "resize"],
-      continueAfterCrop: true,
-      allowedAspectRatios: ["free", "16:9", "9:16"],
-      resizeMode: "crop",
-      allowedResizeModes: ["crop", "fit"],
-      defaultResizeDimensions: { width: 1920, height: 1080 },
-    },
     content: {
       whatItDoes:
-        "Resizes a gameplay screenshot to a wallpaper canvas. Crop to fill keeps the most detailed part of the frame; fit without cropping keeps the entire screenshot and adds padding.",
+        "Builds a wallpaper on a canvas at a preset phone, tablet or desktop resolution, or at custom dimensions. You can use the built-in library of original GTA-inspired art, upload your own screenshot, zoom and pan the frame, darken the image, add a coloured inner shadow, and stack up to 12 cut-out or image overlays.",
       bestFor:
-        "Players who captured their own GTA 6 moments and want a phone lock screen, desktop background, or ultrawide monitor wallpaper at the right resolution.",
+        "Players who want a themed phone lock screen, desktop background or ultrawide wallpaper without opening a design app, and who want to start from ready-made art or their own captures.",
       privacy:
-        "Your screenshot is processed locally in your browser and is not uploaded to a SafeImageTools server.",
+        "Your screenshots and overlays are processed locally in your browser and are not uploaded to a SafeImageTools server.",
       steps: [
-        "Select a screenshot you captured in-game.",
-        "Optionally crop the exact area first, then choose a preset size or enter custom dimensions. Crop to fill cuts edges; fit preserves the whole frame.",
-        "Check the output preview, then download the wallpaper as PNG, JPG, or WebP.",
+        "Choose a screen size — phone, tablet, desktop, ultrawide or a custom width and height between 320 and 7680 pixels.",
+        "Pick a piece from the original GTA-inspired art library, or upload your own screenshot. Use the search and category filters to narrow the library.",
+        "Drag to frame the image and scroll or use the zoom slider. Add darkening and an inner shadow if you want text to sit over the wallpaper.",
+        "Add cut-outs, logos or other images as overlays. Each overlay can be moved, resized, faded, reordered, given a coloured glow or centred.",
+        "Download the finished wallpaper as JPG or PNG at the exact export resolution.",
       ],
       limitations: [
-        "This tool works with your own screenshots. It does not distribute Rockstar Games artwork, logos, or promotional wallpapers.",
-        "Ultrawide crops such as 3440 × 1440 are wider than 16:9, so crop to fill trims more from the top and bottom of a standard screenshot.",
-        "Enlarging a low-resolution capture cannot add detail that the original screenshot did not contain.",
+        "The built-in art library is original, procedurally generated GTA-inspired artwork. It does not contain Rockstar Games artwork, screenshots, logos or promotional material.",
+        "You can place at most 12 overlays on one wallpaper.",
+        "Upscaling a low-resolution screenshot cannot add detail that the original capture did not contain.",
       ],
       faqs: [
         {
           question: "What size should a GTA 6 wallpaper be?",
           answer:
-            "Match your screen. Common presets: 1080 × 1920 for phones, 1920 × 1080 for desktop, 2560 × 1440 and 3840 × 2160 for high-resolution monitors, and 3440 × 1440 for ultrawide. Custom dimensions are supported for any screen.",
+            "Match your screen. The presets cover iPhone and Android phones, tablets, 1080p, 1440p, 4K, MacBook, Steam Deck, ultrawide and super ultrawide. Custom sizes from 320 to 7680 pixels are supported.",
         },
         {
-          question: "Can I download GTA 6 wallpapers here?",
+          question: "Can I download official GTA 6 wallpapers here?",
           answer:
-            "No. This is a maker, not a gallery. You bring your own screenshot and we resize and crop it. SafeImageTools does not host or distribute Rockstar Games artwork.",
+            "No. This is a maker, not a gallery. The built-in library is original generated art, and you can bring your own screenshot. SafeImageTools does not host or distribute Rockstar Games artwork.",
         },
         {
-          question: "How do I keep the whole screenshot in the wallpaper?",
+          question: "Can I use my own screenshot as the background?",
           answer:
-            "Choose fit without cropping. The entire frame stays visible and any unused area becomes padding you can set to white, black, transparent, or a custom color.",
+            "Yes. Upload a PNG, JPG, WebP, AVIF or GIF capture, then drag and zoom to frame it. The same canvas renderer exports it at the chosen wallpaper resolution.",
+        },
+        {
+          question: "What do the overlay controls do?",
+          answer:
+            "Each overlay has size, opacity and glow controls. You can drag it directly on the canvas, centre it, move it up or down the layer stack, or remove it. Cut-outs include transparent GTA-inspired marks, cars, palms and characters.",
         },
         {
           question: "Is SafeImageTools affiliated with Rockstar Games?",
@@ -1109,61 +1111,62 @@ const toolDefinitions: ToolDefinition[] = [
     slug: "gta-6-thumbnail-maker",
     kind: "editor",
     family: "gaming",
-    operation: "editor",
-    title: "GTA 6 YouTube Thumbnail Maker from Screenshots",
-    seoTitle: "GTA 6 YouTube Thumbnail Maker from Screenshots | SafeImageTools",
+    operation: "gta-thumbnail",
+    title: "GTA 6 Thumbnail Maker with Eight Looks",
+    seoTitle: "GTA 6 Thumbnail Maker — YouTube and TikTok | SafeImageTools",
     cardTitle: "GTA 6 Thumbnail Maker",
-    cardDescription: "Turn your own GTA 6 screenshots into 16:9 YouTube thumbnails with text and color edits.",
+    cardDescription: "Make GTA 6 thumbnails in eight art-directed looks for YouTube and TikTok, with headline text, badges and transparent cut-outs.",
     description:
-      "Make a YouTube thumbnail from your own GTA 6 screenshot. Crop to 16:9, add title text, adjust color, resize, and export — all in your browser.",
-    h1: "Make a GTA 6 YouTube thumbnail from your screenshot",
+      "Make GTA 6 YouTube and TikTok thumbnails in your browser. Choose from eight looks, add a headline, badge and cut-out, then export PNG or JPG.",
+    h1: "Make a GTA 6 thumbnail",
     intro:
-      "Crop your screenshot to 16:9, add your title text, tune the colors, and export a thumbnail ready for upload.",
+      "Choose one of eight looks, add your headline, badge and cut-out, then export a finished YouTube 1280 × 720 or TikTok 1080 × 1920 thumbnail.",
     uploadHeading: "Choose an image for a GTA 6 YouTube thumbnail",
-    activeTool: "crop",
-    defaultState: { aspectRatio: "16:9" },
-    focus: {
-      allowedTools: ["crop", "adjustments", "text", "resize", "export"],
-      allowedAspectRatios: ["16:9"],
-      lockedAspectRatio: "16:9",
-      defaultResizeDimensions: { width: 1920, height: 1080 },
-    },
     content: {
       whatItDoes:
-        "Crops your screenshot to a locked 16:9 frame, lets you place a headline with the text tool, adjust brightness, contrast, and color, then resize and export.",
+        "Renders a thumbnail on a canvas with eight art-directed looks, automatic headline sizing and wrapping, an optional second line, badge, gameplay screenshot and transparent cut-out. YouTube is 1280 × 720; TikTok is 1080 × 1920. Export as PNG or JPG.",
       bestFor:
-        "YouTubers and clip channels turning their own GTA 6 gameplay captures into click-ready thumbnails without Canva-style templates or stock GTA artwork.",
+        "YouTubers, streamers and clip channels turning their own GTA 6 gameplay into click-ready thumbnails without a separate design app.",
       privacy:
-        "Your screenshot is edited locally in your browser and is never uploaded to a SafeImageTools server.",
+        "Your screenshot and cut-out are edited locally in your browser and are never uploaded to a SafeImageTools server.",
       steps: [
-        "Select a screenshot you captured in-game.",
-        "Drag the 16:9 crop frame over the strongest part of the frame and apply it.",
-        "Add your video title as text, adjust brightness, contrast, and saturation, then resize and export as JPG or PNG.",
+        "Choose YouTube or TikTok, then pick one of the eight looks: Viral, Wanted, Neon Sunset, Ocean Drive, Cover Art, Heist Plan, Postcards or Pure Logo.",
+        "Type a headline and an optional second line. The canvas fits the type to the frame automatically. Add a short badge if the look needs one.",
+        "Optionally upload a gameplay screenshot as the backdrop and a transparent PNG cut-out to place beside the title.",
+        "On YouTube, switch the title side left or right; turn the site credit on or off.",
+        "Download the finished thumbnail as PNG or JPG.",
       ],
       limitations: [
-        "The crop frame is locked to 16:9 because YouTube displays custom video thumbnails in that ratio.",
-        "This editor works with your own screenshots. It does not supply Rockstar Games artwork, logos, or ready-made GTA 6 template graphics.",
+        "The headline font is Anton (SIL Open Font License), an independent stand-in for the proprietary display font used by other GTA thumbnail tools.",
+        "The export is 1280 × 720 for YouTube. YouTube accepts larger files, but this size is the platform minimum and keeps text sharp at normal viewing size.",
+        "Cut-outs work best with a transparent-background PNG of your subject. Use the background remover first if needed.",
+        "The looks and layouts are our own implementation. No Rockstar Games artwork or proprietary template files are included.",
       ],
       faqs: [
         {
           question: "What are YouTube's thumbnail requirements?",
           answer:
-            "YouTube's current guidance for custom video thumbnails: a 16:9 aspect ratio, image formats such as JPG or PNG, a minimum width of 640 pixels, a recommended resolution of 3840 × 2160, and a file-size limit of 50 MB on desktop and mobile uploads. Check YouTube Help for the latest numbers.",
+            "YouTube recommends 1280 × 720 minimum, a 16:9 ratio and a file under 2 MB for thumbnails. The PNG and JPG exports here are 1280 × 720 and meet that ratio.",
         },
         {
-          question: "What size should a GTA 6 thumbnail be?",
+          question: "Which look should I use?",
           answer:
-            "16:9 is fixed by the crop. 1920 × 1080 is a safe default that stays sharp on most layouts; enter 3840 × 2160 in the resize step if you want YouTube's recommended resolution.",
+            "Viral and Pure Logo are the loudest. Neon Sunset and Ocean Drive suit night city and beach scenes. Wanted and Postcards work for comedic or retro videos. Cover Art and Heist Plan put the headline on a printed plate.",
         },
         {
-          question: "Can I add text to my thumbnail here?",
+          question: "How do I add a cut-out of my character?",
           answer:
-            "Yes. The text tool places a headline anywhere on the image, with adjustable font, size, and color, so the thumbnail reads clearly at small sizes.",
+            "Export a PNG with a transparent background (the background remover works here), then upload it in the Cut-out slot. On YouTube it sits on the opposite side from the title.",
+        },
+        {
+          question: "Can I make TikTok thumbnails too?",
+          answer:
+            "Yes. Switch the format to TikTok and the canvas becomes 1080 × 1920 with the title centred and the cut-out along the bottom half.",
         },
         {
           question: "Is this an official GTA 6 tool?",
           answer:
-            "No. SafeImageTools is an independent utility and is not affiliated with, sponsored, or endorsed by Rockstar Games or Take-Two Interactive. You edit your own screenshots.",
+            "No. SafeImageTools is an independent utility and is not affiliated with, sponsored, or endorsed by Rockstar Games or Take-Two Interactive. You supply your own screenshots.",
         },
       ],
     },
@@ -1370,50 +1373,55 @@ const toolDefinitions: ToolDefinition[] = [
     slug: "gta-online-crew-emblem-resizer",
     kind: "task",
     family: "gaming",
-    operation: "resize",
-    title: "GTA Online Crew Emblem Resizer",
-    seoTitle: "GTA Online Crew Emblem Resizer | SafeImageTools",
-    cardTitle: "Crew Emblem Resizer",
-    cardDescription: "Resize a GTA Online crew emblem image to the 512 × 512 square used by the Social Club.",
+    operation: "gta-emblem",
+    title: "GTA Online Crew Emblem Converter",
+    seoTitle: "GTA Online Crew Emblem Converter | SafeImageTools",
+    cardTitle: "GTA Emblem Converter",
+    cardDescription: "Turn an image into a GTA Online crew emblem SVG and the Social Club editor payload, with a live size meter.",
     description:
-      "Resize a GTA Online crew emblem to 512 × 512. Crop the square emblem area in your browser and download a clean PNG for the Social Club.",
-    h1: "Resize a GTA Online crew emblem",
+      "Convert an image into a GTA Online crew emblem in your browser. Resize the source, check the payload size and generate the Social Club editor code.",
+    h1: "Turn an image into a GTA Online crew emblem",
     intro:
-      "Crop your emblem artwork to an exact 512 × 512 square and export a clean PNG for crew profiles.",
-    uploadHeading: "Choose an image to resize for a crew emblem",
-    activeTool: "resize",
-    focus: {
-      allowedTools: ["resize"],
-      resizeDimensions: { width: 512, height: 512 },
-      resizeMode: "crop",
-    },
+      "Import your artwork, pick a resize and colour budget, preview the 512 × 512 emblem and generate the Social Club editor code. Everything runs locally.",
+    uploadHeading: "Choose an image to convert into a crew emblem",
     content: {
       whatItDoes:
-        "Creates an exact 512 × 512 square image from your emblem artwork, cropping to fill the square.",
+        "Reduces an image to horizontal or vertical gradient strips, builds the matching 512 × 512 SVG preview and emits the rectangles/21 layer payload used by the community emblem import method.",
       bestFor:
-        "Preparing crew emblem images, crew logos, and Social Club profile artwork at the standard square size.",
+        "Players who want to recreate an existing logo or illustration as a GTA Online crew emblem without hand-tracing it in the Social Club editor.",
       privacy:
-        "Your artwork is processed locally in your browser and is not uploaded to a SafeImageTools server.",
+        "Your artwork is processed locally in your browser. The source image is never uploaded to a SafeImageTools server.",
       steps: [
-        "Select your emblem artwork.",
-        "The output canvas is fixed at 512 × 512 with crop to fill; position the source first if the emblem is off-center.",
-        "Download the square emblem as PNG.",
+        "Import a PNG, JPG or WEBP image with a clear subject and strong contrast.",
+        "Choose the source resize, smoothing, colour mode, SVG creation direction and decimal precision. Low colour and lower precision shrink the payload.",
+        "Create the emblem and check the SVG preview and the estimated payload meter. Anything at or above 1,280,000 bytes is rejected by the importer.",
+        "Generate the console code, then run it on the official Rockstar Social Club emblem editor while signed into your own account.",
       ],
       limitations: [
-        "This is an image resizer, not an SVG converter. The Rockstar Social Club emblem editor consumes vector payloads; third-party converters handle that separately.",
-        "GTA VI Online emblem requirements are unconfirmed — this page targets the established GTA Online (Grand Theft Auto V) workflow only.",
-        "SafeImageTools is not affiliated with Rockstar Games; use your own artwork.",
+        "This reproduces the community Emblem Helper 1.1 method by Flashback-GTA. Rockstar can change or restrict the Social Club editor at any time.",
+        "The payload estimate is approximate. The Social Club rejects emblems that exceed its actual limit even when the local meter shows headroom.",
+        "Only use artwork you have the right to use. SafeImageTools is independent and is not affiliated with, sponsored, or endorsed by Rockstar Games or Take-Two Interactive.",
       ],
       faqs: [
         {
-          question: "What size is a GTA Online crew emblem?",
+          question: "What does a GTA Online crew emblem converter do?",
           answer:
-            "Crew emblem images are prepared at a 512 × 512 square. Third-party emblem tools commonly reduce sources to 256 or 512 pixels before converting them to the SVG payload the Social Club editor accepts.",
+            "It redraws an image as a stack of thin gradient rectangles, exports that as an SVG plus the layer JSON the Social Club editor understands, and gives you a console snippet that imports both into the editor.",
         },
         {
-          question: "Does this convert my image to a Social Club emblem?",
+          question: "Why is my emblem rejected for being too large?",
           answer:
-            "No. It prepares the square raster image. Converting an image into the vector payload used by the crew emblem editor is a separate, more involved process.",
+            "The import method has a payload ceiling of roughly 1,280,000 bytes for the SVG and layer data combined. Switch colour mode to Low, lower the decimal precision, or reduce the source resize to shrink it.",
+        },
+        {
+          question: "Should I choose Rows, Columns or Auto?",
+          answer:
+            "Auto builds both directions and keeps the smaller payload. Choose Rows for wide horizontal artwork and Columns for tall vertical artwork if you want to control the result yourself.",
+        },
+        {
+          question: "Is this an official Rockstar tool?",
+          answer:
+            "No. It is an independent browser utility. Grand Theft Auto and GTA are trademarks of Take-Two Interactive and Rockstar Games, which do not sponsor or endorse this tool.",
         },
       ],
     },
@@ -1627,50 +1635,50 @@ const toolDefinitions: ToolDefinition[] = [
     slug: "gta-wasted-banner",
     kind: "editor",
     family: "gaming",
-    operation: "editor",
+    operation: "gta-wasted-banner",
     title: "Wasted & Mission Passed Banner Maker",
     seoTitle: "Wasted & Mission Passed Banner Maker | SafeImageTools",
     cardTitle: "Wasted Banner Maker",
-    cardDescription: "Turn screenshots into Wasted-style or Mission Passed-style banners with mono and gold grades plus text.",
+    cardDescription: "Instantly compose Wasted or Mission Passed banners from your screenshots — editable text, live preview, PNG/JPG export.",
     description:
-      "Make a Wasted-style or Mission Passed-style banner from your screenshot: apply the mono or gold color grade, add your caption text, and export. All in your browser.",
+      "Upload a screenshot and get an instant Wasted or Mission Passed banner. The filter, vignette and text are pre-composed; edit the caption and export.",
     h1: "Make a Wasted or Mission Passed banner",
     intro:
-      "Apply the desaturated Wasted grade or the golden Mission Passed grade, then place your caption in the classic style.",
+      "Upload a screenshot and your banner is ready: WASTED in desaturated red or MISSION PASSED in gold. Edit the text and download.",
     uploadHeading: "Choose an image for a banner",
-    activeTool: "filters",
-    defaultState: { filterId: "wasted-mono" },
-    focus: {
-      allowedTools: ["filters", "adjustments", "text", "export"],
-      filterIds: ["wasted-mono", "mission-gold"],
-    },
     content: {
       whatItDoes:
-        "Starts your screenshot on the Wasted mono grade (desaturated, high contrast, heavy vignette) or the Mission Passed gold grade, then lets you add the caption with the text tool.",
+        "Pre-composes the banner on upload: Wasted applies full desaturation, high contrast, and a heavy vignette with centred red text; Mission Passed applies a sepia-gold grade with golden text. Both are immediately editable.",
       bestFor:
-        "Meme banners and community posts that riff on the classic end-of-mission look using your own screenshots.",
+        "Meme banners, community posts, and clip thumbnails that riff on the classic end-of-mission look using your own screenshots.",
       privacy:
         "Everything runs locally in your browser; the screenshot is never uploaded.",
       steps: [
-        "Select a screenshot from your device.",
-        "Keep the Wasted mono grade or switch to Mission Passed gold, and fine-tune contrast and vignette.",
-        "Add your caption with the text tool — short words in a bold font, centered — then export as PNG or JPG.",
+        "Select Wasted or Mission Passed mode — a preview appears immediately, even without a screenshot.",
+        "Upload your screenshot. The banner composes instantly.",
+        "Edit the main text, add a secondary line (e.g. +1000 RP), and adjust text size.",
+        "Export as PNG or JPG.",
       ],
       limitations: [
-        "You type your own caption; the tool does not ship Rockstar's fonts, artwork, or exact game UI replicas.",
-        "This is an original color grade plus your text, not a pixel-for-p reproduction of the game's death screen.",
+        "The tool uses an original color grade and standard fonts, not Rockstar's proprietary UI assets or exact game fonts.",
+        "This is an inspired look, not a pixel-for-pixel reproduction of the game's death screen.",
         "SafeImageTools is an independent utility that is not affiliated with Rockstar Games or Take-Two Interactive.",
       ],
       faqs: [
         {
           question: "Can I write any caption, not just Wasted?",
           answer:
-            "Yes. The text tool places any caption anywhere on the image. Wasted and Mission Passed are the classic pair, but the words are yours.",
+            "Yes. Type any text in the banner text field. The preset defaults to WASTED or MISSION PASSED but the words are yours.",
+        },
+        {
+          question: "Does the banner work without a screenshot?",
+          answer:
+            "Yes. The preview shows a placeholder background immediately. Upload a screenshot when you have one and the banner recomposes around it.",
         },
         {
           question: "Is this the same as the in-game effect?",
           answer:
-            "No. It is an inspired look: desaturated contrast with a vignette, plus your own caption. We do not reproduce Rockstar's proprietary UI assets.",
+            "No. It is an inspired look: desaturated contrast with a heavy vignette and centred bold text. We do not reproduce Rockstar's proprietary UI assets or fonts.",
         },
       ],
     },
@@ -3292,7 +3300,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     ) {
       errors.push(`${tool.slug}: title, cardTitle, cardDescription, h1, description, and intro are required`);
     }
-    if (tool.indexable && tool.kind !== "directory" && !tool.uploadHeading?.trim()) {
+    if (tool.indexable && tool.kind !== "directory" && !tool.uploadHeading?.trim() && !["gta-wallpaper", "gta-thumbnail", "gta-emblem", "gta-wasted-banner"].includes(tool.operation)) {
       errors.push(`${tool.slug}: uploadHeading is required for indexable editor pages`);
     }
     if (!tool.content.whatItDoes.trim() || !tool.content.bestFor.trim() || !tool.content.privacy.trim()) {
@@ -3304,7 +3312,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility", "gta-wallpaper", "gta-thumbnail", "gta-emblem", "gta-wasted-banner"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.operation === "utility" && !tool.utilityId) errors.push(`${tool.slug}: utility pages must declare a utilityId`);
@@ -3496,7 +3504,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility", "gta-wallpaper", "gta-thumbnail", "gta-emblem", "gta-wasted-banner"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }

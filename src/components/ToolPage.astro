@@ -17,6 +17,10 @@ import { TransformTool } from "../../components/TransformTool";
 import { PortraitAIImageTool } from "../../components/PortraitAIImageTool";
 import { UtilityWorkspace } from "../../components/UtilityWorkspace";
 import { BatchProcessor } from "../../components/batch/BatchProcessor";
+import { GtaWallpaperMaker } from "../../components/GtaWallpaperMaker";
+import { GtaThumbnailMaker } from "../../components/GtaThumbnailMaker";
+import { GtaEmblemMaker } from "../../components/GtaEmblemMaker";
+import { GtaWastedBanner } from "../../components/GtaWastedBanner";
 import Breadcrumbs from "./Breadcrumbs.astro";
 import SiteNav from "./SiteNav.astro";
 import SiteFooter from "./SiteFooter.astro";
@@ -203,6 +207,14 @@ const homepageHeadingBreak = renderedH1.indexOf(" — ");
             <TransformTool task={tool} locale={locale} embedded client:load />
           ) : tool.operation === "portrait-ai" ? (
             <PortraitAIImageTool task={tool} locale={locale} action={tool.portraitAiAction ?? "remove-background"} backgroundMode={tool.portraitBackgroundMode} client:load />
+          ) : tool.operation === "gta-wallpaper" ? (
+            <GtaWallpaperMaker locale={locale} client:load />
+          ) : tool.operation === "gta-thumbnail" ? (
+            <GtaThumbnailMaker locale={locale} client:load />
+          ) : tool.operation === "gta-emblem" ? (
+            <GtaEmblemMaker locale={locale} client:load />
+          ) : tool.operation === "gta-wasted-banner" ? (
+            <GtaWastedBanner locale={locale} client:load />
           ) : (
             <ImageEditor task={displayTool} locale={locale} embedded client:load />
           )}

@@ -96,14 +96,43 @@ test("4k-screenshot-resizer defaults to 1920 × 1080 output", async ({ page }) =
   expect(meta.height).toBe(1080);
 });
 
-test("gta-online-crew-emblem-resizer exports exactly 512 × 512", async ({ page }) => {
+test("gta-online-crew-emblem-resizer converts an image into an SVG emblem payload", async ({ page }) => {
   await page.goto("/gta-online-crew-emblem-resizer");
-  await upload(page);
-  await page.getByRole("button", { name: /resize|create result/i }).first().click();
-  const { bytes } = await download(page);
+  await page.locator('input[data-upload="emblem-source"]').setInputFiles(await fixture("png"));
+  await page.getByRole("button", { name: "Create emblem" }).click();
+  await expect(page.getByText("Within estimated limit")).toBeVisible();
+  await expect(page.locator("section .aspect-square svg")).toBeVisible();
+  await page.getByRole("button", { name: "Generate code" }).click();
+  await expect(page.getByRole("textbox", { name: "Social Club console code" })).toHaveValue(/svgData/);
+});
+
+test("gta-wasted-banner exports the default JPG at 1920 × 1080", async ({ page }) => {
+  await page.goto("/gta-wasted-banner");
+  await page.locator("canvas").first().waitFor();
+  await page.getByRole("button", { name: "WASTED", exact: true }).click();
+  await page.getByLabel("Banner text").fill("WASTED");
+
+  const { name, bytes } = await download(page);
   const meta = await sharp(bytes).metadata();
-  expect(meta.width).toBe(512);
-  expect(meta.height).toBe(512);
+  expect(meta.width).toBe(1920);
+  expect(meta.height).toBe(1080);
+  expect(meta.format).toBe("jpeg");
+  expect(name).toMatch(/banner-wasted\.jpg$/);
+});
+
+test("gta-wasted-banner exports a mission-passed JPG at the screenshot resolution", async ({ page }) => {
+  await page.goto("/gta-wasted-banner");
+  await page.locator("canvas").first().waitFor();
+  await upload(page, "jpeg");
+  await page.getByRole("button", { name: "MISSION PASSED" }).click();
+  await page.getByLabel(/Secondary text/).fill("+1000 RP");
+
+  const { name, bytes } = await download(page);
+  const meta = await sharp(bytes).metadata();
+  expect(meta.width).toBe(400); // 240px source clamped to the 400px minimum
+  expect(meta.format).toBe("jpeg");
+  expect(bytes.length).toBeGreaterThan(1_000);
+  expect(name).toMatch(/fixture-mission\.jpg$/);
 });
 
 test("gta-6-filters applies the default grade and exports", async ({ page }) => {
@@ -127,6 +156,37 @@ test("gta-6-filters discloses independence and non-AI nature", async ({ page }) 
   const body = await page.locator("main").innerText();
   expect(body).toContain("not affiliated");
   expect(body).toContain("not AI");
+});
+
+test("gaming-screenshot-enhancer opens the adjustment editor and exports", async ({ page }) => {
+  await page.goto("/gaming-screenshot-enhancer");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/enhance/i);
+  await upload(page);
+  await expect(page.getByLabel("Brightness").last()).toBeVisible();
+  await page.getByRole("button", { name: /create result|download|export/i }).first().click();
+  const { name, bytes } = await download(page);
+  const meta = await sharp(bytes).metadata();
+  expect(meta.width).toBe(240);
+  expect(meta.height).toBe(160);
+  expect(name).toMatch(/\.(png|jpe?g|webp)$/i);
+});
+
+test("remaining gaming tool pages render headings and metadata in French", async ({ page }) => {
+  for (const slug of [
+    "gta-wasted-banner",
+    "4k-screenshot-resizer",
+    "fivem-server-logo-resizer",
+    "fivem-loading-screen-resizer",
+    "gaming-screenshot-enhancer",
+  ]) {
+    await page.goto(`/fr/${slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const body = await page.locator("main").innerText();
+    expect(body.length).toBeGreaterThan(200);
+    const html = await page.content();
+    expect(html).toContain('hreflang="fr"');
+    expect(html).toContain('hreflang="en"');
+  }
 });
 
 test("new gaming pages render headings and metadata in French", async ({ page }) => {
