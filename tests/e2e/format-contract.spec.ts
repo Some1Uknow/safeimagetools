@@ -467,7 +467,9 @@ const utilitySourceFormats = new Set([
   "combine-images", "resize-cm-mm", "circle-crop", "photo-collage", "image-to-avif",
   "image-to-pdf", "image-to-base64",
 ]);
-for (const tool of getCatalogueToolDefinitions().filter(tool => tool.operation !== "conversion" && tool.operation !== "ai-detector")) {
+// GTA makers have dedicated export coverage in gta-6-tools.spec.ts and gaming-tools.spec.ts;
+// their bespoke composers do not follow the generic editor/utility format contract.
+for (const tool of getCatalogueToolDefinitions().filter(tool => tool.operation !== "conversion" && tool.operation !== "ai-detector" && !`${tool.operation}`.startsWith("gta-"))) {
   const toolFormats = tool.operation === "utility" && !utilitySourceFormats.has(tool.utilityId ?? "") ? ["png" as const] : formats;
   for (const format of toolFormats) test(`${tool.slug}: ${format} download contract`, async ({ page, baseURL }) => {
     await checkTool(page, tool, format, baseURL!);
