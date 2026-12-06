@@ -2393,6 +2393,193 @@ const toolSeoContentBySlug: Record<string, ToolSeoContent> = {
       { question: "Is the PDF to PNG conversion free?", answer: "Yes. The tool is free and runs entirely in your browser with no file uploads." },
     ],
   },
+  "gta-6-screenshot-compressor": {
+    sections: [
+      {
+        heading: "Why 4K captures are hard to share",
+        paragraphs: [
+          "A 3840 × 2160 PNG screenshot can weigh 5–15 MB. Discord free uploads, forum attachments, and messaging apps all push back on files that size, and re-saving in a phone gallery app often butchers the quality.",
+          "This compressor lowers JPEG quality first and only scales dimensions when the target cannot be met any other way, so your capture keeps its resolution whenever the target allows.",
+        ],
+        links: [
+          { href: "/discord-image-compressor", label: "Discord-specific targets" },
+          { href: "/4k-screenshot-resizer", label: "Resize the 4K capture instead" },
+        ],
+      },
+    ],
+  },
+  "discord-image-compressor": {
+    sections: [
+      {
+        heading: "Targets, not promises",
+        paragraphs: [
+          "The 5, 8, 10, and 20 MB presets are convenience targets for the most common sharing situations: profile-picture uploads, channel memes, and big screenshot dumps. Discord's free upload limit has moved upward over the years and paid tiers allow more, so treat the 20 MB preset as a fast default rather than a verified ceiling and check Discord's own documentation for your account.",
+          "Smaller is still often better: files under 8 MB upload quickly on mobile data and leave room for everything else in the message.",
+        ],
+        links: [
+          { href: "/compress-image", label: "General KB compressor" },
+          { href: "/remove-image-metadata", label: "Strip metadata before sharing" },
+        ],
+      },
+    ],
+  },
+  "4k-screenshot-resizer": {
+    sections: [
+      {
+        heading: "1080p, 1440p, or keep the 4K",
+        paragraphs: [
+          "1920 × 1080 is the safe default for social posts and forum threads — sharp everywhere and a quarter of the file size. 2560 × 1440 keeps more detail for wallpapers and close crops.",
+          "Use crop to fill when the target ratio differs from your capture; use fit when every pixel of the frame matters and padding is acceptable.",
+        ],
+        links: [
+          { href: "/gta-6-wallpaper-maker", label: "Make a wallpaper instead" },
+          { href: "/resize-image-1920x1080", label: "Exact 1920 × 1080 output" },
+        ],
+      },
+    ],
+  },
+  "gta-online-crew-emblem-resizer": {
+    sections: [
+      {
+        heading: "What this covers — and what it does not",
+        paragraphs: [
+          "The established GTA Online (Grand Theft Auto V) crew emblem workflow converts artwork into an SVG payload for the Social Club emblem editor; community tools report a roughly 1.26 MB raw SVG ceiling and typically reduce sources to 256 or 512 pixels first. This page handles that raster preparation step: an exact 512 × 512 square PNG.",
+          "It does not convert your image into the vector payload itself. GTA VI Online emblem requirements are unconfirmed, so this guidance deliberately targets the GTA Online workflow only.",
+        ],
+        links: [
+          { href: "/square-image-cropper", label: "General square cropper" },
+          { href: "/gaming-avatar-cropper", label: "Crop a profile avatar" },
+        ],
+      },
+    ],
+  },
+  "gaming-avatar-cropper": {
+    sections: [
+      {
+        heading: "One square avatar, every platform",
+        paragraphs: [
+          "Discord, PlayStation Network, Xbox, and the Rockstar Social Club all display square profile pictures, and each platform scales your upload for its own layouts. A 512 × 512 PNG clears the common minimums with room to spare.",
+          "The crop is deliberately locked to 1:1 — pick the exact moment you want visible at avatar size, because widescreen screenshots lose their sides.",
+        ],
+        links: [
+          { href: "/circle-crop", label: "Circle crop avatars" },
+          { href: "/square-image-cropper", label: "General square cropper" },
+        ],
+      },
+    ],
+  },
+  "gta-6-filters": {
+    sections: [
+      {
+        heading: "Honest about what these are",
+        paragraphs: [
+          "These are deterministic color grades — temperature, tint, saturation, contrast, and vignette — applied instantly in your browser. They are not AI image generation, and they will not repaint your photo as an illustration. Any tool that promises a GTA 6 loading-screen repaint is running a generative model and uploading your photo to do it.",
+          "Because the grades are ordinary image math, they stay private, work offline, and never cost credits.",
+        ],
+        links: [
+          { href: "/image-filters", label: "All photo filters" },
+          { href: "/gta-6-thumbnail-maker", label: "Make a YouTube thumbnail" },
+        ],
+      },
+    ],
+  },
+  "gta-wasted-banner": {
+    sections: [
+      {
+        heading: "The look, not the assets",
+        paragraphs: [
+          "The classic end-of-mission look is simple image math: heavy desaturation, crushed contrast, a strong vignette, and one short caption in a heavy font. That is exactly what the Wasted Mono and Mission Passed Gold grades give you, with the caption in your own words.",
+          "We do not ship Rockstar's fonts, UI assets, or exact screen replicas — you get the recognizable tone plus your own text, which is also what keeps it clearly fan-made.",
+        ],
+        links: [
+          { href: "/gta-6-filters", label: "More GTA-style grades" },
+          { href: "/grayscale-image", label: "Plain grayscale" },
+        ],
+      },
+    ],
+  },
+  "fivem-server-logo-resizer": {
+    sections: [
+      {
+        heading: "Square logos for listings and launchers",
+        paragraphs: [
+          "FiveM does not publish one mandatory logo size; 512 × 512 square PNG is the community convention for server icons and listing artwork, and hosts or frameworks sometimes ask for their own dimensions — the fixed square here covers the common case.",
+          "If your panel wants a different size, the general resizer accepts any custom dimensions.",
+        ],
+        links: [
+          { href: "/resize-image", label: "Custom-dimension resizer" },
+          { href: "/fivem-loading-screen-resizer", label: "Loading screen artwork" },
+        ],
+      },
+    ],
+  },
+  "fivem-loading-screen-resizer": {
+    sections: [
+      {
+        heading: "Keep loading fast",
+        paragraphs: [
+          "1920 × 1080 is the common full-HD loading screen frame. Because loading resources download with the join flow, keep the file lean — resize here, then compress the export when your resource has a size budget.",
+          "Lighter servers often drop to 1280 × 720 for the same reason: the background appears for seconds, and the bytes still cost download time.",
+        ],
+        links: [
+          { href: "/compress-image", label: "Compress the resized file" },
+          { href: "/resize-image-1920x1080", label: "General 1920 × 1080 output" },
+        ],
+      },
+    ],
+  },
+  "gta-6-wallpaper-maker": {
+    sections: [
+      {
+        heading: "Wallpaper download vs. wallpaper creation",
+        paragraphs: [
+          "Most GTA 6 wallpaper searches are download intent: people want ready-made official artwork saved to their device. This page serves creation intent instead — you already have the best source material, a screenshot you captured yourself, and you want it fitted to your exact screen.",
+          "A 4K capture from a console or PC already contains more detail than a compressed wallpaper downloaded from a fan site, so cropping your own screenshot usually gives a sharper result.",
+        ],
+        links: [
+          { href: "/crop-image-16x9", label: "Crop to 16:9 first" },
+          { href: "/resize-image", label: "General image resizer" },
+        ],
+      },
+      {
+        heading: "Example: a 3840 × 2160 capture for a phone lock screen",
+        paragraphs: [
+          "Open a 3840 × 2160 gameplay capture, set the output to 1080 × 1920, and keep crop to fill. The tool centers on the most detailed area and trims the sides, which is usually the right call for vertical phone wallpapers.",
+          "If your subject sits near an edge, crop the exact area first with the crop step, then resize. That keeps the framing you chose.",
+        ],
+        links: [
+          { href: "/gta-6-thumbnail-maker", label: "Make a YouTube thumbnail instead" },
+          { href: "/remove-image-metadata", label: "Remove screenshot metadata before sharing" },
+        ],
+      },
+    ],
+  },
+  "gta-6-thumbnail-maker": {
+    sections: [
+      {
+        heading: "A workflow built for gameplay screenshots",
+        paragraphs: [
+          "Generic thumbnail makers start from blank canvases and stock templates. This page starts from your capture: the crop is locked to 16:9 the moment your screenshot opens, the text tool is one click away, and the resize step defaults to a YouTube-ready 1920 × 1080.",
+          "Keep the text short and high-contrast. Thumbnails render small on mobile home screens, so a two-to-four word headline over a brightened frame outperforms busy compositions.",
+        ],
+        links: [
+          { href: "/crop-image-16x9", label: "General 16:9 cropper" },
+          { href: "/adjust-image", label: "Color and brightness adjustments" },
+        ],
+      },
+      {
+        heading: "Before you upload to YouTube",
+        paragraphs: [
+          "YouTube currently recommends 3840 × 2160 thumbnails with a minimum width of 640 pixels, JPG or PNG format, a 16:9 ratio, and a 50 MB limit on desktop and mobile. The 2 MB / 1280 × 720 numbers still quoted on many blogs are outdated — verify in YouTube Help before final upload.",
+          "Screenshots can carry metadata. If you plan to share the file itself rather than only upload it, strip it first.",
+        ],
+        links: [
+          { href: "/remove-image-metadata", label: "Remove image metadata" },
+          { href: "/compress-image", label: "Compress large exports" },
+        ],
+      },
+    ],
+  },
 };
 
 export function getToolSeoContent(slug: string): ToolSeoContent | undefined {

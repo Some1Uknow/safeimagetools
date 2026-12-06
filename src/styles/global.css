@@ -9,6 +9,14 @@
 }
 
 @font-face {
+  font-family: "Anton";
+  src: url('/fonts/anton-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Bricolage Grotesque";
   src: url('/fonts/bricolage-grotesque-700-latin.woff2') format('woff2');
   font-style: normal;

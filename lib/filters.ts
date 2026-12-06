@@ -78,6 +78,60 @@ export const FILTER_PRESETS: FilterPreset[] = [
     },
   },
   {
+    id: "vice-sunset",
+    name: "Vice Sunset",
+    adjustments: {
+      temperature: 35,
+      tint: 14,
+      saturation: 18,
+      contrast: 14,
+      vignette: 22,
+    },
+  },
+  {
+    id: "leonida-neon",
+    name: "Leonida Neon",
+    adjustments: {
+      temperature: -8,
+      tint: 18,
+      saturation: 32,
+      contrast: 20,
+      highlights: 8,
+    },
+  },
+  {
+    id: "leonida-dusk",
+    name: "Leonida Dusk",
+    adjustments: {
+      temperature: 18,
+      shadows: -14,
+      saturation: 8,
+      contrast: 12,
+      vignette: 18,
+    },
+  },
+  {
+    id: "wasted-mono",
+    name: "Wasted Mono",
+    adjustments: {
+      grayscale: 100,
+      contrast: 26,
+      shadows: -8,
+      vignette: 35,
+    },
+  },
+  {
+    id: "mission-gold",
+    name: "Mission Gold",
+    adjustments: {
+      sepia: 55,
+      contrast: 18,
+      saturation: 12,
+      highlights: 10,
+      vignette: 25,
+    },
+  },
+  {
     id: "fade",
     name: "Fade",
     adjustments: {

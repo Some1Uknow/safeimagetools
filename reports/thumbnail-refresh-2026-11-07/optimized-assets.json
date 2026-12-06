@@ -1,5 +1,449 @@
 [
   {
+    "slug": "gta-6-thumbnail-maker",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 60,
+        "bytes": 35044,
+        "path": "/tools/thumbnails/gta-6-thumbnail-maker.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 40,
+        "bytes": 11222,
+        "path": "/tools/thumbnails/gta-6-thumbnail-maker-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 20933,
+        "path": "/tools/thumbnails/gta-6-thumbnail-maker.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 37,
+        "bytes": 7385,
+        "path": "/tools/thumbnails/gta-6-thumbnail-maker-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "gta-6-wallpaper-maker",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 30,
+        "bytes": 34196,
+        "path": "/tools/thumbnails/gta-6-wallpaper-maker.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 20,
+        "bytes": 10990,
+        "path": "/tools/thumbnails/gta-6-wallpaper-maker-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 32,
+        "bytes": 21169,
+        "path": "/tools/thumbnails/gta-6-wallpaper-maker.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 27,
+        "bytes": 7078,
+        "path": "/tools/thumbnails/gta-6-wallpaper-maker-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "gta-6-screenshot-compressor",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 50,
+        "bytes": 35688,
+        "path": "/tools/thumbnails/gta-6-screenshot-compressor.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 30,
+        "bytes": 11066,
+        "path": "/tools/thumbnails/gta-6-screenshot-compressor-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 23233,
+        "path": "/tools/thumbnails/gta-6-screenshot-compressor.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 32,
+        "bytes": 7328,
+        "path": "/tools/thumbnails/gta-6-screenshot-compressor-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "discord-image-compressor",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 50,
+        "bytes": 35418,
+        "path": "/tools/thumbnails/discord-image-compressor.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 35,
+        "bytes": 11176,
+        "path": "/tools/thumbnails/discord-image-compressor-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 22674,
+        "path": "/tools/thumbnails/discord-image-compressor.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 32,
+        "bytes": 7003,
+        "path": "/tools/thumbnails/discord-image-compressor-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "4k-screenshot-resizer",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 35,
+        "bytes": 33896,
+        "path": "/tools/thumbnails/4k-screenshot-resizer.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 25,
+        "bytes": 11124,
+        "path": "/tools/thumbnails/4k-screenshot-resizer-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 37,
+        "bytes": 23027,
+        "path": "/tools/thumbnails/4k-screenshot-resizer.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 32,
+        "bytes": 7827,
+        "path": "/tools/thumbnails/4k-screenshot-resizer-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "gaming-screenshot-enhancer",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 75,
+        "bytes": 32642,
+        "path": "/tools/thumbnails/gaming-screenshot-enhancer.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 75,
+        "bytes": 11802,
+        "path": "/tools/thumbnails/gaming-screenshot-enhancer-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 47,
+        "bytes": 20239,
+        "path": "/tools/thumbnails/gaming-screenshot-enhancer.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 47,
+        "bytes": 7310,
+        "path": "/tools/thumbnails/gaming-screenshot-enhancer-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "gta-6-filters",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 40,
+        "bytes": 33510,
+        "path": "/tools/thumbnails/gta-6-filters.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 35,
+        "bytes": 11776,
+        "path": "/tools/thumbnails/gta-6-filters-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 37,
+        "bytes": 21984,
+        "path": "/tools/thumbnails/gta-6-filters.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 32,
+        "bytes": 6910,
+        "path": "/tools/thumbnails/gta-6-filters-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "gta-wasted-banner",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 60,
+        "bytes": 35018,
+        "path": "/tools/thumbnails/gta-wasted-banner.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 55,
+        "bytes": 11662,
+        "path": "/tools/thumbnails/gta-wasted-banner-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 20488,
+        "path": "/tools/thumbnails/gta-wasted-banner.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 7401,
+        "path": "/tools/thumbnails/gta-wasted-banner-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "gaming-avatar-cropper",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 45,
+        "bytes": 34172,
+        "path": "/tools/thumbnails/gaming-avatar-cropper.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 35,
+        "bytes": 11584,
+        "path": "/tools/thumbnails/gaming-avatar-cropper-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 23715,
+        "path": "/tools/thumbnails/gaming-avatar-cropper.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 32,
+        "bytes": 7006,
+        "path": "/tools/thumbnails/gaming-avatar-cropper-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "gta-online-crew-emblem-resizer",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 65,
+        "bytes": 35886,
+        "path": "/tools/thumbnails/gta-online-crew-emblem-resizer.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 40,
+        "bytes": 11340,
+        "path": "/tools/thumbnails/gta-online-crew-emblem-resizer-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 21068,
+        "path": "/tools/thumbnails/gta-online-crew-emblem-resizer.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 37,
+        "bytes": 7771,
+        "path": "/tools/thumbnails/gta-online-crew-emblem-resizer-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "fivem-server-logo-resizer",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 30,
+        "bytes": 34308,
+        "path": "/tools/thumbnails/fivem-server-logo-resizer.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 25,
+        "bytes": 11688,
+        "path": "/tools/thumbnails/fivem-server-logo-resizer-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 32,
+        "bytes": 21808,
+        "path": "/tools/thumbnails/fivem-server-logo-resizer.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 27,
+        "bytes": 7308,
+        "path": "/tools/thumbnails/fivem-server-logo-resizer-384.avif"
+      }
+    ]
+  },
+  {
+    "slug": "fivem-loading-screen-resizer",
+    "variants": [
+      {
+        "width": 720,
+        "height": 405,
+        "format": "webp",
+        "quality": 70,
+        "bytes": 34726,
+        "path": "/tools/thumbnails/fivem-loading-screen-resizer.webp"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "webp",
+        "quality": 55,
+        "bytes": 11962,
+        "path": "/tools/thumbnails/fivem-loading-screen-resizer-384.webp"
+      },
+      {
+        "width": 720,
+        "height": 405,
+        "format": "avif",
+        "quality": 47,
+        "bytes": 21725,
+        "path": "/tools/thumbnails/fivem-loading-screen-resizer.avif"
+      },
+      {
+        "width": 384,
+        "height": 216,
+        "format": "avif",
+        "quality": 42,
+        "bytes": 7244,
+        "path": "/tools/thumbnails/fivem-loading-screen-resizer-384.avif"
+      }
+    ]
+  },
+  {
     "slug": "editor",
     "variants": [
       {
@@ -377,7 +821,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 34722,
+        "bytes": 34636,
         "path": "/tools/thumbnails/ai-image-detector.webp"
       },
       {
@@ -385,7 +829,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 11332,
+        "bytes": 11424,
         "path": "/tools/thumbnails/ai-image-detector-384.webp"
       },
       {
@@ -393,7 +837,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 18933,
+        "bytes": 18993,
         "path": "/tools/thumbnails/ai-image-detector.avif"
       },
       {
@@ -401,7 +845,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 6488,
+        "bytes": 6451,
         "path": "/tools/thumbnails/ai-image-detector-384.avif"
       }
     ]
@@ -414,7 +858,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 9978,
+        "bytes": 9990,
         "path": "/tools/thumbnails/redact-image.webp"
       },
       {
@@ -422,7 +866,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 4290,
+        "bytes": 4252,
         "path": "/tools/thumbnails/redact-image-384.webp"
       },
       {
@@ -430,7 +874,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 6883,
+        "bytes": 6863,
         "path": "/tools/thumbnails/redact-image.avif"
       },
       {
@@ -438,7 +882,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 3056,
+        "bytes": 3085,
         "path": "/tools/thumbnails/redact-image-384.avif"
       }
     ]
@@ -451,7 +895,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 31792,
+        "bytes": 31698,
         "path": "/tools/thumbnails/remove-image-metadata.webp"
       },
       {
@@ -459,7 +903,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 11324,
+        "bytes": 11228,
         "path": "/tools/thumbnails/remove-image-metadata-384.webp"
       },
       {
@@ -467,7 +911,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 17784,
+        "bytes": 17856,
         "path": "/tools/thumbnails/remove-image-metadata.avif"
       },
       {
@@ -475,7 +919,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 6858,
+        "bytes": 6917,
         "path": "/tools/thumbnails/remove-image-metadata-384.avif"
       }
     ]
@@ -488,7 +932,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 20126,
+        "bytes": 19986,
         "path": "/tools/thumbnails/passport-photo-maker.webp"
       },
       {
@@ -496,7 +940,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 8064,
+        "bytes": 8032,
         "path": "/tools/thumbnails/passport-photo-maker-384.webp"
       },
       {
@@ -504,7 +948,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 11956,
+        "bytes": 12046,
         "path": "/tools/thumbnails/passport-photo-maker.avif"
       },
       {
@@ -512,7 +956,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 5334,
+        "bytes": 5358,
         "path": "/tools/thumbnails/passport-photo-maker-384.avif"
       }
     ]
@@ -599,7 +1043,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 26208,
+        "bytes": 26076,
         "path": "/tools/thumbnails/bulk-background-remover.webp"
       },
       {
@@ -607,7 +1051,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 11920,
+        "bytes": 11958,
         "path": "/tools/thumbnails/bulk-background-remover-384.webp"
       },
       {
@@ -615,7 +1059,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 16513,
+        "bytes": 16676,
         "path": "/tools/thumbnails/bulk-background-remover.avif"
       },
       {
@@ -623,7 +1067,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 5673,
+        "bytes": 5723,
         "path": "/tools/thumbnails/bulk-background-remover-384.avif"
       }
     ]
@@ -673,7 +1117,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 22132,
+        "bytes": 21690,
         "path": "/tools/thumbnails/blur-face.webp"
       },
       {
@@ -681,7 +1125,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 8900,
+        "bytes": 8820,
         "path": "/tools/thumbnails/blur-face-384.webp"
       },
       {
@@ -689,7 +1133,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 15771,
+        "bytes": 15490,
         "path": "/tools/thumbnails/blur-face.avif"
       },
       {
@@ -697,7 +1141,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 5845,
+        "bytes": 5800,
         "path": "/tools/thumbnails/blur-face-384.avif"
       }
     ]
@@ -747,7 +1191,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 5984,
+        "bytes": 5928,
         "path": "/tools/thumbnails/signature-resizer.webp"
       },
       {
@@ -755,7 +1199,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 2644,
+        "bytes": 2628,
         "path": "/tools/thumbnails/signature-resizer-384.webp"
       },
       {
@@ -763,7 +1207,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 4551,
+        "bytes": 4590,
         "path": "/tools/thumbnails/signature-resizer.avif"
       },
       {
@@ -771,7 +1215,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 2164,
+        "bytes": 2165,
         "path": "/tools/thumbnails/signature-resizer-384.avif"
       }
     ]
@@ -784,7 +1228,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 31726,
+        "bytes": 31468,
         "path": "/tools/thumbnails/combine-images.webp"
       },
       {
@@ -792,7 +1236,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 10924,
+        "bytes": 10826,
         "path": "/tools/thumbnails/combine-images-384.webp"
       },
       {
@@ -800,7 +1244,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 19152,
+        "bytes": 18888,
         "path": "/tools/thumbnails/combine-images.avif"
       },
       {
@@ -808,7 +1252,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 6888,
+        "bytes": 6816,
         "path": "/tools/thumbnails/combine-images-384.avif"
       }
     ]
@@ -821,7 +1265,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 16356,
+        "bytes": 16200,
         "path": "/tools/thumbnails/resize-cm-mm.webp"
       },
       {
@@ -829,7 +1273,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 6622,
+        "bytes": 6612,
         "path": "/tools/thumbnails/resize-cm-mm-384.webp"
       },
       {
@@ -837,7 +1281,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 11640,
+        "bytes": 11567,
         "path": "/tools/thumbnails/resize-cm-mm.avif"
       },
       {
@@ -845,7 +1289,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 4550,
+        "bytes": 4539,
         "path": "/tools/thumbnails/resize-cm-mm-384.avif"
       }
     ]
@@ -858,7 +1302,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 18950,
+        "bytes": 18834,
         "path": "/tools/thumbnails/circle-crop.webp"
       },
       {
@@ -866,7 +1310,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 8662,
+        "bytes": 8666,
         "path": "/tools/thumbnails/circle-crop-384.webp"
       },
       {
@@ -874,7 +1318,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 14250,
+        "bytes": 14391,
         "path": "/tools/thumbnails/circle-crop.avif"
       },
       {
@@ -882,7 +1326,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 5713,
+        "bytes": 5697,
         "path": "/tools/thumbnails/circle-crop-384.avif"
       }
     ]
@@ -895,7 +1339,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 24440,
+        "bytes": 24220,
         "path": "/tools/thumbnails/photo-collage.webp"
       },
       {
@@ -903,7 +1347,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 9866,
+        "bytes": 9748,
         "path": "/tools/thumbnails/photo-collage-384.webp"
       },
       {
@@ -911,7 +1355,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 15433,
+        "bytes": 15426,
         "path": "/tools/thumbnails/photo-collage.avif"
       },
       {
@@ -919,7 +1363,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 6130,
+        "bytes": 6166,
         "path": "/tools/thumbnails/photo-collage-384.avif"
       }
     ]
@@ -1080,7 +1524,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 14668,
+        "bytes": 14414,
         "path": "/tools/thumbnails/favicon-generator.webp"
       },
       {
@@ -1088,7 +1532,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 6792,
+        "bytes": 6696,
         "path": "/tools/thumbnails/favicon-generator-384.webp"
       },
       {
@@ -1096,7 +1540,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 10587,
+        "bytes": 10529,
         "path": "/tools/thumbnails/favicon-generator.avif"
       },
       {
@@ -1104,7 +1548,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 4676,
+        "bytes": 4649,
         "path": "/tools/thumbnails/favicon-generator-384.avif"
       }
     ]
@@ -1302,7 +1746,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 27382,
+        "bytes": 27260,
         "path": "/tools/thumbnails/transparent-background-maker.webp"
       },
       {
@@ -1310,7 +1754,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 11844,
+        "bytes": 11802,
         "path": "/tools/thumbnails/transparent-background-maker-384.webp"
       },
       {
@@ -1318,7 +1762,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 17844,
+        "bytes": 18079,
         "path": "/tools/thumbnails/transparent-background-maker.avif"
       },
       {
@@ -1326,7 +1770,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 5748,
+        "bytes": 5731,
         "path": "/tools/thumbnails/transparent-background-maker-384.avif"
       }
     ]
@@ -1339,7 +1783,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 23012,
+        "bytes": 22842,
         "path": "/tools/thumbnails/brighten-image.webp"
       },
       {
@@ -1347,7 +1791,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 10338,
+        "bytes": 10198,
         "path": "/tools/thumbnails/brighten-image-384.webp"
       },
       {
@@ -1355,7 +1799,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 16342,
+        "bytes": 16252,
         "path": "/tools/thumbnails/brighten-image.avif"
       },
       {
@@ -1363,7 +1807,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 6734,
+        "bytes": 6667,
         "path": "/tools/thumbnails/brighten-image-384.avif"
       }
     ]
@@ -1376,7 +1820,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 10882,
+        "bytes": 10702,
         "path": "/tools/thumbnails/white-background-maker.webp"
       },
       {
@@ -1384,7 +1828,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 5094,
+        "bytes": 5204,
         "path": "/tools/thumbnails/white-background-maker-384.webp"
       },
       {
@@ -1392,7 +1836,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 7652,
+        "bytes": 7417,
         "path": "/tools/thumbnails/white-background-maker.avif"
       },
       {
@@ -1400,7 +1844,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 3484,
+        "bytes": 3482,
         "path": "/tools/thumbnails/white-background-maker-384.avif"
       }
     ]
@@ -1413,7 +1857,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 11592,
+        "bytes": 11508,
         "path": "/tools/thumbnails/change-image-background-color.webp"
       },
       {
@@ -1421,7 +1865,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 4990,
+        "bytes": 4952,
         "path": "/tools/thumbnails/change-image-background-color-384.webp"
       },
       {
@@ -1429,7 +1873,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 8230,
+        "bytes": 8278,
         "path": "/tools/thumbnails/change-image-background-color.avif"
       },
       {
@@ -1437,7 +1881,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 4191,
+        "bytes": 4158,
         "path": "/tools/thumbnails/change-image-background-color-384.avif"
       }
     ]
@@ -1450,7 +1894,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 24510,
+        "bytes": 24450,
         "path": "/tools/thumbnails/add-background-to-photo.webp"
       },
       {
@@ -1458,7 +1902,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 10008,
+        "bytes": 10032,
         "path": "/tools/thumbnails/add-background-to-photo-384.webp"
       },
       {
@@ -1466,7 +1910,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 15946,
+        "bytes": 15991,
         "path": "/tools/thumbnails/add-background-to-photo.avif"
       },
       {
@@ -1474,7 +1918,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 5854,
+        "bytes": 5749,
         "path": "/tools/thumbnails/add-background-to-photo-384.avif"
       }
     ]
@@ -1524,7 +1968,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 27586,
+        "bytes": 27462,
         "path": "/tools/thumbnails/background-remover.webp"
       },
       {
@@ -1532,7 +1976,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 10802,
+        "bytes": 10738,
         "path": "/tools/thumbnails/background-remover-384.webp"
       },
       {
@@ -1540,7 +1984,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 19412,
+        "bytes": 19494,
         "path": "/tools/thumbnails/background-remover.avif"
       },
       {
@@ -1548,7 +1992,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 7212,
+        "bytes": 7192,
         "path": "/tools/thumbnails/background-remover-384.avif"
       }
     ]
@@ -1561,7 +2005,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 22128,
+        "bytes": 21754,
         "path": "/tools/thumbnails/image-enhancer.webp"
       },
       {
@@ -1569,7 +2013,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 10036,
+        "bytes": 10038,
         "path": "/tools/thumbnails/image-enhancer-384.webp"
       },
       {
@@ -1577,7 +2021,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 14990,
+        "bytes": 14980,
         "path": "/tools/thumbnails/image-enhancer.avif"
       },
       {
@@ -1585,7 +2029,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 6477,
+        "bytes": 6471,
         "path": "/tools/thumbnails/image-enhancer-384.avif"
       }
     ]
@@ -1598,23 +2042,23 @@
         "height": 405,
         "format": "webp",
         "quality": 75,
-        "bytes": 34452,
+        "bytes": 33496,
         "path": "/tools/thumbnails/gemini-watermark-remover.webp"
       },
       {
         "width": 384,
         "height": 216,
         "format": "webp",
-        "quality": 65,
-        "bytes": 11362,
+        "quality": 70,
+        "bytes": 11626,
         "path": "/tools/thumbnails/gemini-watermark-remover-384.webp"
       },
       {
         "width": 720,
         "height": 405,
         "format": "avif",
-        "quality": 47,
-        "bytes": 20568,
+        "quality": 52,
+        "bytes": 23531,
         "path": "/tools/thumbnails/gemini-watermark-remover.avif"
       },
       {
@@ -1622,7 +2066,7 @@
         "height": 216,
         "format": "avif",
         "quality": 47,
-        "bytes": 7558,
+        "bytes": 7371,
         "path": "/tools/thumbnails/gemini-watermark-remover-384.avif"
       }
     ]
@@ -1635,7 +2079,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 32378,
+        "bytes": 32088,
         "path": "/tools/thumbnails/blur-background.webp"
       },
       {
@@ -1643,7 +2087,7 @@
         "height": 216,
         "format": "webp",
         "quality": 75,
-        "bytes": 10722,
+        "bytes": 10622,
         "path": "/tools/thumbnails/blur-background-384.webp"
       },
       {
@@ -1651,7 +2095,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 20372,
+        "bytes": 20378,
         "path": "/tools/thumbnails/blur-background.avif"
       },
       {
@@ -1783,7 +2227,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 9246,
+        "bytes": 9212,
         "path": "/tools/thumbnails/resize-image-1080x1080.webp"
       },
       {
@@ -1791,7 +2235,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 3390,
+        "bytes": 3386,
         "path": "/tools/thumbnails/resize-image-1080x1080-384.webp"
       },
       {
@@ -1799,7 +2243,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 6586,
+        "bytes": 6647,
         "path": "/tools/thumbnails/resize-image-1080x1080.avif"
       },
       {
@@ -1807,7 +2251,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 2855,
+        "bytes": 2787,
         "path": "/tools/thumbnails/resize-image-1080x1080-384.avif"
       }
     ]
@@ -1820,7 +2264,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 8776,
+        "bytes": 8686,
         "path": "/tools/thumbnails/resize-image-1080x1920.webp"
       },
       {
@@ -1828,7 +2272,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 3248,
+        "bytes": 3210,
         "path": "/tools/thumbnails/resize-image-1080x1920-384.webp"
       },
       {
@@ -1836,7 +2280,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 6666,
+        "bytes": 6681,
         "path": "/tools/thumbnails/resize-image-1080x1920.avif"
       },
       {
@@ -1844,7 +2288,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 2672,
+        "bytes": 2611,
         "path": "/tools/thumbnails/resize-image-1080x1920-384.avif"
       }
     ]
@@ -1857,7 +2301,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 9278,
+        "bytes": 9174,
         "path": "/tools/thumbnails/resize-image-1920x1080.webp"
       },
       {
@@ -1865,7 +2309,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 3374,
+        "bytes": 3410,
         "path": "/tools/thumbnails/resize-image-1920x1080-384.webp"
       },
       {
@@ -1873,7 +2317,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 6777,
+        "bytes": 6841,
         "path": "/tools/thumbnails/resize-image-1920x1080.avif"
       },
       {
@@ -1881,7 +2325,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 2708,
+        "bytes": 2726,
         "path": "/tools/thumbnails/resize-image-1920x1080-384.avif"
       }
     ]
@@ -1894,7 +2338,7 @@
         "height": 405,
         "format": "webp",
         "quality": 80,
-        "bytes": 9178,
+        "bytes": 9068,
         "path": "/tools/thumbnails/resize-image-512x512.webp"
       },
       {
@@ -1902,7 +2346,7 @@
         "height": 216,
         "format": "webp",
         "quality": 80,
-        "bytes": 3358,
+        "bytes": 3366,
         "path": "/tools/thumbnails/resize-image-512x512-384.webp"
       },
       {
@@ -1910,7 +2354,7 @@
         "height": 405,
         "format": "avif",
         "quality": 52,
-        "bytes": 6583,
+        "bytes": 6564,
         "path": "/tools/thumbnails/resize-image-512x512.avif"
       },
       {
@@ -1918,7 +2362,7 @@
         "height": 216,
         "format": "avif",
         "quality": 52,
-        "bytes": 2804,
+        "bytes": 2801,
         "path": "/tools/thumbnails/resize-image-512x512-384.avif"
       }
     ]

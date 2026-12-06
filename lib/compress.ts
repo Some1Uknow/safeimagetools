@@ -1,7 +1,7 @@
 import type { CompressionFormat } from "./types";
 import type { ExportResult } from "./export";
 
-export const COMPRESSION_PRESETS_KB = [20, 50, 100, 200, 500, 1024] as const;
+export const COMPRESSION_PRESETS_KB = [20, 50, 100, 200, 500, 1024, 5120, 8192, 10240, 20480] as const;
 export const MIN_COMPRESSION_TARGET_KB = 5;
 export const MAX_COMPRESSION_QUALITY = 1;
 export const MIN_COMPRESSION_QUALITY = 0.1;

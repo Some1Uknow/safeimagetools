@@ -184,7 +184,7 @@ assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/site
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/").filter((route) => stripLocale(route) === route);
 const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize", "/bulk-background-remover"];
-const collectionRoutes = ["/bulk-tools"];
+const collectionRoutes = ["/bulk-tools", "/gaming-image-tools"];
 const pricingRoute = "/pricing";
 const sitemapToolRoutes = routes.filter(
   (route) => route !== "/" && route !== pricingRoute && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route) && !collectionRoutes.includes(route),
@@ -391,8 +391,14 @@ const catalogue = homepage;
 assert.match(catalogue, /data-popular-section/, "catalogue must provide a popular tools section");
 assert.match(catalogue, /data-filter-results-section/, "catalogue must provide an accessible filtered-results section");
 const catalogueSlugs = [...catalogue.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
-assert.equal(catalogueSlugs[0], "/editor", "editor must remain the first homepage catalogue card");
-const popularSectionStart = catalogue.indexOf("data-popular-section");
+const popularSectionMarker = catalogue.indexOf('aria-labelledby="popular-tools-heading"');
+const firstPopularCard = catalogue.slice(popularSectionMarker).match(/data-catalogue-tool="([^"]+)"/)?.[1];
+assert.equal(firstPopularCard, "/editor", "editor must remain the first popular homepage catalogue card");
+const hotSectionHtml = catalogue.slice(0, popularSectionMarker);
+const hotSlugs = [...hotSectionHtml.matchAll(/data-catalogue-tool="([^"]+)"/g)].map(([, slug]) => slug);
+assert.ok(hotSlugs.every((slug) => sitemapToolRoutes.includes(slug)), "hot catalogue cards must point to indexable tool routes");
+assert.ok(hotSlugs.length <= 4, "the hot section stays a small curated set");
+const popularSectionStart = catalogue.indexOf('aria-labelledby="popular-tools-heading"');
 const categorySectionStart = catalogue.indexOf("data-all-categories", popularSectionStart);
 const popularSectionHtml = catalogue.slice(popularSectionStart, categorySectionStart);
 assert.equal((popularSectionHtml.match(/data-catalogue-tool=/g) ?? []).length, 5, "the popular tools section must show five tools");
@@ -436,6 +442,18 @@ const primaryCatalogueRoutes = new Set([
   "/change-image-background-color",
   "/add-background-to-photo",
   "/blur-background",
+  "/gta-6-thumbnail-maker",
+  "/gta-6-wallpaper-maker",
+  "/gta-6-screenshot-compressor",
+  "/discord-image-compressor",
+  "/4k-screenshot-resizer",
+  "/gaming-screenshot-enhancer",
+  "/gta-online-crew-emblem-resizer",
+  "/gaming-avatar-cropper",
+  "/fivem-server-logo-resizer",
+  "/fivem-loading-screen-resizer",
+  "/gta-6-filters",
+  "/gta-wasted-banner",
 ]);
 for (const route of [...indexableToolRoutes, ...batchRoutes]) {
   const marker = `data-catalogue-tool="${route}"`;
@@ -1103,14 +1121,14 @@ if (isStagingBuild) {
     assertNoAdSense(read("subscribe.html"));
   }
 } else {
-assert.match(robots, /^User-agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: \/\n/);
+assert.match(robots, /^User-agent: \*\nAllow: \/\n\n/);
+assert.doesNotMatch(robots, /Content-Signal/, "production robots.txt must not publish unknown robot directives");
 const robotsSitemap = robots.match(/Sitemap:\s+([^\s]+)/)?.[1];
 assert.ok(robotsSitemap, "robots.txt must reference the sitemap");
 assert.equal(new URL(robotsSitemap).origin, expectedSiteOrigin, "robots.txt must use the configured site origin");
 assert.match(robotsSitemap, /sitemap\.xml$/);
 assert.doesNotMatch(robots, /sitemap-index\.xml|sitemap-0\.xml/);
 assert.doesNotMatch(robots, /localhost|127\.0\.0\.1|\[::1\]/i, "robots.txt uses a local origin");
-assert.match(robots, /Content-Signal: search=yes, ai-input=yes, ai-train=no/, "production robots.txt must publish the public content signal");
 }
 
 const manifest = JSON.parse(read("site.webmanifest"));

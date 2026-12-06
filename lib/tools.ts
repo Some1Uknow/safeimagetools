@@ -31,7 +31,11 @@ export type ToolOperation =
   | "gemini-watermark"
   | "redaction"
   | "portrait-ai"
-  | "utility";
+  | "utility"
+  | "gta-wallpaper"
+  | "gta-thumbnail"
+  | "gta-emblem"
+  | "gta-wasted-banner";
 
 export type PortraitAIAction = "remove-background" | "blur-background";
 export type PortraitBackgroundMode = "transparent" | "color" | "image";
@@ -107,6 +111,7 @@ const allFilterIds = FILTER_PRESETS.map((filter) => filter.id);
 
 const toolFamilyDefinitions = [
   { id: "editor", label: "Editor" },
+  { id: "gaming", label: "Gaming & GTA" },
   { id: "crop", label: "Crop", parentSlug: "crop-image" },
   { id: "adjustments", label: "Adjustments", parentSlug: "adjust-image" },
   { id: "filters", label: "Filters", parentSlug: "image-filters" },
@@ -1037,6 +1042,769 @@ const toolDefinitions: ToolDefinition[] = [
       ],
     },
     indexable: false,
+  },
+  {
+    slug: "gta-6-wallpaper-maker",
+    kind: "task",
+    family: "gaming",
+    operation: "gta-wallpaper",
+    title: "GTA 6 Wallpaper Maker with Ready-Made Art",
+    seoTitle:
+      "GTA 6 Wallpaper Maker for Phone & 4K | SafeImageTools",
+    cardTitle: "GTA 6 Wallpaper Maker",
+    cardDescription: "Build a phone, desktop or ultrawide wallpaper from original GTA-inspired art or your own screenshot, with overlays and inner shadows.",
+    description:
+      "Make a GTA 6 wallpaper in 4K, phone, or desktop sizes like 1920×1080. Pick art or upload your screenshot, add overlays, and export JPG or PNG.",
+    h1: "Make a GTA 6 wallpaper",
+    intro:
+      "Pick your screen, choose original GTA-inspired artwork or your own screenshot, then frame, darken, shade and layer it before exporting at the exact device resolution.",
+    uploadHeading: "Choose an image to make a GTA 6 wallpaper",
+    content: {
+      whatItDoes:
+        "Builds a wallpaper on a canvas at a preset phone, tablet or desktop resolution, or at custom dimensions. You can use the built-in library of original GTA-inspired art, upload your own screenshot, zoom and pan the frame, darken the image, add a coloured inner shadow, and stack up to 12 cut-out or image overlays.",
+      bestFor:
+        "Players who want a themed phone lock screen, desktop background or ultrawide wallpaper without opening a design app, and who want to start from ready-made art or their own captures.",
+      privacy:
+        "Your screenshots and overlays are processed locally in your browser and are not uploaded to a SafeImageTools server.",
+      steps: [
+        "Choose a screen size (phone, tablet, desktop, ultrawide, or a custom width and height between 320 and 7680 pixels).",
+        "Pick a piece from the original GTA-inspired art library, or upload your own screenshot. Use the search and category filters to narrow the library.",
+        "Drag to frame the image and scroll or use the zoom slider. Add darkening and an inner shadow if you want text to sit over the wallpaper.",
+        "Add cut-outs, logos or other images as overlays. Each overlay can be moved, resized, faded, reordered, given a coloured glow or centred.",
+        "Download the finished wallpaper as JPG or PNG at the exact export resolution.",
+      ],
+      limitations: [
+        "The built-in art library is original, procedurally generated GTA-inspired artwork. It does not contain Rockstar Games artwork, screenshots, logos or promotional material.",
+        "You can place at most 12 overlays on one wallpaper.",
+        "Upscaling a low-resolution screenshot cannot add detail that the original capture did not contain.",
+      ],
+      faqs: [
+        {
+          question: "How do I get a GTA 6 wallpaper on my PS5?",
+          answer:
+            "Export a 1920 × 1080 wallpaper here, then set it from your PS5: transfer the file on a USB drive (Media Gallery) or download it in the PS5 browser, then choose it under Settings › Appearance › Background. This tool makes original art and your own screenshots. For official artwork, use Rockstar's press releases.",
+        },
+        {
+          question: "What size should a GTA 6 wallpaper be?",
+          answer:
+            "Match your screen. The presets cover iPhone and Android phones, tablets, 1080p, 1440p, 4K, MacBook, Steam Deck, ultrawide and super ultrawide. Custom sizes from 320 to 7680 pixels are supported.",
+        },
+        {
+          question: "Can I download official GTA 6 wallpapers here?",
+          answer:
+            "No. This is a maker, not a gallery. The built-in library is original generated art, and you can bring your own screenshot. SafeImageTools does not host or distribute Rockstar Games artwork.",
+        },
+        {
+          question: "Can I use my own screenshot as the background?",
+          answer:
+            "Yes. Upload a PNG, JPG, WebP, AVIF or GIF capture, then drag and zoom to frame it. The same canvas renderer exports it at the chosen wallpaper resolution.",
+        },
+        {
+          question: "What do the overlay controls do?",
+          answer:
+            "Each overlay has size, opacity and glow controls. You can drag it directly on the canvas, centre it, move it up or down the layer stack, or remove it. Cut-outs include transparent GTA-inspired marks, cars, palms and characters.",
+        },
+        {
+          question: "Is SafeImageTools affiliated with Rockstar Games?",
+          answer:
+            "No. SafeImageTools is an independent browser utility. Grand Theft Auto and GTA are trademarks of Take-Two Interactive and Rockstar Games, which does not sponsor or endorse this tool.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gta-6-thumbnail-maker",
+    kind: "editor",
+    family: "gaming",
+    operation: "gta-thumbnail",
+    title: "GTA 6 Thumbnail Maker with Eight Looks",
+    seoTitle:
+      "GTA 6 YouTube Thumbnail Maker, 1280×720 | SafeImageTools",
+    cardTitle: "GTA 6 Thumbnail Maker",
+    cardDescription: "Make GTA 6 thumbnails in eight art-directed looks for YouTube and TikTok, with headline text, badges and transparent cut-outs.",
+    description:
+      "Make a GTA 6 YouTube thumbnail from ready-made templates. Add your title, badge and cut-out, then export a 1280×720 PNG or JPG for free, right in your browser.",
+    h1: "Make a GTA 6 thumbnail",
+    intro:
+      "Choose one of eight looks, add your headline, badge and cut-out, then export a finished YouTube 1280 × 720 or TikTok 1080 × 1920 thumbnail.",
+    uploadHeading: "Choose an image for a GTA 6 YouTube thumbnail",
+    content: {
+      whatItDoes:
+        "Renders a thumbnail on a canvas with eight art-directed looks, automatic headline sizing and wrapping, an optional second line, badge, gameplay screenshot and transparent cut-out. YouTube is 1280 × 720; TikTok is 1080 × 1920. Export as PNG or JPG.",
+      bestFor:
+        "YouTubers, streamers and clip channels turning their own GTA 6 gameplay into click-ready thumbnails without a separate design app.",
+      privacy:
+        "Your screenshot and cut-out are edited locally in your browser and are never uploaded to a SafeImageTools server.",
+      steps: [
+        "Choose YouTube or TikTok, then pick one of the eight looks: Viral, Wanted, Neon Sunset, Ocean Drive, Cover Art, Heist Plan, Postcards or Pure Logo.",
+        "Type a headline and an optional second line. The canvas fits the type to the frame automatically. Add a short badge if the look needs one.",
+        "Optionally upload a gameplay screenshot as the backdrop and a transparent PNG cut-out to place beside the title.",
+        "On YouTube, switch the title side left or right; turn the site credit on or off.",
+        "Download the finished thumbnail as PNG or JPG.",
+      ],
+      limitations: [
+        "The headline font is Anton (SIL Open Font License), an independent stand-in for the proprietary display font used by other GTA thumbnail tools.",
+        "The export is 1280 × 720 for YouTube. YouTube accepts larger files, but this size is the platform minimum and keeps text sharp at normal viewing size.",
+        "Cut-outs work best with a transparent-background PNG of your subject. Use the background remover first if needed.",
+        "The looks and layouts are our own implementation. No Rockstar Games artwork or proprietary template files are included.",
+      ],
+      faqs: [
+        {
+          question: "What size is a YouTube thumbnail?",
+          answer:
+            "1280 × 720 pixels (16:9) and under 2 MB, as JPG, PNG, or GIF. This maker exports exactly 1280 × 720, and the TikTok canvas switches to 1080 × 1920.",
+        },
+        {
+          question: "What are YouTube's thumbnail requirements?",
+          answer:
+            "YouTube recommends 1280 × 720 minimum, a 16:9 ratio and a file under 2 MB for thumbnails. The PNG and JPG exports here are 1280 × 720 and meet that ratio.",
+        },
+        {
+          question: "Which look should I use?",
+          answer:
+            "Viral and Pure Logo are the loudest. Neon Sunset and Ocean Drive suit night city and beach scenes. Wanted and Postcards work for comedic or retro videos. Cover Art and Heist Plan put the headline on a printed plate.",
+        },
+        {
+          question: "How do I add a cut-out of my character?",
+          answer:
+            "Export a PNG with a transparent background (the background remover works here), then upload it in the Cut-out slot. On YouTube it sits on the opposite side from the title.",
+        },
+        {
+          question: "Can I make TikTok thumbnails too?",
+          answer:
+            "Yes. Switch the format to TikTok and the canvas becomes 1080 × 1920 with the title centred and the cut-out along the bottom half.",
+        },
+        {
+          question: "Is this an official GTA 6 tool?",
+          answer:
+            "No. SafeImageTools is an independent utility and is not affiliated with, sponsored, or endorsed by Rockstar Games or Take-Two Interactive. You supply your own screenshots.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gta-6-screenshot-compressor",
+    kind: "task",
+    family: "gaming",
+    operation: "compression",
+    title: "GTA 6 Screenshot Compressor",
+    seoTitle:
+      "GTA 6 Screenshot Compressor, KB and MB | SafeImageTools",
+    cardTitle: "GTA 6 Screenshot Compressor",
+    cardDescription: "Compress GTA 6 gameplay screenshots to a chosen KB or MB target in your browser.",
+    description:
+      "Compress GTA 6 screenshots to an exact target such as 1 MB, 100 KB, or 50 KB without losing quality. Everything runs in your browser.",
+    h1: "Compress a GTA 6 screenshot",
+    intro:
+      "4K gameplay captures are huge. Set a file-size target and download a smaller copy without uploading it anywhere.",
+    uploadHeading: "Choose an image to compress for GTA 6",
+    activeTool: "compress",
+    focus: { allowedTools: ["compress"] },
+    content: {
+      whatItDoes:
+        "Reduces a screenshot's file size toward a target you choose, lowering JPEG quality first and only scaling dimensions down if the target cannot be met otherwise.",
+      bestFor:
+        "Sharing GTA 6 screenshots on Discord, Reddit, forums, or messaging apps that reject oversized image files.",
+      privacy:
+        "Your screenshot is compressed locally in your browser and is never uploaded to a SafeImageTools server.",
+      steps: [
+        "Select a gameplay screenshot from your device.",
+        "Enter a file-size target or pick a preset. 8 MB is a safe fit for the 20 MB Discord upload limit with room to spare.",
+        "Compress the image, check the actual output size, and download the result.",
+      ],
+      limitations: [
+        "PNG targets cannot be tuned with lossy quality, so very small PNG limits may be unattainable and are reported honestly.",
+        "Compression cannot keep dimensions untouched when a very small target requires scaling.",
+        "This tool does not re-encode Rockstar Games artwork; it works with your own captures.",
+      ],
+      faqs: [
+        {
+          question: "How do I compress an image without losing quality?",
+          answer:
+            "Set a target size and let the compressor re-encode at the highest quality that fits. Modern JPEG and WebP encoders keep screenshots visually identical at a fraction of the file size; artifacts only appear at aggressive targets.",
+        },
+        {
+          question: "How do I compress a screenshot to 1 MB?",
+          answer:
+            "Enter 1000 KB as the target. The compressor automatically finds the quality level that lands at or under 1 MB, and the same works for 100 KB or any custom value.",
+        },
+        {
+          question: "How much can a 4K GTA 6 screenshot be compressed?",
+          answer:
+            "A 3840 × 2160 capture is typically several MB as PNG. Compressing to a 1–8 MB JPG target keeps most of the visible detail; smaller targets reduce dimensions.",
+        },
+        {
+          question: "Is my screenshot uploaded anywhere?",
+          answer:
+            "No. Compression runs entirely in your browser. The file never leaves your device.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "discord-image-compressor",
+    kind: "task",
+    family: "gaming",
+    operation: "compression",
+    title: "Discord Image Compressor",
+    seoTitle:
+      "Discord Image Compressor for 8MB Uploads | SafeImageTools",
+    cardTitle: "Discord Image Compressor",
+    cardDescription: "Compress images for Discord with 5 MB, 8 MB, 10 MB, and 20 MB targets or a custom limit.",
+    description:
+      "Compress images under Discord's 8 MB upload limit. Pick 8 MB, 10 MB, or a custom target, keep quality high, and compress in your browser.",
+    h1: "Compress an image for Discord",
+    intro:
+      "Pick a 5, 8, 10, or 20 MB target or type any custom limit and get a Discord-ready file.",
+    uploadHeading: "Choose an image to compress for Discord",
+    activeTool: "compress",
+    focus: { allowedTools: ["compress"] },
+    content: {
+      whatItDoes:
+        "Compresses an image toward a selectable megabyte target so it fits Discord upload limits without an external app.",
+      bestFor:
+        "Screenshots, clips-as-images, memes, and artwork that need to fit Discord's free-tier upload limits.",
+      privacy:
+        "Compression happens locally in your browser; the image is not uploaded to a SafeImageTools server.",
+      steps: [
+        "Select an image from your device.",
+        "Pick a 5 MB, 8 MB, 10 MB, or 20 MB preset, or enter a custom limit. Check Discord's current limits for your account tier before relying on the maximum.",
+        "Compress, review the actual size and quality, and download.",
+      ],
+      limitations: [
+        "The presets are user-selectable convenience targets, not verified Discord account-tier maximums. Verify current limits in Discord's help center.",
+        "PNG output cannot always reach small targets without scaling; the tool reports the real size honestly.",
+      ],
+      faqs: [
+        {
+          question: "How do I compress an image for Discord?",
+          answer:
+            "Pick the 8 MB preset (or 10 MB / 100 MB if you have Nitro), upload your image, and download the compressed copy. It is ready to attach immediately, with no app and no upload to our servers.",
+        },
+        {
+          question: "What is Discord's upload limit?",
+          answer:
+            "Discord's free-tier limit has changed over time and is currently around 20 MB, with higher limits on paid tiers. Because limits change, treat the presets as convenient targets and check Discord's own documentation for the current maximum.",
+        },
+        {
+          question: "Why keep a 10 MB preset if Discord allows more?",
+          answer:
+            "Smaller files upload faster on slow connections, use less of a server's storage, and leave headroom under any limit. The preset is a choice, not a claim about Discord.",
+        },
+        {
+          question: "Does this work for Nitro users too?",
+          answer:
+            "Yes. Enter any custom limit up to the tool's range; the compressor does not depend on your Discord plan.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "4k-screenshot-resizer",
+    kind: "task",
+    family: "gaming",
+    operation: "resize",
+    title: "4K Screenshot Resizer",
+    seoTitle:
+      "4K Screenshot Resizer to 1080p or Custom | SafeImageTools",
+    cardTitle: "4K Screenshot Resizer",
+    cardDescription: "Resize 4K gaming screenshots to 1080p, 1440p, or custom dimensions with crop or fit modes.",
+    description:
+      "Resize a 4K screenshot to 1920×1080 or any custom size without losing quality. Crop to fill or keep the whole frame, free in your browser.",
+    h1: "Resize a 4K screenshot",
+    intro:
+      "Turn 3840 × 2160 captures into 1080p, 1440p, or any custom size for uploads and thumbnails.",
+    uploadHeading: "Choose an image to resize from 4K",
+    activeTool: "resize",
+    focus: {
+      allowedTools: ["resize"],
+      resizeMode: "crop",
+      allowedResizeModes: ["crop", "fit"],
+      defaultResizeDimensions: { width: 1920, height: 1080 },
+    },
+    content: {
+      whatItDoes:
+        "Resizes a 4K capture to a chosen target. Crop to fill keeps the sharpest central area; fit preserves the entire frame with padding.",
+      bestFor:
+        "Preparing gameplay screenshots for social media, forums, and video thumbnails where a 4K original is too large.",
+      privacy:
+        "The resize runs locally in your browser and the screenshot is not uploaded to us.",
+      steps: [
+        "Select a 4K screenshot from your device.",
+        "Choose 1920 × 1080, 2560 × 1440, or custom dimensions, then crop to fill or fit.",
+        "Download the resized image as PNG, JPG, or WebP.",
+      ],
+      limitations: [
+        "Downscaling a 4K capture keeps detail well, but the tool does not upscale smaller screenshots to 4K with invented detail.",
+        "Crop to fill trims edges when the target ratio differs from the source.",
+      ],
+      faqs: [
+        {
+          question: "How do I resize a screenshot?",
+          answer:
+            "Upload it, choose a preset like 1920 × 1080 or type custom dimensions, and export. The resizer runs locally in your browser, so it works the same on Windows, macOS, and phones.",
+        },
+        {
+          question: "How do I resize a screenshot without losing quality?",
+          answer:
+            "Downscaling a 4K screenshot to 1080p keeps detail because pixels are merged, not stretched. Export as PNG for pixel-perfect output, or high-quality JPG for a smaller file.",
+        },
+        {
+          question: "Should I resize my 4K screenshot to 1080p?",
+          answer:
+            "For sharing, 1080p files upload faster and look sharp on most screens. Keep the 4K original if you plan to print or crop heavily later.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gaming-screenshot-enhancer",
+    kind: "task",
+    family: "gaming",
+    operation: "adjustment",
+    title: "Gaming Screenshot Enhancer",
+    seoTitle:
+      "Gaming Screenshot Enhancer, Brighten Sharpen | SafeImageTools",
+    cardTitle: "Gaming Screenshot Enhancer",
+    cardDescription: "Brighten, sharpen, and add punch to gameplay screenshots with manual adjustments.",
+    description:
+      "Enhance dark or flat gaming screenshots with brightness, contrast, and sharpness sliders. Fix night scenes in your browser for free, with no AI upload.",
+    h1: "Enhance a gaming screenshot",
+    intro:
+      "Rescue dark night scenes and flat colors with manual brightness, contrast, and sharpness controls.",
+    uploadHeading: "Choose an image to enhance for gaming",
+    activeTool: "adjustments",
+    focus: {
+      allowedTools: ["adjustments", "export"],
+      adjustmentKeys: ["brightness", "contrast", "saturation", "vibrance", "sharpness", "exposure", "highlights", "shadows"],
+      hideTransform: true,
+    },
+    content: {
+      whatItDoes:
+        "Provides manual brightness, contrast, color, and sharpness adjustments with a live preview. It does not use AI upscaling or reconstruction.",
+      bestFor:
+        "Gameplay screenshots that are too dark, washed out, or soft, especially in GTA 6 night and dusk scenes.",
+      privacy:
+        "Your screenshot is edited locally in your browser and is not uploaded for processing.",
+      steps: [
+        "Select a screenshot from your device.",
+        "Raise brightness or exposure for dark scenes, add contrast and vibrance for punch, and use light sharpness for soft captures.",
+        "Download the enhanced copy as PNG, JPG, or WebP.",
+      ],
+      limitations: [
+        "These are manual adjustments, not AI restoration. Blurry or noisy captures stay blurry or noisy.",
+        "Strong sharpness can create halos around edges; reduce it if the result looks harsh.",
+      ],
+      faqs: [
+        {
+          question: "How do I enhance a blurry screenshot?",
+          answer:
+            "Sharpness can be increased to make edges crisper, but a genuinely out-of-focus capture can't be fully repaired without AI reconstruction. This tool is manual and honest: brightness, contrast, saturation, and sharpness, with the original pixels preserved.",
+        },
+        {
+          question: "How do I enhance screenshot quality?",
+          answer:
+            "Lift shadows for dark night scenes, add contrast and vibrance for flat captures, and apply light sharpening. Export as PNG to avoid re-compression, and prefer fixing exposure over pushing saturation.",
+        },
+        {
+          question: "Can this make a blurry screenshot sharp?",
+          answer:
+            "No. The sharpness control increases edge contrast, which helps slightly soft captures, but it cannot reconstruct detail that was not captured.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gta-online-crew-emblem-resizer",
+    kind: "task",
+    family: "gaming",
+    operation: "gta-emblem",
+    title: "GTA Online Crew Emblem Converter",
+    seoTitle:
+      "GTA Crew Emblem Maker for Social Club | SafeImageTools",
+    cardTitle: "GTA Emblem Converter",
+    cardDescription: "Turn an image into a GTA Online crew emblem SVG and the Social Club editor payload, with a live size meter.",
+    description:
+      "Upload a custom GTA crew emblem image and convert it for Social Club. Build the SVG payload, check the size limit, and get the console paste code.",
+    h1: "Turn an image into a GTA Online crew emblem",
+    intro:
+      "Import your artwork, pick a resize and colour budget, preview the 512 × 512 emblem and generate the Social Club editor code. Everything runs locally.",
+    uploadHeading: "Choose an image to convert into a crew emblem",
+    content: {
+      whatItDoes:
+        "Reduces an image to horizontal or vertical gradient strips, builds the matching 512 × 512 SVG preview and emits the rectangles/21 layer payload used by the community emblem import method.",
+      bestFor:
+        "Players who want to recreate an existing logo or illustration as a GTA Online crew emblem without hand-tracing it in the Social Club editor.",
+      privacy:
+        "Your artwork is processed locally in your browser. The source image is never uploaded to a SafeImageTools server.",
+      steps: [
+        "Import a PNG, JPG or WEBP image with a clear subject and strong contrast.",
+        "Choose the source resize, smoothing, colour mode, SVG creation direction and decimal precision. Low colour and lower precision shrink the payload.",
+        "Create the emblem and check the SVG preview and the estimated payload meter. Anything at or above 1,280,000 bytes is rejected by the importer.",
+        "Generate the console code, then run it on the official Rockstar Social Club emblem editor while signed into your own account.",
+      ],
+      limitations: [
+        "This reproduces the community Emblem Helper 1.1 method by Flashback-GTA. Rockstar can change or restrict the Social Club editor at any time.",
+        "The payload estimate is approximate. The Social Club rejects emblems that exceed its actual limit even when the local meter shows headroom.",
+        "Only use artwork you have the right to use. SafeImageTools is independent and is not affiliated with, sponsored, or endorsed by Rockstar Games or Take-Two Interactive.",
+      ],
+      faqs: [
+        {
+          question: "How do I upload a custom crew emblem?",
+          answer:
+            "Build the emblem here, click Generate code, then paste that code into your browser's console while the Social Club emblem editor is open. Save the emblem and set it as your crew's emblem in-game. The converter output is formatted for exactly that workflow.",
+        },
+        {
+          question: "How do I get rid of the background on my crew emblem?",
+          answer:
+            "Remove the background before converting: our background remover produces a transparent PNG. Social Club emblems have no background layer, so transparent areas simply do not render, keeping your emblem clean.",
+        },
+        {
+          question: "What does a GTA Online crew emblem converter do?",
+          answer:
+            "It redraws an image as a stack of thin gradient rectangles, exports that as an SVG plus the layer JSON the Social Club editor understands, and gives you a console snippet that imports both into the editor.",
+        },
+        {
+          question: "Why is my emblem rejected for being too large?",
+          answer:
+            "The import method has a payload ceiling of roughly 1,280,000 bytes for the SVG and layer data combined. Switch colour mode to Low, lower the decimal precision, or reduce the source resize to shrink it.",
+        },
+        {
+          question: "Should I choose Rows, Columns or Auto?",
+          answer:
+            "Auto builds both directions and keeps the smaller payload. Choose Rows for wide horizontal artwork and Columns for tall vertical artwork if you want to control the result yourself.",
+        },
+        {
+          question: "Is this an official Rockstar tool?",
+          answer:
+            "No. It is an independent browser utility. Grand Theft Auto and GTA are trademarks of Take-Two Interactive and Rockstar Games, which do not sponsor or endorse this tool.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gaming-avatar-cropper",
+    kind: "task",
+    family: "gaming",
+    operation: "resize",
+    title: "Gaming Avatar Cropper",
+    seoTitle:
+      "Gaming Avatar Cropper for 512×512 Profiles | SafeImageTools",
+    cardTitle: "Gaming Avatar Cropper",
+    cardDescription: "Crop a 1:1 avatar for Discord, PlayStation, Xbox, and Rockstar Social Club profiles.",
+    description:
+      "Crop a custom gaming avatar for Discord, PlayStation, Xbox, and Steam profiles. Frame the square, export a clean 512×512 PNG, all in your browser.",
+    h1: "Crop a gaming avatar",
+    intro:
+      "Drag a 1:1 crop over your favorite moment and export a 512 × 512 avatar that works everywhere.",
+    uploadHeading: "Choose an image for a gaming avatar",
+    activeTool: "crop",
+    defaultState: { aspectRatio: "1:1" },
+    focus: {
+      allowedTools: ["crop", "resize"],
+      continueAfterCrop: true,
+      allowedAspectRatios: ["1:1"],
+      lockedAspectRatio: "1:1",
+      resizeDimensions: { width: 512, height: 512 },
+      resizeMode: "crop",
+    },
+    content: {
+      whatItDoes:
+        "Locks a square 1:1 crop frame, then resizes the result to an exact 512 × 512 PNG that meets common platform avatar minimums.",
+      bestFor:
+        "Discord, PlayStation Network, Xbox, and Rockstar Social Club profile pictures made from your own screenshots or artwork.",
+      privacy:
+        "The crop and resize run locally in your browser; nothing is uploaded.",
+      steps: [
+        "Select an image from your device.",
+        "Drag the square crop over the part you want as your avatar and apply it.",
+        "The output is resized to 512 × 512 automatically, so download it as PNG and upload it to your platform.",
+      ],
+      limitations: [
+        "512 × 512 covers the common minimums, but each platform can change its own requirements; check your profile page before uploading.",
+        "Square avatars lose the sides of widescreen screenshots; choose the crop area deliberately.",
+      ],
+      faqs: [
+        {
+          question: "How do I make a custom gaming avatar?",
+          answer:
+            "Pick your favourite frame from any image (a game character, artwork, or a photo), drag the crop square over it, and export a 512 × 512 PNG. That file works directly as your profile picture on Discord, PlayStation, Xbox, and Steam.",
+        },
+        {
+          question: "What is an avatar in gaming?",
+          answer:
+            "It is the profile picture that represents you on a gaming platform, in a crew, or on a server. Most platforms display it as a square or circle, which is why a 512 × 512 square crop is the safe choice everywhere.",
+        },
+        {
+          question: "What avatar size does Discord need?",
+          answer:
+            "Discord accepts square profile pictures and recommends at least 512 × 512. The PNG you download here works directly.",
+        },
+        {
+          question: "Is 512 × 512 big enough for PlayStation and Xbox?",
+          answer:
+            "Yes for typical profile picture minimums, and platforms scale avatars down for display. Verify on your own profile page, since platform requirements can change.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "fivem-server-logo-resizer",
+    kind: "task",
+    family: "gaming",
+    operation: "resize",
+    title: "FiveM Server Logo Resizer",
+    seoTitle:
+      "FiveM Server Logo Resizer for 512×512 PNG | SafeImageTools",
+    cardTitle: "FiveM Server Logo Resizer",
+    cardDescription: "Resize a FiveM server logo to a 512 × 512 square PNG in your browser.",
+    description:
+      "Resize a FiveM server logo to 512×512. Crop to fill the square, export a PNG, and prepare your server branding locally in your browser.",
+    h1: "Resize a FiveM server logo",
+    intro:
+      "Get your community logo into the square 512 × 512 shape server listings and launchers expect.",
+    uploadHeading: "Choose an image to resize for a FiveM server logo",
+    activeTool: "resize",
+    focus: {
+      allowedTools: ["resize"],
+      resizeDimensions: { width: 512, height: 512 },
+      resizeMode: "crop",
+    },
+    content: {
+      whatItDoes:
+        "Produces an exact 512 × 512 square PNG from your logo artwork using crop to fill.",
+      bestFor:
+        "FiveM and RedM community server icons, launchers, and listing artwork that needs a square logo.",
+      privacy:
+        "Your logo is processed locally in your browser and is not uploaded to any server.",
+      steps: [
+        "Select your server logo artwork.",
+        "Keep the fixed 512 × 512 square and crop to fill, or crop the source first to control what stays visible.",
+        "Download the square logo as PNG.",
+      ],
+      limitations: [
+        "FiveM documentation does not publish one mandatory logo size; 512 × 512 is the common convention for server icons and listing artwork. Check your framework or host's guidance.",
+        "This tool resizes raster images only; it does not redraw or vectorize logos.",
+      ],
+      faqs: [
+        {
+          question: "How do I change my FiveM server logo?",
+          answer:
+            "Resize your artwork to 512 × 512 here, export a PNG, then replace the logo file (usually in your server's stream or resource folder) and reference it in the server config or your framework's settings.",
+        },
+        {
+          question: "How do I make a FiveM server logo?",
+          answer:
+            "Design or download your artwork at any size, then bring it here: the cropper frames it into the 512 × 512 square servers expect and exports a clean PNG ready for your resource folder.",
+        },
+        {
+          question: "What size should a FiveM server logo be?",
+          answer:
+            "A square PNG around 512 × 512 is the common convention for server icons and listings. FiveM does not mandate a single size, so match your hosting panel or framework requirements.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "fivem-loading-screen-resizer",
+    kind: "task",
+    family: "gaming",
+    operation: "resize",
+    title: "FiveM Loading Screen Image Resizer",
+    seoTitle:
+      "FiveM Loading Screen Resizer for 1920×1080 | SafeImageTools",
+    cardTitle: "FiveM Loading Screen Resizer",
+    cardDescription: "Resize FiveM loading screen artwork to 1920 × 1080 with crop or fit modes.",
+    description:
+      "Resize FiveM loading screen art to 1920×1080 for your server. Crop to fill the widescreen frame and keep the file lean for fast loading.",
+    h1: "Resize a FiveM loading screen image",
+    intro:
+      "Fit your server's loading screen artwork into the standard 1920 × 1080 widescreen frame.",
+    uploadHeading: "Choose an image to resize for a loading screen",
+    activeTool: "resize",
+    focus: {
+      allowedTools: ["resize"],
+      resizeDimensions: { width: 1920, height: 1080 },
+      resizeMode: "crop",
+      allowedResizeModes: ["crop", "fit"],
+    },
+    content: {
+      whatItDoes:
+        "Resizes loading screen artwork to an exact 1920 × 1080 canvas. Crop to fill frames the strongest area; fit keeps everything with padding.",
+      bestFor:
+        "FiveM loading screen backgrounds and server join screens built on the common 16:9 full-HD frame.",
+      privacy:
+        "Artwork is resized locally in your browser and is not uploaded anywhere.",
+      steps: [
+        "Select your loading screen artwork.",
+        "Keep the fixed 1920 × 1080 output and choose crop to fill or fit.",
+        "Download the PNG or JPG, then compress it separately if your loading resource has a size budget.",
+      ],
+      limitations: [
+        "1920 × 1080 is the common full-HD convention for loading screens, not a documented FiveM requirement; match your loading resource's design.",
+        "This page resizes only, so use the image compressor afterward when the file needs a size target.",
+      ],
+      faqs: [
+        {
+          question: "How do I change my FiveM loading screen?",
+          answer:
+            "Resize your artwork to 1920 × 1080 here, export a JPG or PNG, then swap the background image in your loading screen resource (or the loading screen script's config) and restart the server.",
+        },
+        {
+          question: "How do I add a loading screen to my FiveM server?",
+          answer:
+            "Install a loading screen resource, point it at a 1920 × 1080 background, and add the resource to your server config. Prepare the background here so it fills the widescreen frame without black bars.",
+        },
+        {
+          question: "What resolution should a FiveM loading screen be?",
+          answer:
+            "1920 × 1080 is the common full-HD choice for full-screen loading backgrounds. Lightweight servers also use 1280 × 720 to keep downloads small.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gta-6-filters",
+    kind: "task",
+    family: "gaming",
+    operation: "filter",
+    title: "GTA 6 Style Photo Filters",
+    seoTitle:
+      "GTA 6 Filter, Free Online Photo Grades | SafeImageTools",
+    cardTitle: "GTA 6 Style Filters",
+    cardDescription: "Apply Vice Sunset, Leonida Neon, and Leonida Dusk color grades to your photos and screenshots.",
+    description:
+      "Apply a GTA 6 filter to your photos: Vice Sunset, Leonida Neon, and more color grades. Free, instant, and non-AI, with everything running in your browser.",
+    h1: "GTA 6 style photo filters",
+    intro:
+      "Vice Sunset, Leonida Neon, and Leonida Dusk are color grades for your own photos and gameplay screenshots.",
+    uploadHeading: "Choose an image for GTA 6 filters",
+    activeTool: "filters",
+    defaultState: { filterId: "vice-sunset" },
+    focus: {
+      allowedTools: ["filters", "export"],
+      filterIds: ["vice-sunset", "leonida-neon", "leonida-dusk", "wasted-mono", "mission-gold"],
+    },
+    content: {
+      whatItDoes:
+        "Applies preset color grades that shift temperature, tint, saturation, and contrast toward sun-bleached Vice City evenings or neon-lit Leonida nights.",
+      bestFor:
+        "Photos and gameplay screenshots that need a recognizable warm-magenta sunset or cool neon night grade.",
+      privacy:
+        "Filters run locally in your browser and the image is never uploaded.",
+      steps: [
+        "Select a photo or screenshot.",
+        "Pick Vice Sunset, Leonida Neon, or Leonida Dusk, then fine-tune the strength with the adjustment controls.",
+        "Download the graded image as PNG, JPG, or WebP.",
+      ],
+      limitations: [
+        "These are color adjustments, not AI-generated illustrations. They will not turn a photo into a rendered game-style drawing; tools that claim that use image-generation models.",
+        "The presets are original color grades inspired by a general Florida-sunset and neon aesthetic; they are not Rockstar color profiles.",
+        "SafeImageTools is an independent utility that is not affiliated with Rockstar Games or Take-Two Interactive.",
+      ],
+      faqs: [
+        {
+          question: "Is there a filter for GTA 6?",
+          answer:
+            "Yes, right here. These are deterministic color grades inspired by GTA 6's trailer look, not AI generations. Your photo is adjusted instantly in your browser and never uploaded.",
+        },
+        {
+          question: "How do I do the GTA 6 filter on Instagram?",
+          answer:
+            "Download your filtered photo from this page first, then post or set it as your story on Instagram. Instagram's own in-app filters don't include a GTA 6 look, so exporting from here and uploading is the way.",
+        },
+        {
+          question: "Is this an AI GTA 6 filter?",
+          answer:
+            "No. These are deterministic color adjustments that run instantly and privately in your browser. AI filters that repaint photos as game-style illustrations use image-generation models and upload your photo.",
+        },
+        {
+          question: "What is the difference between these and a saturation boost?",
+          answer:
+            "A plain saturation boost only intensifies existing colors. Vice Sunset shifts warmth and magenta tint together with contrast and vignette; Leonida Neon pushes cool tint and highlight separation: different hue directions, not just intensity.",
+        },
+      ],
+    },
+    indexable: true,
+  },
+  {
+    slug: "gta-wasted-banner",
+    kind: "editor",
+    family: "gaming",
+    operation: "gta-wasted-banner",
+    title: "GTA 6 Wasted & Mission Passed Banner Maker",
+    seoTitle:
+      "GTA Wasted Banner Maker and Meme Generator | SafeImageTools",
+    cardTitle: "GTA 6 Wasted Banner Maker",
+    cardDescription: "Make GTA 6 Wasted or Mission Passed banners from your screenshots with editable text, live preview, and PNG/JPG export.",
+    description:
+      "Make a GTA wasted meme banner from any screenshot. WASTED and MISSION PASSED styles with editable text. Export a PNG or JPG, free in your browser.",
+    h1: "Make a GTA 6 Wasted or Mission Passed banner",
+    intro:
+      "Upload a screenshot and your GTA 6 banner is ready: WASTED in classic desaturated white or MISSION PASSED in gold. Edit the text and download.",
+    uploadHeading: "Choose an image for a banner",
+    content: {
+      whatItDoes:
+        "Pre-composes the GTA 6 banner on upload: Wasted applies full desaturation, crushed contrast, and a heavy vignette with centred white text and a black outline; Mission Passed applies a sepia-gold grade with gold text. Both are immediately editable.",
+      bestFor:
+        "GTA 6 meme banners, community posts, and clip thumbnails that riff on the classic end-of-mission look using your own screenshots.",
+      privacy:
+        "Everything runs locally in your browser; the screenshot is never uploaded.",
+      steps: [
+        "Select Wasted or Mission Passed mode and a preview appears immediately, even without a screenshot.",
+        "Upload your screenshot. The banner composes instantly.",
+        "Edit the main text, add a secondary line (e.g. +1000 RP), and adjust text size.",
+        "Export as PNG or JPG.",
+      ],
+      limitations: [
+        "The tool uses an original color grade and standard fonts, not Rockstar's proprietary UI assets or exact game fonts.",
+        "This is an inspired look, not a pixel-for-pixel reproduction of the game's death screen.",
+        "SafeImageTools is an independent utility that is not affiliated with Rockstar Games or Take-Two Interactive.",
+      ],
+      faqs: [
+        {
+          question: "How do I make a GTA wasted meme?",
+          answer:
+            "Upload any screenshot, leave the WASTED preset on (or switch to MISSION PASSED), edit the caption if you want, and export a PNG. The grade, vignette, and text are composed in one click, so the meme is ready to post.",
+        },
+        {
+          question: "How do I do the GTA wasted effect?",
+          answer:
+            "The effect is a desaturated, high-contrast grade with a heavy vignette and centred caption text. This banner applies all of it automatically to your screenshot, so no editing skills are needed.",
+        },
+        {
+          question: "What font is the GTA wasted screen?",
+          answer:
+            "The game's own typeface is proprietary and not licensed for reuse. This tool uses a bold condensed substitute with a heavy black outline, which reads as the classic look while staying legally clean.",
+        },
+        {
+          question: "Can I write any caption, not just Wasted?",
+          answer:
+            "Yes. Type any text in the banner text field. The GTA 6 preset defaults to WASTED or MISSION PASSED but the words are yours.",
+        },
+        {
+          question: "Does the GTA 6 banner work without a screenshot?",
+          answer:
+            "Yes. The preview shows a placeholder background immediately. Upload a screenshot when you have one and the banner recomposes around it.",
+        },
+        {
+          question: "Is this the same as the in-game GTA 6 effect?",
+          answer:
+            "No. It is an inspired look: desaturated contrast with a heavy vignette and centred bold text. We do not reproduce Rockstar's proprietary UI assets or fonts.",
+        },
+      ],
+    },
+    indexable: true,
   },
   {
     slug: "tools",
@@ -2654,7 +3422,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     ) {
       errors.push(`${tool.slug}: title, cardTitle, cardDescription, h1, description, and intro are required`);
     }
-    if (tool.indexable && tool.kind !== "directory" && !tool.uploadHeading?.trim()) {
+    if (tool.indexable && tool.kind !== "directory" && !tool.uploadHeading?.trim() && !["gta-wallpaper", "gta-thumbnail", "gta-emblem", "gta-wasted-banner"].includes(tool.operation)) {
       errors.push(`${tool.slug}: uploadHeading is required for indexable editor pages`);
     }
     if (!tool.content.whatItDoes.trim() || !tool.content.bestFor.trim() || !tool.content.privacy.trim()) {
@@ -2666,7 +3434,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
     if (tool.content.faqs.length === 0) {
       errors.push(`${tool.slug}: FAQs are required`);
     }
-    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility"] as const)) {
+    if (!isSupported(tool.operation, ["editor", "crop", "adjustment", "filter", "compression", "resize", "conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility", "gta-wallpaper", "gta-thumbnail", "gta-emblem", "gta-wasted-banner"] as const)) {
       errors.push(`${tool.slug}: unsupported operation "${tool.operation}"`);
     }
     if (tool.operation === "utility" && !tool.utilityId) errors.push(`${tool.slug}: utility pages must declare a utilityId`);
@@ -2858,7 +3626,7 @@ export function validateToolDefinitions(definitions: readonly ToolDefinition[] =
         errors.push(`${tool.slug}: continueAfterCrop requires an initial crop tool and a resize operation`);
       }
     }
-    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility"].includes(tool.operation)) {
+    if (tool.kind === "task" && !tool.activeTool && !["conversion", "transform", "metadata", "metadata-viewer", "passport", "ai-detector", "redaction", "gemini-watermark", "portrait-ai", "utility", "gta-wallpaper", "gta-thumbnail", "gta-emblem", "gta-wasted-banner"].includes(tool.operation)) {
       errors.push(`${tool.slug}: task pages must declare an activeTool`);
     }
   }
@@ -2916,6 +3684,10 @@ export function getToolDefinition(slug: string): ToolDefinition | undefined {
 
 export function getIndexableToolDefinitions(): ToolDefinition[] {
   return toolDefinitions.filter((tool) => tool.indexable);
+}
+
+export function getGamingToolDefinitions(): ToolDefinition[] {
+  return toolDefinitions.filter((tool) => tool.family === "gaming" && tool.indexable);
 }
 
 export function getCatalogueToolDefinitions(): ToolDefinition[] {

@@ -25,12 +25,11 @@ for (const path of paths) {
     [720, 405, "avif", 24_000], [384, 216, "avif", 8_000],
   ]) {
     let quality = format === "avif" ? 52 : 80;
-    const minimumQuality = format === "avif" ? 32 : width === 384 ? 45 : 60;
     let buffer;
     do {
       buffer = await sharp(input).resize(width, height).toFormat(format, { quality, effort: 6 }).toBuffer();
-      if (buffer.length <= budget || quality === minimumQuality) break;
-      quality -= 5;
+      if (buffer.length <= budget || quality === 1) break;
+      quality = Math.max(1, quality - 5);
     } while (true);
     if (buffer.length > budget) throw new Error(`${slug} ${width}px exceeds ${budget} byte budget`);
     const target = new URL(output.href.replace(".webp", `${width === 384 ? "-384" : ""}.${format}`));

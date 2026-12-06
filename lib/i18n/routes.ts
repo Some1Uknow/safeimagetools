@@ -41,6 +41,7 @@ export function getPageRecords(): PageRecord[] {
   return uniquePages([
     { id: "home", path: "/", kind: "home" },
     { id: "bulk-tools", path: "/bulk-tools", kind: "bulk" },
+    { id: "gaming-image-tools", path: "/gaming-image-tools", kind: "information" },
     ...tools,
     ...bulk,
     { id: "guides", path: "/guides", kind: "information" },

@@ -54,10 +54,14 @@ const RESIZE_MODES: Array<{
 ];
 
 const SOCIAL_PRESET_LABELS: Record<string, string> = {
+  "512 × 512": "Icon",
   "1080 × 1080": "Instagram square",
   "1080 × 1350": "Instagram portrait",
   "1080 × 1920": "Stories and Reels",
   "1920 × 1080": "Widescreen video",
+  "2560 × 1440": "Widescreen monitor",
+  "3440 × 1440": "Ultrawide monitor",
+  "3840 × 2160": "4K monitor",
   "1200 × 628": "Link preview",
 };
 
@@ -218,7 +222,7 @@ export function ResizePanel({
             if (preset) onSettingsChange({ width: preset.width, height: preset.height, lockAspectRatio: false });
           }}>
             <option value="">{tx("Choose a preset")}</option>
-            {RESIZE_PRESETS.filter(preset => !squareOnly || preset.width === preset.height).map(preset => <option key={preset.label} value={`${preset.width}x${preset.height}`}>{generalResize ? tx(SOCIAL_PRESET_LABELS[preset.label] ?? "Square") + " · " + preset.label : preset.label}</option>)}
+            {RESIZE_PRESETS.filter(preset => !squareOnly || preset.width === preset.height).map(preset => <option key={preset.label} value={`${preset.width}x${preset.height}`}>{tx(SOCIAL_PRESET_LABELS[preset.label] ?? "Custom size") + " · " + preset.label}</option>)}
           </select>
         </label>}
         {generalResize && dimensionMode !== "pixels" && Number.isFinite(settings.width) && Number.isFinite(settings.height) &&

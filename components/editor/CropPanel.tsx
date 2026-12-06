@@ -18,9 +18,23 @@ interface CropPanelProps {
   isExporting?: boolean;
 }
 
+const RATIO_HINTS: Record<Exclude<AspectRatio, "free">, string> = {
+  "1:1": "square",
+  "4:5": "portrait",
+  "3:4": "portrait",
+  "4:3": "classic",
+  "16:9": "widescreen",
+  "3:2": "photo",
+  "2:3": "tall photo",
+  "9:16": "vertical",
+};
+
 const ASPECT_RATIOS: { value: AspectRatio; label: string }[] = [
   { value: "free", label: "Free" },
-  ...(["1:1", "4:5", "3:4", "4:3", "16:9", "3:2", "2:3", "9:16"] as AspectRatio[]).map(value => ({ value, label: value })),
+  ...(["1:1", "4:5", "3:4", "4:3", "16:9", "3:2", "2:3", "9:16"] as Exclude<AspectRatio, "free">[]).map(value => ({
+      value,
+      label: `${value} · ${RATIO_HINTS[value]}`,
+    })),
 ];
 
 export function CropPanel({
