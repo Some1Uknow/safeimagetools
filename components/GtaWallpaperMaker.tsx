@@ -365,11 +365,18 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-[var(--sit-accent)]" : "bg-[var(--sit-line)]"}`}
+      className="relative grid h-11 w-11 shrink-0 place-items-center"
     >
+      {/* The workspace sets a 44px min tap target on buttons, so the pill
+          track lives one level down and keeps its 44 × 24 switch shape. */}
       <span
-        className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : ""}`}
-      />
+        aria-hidden
+        className={`relative block h-6 w-11 rounded-full transition-colors ${checked ? "bg-[var(--sit-accent)]" : "bg-[var(--sit-line)]"}`}
+      >
+        <span
+          className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : ""}`}
+        />
+      </span>
     </button>
   );
 }
