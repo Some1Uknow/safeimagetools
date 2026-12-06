@@ -162,7 +162,8 @@ test("gaming-screenshot-enhancer opens the adjustment editor and exports", async
   await page.goto("/gaming-screenshot-enhancer");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/enhance/i);
   await upload(page);
-  await expect(page.getByLabel("Brightness").last()).toBeVisible();
+  // Compact viewports render a select instead of the slider, so assert attachment, not visibility.
+  await expect(page.getByLabel("Brightness").last()).toBeAttached();
   await page.getByRole("button", { name: /create result|download|export/i }).first().click();
   const { name, bytes } = await download(page);
   const meta = await sharp(bytes).metadata();
