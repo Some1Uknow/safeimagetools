@@ -38,24 +38,24 @@ const BANNER_MODES: BannerConfig[] = [
     id: "wasted",
     label: "WASTED",
     mainText: "WASTED",
-    // High-contrast desaturation + vignette applied via CSS filter on canvas
-    screenshotFilter: "grayscale(100%) contrast(1.3) brightness(0.85)",
-    overlayColor: "rgba(0,0,0,0.35)",
+    // The classic death screen: full desaturation, crushed blacks, heavy vignette.
+    screenshotFilter: "grayscale(100%) contrast(1.45) brightness(0.8)",
+    overlayColor: "rgba(0,0,0,0.28)",
     gradient: "radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,0.75) 100%)",
-    textColor: "#ff4444",
-    subTextColor: "#ff9999",
-    accentBar: "#cc0000",
+    textColor: "#f2f2f2",
+    subTextColor: "#d9d9d9",
+    accentBar: "#111111",
   },
   {
     id: "mission",
     label: "MISSION PASSED",
     mainText: "MISSION PASSED",
-    screenshotFilter: "sepia(70%) contrast(1.15) saturate(1.2) brightness(0.88)",
+    screenshotFilter: "sepia(55%) saturate(1.3) contrast(1.2) brightness(0.92)",
     overlayColor: "rgba(0,0,0,0.3)",
     gradient: "radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,0.65) 100%)",
-    textColor: "#ffd700",
-    subTextColor: "#ffe980",
-    accentBar: "#c8a200",
+    textColor: "#ffd24a",
+    subTextColor: "#ffe9a3",
+    accentBar: "#8a6d00",
   },
 ];
 
@@ -164,10 +164,10 @@ function renderBanner(
       // Apply filter via pixel ops
       if (mode.id === "wasted") {
         applyGrayscale(ctx, 1);
-        applyContrast(ctx, 1.3);
+        applyContrast(ctx, 1.45);
       } else {
-        applySepia(ctx, 0.7);
-        applyContrast(ctx, 1.15);
+        applySepia(ctx, 0.55);
+        applyContrast(ctx, 1.2);
       }
     }
   } else {
@@ -183,57 +183,56 @@ function renderBanner(
   ctx.fillStyle = mode.overlayColor;
   ctx.fillRect(0, 0, W, H);
 
-  // 3. Vignette
-  applyVignette(ctx, 0.42);
+  // 3. Vignette — the classic wasted screen falls off hard at the edges
+  applyVignette(ctx, 0.5);
 
-  // 4. Horizontal center dividers
-  const lineY = H / 2;
-  const lineThickness = Math.max(2, Math.round(3 * scale));
-  ctx.fillStyle = mode.accentBar;
-  ctx.fillRect(0, lineY - lineThickness * 4, W, lineThickness);
-  ctx.fillRect(0, lineY + lineThickness * 4, W, lineThickness);
-
-  // 5. Main banner text — centred
+  // 4. Main banner text — centred, slightly below the middle,
+  //    white (or gold) fill with a heavy black outline like the game screens.
+  const textY = H * 0.55;
   const mainFs = Math.round(textSize * scale);
   ctx.font = `900 ${mainFs}px 'Arial Black', Impact, Arial, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const maxW = W * 0.9;
+  const maxW = W * 0.92;
   const mainLines = wrapText(ctx, mainText, maxW);
-  const mainLineH = mainFs * 1.05;
+  const mainLineH = mainFs * 1.08;
   const totalMainH = mainLines.length * mainLineH;
 
-  // Shadow
-  ctx.shadowColor = "rgba(0,0,0,1)";
-  ctx.shadowBlur = Math.round(18 * scale);
+  ctx.shadowColor = "rgba(0,0,0,0.9)";
+  ctx.shadowBlur = Math.round(14 * scale);
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.round(3 * scale);
+  ctx.shadowOffsetY = Math.round(4 * scale);
 
-  // Red/gold letter-spaced look: render each letter for spacing
+  const strokeW = Math.max(2, Math.round(mainFs * 0.07));
+  ctx.lineJoin = "round";
+  ctx.miterLimit = 2;
+  ctx.strokeStyle = "rgba(0,0,0,0.95)";
+  ctx.lineWidth = strokeW;
   ctx.fillStyle = mode.textColor;
-  const mainStartY = lineY - totalMainH / 2 + mainLineH / 2;
+  const mainStartY = textY - totalMainH / 2 + mainLineH / 2;
   for (let i = 0; i < mainLines.length; i++) {
+    ctx.strokeText(mainLines[i], W / 2, mainStartY + i * mainLineH);
     ctx.fillText(mainLines[i], W / 2, mainStartY + i * mainLineH);
   }
 
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;
 
-  // 6. Sub text
+  // 5. Sub text — small, letter-spaced, sits under the caption
   if (subText.trim()) {
-    const subFs = Math.round(mainFs * 0.4);
-    ctx.font = `600 ${subFs}px Arial, sans-serif`;
+    const subFs = Math.round(mainFs * 0.32);
+    ctx.font = `700 ${subFs}px Arial, sans-serif`;
     ctx.fillStyle = mode.subTextColor;
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.lineWidth = Math.max(1, Math.round(subFs * 0.08));
     ctx.shadowColor = "rgba(0,0,0,0.9)";
     ctx.shadowBlur = Math.round(8 * scale);
-    ctx.fillText(subText.trim(), W / 2, lineY + totalMainH / 2 + subFs * 1.5);
+    const spaced = subText.trim().split("").join("\u2009");
+    ctx.strokeText(spaced, W / 2, mainStartY + totalMainH - mainLineH / 2 + subFs * 1.4);
+    ctx.fillText(spaced, W / 2, mainStartY + totalMainH - mainLineH / 2 + subFs * 1.4);
     ctx.shadowColor = "transparent";
     ctx.shadowBlur = 0;
   }
-
-  // 7. Bottom stripe
-  ctx.fillStyle = mode.accentBar;
-  ctx.fillRect(0, H - Math.max(3, Math.round(4 * scale)), W, Math.max(3, Math.round(4 * scale)));
 }
 
 // ------------------------------------------------------------------ Component

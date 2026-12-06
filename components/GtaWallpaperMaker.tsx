@@ -698,18 +698,26 @@ export function GtaWallpaperMaker({ locale = "en" }: Props) {
     }
   };
 
-  const onWheel = useCallback(
-    (event: React.WheelEvent<HTMLCanvasElement>) => {
+  // Scroll-to-zoom must use a non-passive native listener: React attaches
+  // wheel events passively, so preventDefault() from onWheel cannot stop the
+  // page from scrolling while the pointer is over the canvas.
+  useEffect(() => {
+    const canvas = previewRef.current;
+    if (!canvas) return;
+    const handleWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const next = clamp(view.zoom * (1 - event.deltaY * 0.0015), 1, 4);
-      setView((current) => ({
-        zoom: next,
-        panX: next <= 1.001 ? 0 : current.panX,
-        panY: next <= 1.001 ? 0 : current.panY,
-      }));
-    },
-    [view.zoom],
-  );
+      setView((current) => {
+        const next = clamp(current.zoom * (1 - event.deltaY * 0.0015), 1, 4);
+        return {
+          zoom: next,
+          panX: next <= 1.001 ? 0 : current.panX,
+          panY: next <= 1.001 ? 0 : current.panY,
+        };
+      });
+    };
+    canvas.addEventListener("wheel", handleWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", handleWheel);
+  }, []);
 
   const handleZoom = (zoom: number) => {
     setView((current) => ({
@@ -768,7 +776,7 @@ export function GtaWallpaperMaker({ locale = "en" }: Props) {
         {tx("Choose an image to make a GTA 6 wallpaper")}
       </h2>
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
-        <div className="flex min-h-[260px] items-center justify-center rounded-xl bg-[#0b0810] p-3 ring-1 ring-black/20">
+        <div className="flex min-h-[260px] items-center justify-center overscroll-contain rounded-xl bg-[#0b0810] p-3 ring-1 ring-black/20">
           <canvas
             ref={previewRef}
             role="img"
@@ -779,7 +787,6 @@ export function GtaWallpaperMaker({ locale = "en" }: Props) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            onWheel={onWheel}
           />
         </div>
         <p className="text-center text-xs text-[var(--sit-muted)]">
@@ -814,10 +821,110 @@ export function GtaWallpaperMaker({ locale = "en" }: Props) {
           </div>
         </div>
         {uploadError && <p className="text-center text-xs text-red-600">{uploadError}</p>}
+        <div className="max-w-[900px]">
+          <SectionCard number={1} title={tx("Background")} aside={<span className="text-[11px] text-[var(--sit-muted)]">{tx("Best fit first")}</span>}>
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {GTA_ART_CATEGORIES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setCategory(item.id);
+                    setArtExpanded(false);
+                  }}
+                  aria-pressed={category === item.id}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${category === item.id ? "bg-[var(--sit-ink)] text-white" : "bg-[var(--sit-line)]/60 text-[var(--sit-muted)] hover:text-[var(--sit-ink)]"}`}
+                >
+                  {tx(item.label)}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              value={artQuery}
+              onChange={(event) => setArtQuery(event.target.value)}
+              placeholder={tx("Search artwork")}
+              aria-label={tx("Search artwork")}
+              className="mb-2 h-10 w-full rounded-xl border border-[var(--sit-line)] bg-white px-3 text-sm text-[var(--sit-ink)]"
+            />
+            <button
+              type="button"
+              onClick={() => backgroundInputRef.current?.click()}
+              className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--sit-line)] px-3 py-2 text-xs font-semibold text-[var(--sit-muted)] hover:border-[var(--sit-accent)]/50 hover:text-[var(--sit-ink)]"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+              {background.kind === "image" ? tx("Replace your screenshot") : tx("Use your own screenshot")}
+            </button>
+            <input
+              ref={backgroundInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void handleBackgroundUpload(file);
+                event.target.value = "";
+              }}
+            />
+            {background.kind === "image" && (
+              <p className="mb-2 truncate rounded-lg bg-[var(--sit-line)]/40 px-2 py-1.5 text-[11px] text-[var(--sit-muted)]">
+                {tx("Using")} <span className="font-semibold text-[var(--sit-ink)]">{background.title}</span>
+              </p>
+            )}
+            <div className="grid grid-cols-4 gap-1.5">
+              {visibleArt.map((item) => (
+                <ArtThumb key={item.id} item={item} selected={selectedArt === item.id} onPick={chooseArt} />
+              ))}
+            </div>
+            {filteredArt.length === 0 && <p className="py-4 text-center text-xs text-[var(--sit-muted)]">{tx("Nothing matches that search.")}</p>}
+            {hasMoreArt && (
+              <button
+                type="button"
+                onClick={() => setArtExpanded(true)}
+                className="mt-2 w-full rounded-xl bg-[var(--sit-line)]/60 py-2 text-xs font-semibold text-[var(--sit-muted)] hover:text-[var(--sit-ink)]"
+              >
+                {tx("Show more")} ({filteredArt.length})
+              </button>
+            )}
+            <div className="mt-3 border-t border-[var(--sit-line)] pt-2">
+              <RangeRow label={tx("Zoom")} value={view.zoom} min={1} max={4} step={0.01} display={`${view.zoom.toFixed(2)}×`} onChange={handleZoom} />
+              <RangeRow label={tx("Darken")} value={dim} min={0} max={0.7} step={0.01} display={`${Math.round(dim * 100)}%`} onChange={setDim} />
+              <div className="mt-2 rounded-xl bg-[var(--sit-line)]/35 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-xs font-semibold text-[var(--sit-ink)]">
+                    <span
+                      className="size-3.5 rounded-full ring-2 ring-black/10"
+                      style={{ background: fadeColour(fade.hue, 1), boxShadow: fade.on && fade.hue !== "black" ? `0 0 10px ${fadeColour(fade.hue, 1)}` : undefined }}
+                    />
+                    {tx("Inner shadow")}
+                  </span>
+                  <Toggle label={tx("Inner shadow")} checked={fade.on} onChange={() => setFade((current) => ({ ...current, on: !current.on }))} />
+                </div>
+                {fade.on && (
+                  <div className="mt-2 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <ColourSwatches value={fade.hue} onChange={(hue) => setFade((current) => ({ ...current, hue }))} />
+                    </div>
+                    <RangeRow label={tx("Strength")} value={fade.strength} min={0.05} max={1} step={0.01} display={`${Math.round(fade.strength * 100)}%`} onChange={(strength) => setFade((current) => ({ ...current, strength }))} />
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span>
+                        <span className="block text-xs font-semibold text-[var(--sit-ink)]">{tx("Border")}</span>
+                        <span className="block text-[11px] text-[var(--sit-muted)]">{fade.border ? tx("Fades in from every edge") : tx("Rises from the bottom")}</span>
+                      </span>
+                      <Toggle label={tx("Border")} checked={fade.border} onChange={() => setFade((current) => ({ ...current, border: !current.border }))} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+        </div>
       </div>
 
       <div className="w-full shrink-0 space-y-3 border-t border-[var(--sit-line)] p-3 lg:w-[390px] lg:border-l lg:border-t-0 xl:w-[430px]">
-        <SectionCard number={1} title={tx("Screen size")}>
+        <SectionCard number={2} title={tx("Screen size")}>
           <div className="space-y-3">
             {SIZE_GROUPS.map((group) => (
               <div key={group}>
@@ -874,105 +981,6 @@ export function GtaWallpaperMaker({ locale = "en" }: Props) {
           </div>
         </SectionCard>
 
-        <SectionCard number={2} title={tx("Background")} aside={<span className="text-[11px] text-[var(--sit-muted)]">{tx("Best fit first")}</span>}>
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {GTA_ART_CATEGORIES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setCategory(item.id);
-                  setArtExpanded(false);
-                }}
-                aria-pressed={category === item.id}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${category === item.id ? "bg-[var(--sit-ink)] text-white" : "bg-[var(--sit-line)]/60 text-[var(--sit-muted)] hover:text-[var(--sit-ink)]"}`}
-              >
-                {tx(item.label)}
-              </button>
-            ))}
-          </div>
-          <input
-            type="search"
-            value={artQuery}
-            onChange={(event) => setArtQuery(event.target.value)}
-            placeholder={tx("Search artwork")}
-            aria-label={tx("Search artwork")}
-            className="mb-2 h-10 w-full rounded-xl border border-[var(--sit-line)] bg-white px-3 text-sm text-[var(--sit-ink)]"
-          />
-          <button
-            type="button"
-            onClick={() => backgroundInputRef.current?.click()}
-            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--sit-line)] px-3 py-2 text-xs font-semibold text-[var(--sit-muted)] hover:border-[var(--sit-accent)]/50 hover:text-[var(--sit-ink)]"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-            </svg>
-            {background.kind === "image" ? tx("Replace your screenshot") : tx("Use your own screenshot")}
-          </button>
-          <input
-            ref={backgroundInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void handleBackgroundUpload(file);
-              event.target.value = "";
-            }}
-          />
-          {background.kind === "image" && (
-            <p className="mb-2 truncate rounded-lg bg-[var(--sit-line)]/40 px-2 py-1.5 text-[11px] text-[var(--sit-muted)]">
-              {tx("Using")} <span className="font-semibold text-[var(--sit-ink)]">{background.title}</span>
-            </p>
-          )}
-          <div className="grid grid-cols-4 gap-1.5">
-            {visibleArt.map((item) => (
-              <ArtThumb key={item.id} item={item} selected={selectedArt === item.id} onPick={chooseArt} />
-            ))}
-          </div>
-          {filteredArt.length === 0 && <p className="py-4 text-center text-xs text-[var(--sit-muted)]">{tx("Nothing matches that search.")}</p>}
-          {hasMoreArt && (
-            <button
-              type="button"
-              onClick={() => setArtExpanded(true)}
-              className="mt-2 w-full rounded-xl bg-[var(--sit-line)]/60 py-2 text-xs font-semibold text-[var(--sit-muted)] hover:text-[var(--sit-ink)]"
-            >
-              {tx("Show more")} ({filteredArt.length})
-            </button>
-          )}
-
-          <div className="mt-3 border-t border-[var(--sit-line)] pt-2">
-            <RangeRow label={tx("Zoom")} value={view.zoom} min={1} max={4} step={0.01} display={`${view.zoom.toFixed(2)}×`} onChange={handleZoom} />
-            <RangeRow label={tx("Darken")} value={dim} min={0} max={0.7} step={0.01} display={`${Math.round(dim * 100)}%`} onChange={setDim} />
-            <div className="mt-2 rounded-xl bg-[var(--sit-line)]/35 p-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-xs font-semibold text-[var(--sit-ink)]">
-                  <span
-                    className="size-3.5 rounded-full ring-2 ring-black/10"
-                    style={{ background: fadeColour(fade.hue, 1), boxShadow: fade.on && fade.hue !== "black" ? `0 0 10px ${fadeColour(fade.hue, 1)}` : undefined }}
-                  />
-                  {tx("Inner shadow")}
-                </span>
-                <Toggle label={tx("Inner shadow")} checked={fade.on} onChange={() => setFade((current) => ({ ...current, on: !current.on }))} />
-              </div>
-              {fade.on && (
-                <div className="mt-2 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <ColourSwatches value={fade.hue} onChange={(hue) => setFade((current) => ({ ...current, hue }))} />
-                  </div>
-                  <RangeRow label={tx("Strength")} value={fade.strength} min={0.05} max={1} step={0.01} display={`${Math.round(fade.strength * 100)}%`} onChange={(strength) => setFade((current) => ({ ...current, strength }))} />
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <span>
-                      <span className="block text-xs font-semibold text-[var(--sit-ink)]">{tx("Border")}</span>
-                      <span className="block text-[11px] text-[var(--sit-muted)]">{fade.border ? tx("Fades in from every edge") : tx("Rises from the bottom")}</span>
-                    </span>
-                    <Toggle label={tx("Border")} checked={fade.border} onChange={() => setFade((current) => ({ ...current, border: !current.border }))} />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </SectionCard>
 
         <SectionCard number={3} title={tx("Overlays")} aside={<span className="text-[11px] text-[var(--sit-muted)]">{overlayCountLabel}</span>}>
           <p className="-mt-1 mb-3 text-xs leading-5 text-[var(--sit-muted)]">
