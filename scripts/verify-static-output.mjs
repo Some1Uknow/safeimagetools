@@ -331,17 +331,21 @@ for (const section of ["How to use this tool", "Best for", "Privacy", "Limitatio
 const homepageFooter = homepage.match(/<footer\b[\s\S]*?<\/footer>/)?.[0];
 assert.ok(homepageFooter, "homepage is missing the full-width site footer");
 for (const route of sitemapToolRoutes) {
-  assert.match(homepageFooter, new RegExp(`href="${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `footer is missing tool link: ${route}`);
+  assert.match(homepage, new RegExp(`href="${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `homepage is missing tool link: ${route}`);
 }
 for (const category of ["Editor", "Compress", "Resize", "Crop", "Adjustments", "Filters", "Convert", "Transform", "AI image tools"]) {
-  assert.match(homepageFooter, new RegExp(`<h3[^>]*>${category}<\\/h3>`), `footer is missing tool category: ${category}`);
+  assert.match(homepageFooter, new RegExp(`>${category}</a>`), `footer is missing compact tool category link: ${category}`);
 }
+assert.doesNotMatch(homepageFooter, /href="\/resize-image"/, "footer must not repeat the full tool directory");
 assert.match(homepageFooter, /href="\/brand"[^>]*>Brand &amp; assets<\/a>/, "footer is missing the Brand & assets link");
 assert.match(homepageFooter, /href="\/guides"[^>]*>Guides<\/a>/, "footer is missing the Guides link");
+assert.match(homepage, /id="launch-directories-heading"/, "homepage is missing the launch directory badges section");
 assert.doesNotMatch(homepage, /<h2[^>]*>Related tools<\/h2>/, "tool pages must use the site footer instead of Related tools sections");
 
 const cropPage = read("crop-image.html");
 assert.match(cropPage, /Select image/, "tool page must expose the upload action in static HTML");
+assert.doesNotMatch(cropPage, /id="launch-directories-heading"/, "launch directory badges must only appear on the homepage");
+assert.doesNotMatch(cropPage, /nicklaunches\.com|startupfa\.me|smollaunch\.com|huzzler\.so|usefulshelf\.co|saasbison\.com|foundrlist\.com|startupbase\.io|fazier\.com|findly\.tools|sumodir\.com/, "tool page footer must not repeat launch directory badges");
 assert.doesNotMatch(cropPage, /Try sample/i, "tool page must not expose a sample-image CTA");
 assert.doesNotMatch(cropPage, /Download image/i, "download must be a post-export client state");
 

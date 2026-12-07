@@ -1,0 +1,117 @@
+---
+import { getPageTranslator } from "../../lib/i18n/server";
+
+const { tx } = getPageTranslator(Astro.url);
+
+const badges = [
+  {
+    href: "https://nicklaunches.com/products/safeimagetools/",
+    src: "https://nicklaunches.com/badges/featured.png",
+    alt: "SafeImageTools on Nick Launches",
+    width: "244",
+    height: "56",
+    aspect: "aspect-[244/56]",
+  },
+  {
+    href: "https://startupfa.me/s/safeimagetools?utm_source=safeimagetools.com",
+    src: "https://startupfa.me/badge?t=offset&theme=gold",
+    alt: "SafeImageTools - Featured on Startup Fame",
+    width: "216",
+    height: "78",
+    aspect: "aspect-[216/78]",
+  },
+  {
+    href: "https://smollaunch.com",
+    src: "https://smollaunch.com/badges/featured.svg",
+    alt: "SafeImageTools — Featured on Smol Launch",
+    width: "250",
+    height: "60",
+    aspect: "aspect-[250/60]",
+  },
+  {
+    href: "https://huzzler.so/products/jDYhs6uVcc/raghav-sharma?utm_source=huzzler_product_website&utm_medium=badge&utm_campaign=free_listing",
+    src: "https://huzzler.so/assets/images/embeddable-badges/featured.png",
+    alt: "Huzzler Embed Badge",
+    width: "159",
+    height: "55",
+    aspect: "aspect-[159/55]",
+  },
+  {
+    href: "https://usefulshelf.co/?utm_source=safeimagetools.com&utm_medium=referral&utm_campaign=badge&utm_content=lime",
+    src: "https://usefulshelf.co/badge/usefulshelf.svg?theme=lime",
+    alt: "SafeImageTools — Featured on UsefulShelf",
+    width: "248",
+    height: "66",
+    aspect: "aspect-[248/66]",
+  },
+  {
+    href: "https://saasbison.com",
+    src: "https://saasbison.com/badge.png",
+    alt: "SafeImageTools — Listed on SaaSBison",
+    width: "200",
+    height: "54",
+    aspect: "aspect-[200/54]",
+  },
+  {
+    href: "https://www.foundrlist.com/product/safeimagetools?utm_source=badge&utm_medium=embed",
+    src: "https://www.foundrlist.com/api/badge/safeimagetools",
+    alt: "SafeImageTools — Featured on FoundrList",
+    width: "150",
+    height: "48",
+    aspect: "aspect-[150/48]",
+  },
+  {
+    href: "https://startupbase.io/products/safeimagetools?utm_source=startupbase&utm_medium=badge&utm_campaign=launch-badge-light",
+    src: "https://statics.startupbase.io/site/badges/launched-on-sb.svg",
+    alt: "SafeImageTools — Launched on StartupBase",
+    width: undefined,
+    height: "55",
+    aspect: "",
+  },
+  {
+    href: "https://fazier.com/launches/safeimagetools.com",
+    src: "https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=light",
+    alt: "SafeImageTools — Launched on Fazier",
+    width: "120",
+    height: undefined,
+    aspect: "",
+  },
+  {
+    href: "https://findly.tools/safeimagetools?utm_source=safeimagetools",
+    src: "https://findly.tools/badges/findly-tools-badge-light.svg",
+    alt: "SafeImageTools — Listed on Findly.tools",
+    width: "175",
+    height: "55",
+    aspect: "aspect-[175/55]",
+  },
+  {
+    href: "https://sumodir.com",
+    src: "https://sumodir.com/badge.png",
+    alt: "SafeImageTools — Listed on SumoDir",
+    width: "200",
+    height: "54",
+    aspect: "aspect-[200/54]",
+  },
+];
+---
+
+<section class="border-t border-[var(--sit-line)] bg-[var(--sit-paper)]" aria-labelledby="launch-directories-heading">
+  <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
+    <h2 id="launch-directories-heading" class="text-sm font-semibold text-[var(--sit-ink)]">{tx("Featured on launch directories")}</h2>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      {badges.map((badge) => (
+        <a href={badge.href} target="_blank" rel="noopener noreferrer" class="block w-fit max-w-full">
+          <img
+            src={badge.src}
+            alt={badge.alt}
+            width={badge.width}
+            height={badge.height}
+            loading="lazy"
+            decoding="async"
+            class:list={[badge.aspect, "h-7 w-auto max-w-full object-contain"]}
+          />
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
