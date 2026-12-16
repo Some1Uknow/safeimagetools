@@ -2,6 +2,7 @@
 
 
 import {
+  compressionLimitBytes,
   COMPRESSION_PRESETS_KB,
   MIN_COMPRESSION_TARGET_KB,
   getInitialCompressionTargetKb,
@@ -63,7 +64,7 @@ export function CompressionPanel({
 }: CompressionPanelProps) {
   const tx = (text: string) => editorText(locale, text);
   const targetInputValue = Number.isFinite(settings.targetKb) ? settings.targetKb : "";
-  const targetBytes = fixedTargetBytes ?? Math.round((fixedTargetKb ?? settings.targetKb) * 1024);
+  const targetBytes = fixedTargetBytes ?? compressionLimitBytes(fixedTargetKb ?? settings.targetKb, settings.strictLimit);
   const targetValid =
     fixedTargetKb !== undefined || isValidCompressionTargetKb(settings.targetKb);
   const inlineTargetError =
@@ -102,6 +103,11 @@ export function CompressionPanel({
               }}
             />
           </label>}
+        {fixedTargetKb === undefined && <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={!!settings.strictLimit}
+            onChange={event => onSettingsChange({ strictLimit: event.target.checked })} />
+          {locale === "fr" ? "Rester sous la limite du formulaire (1 Ko = 1 000 octets)" : "Stay below a form limit (1 KB = 1,000 bytes)"}
+        </label>}
         <p className="text-xs leading-5 text-[var(--sit-muted)]">
           {Number.isFinite(targetBytes) && <>{tx(`${targetBytes.toLocaleString("en-US")} bytes maximum.`)}{" "}</>}
           {tx("Small limits may reduce dimensions.")}

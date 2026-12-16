@@ -1,3 +1,4 @@
+import { allowedAnalyticsKey } from "./analytics-privacy";
 import type { CompressionFormat, ExportFormat, Tool } from "./types";
 import type { ToolDefinition } from "./tools";
 import type { Config as MixpanelConfig } from "mixpanel-browser";
@@ -301,7 +302,6 @@ const FAILURE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
   "batch_failed",
 ]);
 
-const SENSITIVE_PROPERTY = /(?:^|_)(?:email|filename|file_name|image_data|image_bytes|image_content|file_contents|pixels|blob)(?:$|_)/i;
 
 const LIFECYCLE_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
   "file_uploaded",
@@ -647,7 +647,7 @@ function sanitizeAnalyticsProperties(
   properties: AnalyticsProperties,
 ): AnalyticsProperties {
   const filtered = Object.fromEntries(
-    Object.entries(properties).filter(([key]) => !SENSITIVE_PROPERTY.test(key)),
+    Object.entries(properties).filter(([key]) => allowedAnalyticsKey(key)),
   ) as AnalyticsProperties;
   const withLifecycleDefaults = (LIFECYCLE_EVENTS.has(event) || BATCH_EVENTS.has(event))
     ? {

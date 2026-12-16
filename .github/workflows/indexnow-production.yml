@@ -28,7 +28,15 @@ jobs:
       - name: Submit published URLs
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD^ HEAD | grep -Eq '^(src/|components/|lib/|public/|scripts/seo/|\.github/workflows/indexnow-production\.yml|astro\.config\.ts)'; then
-            node scripts/seo/submit-indexnow.mjs
+            # A reviewed release list applies only to the commit that changes it.
+            if ! git diff --quiet HEAD^ HEAD -- seo-agent/indexnow-urls.txt && test -f seo-agent/indexnow-urls.txt; then
+              mapfile -t urls < seo-agent/indexnow-urls.txt
+              test "${#urls[@]}" -gt 0
+              printf '%s\n' "${urls[@]}" | grep -qv '^https://safeimagetools.com/' && exit 1
+              node scripts/seo/submit-indexnow.mjs "${urls[@]}"
+            else
+              node scripts/seo/submit-indexnow.mjs
+            fi
           else
             echo 'No site files changed; skipping IndexNow.'
           fi

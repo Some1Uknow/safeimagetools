@@ -159,6 +159,7 @@ export interface ExportSettings {
 
 export interface CompressionSettings {
   targetKb: number;
+  strictLimit?: boolean;
   format: CompressionFormat;
 }
 

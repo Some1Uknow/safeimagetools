@@ -30,15 +30,10 @@ const guides = getGuidesForTool(`batch-${task}`);
 <main class="min-h-screen bg-[var(--sit-paper)] text-[var(--sit-ink)]">
   <SiteNav />
   <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
-    {task === "convert" ? <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Bulk tools", href: "/bulk-tools" }, { label: title }]} schemaPath="/batch-convert" /> : (
-    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
-      <a href={localizeHref("/", locale)} class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)]">{tx("Home")}</a>
-      <span aria-hidden="true" class="px-2">/</span>
-      <a href={localizeHref("/bulk-tools", locale)} class="underline underline-offset-2">{tx("Bulk tools")}</a>
-      <span aria-hidden="true" class="px-2">/</span>
-      <span>{tx(title)}</span>
-    </nav>
-    )}
+    <Breadcrumbs
+      items={[{ label: "Home", href: "/" }, { label: "Bulk tools", href: "/bulk-tools" }, { label: title }]}
+      schemaPath={`/batch-${task}`}
+    />
     <h1 id="batch-tool-heading" class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{tx(h1)}</h1>
     <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]">{tx(intro)}</p>
   </header>

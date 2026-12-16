@@ -34,6 +34,7 @@ import { CropPanel } from "./CropPanel";
 import { ExportPanel } from "./ExportPanel";
 import { downloadExportResult, exportImage, type ExportResult } from "@/lib/export";
 import {
+  compressionLimitBytes,
   compressImageToTarget,
   CompressionError,
   getDefaultCompressionFormat,
@@ -1272,7 +1273,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
       compression_format: format,
       target_kb: targetKb,
     };
-    const targetBytes = task?.focus?.compressionTargetBytes ?? Math.round(targetKb * 1024);
+    const targetBytes = task?.focus?.compressionTargetBytes ?? compressionLimitBytes(targetKb, compressionSettings.strictLimit);
     setCompressionError(null);
     setIsCompressing(true);
     const exportAttempt = beginExport(analyticsProperties);

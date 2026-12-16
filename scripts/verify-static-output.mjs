@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { stripLocale } from "../lib/i18n/locales.ts";
+import { getPublishedLocales, localePath, stripLocale } from "../lib/i18n/locales.ts";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -870,8 +870,23 @@ for (const { route, file } of pageEntries) {
   assert.doesNotMatch(html, /sitemap-index\.xml|sitemap-0\.xml/, route + " references legacy sitemap files");
   assertNoAdSense(html);
   assert.doesNotMatch(html, /iLuvImage/, route + " still exposes the obsolete iLuvImage name");
-  if (route !== "/" && route !== pricingRoute && (!batchRoutes.includes(route) || route === "/batch-convert")) {
+  if (route !== "/" && route !== pricingRoute) {
     assert.match(html, /"@type":"BreadcrumbList"/, route + " is missing BreadcrumbList JSON-LD");
+  }
+  if (batchRoutes.includes(route)) {
+    for (const { code } of getPublishedLocales()) {
+      const page = localePath(route, code);
+      const localized = read(page.slice(1) + ".html");
+      const crumbs = [...localized.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+        .map((match) => JSON.parse(match[1]))
+        .filter((schema) => schema["@type"] === "BreadcrumbList");
+      assert.equal(crumbs.length, 1, page + " needs one breadcrumb trail");
+      assert.deepEqual(
+        crumbs[0].itemListElement.map(({ position, item }) => [position, item]),
+        ["/", "/bulk-tools", route].map((path, index) => [index + 1, expectedSiteOrigin + localePath(path, code)]),
+        page + " breadcrumb URLs must match the visible localized trail",
+      );
+    }
   }
   if (route === "/batch-convert") assert.equal(title, expectedTitles.get(route));
   if (expectedToolRoutes.includes(route)) {

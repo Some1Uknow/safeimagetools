@@ -18,3 +18,13 @@ test("production analytics rejects compiled-out capture and accepts configured c
   await verifyAnalyticsOutput({ token: "fixture-token", directory });
   await assert.rejects(verifyAnalyticsOutput({ token: "wrong-project-token", directory }), /missing configured/);
 });
+
+test("analytics excludes file details and exact editor inputs", async () => {
+  const { allowedAnalyticsKey } = await import("../lib/analytics-privacy.ts");
+  for (const key of ["filename", "image_data", "output_bytes", "batch_output_bytes", "resize_width", "resize_height", "output_width", "output_height", "target_kb", "control_value"]) {
+    assert.equal(allowedAnalyticsKey(key), false, key);
+  }
+  for (const key of ["output_size_bucket", "success", "error_category"]) {
+    assert.equal(allowedAnalyticsKey(key), true, key);
+  }
+});

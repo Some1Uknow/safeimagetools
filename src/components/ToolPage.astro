@@ -183,7 +183,7 @@ const homepageHeadingBreak = renderedH1.indexOf(" — ");
             <>{tx("Want to keep the whole photo?")} <a href={localizeHref("/square-image", locale)} class="font-medium text-[var(--sit-link)] underline underline-offset-4">{tx("Make it square without cropping →")}</a></>
           )}
         </p>}
-        <div class="sit-workspace">
+        <div class="sit-workspace" data-clarity-mask="true">
         {tool.operation === "utility" && bulkUtilityTask ? (
           <BatchProcessor task={bulkUtilityTask} uploadHeading={tool.uploadHeading} locale={locale} client:load />
         ) : tool.operation === "utility" ? (
@@ -223,6 +223,18 @@ const homepageHeadingBreak = renderedH1.indexOf(" — ");
       </section>
 
       <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+        {tool.slug === "pdf-to-jpg" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "Le texte est flou ? " : "Small print looks fuzzy? "}
+          <a class="underline underline-offset-4" href={localizeHref("/pdf-to-png", locale)}>
+            {locale === "fr" ? "Essayez le format PNG pour garder les contours nets." : "Try PDF to PNG to keep letter edges sharp."}
+          </a>
+        </p>}
+        {tool.slug === "pdf-to-png" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "La page contient surtout des photos ? " : "Mostly photos on the page? "}
+          <a class="underline underline-offset-4" href={localizeHref("/pdf-to-jpg", locale)}>
+            {locale === "fr" ? "Essayez le format JPG pour réduire la taille du fichier." : "Try PDF to JPG for a smaller file."}
+          </a>
+        </p>}
         <ToolContent
           tool={displayTool}
           faqs={localizedSeoFaqs}
