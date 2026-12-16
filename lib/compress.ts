@@ -9,6 +9,10 @@ export const MAX_QUALITY_SEARCH_ITERATIONS = 10;
 export const MAX_RESIZE_ROUNDS = 10;
 export const MIN_OUTPUT_DIMENSION = 64;
 
+export function compressionLimitBytes(kb: number, strict = false) {
+  return strict ? Math.floor(kb * 1000) - 1 : Math.round(kb * 1024);
+}
+
 const RESIZE_SAFETY_FACTOR = 0.98;
 
 export function getInitialCompressionTargetKb(
@@ -165,7 +169,7 @@ function getImageDimensions(image: HTMLImageElement) {
 function validateTargetBytes(targetBytes: number) {
   if (
     !Number.isFinite(targetBytes) ||
-    targetBytes < MIN_COMPRESSION_TARGET_KB * 1024
+    targetBytes < compressionLimitBytes(MIN_COMPRESSION_TARGET_KB, true)
   ) {
     throw new CompressionError(
       "invalid-target",
@@ -186,7 +190,11 @@ function createCanvasEncoder(): CompressionEncoder {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext("2d");
+    // Resized PNGs are read back immediately. A CPU-backed canvas also
+    // avoids sharp jumps in WebKit output size between nearby scales.
+    const resizingPng = format === "png" &&
+      (width !== image.naturalWidth || height !== image.naturalHeight);
+    const context = canvas.getContext("2d", resizingPng ? { willReadFrequently: true } : undefined);
     if (!context) {
       throw new CompressionError(
         "encoding-failure",

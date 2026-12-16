@@ -113,13 +113,19 @@ export async function processPdfToImages(file: File, input: UtilityInput): Promi
   }
   try {
     if (document.numPages > MAX_PDF_IMAGE_PAGES) throw new Error("This tool can convert up to 30 PDF pages at a time.");
+    const requested = String(input.settings.pageNumber ?? "").trim();
+    if (requested && (!/^\d+$/.test(requested) || Number(requested) < 1 || Number(requested) > document.numPages)) {
+      throw new Error("Choose a page in this PDF or leave the page number blank for all pages.");
+    }
+    const first = requested ? Number(requested) : 1;
+    const last = requested ? first : document.numPages;
     const scale = Number(input.settings.scale ?? 1.5);
     if (!Number.isFinite(scale) || scale < 0.75 || scale > 3) throw new Error("Choose a PDF render scale from 0.75 to 3.");
     const format = String(input.settings.format ?? "jpeg");
     if (format !== "jpeg" && format !== "png") throw new Error("Choose JPG or PNG output.");
     const results: UtilityOutput[] = [];
     let totalPixels = 0;
-    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+    for (let pageNumber = first; pageNumber <= last; pageNumber += 1) {
       input.signal?.throwIfAborted();
       let pageTimeoutId: ReturnType<typeof setTimeout> | undefined;
       const pageTimeout = new Promise<never>((_, reject) => {
@@ -177,7 +183,7 @@ export async function processPdfToImages(file: File, input: UtilityInput): Promi
         page.cleanup();
         if (canvas) canvas.width = canvas.height = 0;
       }
-      input.onProgress?.(pageNumber, document.numPages);
+      input.onProgress?.(pageNumber - first + 1, last - first + 1);
       await yieldToBrowser(input.signal);
     }
     return results;

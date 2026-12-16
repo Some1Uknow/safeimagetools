@@ -6,7 +6,8 @@ import { DocumentSettings } from "./DocumentSettings";
 import { ImageSettings } from "./ImageSettings";
 import { WatermarkSettings } from "./WatermarkSettings";
 
-export function UtilitySettingsPanel({ id, settings, setSettings, asset, setAsset, sourceFormats, sourceCount, sourceWidth, sourceHeight }: {
+export function UtilitySettingsPanel({ locale, id, settings, setSettings, asset, setAsset, sourceFormats, sourceCount, sourceWidth, sourceHeight }: {
+  locale?: string;
   id: UtilityToolId;
   settings: UtilitySettings;
   setSettings: (patch: UtilitySettings) => void;
@@ -24,8 +25,8 @@ export function UtilitySettingsPanel({ id, settings, setSettings, asset, setAsse
   if (id === "photo-collage" || id === "combine-images") {
     return <CompositionSettings id={id} settings={settings} setSettings={setSettings} sourceFormats={sourceFormats} sourceCount={sourceCount} />;
   }
-  if (id === "image-to-pdf" || id === "pdf-to-image") {
-    return <DocumentSettings id={id} settings={settings} setSettings={setSettings} />;
+  if (id === "image-to-pdf" || id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") {
+    return <DocumentSettings locale={locale} id={id} settings={settings} setSettings={setSettings} />;
   }
   if (["og-image-generator", "favicon-generator", "image-to-base64"].includes(id)) {
     return <DeveloperSettings id={id} settings={settings} setSettings={setSettings} />;

@@ -45,27 +45,45 @@ async function transparentGraphic() {
   };
 }
 
-test("compression keeps full photo dimensions while using the byte budget", async ({
-  page,
-}) => {
-  const target = 50 * 1024;
-  await openImage(
-    page,
-    "compress-image",
-    await example("landscape-original.jpg", "image/jpeg"),
-  );
-  await page.locator("#compression-target-kb").fill("50");
-  await page
-    .getByRole("button", { name: "Compress image", exact: true })
-    .last()
-    .click();
-  const output = await downloadImage(page);
+for (const kb of [50, 60]) {
+  test(`JPEG at ${kb} KB keeps full dimensions whenever the browser can fit them`, async ({ page }) => {
+    const target = kb * 1024;
+    await openImage(page, "compress-image", await example("landscape-original.jpg", "image/jpeg"));
 
-  expect(output.metadata.format).toBe("jpeg");
-  expect([output.metadata.width, output.metadata.height]).toEqual([1200, 800]);
-  expect(output.bytes).toBeLessThanOrEqual(target);
-  expect(output.bytes).toBeGreaterThanOrEqual(target * 0.9);
-});
+    // Independently measure the native encoder at the supported quality floor.
+    // Both targets must keep full dimensions if possible. 60 KB must always fit.
+    const fullSizeBytes = await page.evaluate(async () => {
+      const image = new Image();
+      image.src = "/examples/compression/landscape-original.jpg";
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      return new Promise<number>((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob.size) : reject(new Error("JPEG probe failed")), "image/jpeg", 0.1);
+      });
+    });
+    if (kb === 60) expect(fullSizeBytes).toBeLessThanOrEqual(target);
+    await page.locator("#compression-target-kb").fill(String(kb));
+    await page.getByRole("button", { name: "Compress image", exact: true }).last().click();
+    const output = await downloadImage(page);
+
+    expect(output.metadata.format).toBe("jpeg");
+    const { width, height } = output.metadata;
+    if (fullSizeBytes <= target) {
+      expect([width, height]).toEqual([1200, 800]);
+    } else {
+      // Limit the loss to 4% per side for this fixture and preserve its shape.
+      expect(width).toBeGreaterThanOrEqual(1152);
+      expect(width).toBeLessThanOrEqual(1200);
+      expect(width! * 2).toBe(height! * 3);
+    }
+    expect(output.bytes).toBeLessThanOrEqual(target);
+    expect(output.bytes).toBeGreaterThanOrEqual(target * 0.9);
+  });
+}
 
 test("compression reaches the largest feasible resolution for a detailed graphic", async ({
   page,
@@ -126,3 +144,12 @@ function outputPixel(
   const index = (y * output.info.width + x) * 4;
   return Array.from(output.data.subarray(index, index + 4));
 }
+
+test("strict form limit stays below 50,000 bytes", async ({ page }) => {
+  await openImage(page, "compress-image", await example("landscape-original.jpg", "image/jpeg"));
+  await page.locator("#compression-target-kb").fill("50");
+  await page.getByLabel(/Stay below a form limit/).check();
+  await expect(page.getByText(/49,999 bytes maximum/)).toBeVisible();
+  await page.getByRole("button", { name: "Compress image", exact: true }).last().click();
+  expect((await downloadImage(page)).bytes).toBeLessThan(50000);
+});

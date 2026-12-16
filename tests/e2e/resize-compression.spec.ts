@@ -11,9 +11,10 @@ test("compresses the resized output and preserves the resized download", async (
   await activate(page, next);
   await expect(page.getByRole("heading", { name: "Make the file smaller" })).toBeVisible();
   await page.locator("#compression-target-kb").fill("5");
+  await page.getByLabel(/Stay below a form limit/).check();
   await activate(page, page.getByRole("button", { name: "Compress image", exact: true }));
   const compressed = await downloadImage(page);
-  expect(compressed.bytes).toBeLessThanOrEqual(5120);
+  expect(compressed.bytes).toBeLessThan(5000);
   expect(compressed.metadata.width).toBeLessThanOrEqual(180);
   expect(compressed.metadata.height).toBeLessThanOrEqual(120);
   await activate(page, page.getByRole("button", { name: "Back to resized image" }));

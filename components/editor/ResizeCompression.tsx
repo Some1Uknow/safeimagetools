@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { compressImageToTarget, CompressionError, getInitialCompressionTargetKb, MIN_COMPRESSION_TARGET_KB, type CompressionResult } from "@/lib/compress";
+import { compressionLimitBytes, compressImageToTarget, CompressionError, getInitialCompressionTargetKb, MIN_COMPRESSION_TARGET_KB, type CompressionResult } from "@/lib/compress";
 import { downloadExportResult } from "@/lib/export";
 import type { ResizeResult } from "@/lib/resize";
 import type { CompressionSettings } from "@/lib/types";
@@ -51,7 +51,7 @@ export function ResizeCompression({ source, onReturn, locale = "en" }: { source:
     const properties = { ...context, task_attempt_id: attemptRef.current, export_id: exportRef.current, input_format: source.format, output_format: settings.format, target_kb: settings.targetKb };
     captureAnalyticsEvent("export_started", properties);
     try {
-      const output = await compressImageToTarget({ image, sourceFile: file, targetBytes: Math.round(settings.targetKb * 1024), format: settings.format });
+      const output = await compressImageToTarget({ image, sourceFile: file, targetBytes: compressionLimitBytes(settings.targetKb, settings.strictLimit), format: settings.format });
       if (!mountedRef.current) return;
       setResult(output);
       captureAnalyticsEvent("export_completed", { ...properties, output_bytes: output.blob.size, output_width: output.width, output_height: output.height, target_met: true, result: "success" });

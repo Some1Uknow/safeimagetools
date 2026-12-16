@@ -958,3 +958,22 @@ function readGifLoopCount(bytes: Buffer): number | null {
   }
   return null;
 }
+
+for (const format of ["jpg", "png"]) {
+  test(`PDF to ${format} recovers from an invalid page and exports only the selected page`, async ({ page }) => {
+    await openUtility(page, "pdf-to-" + format);
+    await uploadFirst(page, await makePdf());
+    await page.getByLabel("Page scale").selectOption("1");
+    const field = page.getByLabel("Page number (optional)");
+    await field.fill("3");
+    await clickCreateAction(page);
+    await expect(page.getByRole("alert")).toContainText("Choose a page");
+    await field.fill("2");
+    await createResult(page);
+    const result = await downloadResult(page);
+    expect(result.name.endsWith("page-02." + format)).toBeTruthy();
+    expect(await sharp(result.bytes).metadata()).toMatchObject({
+      width: 100, height: 200, format: format === "jpg" ? "jpeg" : "png",
+    });
+  });
+}

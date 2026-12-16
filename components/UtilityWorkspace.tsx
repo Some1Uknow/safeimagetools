@@ -509,7 +509,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
     } catch (failure) {
       if (controller.signal.aborted || !mountedRef.current || activeJobRef.current !== jobId) return;
       const message = failure instanceof Error ? failure.message : tx("The tool could not create this result. Try another file or settings.");
-      setError(message);
+      setError(tx(message));
       if (context) captureAnalyticsEvent("export_failed", { ...context, task_attempt_id: attemptId, export_id: exportId, file_count: selected.length, processing_mode: processingMode, input_format: inputFormat, failure_category: utilityErrorCategory(failure), result: "failure" });
     } finally {
       if (activeControllerRef.current === controller) activeControllerRef.current = null;
@@ -1065,7 +1065,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
             <ul className="space-y-2">{files.map((file, index) => <li key={`${file.name}-${file.size}-${index}`} className="flex min-h-10 items-center gap-1 rounded-lg border border-[var(--sit-line)] bg-white p-1.5"><span className="min-w-0 flex-1 truncate text-[10px] text-[var(--sit-ink)]">{index + 1}. {file.name}</span><button type="button" disabled={index === 0} aria-label={tx(`Move ${file.name} up`)} onClick={() => reorder(index, -1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↑</button><button type="button" disabled={index === files.length - 1} aria-label={tx(`Move ${file.name} down`)} onClick={() => reorder(index, 1)} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs disabled:opacity-40">↓</button><button type="button" aria-label={tx(`Remove ${file.name}`)} onClick={() => chooseFiles(files.filter((_, fileIndex) => fileIndex !== index), { stage: "edit" })} className="min-h-8 min-w-8 rounded border border-[var(--sit-line)] text-xs">×</button></li>)}</ul>
             {(files.length < minRequired) && <p className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{tx(`Add at least ${minRequired} ${id === "gif-maker" ? "images for the animation" : "image page"} to continue.`)}</p>}
           </section>)}
-          <div className="mt-5"><UtilitySettingsPanel id={id} settings={settings} setSettings={setSettings} asset={watermarkLogo} setAsset={setWatermarkLogo} sourceFormats={collageSourceFormats} sourceCount={files.length} sourceWidth={sourceDimensions?.width} sourceHeight={sourceDimensions?.height} /></div>
+          <div className="mt-5"><UtilitySettingsPanel locale={locale} id={id} settings={settings} setSettings={setSettings} asset={watermarkLogo} setAsset={setWatermarkLogo} sourceFormats={collageSourceFormats} sourceCount={files.length} sourceWidth={sourceDimensions?.width} sourceHeight={sourceDimensions?.height} /></div>
           {files.length < minRequired && id !== "gif-maker" && id !== "photo-collage" && id !== "combine-images" && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{tx(`Select at least ${minRequired} ${minRequired === 1 ? "file" : "files"} to create a result.`)}</p>}
           {id === "photo-collage" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{tx("Choose a photo for every slot to create the collage.")}</p>}
           {id === "combine-images" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{tx("Choose both images to continue.")}</p>}

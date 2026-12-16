@@ -1,4 +1,5 @@
 ---
+import Breadcrumbs from "../components/Breadcrumbs.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -16,19 +17,16 @@ const { locale, tx } = getPageTranslator(Astro.url);
   <main class="min-h-screen bg-[var(--sit-paper)] text-[var(--sit-ink)]">
     <SiteNav />
     <header class="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 sm:pt-8">
-      <nav aria-label="Breadcrumb" class="mb-4 text-xs text-[var(--sit-muted)]">
-        <a href={localizeHref("/", locale)} class="underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)]">{tx("Home")}</a>
-        <span aria-hidden="true" class="px-2">/</span>
-        <a href={localizeHref("/bulk-tools", locale)} class="underline underline-offset-2 hover:text-[var(--sit-ink)]">{tx("Bulk tools")}</a>
-        <span aria-hidden="true" class="px-2">/</span>
-        <span>{tx("Bulk background remover")}</span>
-      </nav>
+      <Breadcrumbs
+        items={[{ label: "Home", href: "/" }, { label: "Bulk tools", href: "/bulk-tools" }, { label: "Bulk background remover" }]}
+        schemaPath="/bulk-background-remover"
+      />
       <h1 class="text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{tx("Bulk background remover")}</h1>
       <p class="mt-2 max-w-2xl text-sm leading-6 text-[var(--sit-muted)]">{tx("Add a group of product photos, portraits, or other images with clear subjects. Each image runs one at a time through the existing background-removal process.")}</p>
     </header>
 
     <section class="mx-auto max-w-7xl px-3 pb-8 sm:px-6" aria-label={tx("Bulk background removal tool")}>
-      <div class="sit-workspace">
+      <div class="sit-workspace" data-clarity-mask="true">
         <BulkBackgroundRemover locale={locale} client:load />
       </div>
     </section>
