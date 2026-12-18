@@ -1256,7 +1256,7 @@
   },
   {
     "slug": "how-to-compress-an-image-to-100kb",
-    "updated": "2026-11-14",
+    "updated": "2026-12-16",
     "title": "How to compress an image to 100 KB",
     "seoTitle": "Compress an Image to 100 KB | SafeImageTools",
     "description": "Reduce a JPG, PNG or WebP image to 100 KB or less. Review quality and any dimension change before you upload it.",
@@ -1265,11 +1265,11 @@
       "href": "/compress-image",
       "label": "Open compress image"
     },
-    "answer": "Open Compress Image, choose your file, select the 100 KB preset, and compress. The download stays at or below 100 KB when that size is reachable. Very detailed photos may lose sharpness or pixel size to fit. This tool’s 100 KB preset uses 102,400 bytes. For a decimal 100,000-byte cap, use a custom 97 KB target (99,328 bytes) and inspect the downloaded file.",
+    "answer": "For a form that says “under 100 KB”, enter 100 in Target size (KB) and check “Stay below a form limit”. This caps the file at 99,999 bytes. The regular 100 KB preset allows 102,400 bytes, which some forms reject.",
     "steps": [
       "Open Compress Image and choose a still JPG, PNG or WebP image.",
-      "Select the 100 KB target. Keep JPG or WebP when you need a photographic file; PNG may need smaller dimensions.",
-      "Compress and read the reported size. Open the preview at full view if text or faces matter.",
+      "Enter 100 and check “Stay below a form limit” for a strict limit. Keep the file format the form asks for.",
+      "Choose Compress image. Check the file size and dimensions. Zoom in on faces or small print before you submit the photo.",
       "Download the result and upload that copy. Repeat with a slightly higher target if the image is too soft and the form allows it."
     ],
     "sections": [

@@ -989,6 +989,13 @@ for (const guide of guideArticles) {
   guidePageExpectations.set(`/guides/${guide.slug}`, [guide.seoTitle, guide.title]);
   const html = read(`guides/${guide.slug}.html`);
   assert.match(html, /"@type":"Article"/, `${guide.slug} needs Article schema`);
+  const translatedPath = `fr/guides/${guide.slug}.html`;
+  if (exists(translatedPath)) {
+    const article = [...read(translatedPath).matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)]
+      .map((match) => JSON.parse(match[1])).find((item) => item["@type"] === "Article");
+    assert.equal(article?.inLanguage, "fr", translatedPath);
+    assert.equal(new URL(article["@id"]).pathname, `/fr/guides/${guide.slug}`, translatedPath);
+  }
   if (guide.published) assert.ok(html.includes(`datetime="${guide.published}"`), `${guide.slug} needs its recorded publish date`);
   if (guide.updated) assert.ok(html.includes(`datetime="${guide.updated}"`), `${guide.slug} needs its recorded update date`);
   if (!guide.published && !guide.updated) assert.doesNotMatch(html, /dateModified|<time\b/, `${guide.slug} must not invent dates`);

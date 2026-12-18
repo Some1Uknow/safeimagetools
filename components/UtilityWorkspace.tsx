@@ -429,10 +429,16 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
   const selectIncomingFiles = useCallback((incoming: File[], append = false, uploadMethod: "file_picker" | "drag_drop" = "file_picker") => {
     if (incoming.length === 0) return;
     if (id === "combine-images") {
-      const selected = incoming.slice(0, 2);
+      if (incoming.length > 2) {
+        setError(locale === "fr" ? "Sélectionnez deux images à la fois." : "Choose two images at a time.");
+        return;
+      }
+      const selected = incoming.length === 1 && pairFiles.filter(Boolean).length === 1
+        ? pairFiles.map(file => file ?? incoming[0])
+        : incoming;
       setPairFiles([selected[0] ?? null, selected[1] ?? null]);
       chooseFiles(selected, { stage: "edit" });
-      trackFileSelection(selected, uploadMethod);
+      trackFileSelection(incoming, uploadMethod);
       return;
     }
     if (id === "photo-collage") {
@@ -453,7 +459,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
     const accepted = (append ? incoming.slice(0, Math.max(0, maxAllowed - files.length)) : incoming.slice(0, maxAllowed));
     chooseFiles(incoming, { append, stage: "edit" });
     trackFileSelection(accepted, uploadMethod);
-  }, [chooseFiles, collageSlots, files, id, maxAllowed, trackFileSelection]);
+  }, [chooseFiles, collageSlots, files, id, locale, maxAllowed, pairFiles, trackFileSelection]);
 
   const onFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
     const incoming = Array.from(event.currentTarget.files ?? []);
@@ -504,12 +510,20 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
       if (!mountedRef.current || activeJobRef.current !== jobId || controller.signal.aborted) return;
       setResults(outputs);
       setStage("result");
-      setNotice(outputs.map((item) => item.notice).filter(Boolean).join(" ") || null);
+      setNotice(id === "combine-images" && locale === "fr" && outputs[0]?.notice
+        ? "Le format JPG remplace les zones transparentes par la couleur de fond choisie."
+        : outputs.map((item) => item.notice).filter(Boolean).join(" ") || null);
       if (context) captureAnalyticsEvent("export_completed", { ...context, task_attempt_id: attemptId, export_id: exportId, file_count: selected.length, processing_mode: processingMode, input_format: inputFormat, output_format: analyticsFormat(outputs[0]?.mimeType), output_bytes: outputs.reduce((sum, item) => sum + item.blob.size, 0), result: "success" });
     } catch (failure) {
       if (controller.signal.aborted || !mountedRef.current || activeJobRef.current !== jobId) return;
       const message = failure instanceof Error ? failure.message : tx("The tool could not create this result. Try another file or settings.");
-      setError(tx(message));
+      if (id === "combine-images" && locale === "fr" && message.includes("different formats")) {
+        setError("Les formats diffèrent. Choisissez JPG, PNG ou WebP comme format de sortie.");
+      } else if (id === "combine-images" && locale === "fr" && message.includes("canvas safety limit")) {
+        setError("Le résultat serait trop grand. Réduisez la taille des images ou décochez « Assembler sans espace ».");
+      } else {
+        setError(tx(message));
+      }
       if (context) captureAnalyticsEvent("export_failed", { ...context, task_attempt_id: attemptId, export_id: exportId, file_count: selected.length, processing_mode: processingMode, input_format: inputFormat, failure_category: utilityErrorCategory(failure), result: "failure" });
     } finally {
       if (activeControllerRef.current === controller) activeControllerRef.current = null;
@@ -1059,6 +1073,18 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
             <div><p className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{tx("Number of photos")}</p><div className="flex items-center gap-2"><button type="button" aria-label={tx("Remove one photo from collage")} disabled={collageCount <= 2} onClick={() => changeCollageCount(collageCount - 1)} className="min-h-11 min-w-11 rounded-lg border border-[var(--sit-line)] bg-white text-lg disabled:opacity-40">−</button><span aria-live="polite" className="min-w-20 text-center text-sm font-semibold">{tx(`${collageCount} photos`)}</span><button type="button" aria-label={tx("Add one photo to collage")} disabled={collageCount >= 9} onClick={() => changeCollageCount(collageCount + 1)} className="min-h-11 min-w-11 rounded-lg border border-[var(--sit-line)] bg-white text-lg disabled:opacity-40">+</button></div></div>
             <section aria-label={tx("Collage photo slots")}><p className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{tx("Photos")}</p><div className="grid grid-cols-2 gap-2">{collageSlots.slice(0, collageCount).map((file, index) => <label key={`collage-slot-${index}`} className="flex min-h-20 cursor-pointer flex-col justify-center rounded-lg border border-[var(--sit-line)] bg-white p-2 focus-within:ring-2 focus-within:ring-[#4264d8]"><span className="truncate text-[11px] font-semibold text-[var(--sit-ink)]">{tx(`Photo ${index + 1}`)}</span><span className="mt-1 truncate text-[10px] text-[var(--sit-muted)]">{file?.name ?? tx("Choose photo")}</span><input className="sr-only" type="file" accept={workspaceConfig.acceptedFiles} aria-label={tx(`${file ? "Replace" : "Choose"} photo ${index + 1}`)} onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (chosen) chooseCollageSlot(index, chosen); }} /></label>)}</div></section>
           </div>}
+          {id === "combine-images" && ready && <button
+            type="button"
+            disabled={busy}
+            className="mt-3 min-h-11 w-full rounded-lg border border-[var(--sit-line)] bg-white px-3 text-sm font-semibold"
+            onClick={() => {
+              const [first, second] = pairFiles;
+              if (!first || !second) return;
+              setPairFiles([second, first]);
+              chooseFiles([second, first], { stage: "edit" });
+              setNotice(locale === "fr" ? "Ordre des images inversé." : "Image order reversed.");
+            }}
+          >{locale === "fr" ? "Inverser l’ordre des images" : "Swap images"}</button>}
           {id === "combine-images" && <section className="mt-4 grid grid-cols-2 gap-2" aria-label={tx("Images to combine")}>{pairFiles.map((file, index) => <label key={`pair-slot-${index}`} className="flex min-h-24 cursor-pointer flex-col justify-center rounded-lg border border-[var(--sit-line)] bg-white p-2 focus-within:ring-2 focus-within:ring-[#4264d8]"><span className="text-xs font-semibold">{tx(`Image ${index + 1}`)}</span><span className="mt-1 truncate text-[10px] text-[var(--sit-muted)]">{file?.name ?? tx("Choose image")}</span><input className="sr-only" type="file" accept={workspaceConfig.acceptedFiles} aria-label={tx(`Choose image ${index + 1}`)} onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (!chosen) return; const next = [...pairFiles]; next[index] = chosen; setPairFiles(next); chooseFiles(next.filter((item): item is File => item !== null), { stage: "edit" }); trackFileSelection([chosen], "file_picker"); }} /></label>)}</section>}
           {((id === "gif-maker" || id === "image-to-pdf") && <section className="mt-4" aria-label={id === "gif-maker" ? tx("GIF frames") : tx("PDF pages")}>
             <h3 className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{id === "gif-maker" ? tx("Frame order") : tx("Page order")}</h3>

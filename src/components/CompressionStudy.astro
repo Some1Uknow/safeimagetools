@@ -1,0 +1,93 @@
+---
+const { fr } = Astro.props;
+const say = (en: string, french: string) => fr ? french : en;
+const unit = fr ? "Ko" : "KB";
+const limits = [[20,15259,195,130],[50,47889,360,240],[100,99542,609,406]];
+const base = "/research/limits/";
+---
+<section id="readability" class="my-8" data-clarity-mask="true">
+  <h2 class="text-xl font-semibold">{say("Can you still read the small print?", "Le texte reste-t-il lisible ?")}</h2>
+  <p class="my-3">{say("Our sample started at 1200 × 800 pixels. At 100 KB it kept 609 × 406 pixels. At 20 KB the letters nearly disappear. Move the divider to compare the same lines.", "Le fichier de départ mesure 1 200 × 800 pixels. À 100 Ko, il reste 609 × 406 pixels. À 20 Ko, les lettres deviennent presque illisibles. Déplacez le curseur pour comparer les mêmes lignes.")}</p>
+  <div class="controls">
+    <label>{say("Limit","Limite")}
+      <select id="study-limit">{limits.map(([kb,bytes,w,h])=><option value={kb} selected={kb===100} data-size={bytes} data-dim={w+' × '+h}>{kb} {unit}</option>)}</select>
+    </label>
+    <label>Zoom
+      <select id="study-zoom"><option value="0">{say("Fit","Ajuster")}</option><option value="1">100%</option><option value="2">200%</option></select>
+    </label>
+  </div>
+  <div class="labels"><span>Original</span><span>{say("Compressed","Après compression")}</span></div>
+  <div class="scroll" tabindex="0" role="region" aria-label={say("Scroll to inspect the text","Faites défiler pour vérifier le texte")}>
+    <div class="pair">
+      <img loading="lazy" width="1200" height="800" src={base+"text.png"} alt={say("Trail guide with sixteen lines of small directions","Guide de randonnée avec seize lignes en petits caractères")} />
+      <img loading="lazy" width="609" height="406" src={base+"chromium-100-text.png"} alt={say("The same directions after compression","Les mêmes indications après compression")} />
+    </div>
+  </div>
+  <label class="block">{say("Show more of the original","Afficher davantage de l’original")}
+    <input id="study-split" type="range" min="0" max="100" value="50" class="block w-full h-11" />
+  </label>
+  <output aria-live="polite" class="block font-semibold">609 × 406 px · 99 542 {say("bytes","octets")}</output>
+  <div class="controls">
+    <a download href={base+"text.png"}>{say("Download original PNG","Télécharger le PNG original")}</a>
+    <a download id="study-file" href={base+"chromium-100-text.png"}>{say("Download compressed PNG","Télécharger le PNG compressé")}</a>
+  </div>
+  <p>{say("If the text looks fuzzy, crop empty margins from the original and try again. Use the largest limit the form allows.", "Si le texte devient flou, recadrez l’original pour supprimer les marges inutiles. Réessayez avec la taille maximale autorisée.")}</p>
+  <details>
+    <summary class="cursor-pointer py-3 font-semibold">{say("How we tested 63 downloads","Comment nous avons testé 63 téléchargements")}</summary>
+    <p>{say("On December 16, 2026, we used our own compressor on seven images at 20, 50 and 100 KB in Chromium, Firefox and WebKit. All 63 downloads stayed below the selected limit. The comparison above uses Chromium and displays both images at the original scale when zoom is 100%. Other browsers can give different results.", "Le 16 décembre 2026, nous avons testé notre compresseur sur sept images à 20, 50 et 100 Ko dans Chromium, Firefox et WebKit. Les 63 fichiers respectaient la limite choisie. À 100 % de zoom, les deux images du test Chromium occupent les dimensions de l’original. Le résultat dépend du navigateur.")}</p>
+    <p class="my-3">{say("We also tried the same 213,144-byte JPG in four tools. All kept its 1200 × 800 pixels. The automatic settings made smaller files. We used different settings, so file size alone cannot tell you which photo looks better.", "Nous avons aussi testé le même JPG de 213 144 octets dans quatre outils. Tous ont conservé ses 1 200 × 800 pixels. Les réglages diffèrent. La taille du fichier ne suffit donc pas pour juger la qualité.")}</p>
+    <table class="w-full text-left text-sm">
+      <thead><tr><th>{say("Tool","Outil")}</th><th>{say("Setting","Réglage")}</th><th>{say("Bytes","Octets")}</th></tr></thead>
+      <tbody>
+        <tr><td>Squoosh</td><td>MozJPEG 75</td><td>23 152</td></tr>
+        <tr><td>iLoveIMG</td><td>Auto</td><td>26 898</td></tr>
+        <tr><td>ResizePixel</td><td>50 {unit}</td><td>46 219</td></tr>
+        <tr><td>SafeImageTools</td><td>50 {unit}</td><td>48 326</td></tr>
+      </tbody>
+    </table>
+    <div class="controls">
+      <a href={base+"synthetic.jpg"} download>{say("Test JPG","JPG de départ")}</a>
+      <a href={base+"chromium-50-synthetic.jpg"} download>{say("Our JPG result","Notre JPG compressé")}</a>
+      <a href={base+"study.csv"} download>{say("All 63 measurements (CSV)","Les 63 mesures (CSV)")}</a>
+    </div>
+  </details>
+</section>
+<style>
+.controls,.labels{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;font-size:14px}
+.controls{margin:10px 0}
+.controls a,select{display:inline-flex;align-items:center;min-height:44px}
+.controls a{text-decoration:underline;text-underline-offset:4px}
+select{margin-left:4px;background:white;border:1px solid #aaa2b8;border-radius:8px;padding:6px}
+.scroll{overflow:auto;max-height:65vh;border:1px solid #ddd;border-radius:10px}
+.pair{position:relative;--split:50%}
+.pair img{width:100%;display:block;height:auto}
+.pair img+img{position:absolute;inset:0;height:100%;clip-path:inset(0 0 0 var(--split))}
+.pair:after{content:"";position:absolute;inset:0 auto 0 var(--split);width:2px;background:#f97316}
+th,td{padding:7px 1px;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+</style>
+<script>
+const study = document.querySelector("#readability");
+if (study) {
+  const limit = study.querySelector<HTMLSelectElement>("#study-limit")!;
+  const zoom = study.querySelector<HTMLSelectElement>("#study-zoom")!;
+  const slider = study.querySelector<HTMLInputElement>("#study-split")!;
+  const pair = study.querySelector<HTMLElement>(".pair")!;
+  const update = () => {
+    const option = limit.selectedOptions[0];
+    const path = "/research/limits/chromium-" + limit.value + "-text.png";
+    study.querySelector<HTMLImageElement>("img+img")!.src = path;
+    study.querySelector<HTMLAnchorElement>("#study-file")!.href = path;
+    const fr = document.documentElement.lang === "fr";
+    const bytes = Number(option.dataset.size).toLocaleString(fr ? "fr-FR" : "en-US");
+    study.querySelector("output")!.textContent = option.dataset.dim + " px · " + bytes + (fr ? " octets" : " bytes");
+  };
+  const split = () => pair.style.setProperty("--split", slider.value + "%");
+  const scale = () => { pair.style.width = zoom.value === "0" ? "100%" : 1200 * Number(zoom.value) + "px"; };
+  limit.addEventListener("change", update);
+  slider.addEventListener("input", split);
+  zoom.addEventListener("change", scale);
+  update();
+  split();
+  scale();
+}
+</script>

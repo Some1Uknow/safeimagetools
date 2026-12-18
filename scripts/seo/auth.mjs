@@ -34,8 +34,13 @@ export async function getSearchConsoleAccessToken({
     // Avoid echoing raw auth responses because they may contain sensitive material.
   }
 
-  if (!response.ok || !payload.access_token) {
-    const reason = payload.error_description || payload.error || `HTTP ${response.status}`;
+  if (!response.ok || !payload?.access_token) {
+    // Only emit fixed messages. Provider error bodies may echo sensitive values.
+    const reason = payload?.error === "invalid_grant"
+      ? "Google rejected the refresh grant. Reauthorize read-only access and replace GSC_REFRESH_TOKEN for this OAuth client."
+      : payload?.error === "invalid_client"
+        ? "Google rejected the OAuth client. Check GSC_CLIENT_ID and GSC_CLIENT_SECRET."
+        : `HTTP ${response.status}. Verify the Google OAuth client and its refresh grant.`;
     throw new Error(`Unable to authenticate with Search Console: ${reason}`);
   }
 
