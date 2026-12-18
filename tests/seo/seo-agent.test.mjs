@@ -280,3 +280,17 @@ test("reporting rejects a different-domain property before querying Search Conso
   for (const property of ["sc-domain:safeimagetools.com", "https://safeimagetools.com/"]) assert.doesNotThrow(() => assertPropertyMatchesSiteOrigin(property, "https://safeimagetools.com"));
   for (const property of ["sc-domain:iloveimg.fun", "https://www.iloveimg.fun/", "https://safeimagetools.com/other", "sc-domain:imagetools.com", "invalid"]) assert.throws(() => assertPropertyMatchesSiteOrigin(property, "https://safeimagetools.com"), /does not cover/);
 });
+
+test("a release protects every affected page from launch until the end of its window", () => {
+  const event = { event: "started", id: "release", pages: ["/a", "/fr/a"], mergedAt: "2026-12-15", launchedAt: "2026-12-16", cooldownDays: 28 };
+  const events = parseExperimentLog(JSON.stringify(event));
+  const now = new Date("2027-01-12T23:00:00Z");
+  for (const page of event.pages) {
+    assert.equal(getCooldown(page, events, { now }).remainingDays, 1);
+    assert.equal(getCooldown(page, events, { now: new Date("2027-01-13T00:00:00Z") }).blocked, false);
+  }
+  assert.equal(getCooldown("/b", events, { now }).blocked, false);
+  for (const pages of [[], "bad", [false], [""]]) {
+    assert.throws(() => parseExperimentLog(JSON.stringify({ ...event, pages })), /page or pages/);
+  }
+});

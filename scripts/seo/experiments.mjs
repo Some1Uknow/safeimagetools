@@ -20,8 +20,10 @@ export function parseExperimentLog(text) {
     }
 
     if (event.event === "started") {
-      if (!event.page || !event.mergedAt) {
-        throw new Error(`Started experiment ${event.id} must include page and mergedAt.`);
+      const pages = event.pages ?? [event.page];
+      if (!Array.isArray(pages) || !pages.length || event.pages !== undefined && event.page !== undefined ||
+          pages.some(page => typeof page !== "string" || !page.startsWith("/")) || !event.mergedAt) {
+        throw new Error(`Started experiment ${event.id} must include page or pages and mergedAt.`);
       }
       if (startedIds.has(event.id)) {
         throw new Error(`Duplicate started experiment id: ${event.id}`);
@@ -44,9 +46,11 @@ export function latestStartedByPage(events) {
   const map = new Map();
   for (const event of events) {
     if (event.event !== "started") continue;
-    const existing = map.get(event.page);
-    if (!existing || Date.parse(event.mergedAt) > Date.parse(existing.mergedAt)) {
-      map.set(event.page, event);
+    for (const page of event.pages ?? [event.page]) {
+      const existing = map.get(page);
+      if (!existing || Date.parse(event.mergedAt) > Date.parse(existing.mergedAt)) {
+        map.set(page, event);
+      }
     }
   }
   return map;
@@ -59,16 +63,16 @@ export function getCooldown(page, events, {
   const latest = latestStartedByPage(events).get(page);
   if (!latest) return { blocked: false, latest: null, ageDays: null, remainingDays: 0 };
 
-  const merged = new Date(`${latest.mergedAt}T00:00:00Z`);
+  const merged = new Date(`${latest.launchedAt ?? latest.mergedAt}T00:00:00Z`);
   if (Number.isNaN(merged.getTime())) {
     throw new Error(`Invalid mergedAt date for experiment ${latest.id}: ${latest.mergedAt}`);
   }
 
   const ageDays = Math.floor((now.getTime() - merged.getTime()) / 86400000);
-  const remainingDays = Math.max(0, cooldownDays - ageDays);
+  const remainingDays = Math.max(0, Math.max(cooldownDays, latest.cooldownDays ?? 0) - ageDays);
 
   return {
-    blocked: ageDays < cooldownDays,
+    blocked: remainingDays > 0,
     latest,
     ageDays,
     remainingDays,

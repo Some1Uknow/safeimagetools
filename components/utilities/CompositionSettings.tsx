@@ -3,7 +3,8 @@ import { controlClass, Field } from "./controls";
 
 const choiceClass = "min-h-11 rounded-lg border px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]";
 
-export function CompositionSettings({ id, settings, setSettings, sourceFormats = null, sourceCount = 0 }: {
+export function CompositionSettings({ locale, id, settings, setSettings, sourceFormats = null, sourceCount = 0 }: {
+  locale?: string;
   id: UtilityToolId;
   settings: UtilitySettings;
   setSettings: (patch: UtilitySettings) => void;
@@ -43,11 +44,22 @@ export function CompositionSettings({ id, settings, setSettings, sourceFormats =
     </div>;
   }
 
+  const fr = locale === "fr";
   if (id === "combine-images") return <div className="space-y-3">
-    <Field label="Layout"><select className={controlClass} value={string("layout", "side-by-side")} onChange={(event) => setString("layout", event.target.value)}><option value="side-by-side">Side by side</option><option value="stacked">Stacked vertically</option></select></Field>
-    <Field label="Output format"><select className={controlClass} value={string("outputFormat", "auto")} onChange={(event) => setString("outputFormat", event.target.value)}><option value="auto">Keep matching input format</option><option value="jpeg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option></select><span className="mt-1 block text-[11px] font-normal">Mixed input formats require an output choice. JPG fills transparent areas with the selected background color.</span></Field>
-    <Field label="Canvas background"><select className={controlClass} value={string("backgroundMode", "transparent")} onChange={(event) => setString("backgroundMode", event.target.value)}><option value="transparent">Transparent</option><option value="solid">Solid color</option></select></Field>
-    <Field label="Background color"><input className={controlClass} type="color" value={string("background", "#ffffff")} onChange={(event) => setString("background", event.target.value)} /></Field>
+    <Field label={fr ? "Disposition" : "Layout"}><select className={controlClass} value={string("layout", "side-by-side")} onChange={(event) => setString("layout", event.target.value)}><option value="side-by-side">{fr ? "Côte à côte" : "Side by side"}</option><option value="stacked">{fr ? "L’une au-dessus de l’autre" : "Stacked vertically"}</option></select></Field>
+    <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+      <input type="checkbox" checked={settings.joinEdges === true} onChange={event => setSettings({ joinEdges: event.target.checked })} />
+      {fr ? "Assembler sans espace" : "Join without gaps"}
+    </label>
+    {settings.joinEdges === true && <p className="text-xs leading-5 text-[var(--sit-muted)]">
+      {settings.layout === "stacked"
+        ? fr ? "Les images auront la largeur de la plus étroite. Les parties qui se répètent restent visibles." : "Both images use the narrower width. Repeated parts of screenshots stay visible."
+        : fr ? "Les images auront la hauteur de la plus petite." : "Both images use the shorter height."}{" "}
+      {fr ? "L’aperçu indique l’ordre des images. L’espace entre elles disparaît dans le fichier final." : "The preview shows the order. The gap disappears in the saved image."}
+    </p>}
+    <Field label={fr ? "Format de sortie" : "Output format"}><select className={controlClass} value={string("outputFormat", "auto")} onChange={(event) => setString("outputFormat", event.target.value)}><option value="auto">{fr ? "Conserver le format commun" : "Keep matching input format"}</option><option value="jpeg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option></select><span className="mt-1 block text-[11px] font-normal">{fr ? "Si les formats diffèrent, choisissez un format de sortie. En JPG, la couleur de fond remplace les zones transparentes." : "Mixed input formats require an output choice. JPG fills transparent areas with the selected background color."}</span></Field>
+    <Field label={fr ? "Arrière-plan" : "Canvas background"}><select className={controlClass} value={string("backgroundMode", "transparent")} onChange={(event) => setString("backgroundMode", event.target.value)}><option value="transparent">Transparent</option><option value="solid">{fr ? "Couleur unie" : "Solid color"}</option></select></Field>
+    <Field label={fr ? "Couleur de fond" : "Background color"}><input className={controlClass} type="color" value={string("background", "#ffffff")} onChange={(event) => setString("background", event.target.value)} /></Field>
   </div>;
 
   return null;

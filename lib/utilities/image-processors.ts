@@ -402,8 +402,16 @@ export async function processCombineImages(files: File[], input: UtilityInput): 
   try {
     second = await decodeImage(files[1], undefined, input.signal);
     const layout = stringSetting(input.settings, "layout", "side-by-side");
-    const width = 600;
-    const height = layout === "stacked" ? 600 : 230;
+    const stacked = layout === "stacked";
+    const join = input.settings.joinEdges === true;
+    const shared = stacked ? Math.min(first.width, second.width) : Math.min(first.height, second.height);
+    const length = (image: ImageBitmap) => Math.max(1, Math.round(shared * (stacked
+      ? image.height / image.width
+      : image.width / image.height)));
+    const split = length(first);
+    const total = split + length(second);
+    const width = join ? (stacked ? shared : total) : 600;
+    const height = join ? (stacked ? total : shared) : (stacked ? 600 : 230);
     const prepared = makeCanvas(width, height);
     const { canvas, context } = prepared;
     try {
@@ -411,7 +419,11 @@ export async function processCombineImages(files: File[], input: UtilityInput): 
         context.fillStyle = stringSetting(input.settings, "background", "#ffffff");
         context.fillRect(0, 0, width, height);
       }
-      if (layout === "stacked") {
+      if (join) {
+        context.drawImage(first, 0, 0, stacked ? width : split, stacked ? split : height);
+        context.drawImage(second, stacked ? 0 : split, stacked ? split : 0,
+          stacked ? width : width - split, stacked ? height - split : height);
+      } else if (stacked) {
         drawContained(context, first, first.width, first.height, 20, 20, width - 40, 360);
         drawContained(context, second, second.width, second.height, 20, 400, width - 40, 180);
       } else {

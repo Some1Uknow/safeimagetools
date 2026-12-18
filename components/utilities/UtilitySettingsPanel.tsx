@@ -23,7 +23,7 @@ export function UtilitySettingsPanel({ locale, id, settings, setSettings, asset,
     return <ImageSettings id={id} settings={settings} setSettings={setSettings} sourceWidth={sourceWidth} sourceHeight={sourceHeight} />;
   }
   if (id === "photo-collage" || id === "combine-images") {
-    return <CompositionSettings id={id} settings={settings} setSettings={setSettings} sourceFormats={sourceFormats} sourceCount={sourceCount} />;
+    return <CompositionSettings locale={locale} id={id} settings={settings} setSettings={setSettings} sourceFormats={sourceFormats} sourceCount={sourceCount} />;
   }
   if (id === "image-to-pdf" || id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") {
     return <DocumentSettings locale={locale} id={id} settings={settings} setSettings={setSettings} />;
