@@ -16,7 +16,8 @@ function Choice({ label, active, onClick }: { label: string; active: boolean; on
   return <button type="button" aria-pressed={active} onClick={onClick} className={`${choice} ${active ? "border-[var(--sit-accent)] bg-[var(--sit-wash)] text-[var(--sit-ink)]" : "border-[var(--sit-line)] bg-white text-[var(--sit-muted)] hover:bg-[var(--sit-paper)]"}`}>{label}</button>;
 }
 
-export function ImageSettings({ id, settings, setSettings, sourceWidth, sourceHeight }: {
+export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, sourceHeight }: {
+  locale?: string;
   id: UtilityToolId;
   settings: UtilitySettings;
   setSettings: (patch: UtilitySettings) => void;
@@ -38,6 +39,7 @@ export function ImageSettings({ id, settings, setSettings, sourceWidth, sourceHe
     </div>;
   }
 
+  const say = (en: string, fr: string) => locale === "fr" ? fr : en;
   if (id === "resize-cm-mm") {
     const units = string("units", "cm");
     const width = number("width", 10), height = number("height", 7.5), dpi = number("dpi", 300);
@@ -45,17 +47,29 @@ export function ImageSettings({ id, settings, setSettings, sourceWidth, sourceHe
     const setSize = (w: number, h: number) => setSettings({ units: "cm", width: w, height: h });
     return <div className="space-y-5">
       <p aria-live="polite" className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-ink)]">
-        {"error" in size ? size.error : <>Output size <strong>{size.width.toLocaleString()} × {size.height.toLocaleString()} px</strong> at {size.dpi} DPI</>}
+        {"error" in size ? say(size.error ?? "", "Vérifiez les dimensions et la résolution. Essayez une taille plus petite si nécessaire.") : <>{say("Output size","Dimensions finales")} <strong>{size.width.toLocaleString()} × {size.height.toLocaleString()} px</strong> {say("at","à")} {size.dpi} {say("DPI","PPP")}</>}
       </p>
-      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Choose a print size</legend><div className="grid gap-2">{[
-        { label: "Small photo", detail: "10 × 15 cm", width: 10, height: 15 },
-        { label: "Large photo", detail: "13 × 18 cm", width: 13, height: 18 },
-        { label: "A4 page", detail: "21 × 29.7 cm", width: 21, height: 29.7 },
+      {sourceWidth && sourceHeight && !("error" in size) && <p className="text-sm" data-print-check="">
+        {locale === "fr" ? "Taille de l’original à cette résolution" : "Original print size at this resolution"} · {sourceWidth} × {sourceHeight} px
+        <strong className="block">{(["cm", "mm"] as const).map(unit => {
+          const measure = (px: number) => (px * (unit === "cm" ? 2.54 : 25.4) / size.dpi).toLocaleString(locale, { maximumFractionDigits: 2 });
+          return measure(sourceWidth) + " × " + measure(sourceHeight) + " " + unit;
+        }).join(" · ")}</strong>
+      </p>}
+      <p className="text-xs leading-5">{say("Showing the whole photo can add margins. Filling the frame cuts off edges.", "Afficher toute la photo peut ajouter des marges. Remplir le cadre coupe les bords.")}</p>
+      <button type="button" className={choice} onClick={() => setSettings({units:"mm", width:35, height:45})}>35 × 45 mm</button>
+      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Choose a print size", "Choisir un format d’impression")}</legend><div className="grid gap-2">{[
+        { label: say("Small photo", "Petite photo"), detail: "10 × 15 cm", width: 10, height: 15 },
+        { label: say("Large photo", "Grande photo"), detail: "13 × 18 cm", width: 13, height: 18 },
+        { label: say("A4 page", "Page A4"), detail: "21 × 29.7 cm", width: 21, height: 29.7 },
       ].map((size) => <button key={size.label} type="button" aria-pressed={units === "cm" && width === size.width && height === size.height} onClick={() => setSize(size.width, size.height)} className={`flex min-h-12 items-center justify-between rounded-lg border px-3 text-left ${units === "cm" && width === size.width && height === size.height ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[var(--sit-line)] bg-white hover:bg-[var(--sit-paper)]"}`}><span className="text-xs font-semibold text-[var(--sit-ink)]">{size.label}</span><span className="text-xs text-[var(--sit-muted)]">{size.detail}</span></button>)}</div></fieldset>
-      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Print resolution</legend><div className="grid grid-cols-3 gap-2">{[150, 300, 600].map((value) => <Choice key={value} label={`${value} DPI`} active={dpi === value} onClick={() => setSettings({ dpi: value })} />)}</div></fieldset>
-      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Fit photo</legend><div className="grid grid-cols-2 gap-2"><Choice label="Show whole photo" active={string("fit", "contain") === "contain"} onClick={() => setSettings({ fit: "contain" })} /><Choice label="Fill and crop" active={string("fit", "contain") === "cover"} onClick={() => setSettings({ fit: "cover" })} /></div></fieldset>
-      <details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">Custom print size</summary><div className="mt-3 grid grid-cols-2 gap-3"><Field label="Units"><select className={controlClass} value={units} onChange={(event) => setString("units", event.target.value)}><option value="cm">Centimeters</option><option value="mm">Millimeters</option></select></Field><Field label="Width"><input className={controlClass} type="number" min="0.1" step="0.1" value={width} onChange={(event) => setNumber("width", event.target.value)} /></Field><Field label="Height"><input className={controlClass} type="number" min="0.1" step="0.1" value={height} onChange={(event) => setNumber("height", event.target.value)} /></Field><Field label="DPI"><input className={controlClass} type="number" min="72" max="1200" value={dpi} onChange={(event) => setNumber("dpi", event.target.value)} /></Field></div></details>
-      <p className="text-xs leading-5 text-[var(--sit-muted)]">The export keeps the source format. JPG and PNG include print resolution metadata. WebP uses DPI to calculate pixels and exports without embedded print resolution.</p>
+      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Print resolution", "Résolution d’impression")}</legend><div className="grid grid-cols-3 gap-2">{[150, 300, 600].map((value) => <Choice key={value} label={`${value} ${say("DPI","PPP")}`} active={dpi === value} onClick={() => setSettings({ dpi: value })} />)}</div></fieldset>
+      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Fit photo", "Cadrage")}</legend><div className="grid grid-cols-2 gap-2"><Choice label={say("Show whole photo", "Afficher toute la photo")} active={string("fit", "contain") === "contain"} onClick={() => setSettings({ fit: "contain" })} /><Choice label={say("Fill and crop", "Remplir et recadrer")} active={string("fit", "contain") === "cover"} onClick={() => setSettings({ fit: "cover" })} /></div></fieldset>
+      <details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">{say("Custom print size", "Format personnalisé")}</summary><div className="mt-3 grid grid-cols-2 gap-3"><Field label={say("Units", "Unités")}><select className={controlClass} value={units} onChange={(event) => {
+        const factor = event.target.value === "mm" ? 10 : 0.1;
+        setSettings({units:event.target.value, width:Number((width*factor).toFixed(4)), height:Number((height*factor).toFixed(4))});
+      }}><option value="cm">{say("Centimeters", "Centimètres")}</option><option value="mm">{say("Millimeters", "Millimètres")}</option></select></Field><Field label={say("Width", "Largeur")}><input className={controlClass} type="number" min="0.1" step="0.1" value={width} onChange={(event) => setNumber("width", event.target.value)} /></Field><Field label={say("Height", "Hauteur")}><input className={controlClass} type="number" min="0.1" step="0.1" value={height} onChange={(event) => setNumber("height", event.target.value)} /></Field><Field label={say("DPI", "PPP")}><input className={controlClass} type="number" min="72" max="1200" value={dpi} onChange={(event) => setNumber("dpi", event.target.value)} /></Field></div></details>
+      <p className="text-xs leading-5 text-[var(--sit-muted)]">{say("The export keeps the source format. JPG and PNG include print resolution metadata. WebP uses DPI to calculate pixels and exports without embedded print resolution.", "Le format d’origine est conservé. La résolution d’impression est enregistrée en JPG et PNG. En WebP, elle sert uniquement au calcul des pixels.")}</p>
     </div>;
   }
 
@@ -63,17 +77,22 @@ export function ImageSettings({ id, settings, setSettings, sourceWidth, sourceHe
     const width = number("width", 600), height = number("height", 600), maxKb = number("maxKb", 500);
     const maxBytes = number("maxBytes", 0);
     return <div className="space-y-5">
-      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Choose output dimensions</legend><div className="grid grid-cols-2 gap-2">{[
-        { label: "Square", detail: "600 × 600", width: 600, height: 600 },
-        { label: "Landscape", detail: "1280 × 720", width: 1280, height: 720 },
+      <button type="button" className={choice}
+        aria-pressed={width===200 && height===230 && maxBytes===49999 && settings.outputFormat==="jpeg"}
+        onClick={() => setSettings({width:200,height:230,maxBytes:49999,outputFormat:"jpeg"})}>
+        {locale==="fr" ? "JPG de 200 × 230 px sous 50 Ko" : "200 × 230 px JPG under 50 KB"}
+      </button>
+      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Choose output dimensions", "Choisir les dimensions")}</legend><div className="grid grid-cols-2 gap-2">{[
+        { label: say("Square", "Carré"), detail: "600 × 600", width: 600, height: 600 },
+        { label: say("Landscape", "Paysage"), detail: "1280 × 720", width: 1280, height: 720 },
         { label: "Portrait", detail: "1080 × 1350", width: 1080, height: 1350 },
-        { label: "Small", detail: "640 × 480", width: 640, height: 480 },
+        { label: say("Small", "Petit"), detail: "640 × 480", width: 640, height: 480 },
       ].map((size) => <button key={size.label} type="button" aria-pressed={width === size.width && height === size.height} onClick={() => setSettings({ width: size.width, height: size.height })} className={`min-h-14 rounded-lg border px-3 text-left ${width === size.width && height === size.height ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[var(--sit-line)] bg-white hover:bg-[var(--sit-paper)]"}`}><span className="block text-xs font-semibold text-[var(--sit-ink)]">{size.label}</span><span className="mt-1 block text-[11px] text-[var(--sit-muted)]">{size.detail} px</span></button>)}</div></fieldset>
-      <Field label="Output format"><select className={controlClass} value={string("outputFormat", "auto")} onChange={(event) => setString("outputFormat", event.target.value)}><option value="auto">Keep source format</option><option value="jpeg">JPG</option></select></Field>
-      <Field label="Exact byte ceiling"><input className={controlClass} type="number" min="1" max="10240000" step="1" placeholder="Optional" value={maxBytes || ""} onChange={(event) => setNumber("maxBytes", event.target.value)} /></Field>
-      <fieldset disabled={maxBytes !== 0} className="disabled:opacity-50"><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Maximum file size</legend><div className="grid grid-cols-3 gap-2">{[100, 250, 500].map((value) => <Choice key={value} label={`${value} KB`} active={maxKb === value} onClick={() => setSettings({ maxKb: value })} />)}</div></fieldset>
-      <details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">Custom dimensions and file size</summary><div className="mt-3 grid grid-cols-2 gap-3"><Field label="Width (pixels)"><input className={controlClass} type="number" min="1" max="4000" value={width} onChange={(event) => setNumber("width", event.target.value)} /></Field><Field label="Height (pixels)"><input className={controlClass} type="number" min="1" max="4000" value={height} onChange={(event) => setNumber("height", event.target.value)} /></Field><Field label="Maximum size (KB)"><input className={controlClass} type="number" min="1" max="10000" disabled={maxBytes !== 0} value={maxKb} onChange={(event) => setNumber("maxKb", event.target.value)} /></Field></div></details>
-      <p className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-muted)]">An exact byte ceiling overrides the KB range. The tool keeps the chosen pixel dimensions and reports the actual file size if it cannot meet the limit.</p>
+      <Field label={say("Output format", "Format de sortie")}><select className={controlClass} value={string("outputFormat", "auto")} onChange={(event) => setString("outputFormat", event.target.value)}><option value="auto">{say("Keep source format", "Conserver le format d’origine")}</option><option value="jpeg">JPG</option></select></Field>
+      <Field label={say("Exact byte ceiling", "Limite exacte en octets")}><input className={controlClass} type="number" min="1" max="10240000" step="1" placeholder={say("Optional", "Facultatif")} value={maxBytes || ""} onChange={(event) => setNumber("maxBytes", event.target.value)} /></Field>
+      <fieldset disabled={maxBytes !== 0} className="disabled:opacity-50"><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Maximum file size", "Poids maximal")}</legend><div className="grid grid-cols-3 gap-2">{[100, 250, 500].map((value) => <Choice key={value} label={`${value} ${say("KB","Ko")}`} active={maxKb === value} onClick={() => setSettings({ maxKb: value })} />)}</div></fieldset>
+      <details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">{say("Custom dimensions and file size", "Dimensions et poids personnalisés")}</summary><div className="mt-3 grid grid-cols-2 gap-3"><Field label={say("Width (pixels)", "Largeur (pixels)")}><input className={controlClass} type="number" min="1" max="4000" value={width} onChange={(event) => setNumber("width", event.target.value)} /></Field><Field label={say("Height (pixels)", "Hauteur (pixels)")}><input className={controlClass} type="number" min="1" max="4000" value={height} onChange={(event) => setNumber("height", event.target.value)} /></Field><Field label={say("Maximum size (KB)", "Poids maximal (Ko)")}><input className={controlClass} type="number" min="1" max="10000" disabled={maxBytes !== 0} value={maxKb} onChange={(event) => setNumber("maxKb", event.target.value)} /></Field></div></details>
+      <p className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-muted)]">{say("An exact byte ceiling overrides the KB range. The tool keeps the chosen pixel dimensions and reports the actual file size if it cannot meet the limit.", "La limite en octets prime sur celle en Ko. Les dimensions sont conservées. Si le fichier dépasse la limite, vérifiez son poids avant l’envoi.")}</p>
     </div>;
   }
 

@@ -1,0 +1,272 @@
+---
+import { localizeHref } from "../../lib/i18n/routes";
+const { locale } = Astro.props;
+const t = (en:string,fr:string) => locale === "fr" ? fr : en;
+const unit = t("KB","Ko");
+---
+<section id="check-photo" lang={locale} data-clarity-mask="true">
+  <h2 class="text-xl font-semibold">{t("Check a photo or signature before you upload it","Vérifier une photo ou une signature avant l’envoi")}</h2>
+  <p>{t("Your JPG, PNG or WebP stays on this device. We check the dimensions as displayed in your browser. Leave a box empty if the form gives no rule for it. Only the form can confirm acceptance.","Votre JPG, PNG ou WebP reste sur cet appareil. Les dimensions correspondent à l’orientation affichée par le navigateur. Laissez les cases sans consigne vides. Seul le site destinataire peut confirmer l’acceptation.")}</p>
+  <noscript>{t("Turn on JavaScript to check a file.","Activez JavaScript pour vérifier un fichier.")}</noscript>
+  <div class="fields">
+    <label>{t("Image (up to 20 MB)","Image (20 Mo maximum)")}<input type="file" accept="image/jpeg,image/png,image/webp"/></label>
+    <label>{t("Required format","Format demandé")}<select><option value="">{t("Any","Tous")}</option><option>JPG</option><option>PNG</option><option>WebP</option></select></label>
+    {[[t("Exact width","Largeur exacte"),"px"],[t("Exact height","Hauteur exacte"),"px"],["Minimum",unit],["Maximum",unit]].map(([label,u],i)=>
+      <label>{label} ({u})<input type="number" min={i<2?1:0} step={i<2?1:"any"} inputmode={i<2?"numeric":"decimal"}/></label>)}
+  </div>
+  <label class="strict"><input type="checkbox"/> {t("Must be strictly below the maximum","Taille strictement inférieure au maximum")}</label>
+  <section class="result" aria-live="polite">
+    <strong></strong>
+    <div class="advice"></div>
+  </section>
+  <div class="correction" hidden>
+    <p>{t("A copy keeps the whole image. It may add white margins. JPG replaces transparency with white. Check the preview. If the form forbids margins or specifies face position, crop the original first.","La copie conserve toute l’image et peut ajouter des marges blanches. En JPG, les zones transparentes deviennent blanches. Vérifiez l’aperçu. Si le site interdit les marges ou impose la position du visage, recadrez d’abord l’original.")}</p>
+    <button type="button" id="fix">{t("Prepare a corrected copy","Préparer une copie corrigée")}</button>
+    <p role="status"></p>
+    <img hidden alt={t("Corrected copy","Copie corrigée")}/>
+    <a hidden download class="copy">{t("Download corrected image","Télécharger l’image corrigée")}</a>
+    <a hidden download="photo.zip" class="archive">{t("Download WebP in a ZIP if the image won’t save","Télécharger le WebP en ZIP si l’enregistrement échoue")}</a>
+  </div>
+  <details class="numbers" hidden>
+  <summary>{t("Original file details","Détails du fichier original")}</summary>
+  <output aria-live="off"></output>
+  <button type="button" hidden>{t("Download check (.txt)","Télécharger le bilan (.txt)")}</button>
+  </details>
+  <p><a href={localizeHref("/resize-pixels-kb",locale)}>{t("Adjust pixels and file size","Modifier les pixels et le poids")}</a> · <a href={localizeHref("/signature-resizer",locale)}>{t("Resize a signature","Redimensionner une signature")}</a></p>
+  <details>
+    <summary>{t("Why can a 50 KB check give two answers?","Pourquoi deux réponses pour une limite de 50 Ko ?")}</summary>
+    <p>{t("Try a maximum of 50 KB with these two JPGs. The first weighs 50,216 bytes. It fits under 51,200 bytes but exceeds 50,000. The second fits both limits at 47,834 bytes. Both measure 1200 × 800 pixels.","Essayez une limite de 50 Ko avec ces deux JPG. Le premier pèse 50 216 octets. Il passe sous 51 200 octets mais dépasse 50 000. Avec 47 834 octets, le second respecte les deux limites. Les deux mesurent 1200 × 800 pixels.")}</p>
+    <p><a download href="/research/limits/form-80.jpg">50 216 {t("bytes","octets")}</a> · <a download href="/research/limits/form-79.jpg">47 834 {t("bytes","octets")}</a></p>
+    <p>{t("We saved a gradient and a landscape at every JPEG quality setting from 60 through 95 with Sharp 0.35.5. Only the gradient at 80 fell between the two limits in these 72 files. At 79 it passed both. Those settings won’t predict the size of your photo.","Nous avons enregistré un dégradé et un paysage à chaque niveau de qualité JPEG de 60 à 95 avec Sharp 0.35.5. Sur 72 fichiers, seul le dégradé à 80 tombe entre les deux limites. À 79, il respecte les deux. Ces réglages ne permettent pas de prédire le poids de votre photo.")}</p>
+    <p><a download href="/research/limits/form.csv">{t("72 measurements (CSV)","72 mesures (CSV)")}</a> · <a download href="/research/limits/synthetic.jpg">{t("Gradient","Dégradé")}</a> · <a download href="/examples/compression/landscape-original.jpg">{t("Landscape","Paysage")}</a></p>
+    <a href={localizeHref("/guides/how-to-compress-an-image-to-100kb",locale)+"#readability"}>{t("Compare small print after compression","Comparer la lisibilité après compression")}</a>
+  </details>
+</section>
+<style>
+#check-photo{padding:clamp(12px,3vw,24px);background:#f3f5ef;color:#202820;border:1px solid #ccd4c6;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
+label{min-width:0;font-weight:600}
+input:not([type=checkbox]),select{display:block;width:100%;min-height:46px;margin-top:4px;padding:9px;background:white;border:1px solid #687264;font-size:16px}
+input::file-selector-button{margin-right:8px;text-decoration:underline;cursor:pointer}
+.strict,summary{display:block;padding:12px 0;cursor:pointer}
+summary{display:list-item;font-weight:600}
+output{display:block;white-space:pre-line;line-height:1.65;font-variant-numeric:tabular-nums}
+p{margin:12px 0}
+a{text-decoration:underline;text-underline-offset:3px}
+button{background:#20372a;color:white;padding:12px;margin-top:12px;cursor:pointer}
+.result{white-space:pre-line;line-height:1.6}
+strong:not(:empty){display:block;border-left:4px solid #51714d;padding:12px;background:white;font-size:1.15rem}
+.correction img{max-height:240px;object-fit:contain;margin:12px auto}
+.copy:not([hidden]){display:inline-block;background:#20372a;color:white;padding:12px}
+[hidden]{display:none!important}
+</style>
+<script>
+import { readBatchImageDimensions } from "../../lib/batch/preflight";
+const box = document.querySelector<HTMLElement>("#check-photo");
+if (box) {
+  const language = box.lang;
+  const t = (en:string, fr:string) => box.lang === "fr" ? fr : en;
+  const file = box.querySelector("input")!;
+  const fields = Array.from(box.querySelectorAll<HTMLInputElement>('input[type="number"]'));
+  const format = box.querySelector("select")!;
+  const strict = box.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+  const output = box.querySelector("output")!;
+  const save = box.querySelector(".numbers button") as HTMLButtonElement;
+  const numbers = box.querySelector<HTMLElement>(".numbers")!;
+  const verdict = box.querySelector("strong")!;
+  const advice = box.querySelector<HTMLElement>(".advice")!;
+  const correction = box.querySelector<HTMLElement>(".correction")!;
+  const fix = box.querySelector<HTMLButtonElement>("#fix")!;
+  const status = correction.querySelector<HTMLElement>("[role=status]")!;
+  const copy = correction.querySelector("a")!;
+  const archive = correction.querySelector<HTMLAnchorElement>(".archive")!;
+  const preview = correction.querySelector("img")!;
+  let source: HTMLImageElement | undefined;
+  let version = 0;
+  function clearResult(){
+    version++;
+    if(copy.hasAttribute("href")) URL.revokeObjectURL(copy.href);
+    copy.removeAttribute("href");
+    if(archive.hasAttribute("href")) URL.revokeObjectURL(archive.href);
+    archive.removeAttribute("href");
+    archive.hidden=true;
+    preview.removeAttribute("src");
+    fix.disabled=false;
+    numbers.hidden=correction.hidden=preview.hidden=copy.hidden=true;
+    verdict.textContent=advice.textContent=status.textContent=output.value="";
+  }
+  let image: {width:number;height:number;type:string;bytes:number} | undefined;
+  let generation = 0;
+  function render() {
+    if (!image) return;
+    clearResult();
+    const [w,h,min,max] = fields.map(f=>f.valueAsNumber);
+    if (fields.some(f=>!f.validity.valid) || min>max || max===0 || (strict.checked && min===max)) {
+      verdict.textContent=t("Check the limits. Use whole pixels and a maximum above zero that allows the minimum.","Vérifiez les limites. Entrez des pixels entiers et un maximum positif compatible avec le minimum.");
+      return;
+    }
+    const {width,height,type,bytes} = image;
+    const lines = [type+" · "+width+" × "+height+" px · "+bytes+t(" bytes"," octets")];
+    const check = (ok:boolean)=>ok?t("matches","conforme"):t("doesn’t match","non conforme");
+    if (format.value) lines.push(format.value+" → "+check(type===format.value));
+    if (w) lines.push(t("Width ","Largeur ")+w+" px → "+check(width===w));
+    if (h) lines.push(t("Height ","Hauteur ")+h+" px → "+check(height===h));
+    if (Number.isFinite(min) || max) {
+      for (const unit of [1000,1024]) {
+        const suffix = t(" KB"," Ko");
+        const rule = (min || 0)+suffix+" ≤ "+t("size","poids")+(max?(strict.checked?" < ":" ≤ ")+max+suffix:"");
+        const status = bytes/unit < min ? t("too small","trop petit") :
+          (strict.checked ? bytes/unit >= max : bytes/unit > max) ? t("too large","trop lourd") : check(true);
+        lines.push(rule+" ("+unit+t(" bytes/KB"," octets/Ko")+") → "+status);
+      }
+    }
+    lines.push(t("Only the rules shown here were checked. The form may have other requirements.","Seuls les critères affichés ont été vérifiés. Le formulaire peut avoir d’autres exigences."));
+    output.value=lines.join("\n");
+    numbers.hidden=false;
+    save.hidden=false;
+    const unit=t(" KB"," Ko");
+    const wrongFormat=format.value && type!==format.value;
+    const wrongSize=(w && width!==w)||(h && height!==h);
+    const above=(n:number)=>strict.checked?n>=max:n>max;
+    const large=above(bytes/1024);
+    const small=bytes/1000<min;
+    const risk=above(bytes/1000)||bytes/1024<min;
+    const messages:string[]=[];
+    const conflict=min>0 && max>0 && above(Math.ceil(min*1024)/1000);
+    if(wrongFormat) messages.push(t("Convert ","Convertissez le fichier ")+type+t(" to "," en ")+format.value+".");
+    if(wrongSize) messages.push(t("Your image measures ","Votre image mesure ")+width+" × "+height+" px. "+
+      (w && w!==width?t("Set the width to ","Réglez la largeur sur ")+w+" px. ":"")+
+      (h && h!==height?t("Set the height to ","Réglez la hauteur sur ")+h+" px.":""));
+    if(conflict) messages.push(t("The size range is too narrow to cover both ways of counting KB. Ask the site for its exact limits in bytes before changing your photo.","La plage est trop étroite pour les deux méthodes de calcul. Demandez au site les limites exactes en octets avant de modifier la photo."));
+    if(!conflict && above(bytes/1000)) messages.push((large?"":t("Some forms count file size differently. ","Le calcul du poids varie selon le site. "))+
+      (strict.checked?t("Reduce the file to less than ","Réduisez le fichier à moins de "):t("Reduce the file to at most ","Limitez le fichier à "))+max+unit+".");
+    if(!conflict && bytes/1024<min) messages.push(t("Start with a higher-quality original. The minimum is ","Utilisez un original de meilleure qualité. Le minimum est de ")+min+unit+".");
+    const needsFix=Boolean(wrongFormat||wrongSize||risk);
+    verdict.textContent=conflict?t("Your photo may be rejected.","Votre photo risque d’être refusée."):wrongFormat?t("Your photo is in the wrong format.","Le format de votre photo ne convient pas."):
+      wrongSize?t("Your photo has the wrong dimensions.","Les dimensions de votre photo ne conviennent pas."):
+      large?t("Your photo is too large.","Votre photo est trop lourde."):
+      small?t("Your file is too small.","Votre fichier est trop léger."):
+      risk?t("Your photo may be rejected.","Votre photo risque d’être refusée."):
+      !format.value&&!w&&!h&&!max&&!Number.isFinite(min)?t("Enter the requirements from your form.","Indiquez les critères du formulaire."):
+      t("Your photo meets the requirements you entered.","Votre photo respecte les critères saisis.");
+    messages.push(type+" · "+width+" × "+height+" px · "+(bytes/1000).toLocaleString(language,{maximumFractionDigits:3})+unit);
+    messages.push(t("The form may check other details.","Le site peut vérifier d’autres critères."));
+    advice.textContent=messages.join("\n");
+    correction.hidden=conflict || !needsFix || Boolean(!wrongFormat&&!wrongSize&&bytes/1024<min&&!above(bytes/1000));
+    fix.onclick=async()=>{
+      if(!source)return;
+      const ticket=++version;
+      fix.disabled=true;
+      status.textContent=t("Preparing a copy…","Préparation de la copie…");
+      const x=w||Math.max(1,Math.round(width*(h||height)/height));
+      const y=h||Math.max(1,Math.round(height*(w||width)/width));
+      const target=format.value||type;
+      const mime="image/"+(target==="JPG"?"jpeg":target.toLowerCase());
+      try{
+        if(x*y>16000000||Math.max(x,y)>8192){
+          status.textContent=t("For a copy, use up to 16 megapixels and 8192 pixels per side.","Pour la copie, limitez-vous à 16 mégapixels et 8192 pixels par côté.");
+          return;
+        }
+        const canvas=document.createElement("canvas");
+        canvas.width=x;
+        canvas.height=y;
+        const ctx=canvas.getContext("2d")!;
+        const scale=Math.min(x/width,y/height);
+        const dx=(x-width*scale)/2,dy=(y-height*scale)/2;
+        ctx.fillStyle="white";
+        if(target==="JPG") ctx.fillRect(0,0,x,y);
+        else if(dx>0||dy>0){
+          ctx.fillRect(0,0,x,y);
+          ctx.clearRect(dx,dy,width*scale,height*scale);
+        }
+        ctx.imageSmoothingQuality="high";
+        ctx.drawImage(source,dx,dy,width*scale,height*scale);
+        for(const q of target==="PNG"?[1]:[.98,.94,.9,.85,.8,.75,.7,.65,.6,.55,.5,.45,.4,.35,.3,.25,.2,.15,.1]){
+          const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,mime,q));
+          if(ticket!==version)return;
+          if(!blob||blob.type!==mime)throw Error();
+          if(!blob.size||above(blob.size/1000)||blob.size/1024<min||blob.size>20000000)continue;
+          const raw=await readBatchImageDimensions(new File([blob],"copy"),target==="JPG"?"jpeg":target==="PNG"?"png":"webp");
+          if(ticket!==version)return;
+          if(raw.width!==x||raw.height!==y)throw Error();
+          copy.href=URL.createObjectURL(blob);
+          copy.download="photo."+target.toLowerCase();
+          preview.src=copy.href;
+          preview.hidden=copy.hidden=false;
+          if(target==="WebP"){
+            try{
+              const {zipSync}=await import("fflate");
+              const bytes=new Uint8Array(await blob.arrayBuffer());
+              if(ticket!==version)return;
+              const zip=zipSync({"photo.webp":bytes},{level:0});
+              archive.href=URL.createObjectURL(new Blob([new Uint8Array(zip)],{type:"application/zip"}));
+              archive.hidden=false;
+            }catch{
+              if(ticket!==version)return;
+              // Keep the direct image available if the optional archive cannot load.
+            }
+          }
+          status.textContent=t("This copy meets the entered limits. Check that it looks clear.","La copie respecte les limites saisies. Vérifiez sa netteté.")+" "+target+" · "+x+" × "+y+" px · "+(blob.size/1000).toLocaleString(language,{maximumFractionDigits:3})+unit;
+          return;
+        }
+        if(target==="PNG"&&!format.value&&!min){
+          status.textContent=t("This PNG still exceeds the limit. Select JPG if allowed, or enter smaller dimensions.","Ce PNG dépasse encore la limite. Choisissez JPG si le site le permet ou réduisez les dimensions.");
+          return;
+        }
+        status.textContent=t("No copy met all the limits. Check the allowed dimensions and file sizes. If the form allows JPG, try it with a higher-quality original.","Aucune copie ne respecte toutes les limites. Vérifiez les dimensions et le poids autorisés. Si le site accepte le JPG, essayez un original de meilleure qualité.");
+      }catch{
+        if(ticket===version)status.textContent=t("Couldn’t create this format here. Try another browser.","Impossible de créer ce format ici. Essayez un autre navigateur.");
+      } finally {
+        if(ticket===version && copy.hidden) fix.disabled=false;
+      }
+    };
+  }
+  box.addEventListener("input",render);
+  file.addEventListener("change",async()=>{
+    const ticket=++generation;
+    clearResult();
+    source=undefined;
+    image=undefined;
+    save.hidden=true;
+    output.value="";
+    const f=file.files?.[0];
+    if (!f) return;
+    if (f.size>20000000) {
+      verdict.textContent=t("Choose a file up to 20 MB.","Choisissez un fichier de 20 Mo maximum.");
+      return;
+    }
+    verdict.textContent=t("Checking…","Vérification…");
+    try {
+      const b=new Uint8Array(await f.slice(0,12).arrayBuffer());
+      const id=String.fromCharCode(...b);
+      const type=id.startsWith("\xff\xd8\xff")?"JPG":id.startsWith("\x89PNG\r\n\x1a\n")?"PNG":id.startsWith("RIFF")&&id.endsWith("WEBP")?"WebP":"";
+      if (!type) throw Error();
+      const raw = await readBatchImageDimensions(f,type==="JPG"?"jpeg":type==="PNG"?"png":"webp");
+      if (ticket!==generation) return;
+      if (raw.width*raw.height>40000000 || Math.max(raw.width,raw.height)>16384) {
+        verdict.textContent=t("Choose an image up to 40 megapixels and 16,384 pixels per side.","Choisissez une image de 40 mégapixels maximum et de 16 384 pixels par côté au plus.");
+        return;
+      }
+      const url=URL.createObjectURL(f.slice(0,f.size,"image/"+(type==="JPG"?"jpeg":type.toLowerCase())));
+      try {
+        const img=new Image();
+        img.src=url;
+        await img.decode();
+        if (ticket!==generation) return;
+        source=img;
+        image={width:img.naturalWidth,height:img.naturalHeight,type,bytes:f.size};
+        render();
+      } finally {URL.revokeObjectURL(url);}
+    } catch {
+      if (ticket===generation) verdict.textContent=t("Can’t read this image. Try a valid JPG, PNG or WebP.","Image illisible. Essayez un JPG, PNG ou WebP valide.");
+    }
+  });
+  save.addEventListener("click",()=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([output.value],{type:"text/plain;charset=utf-8"}));
+    a.download="image-check.txt";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  });
+}
+</script>

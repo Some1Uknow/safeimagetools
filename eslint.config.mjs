@@ -4,6 +4,7 @@ export default tseslint.config(
   {
     ignores: [
       ".astro/**",
+      ".seo-cache/**",
       ".secrets/**",
       ".secrets/**",
       "dist/**",
