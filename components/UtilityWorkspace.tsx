@@ -510,7 +510,17 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
       if (!mountedRef.current || activeJobRef.current !== jobId || controller.signal.aborted) return;
       setResults(outputs);
       setStage("result");
-      setNotice(id === "combine-images" && locale === "fr" && outputs[0]?.notice
+      const saved = outputs[0];
+      if (locale === "fr" && saved && id === "resize-cm-mm") {
+        const framing = settings.fit === "cover" ? "Photo recadrée" : "Photo entière";
+        const resolution = saved.blob.type === "image/webp" ? "Résolution non enregistrée dans le WebP" : "Résolution enregistrée";
+        setNotice(`${framing}. ${resolution} · ${Math.round(Number(settings.dpi ?? 300))} PPP.`);
+      } else if (locale === "fr" && saved && id === "resize-pixels-kb") {
+        const limit = Number(settings.maxBytes) || Number(settings.maxKb ?? 500) * 1024;
+        const message = saved.blob.size > limit ? "Le fichier dépasse la limite." :
+          !Number(settings.maxBytes) && saved.blob.size < Number(settings.minKb ?? 1) * 1024 ? "Le fichier est sous le minimum." : "La limite de poids est respectée.";
+        setNotice(`${message} ${saved.width} × ${saved.height} px · ${saved.blob.size.toLocaleString("fr")} octets.`);
+      } else setNotice(id === "combine-images" && locale === "fr" && outputs[0]?.notice
         ? "Le format JPG remplace les zones transparentes par la couleur de fond choisie."
         : outputs.map((item) => item.notice).filter(Boolean).join(" ") || null);
       if (context) captureAnalyticsEvent("export_completed", { ...context, task_attempt_id: attemptId, export_id: exportId, file_count: selected.length, processing_mode: processingMode, input_format: inputFormat, output_format: analyticsFormat(outputs[0]?.mimeType), output_bytes: outputs.reduce((sum, item) => sum + item.blob.size, 0), result: "success" });
@@ -909,6 +919,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
 
     {stage === "edit" && <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <TaskToolbar
+        locale={locale}
         title={task.title}
         fileInputRef={inputRef}
         returnHref={`/${task.slug}`}

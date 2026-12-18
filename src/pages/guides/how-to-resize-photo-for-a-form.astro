@@ -1,4 +1,5 @@
 ---
+import FormCheck from "../../components/FormCheck.astro";
 import GuideAttribution from "../../components/GuideAttribution.astro";
 import GuideWorkedExample from "../../components/GuideWorkedExample.astro";
 import InfoPage from "../../components/InfoPage.astro";
@@ -23,6 +24,7 @@ const localHtml = (value: string) =>
   >
     <GuideAttribution title="How to resize a photo for an online form" description="Find the right image tool for an online form: resize exact dimensions, crop or fit a different shape, compress a KB limit, or combine those steps in the right order." path="/guides/how-to-resize-photo-for-a-form" updated="2026-10-30" />
     <p set:html={localHtml(`Match the form’s stated file type, dimensions, and byte ceiling separately. Use <a href="/resize-image" class="underline underline-offset-4">Resize Image</a> for pixel dimensions, <a href="/compress-image-to-50kb" class="underline underline-offset-4">Compress Image to 50 KB</a> for a 50,000-byte ceiling, or <a href="/convert-image" class="underline underline-offset-4">Convert Image</a> for a required format. This can prepare a file to match the listed limits; only the form can confirm that it accepts the photo.`)}></p>
+    <FormCheck locale={locale} />
     <p><a class="inline-flex bg-[#1e211e] px-5 py-3 font-semibold text-white" href={localizeHref("/resize-image", locale)}>{tx("Resize a photo")}</a></p>
     <p>{tx("If a form rejects your photo, first read the exact message beside the upload field. It may be asking for dimensions, a file type, a maximum file size, or a particular shape. Those are different fixes.")}</p>
 

@@ -1679,9 +1679,10 @@
       },
       {
         "heading": "Changing the size",
-        "paragraphs": [
-          "Combining does not change the size to a form's pixel count. If a form wants a specific width and height, resize the photo first. There is a separate guide for resizing on iPhone."
-        ]
+        "blocks": [{
+          "type": "p",
+          "text": "If the form specifies the size of the finished image, <a href=\"/guides/how-to-combine-photos\">choose a layout</a> first. Then <a href=\"/guides/how-to-resize-an-image-on-iphone\">resize the saved image on your iPhone</a> to the requested width and height."
+        }]
       }
     ],
     "questions": [
@@ -2151,9 +2152,10 @@
       },
       {
         "heading": "Where the file goes next",
-        "paragraphs": [
-          "Download the image and upload it in the form, Word file, or signing service you already use. SafeImageTools does not place the signature on a contract."
-        ]
+        "blocks": [{
+          "type": "p",
+          "text": "Before you upload the saved signature, <a href=\"/guides/how-to-resize-photo-for-a-form\">check its format, dimensions and file size</a> against the form’s instructions. Use your signing service to place the signature on a contract. SafeImageTools does not do that step."
+        }]
       }
     ],
     "questions": [

@@ -20,7 +20,7 @@ export function UtilitySettingsPanel({ locale, id, settings, setSettings, asset,
 }) {
   if (id === "watermark-image") return <WatermarkSettings settings={settings} setSettings={setSettings} asset={asset ?? null} setAsset={setAsset ?? (() => {})} />;
   if (["blur-face", "resize-cm-mm", "circle-crop", "resize-pixels-kb", "signature-resizer"].includes(id)) {
-    return <ImageSettings id={id} settings={settings} setSettings={setSettings} sourceWidth={sourceWidth} sourceHeight={sourceHeight} />;
+    return <ImageSettings locale={locale} id={id} settings={settings} setSettings={setSettings} sourceWidth={sourceWidth} sourceHeight={sourceHeight} />;
   }
   if (id === "photo-collage" || id === "combine-images") {
     return <CompositionSettings locale={locale} id={id} settings={settings} setSettings={setSettings} sourceFormats={sourceFormats} sourceCount={sourceCount} />;

@@ -977,3 +977,18 @@ for (const format of ["jpg", "png"]) {
     });
   });
 }
+
+test("application JPG and physical resize presets export the selected sizes",async({page})=>{
+  for(const print of [false,true]){
+    await openUtility(page,print?"resize-cm-mm":"resize-pixels-kb");
+    await uploadFirst(page,await fixture("png"));
+    if(print) await expect(page.locator("[data-print-check]")).toContainText("mm");
+    await page.getByRole("button",{name:print?"35 × 45 mm":"200 × 230 px JPG under 50 KB"}).click();
+    await createResult(page);
+    const {bytes}=await downloadResult(page);
+    const meta=await sharp(bytes).metadata();
+    expect([meta.format,meta.width,meta.height]).toEqual(print?["png",413,531]:["jpeg",200,230]);
+    if(print) expect(meta.density).toBe(300);
+    else expect(bytes.length).toBeLessThan(50000);
+  }
+});
