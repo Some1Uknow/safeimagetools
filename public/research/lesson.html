@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow"><title>Reading small print after compression | SafeImageTools</title>
+<style>
+*{box-sizing:border-box}body{background:#f9faf6;color:#15332c;max-width:790px;margin:0 auto;padding:clamp(14px,4vw,40px);font:17px/1.6 system-ui}
+header,.downloads{display:flex;gap:14px;align-items:center;flex-wrap:wrap}header{border-bottom:1px solid #aebfb9;justify-content:space-between}h1{font:clamp(34px,6vw,55px)/1.1 Georgia;margin:36px 0 20px}h2{font-size:23px}a{color:#005f51;text-underline-offset:4px}a,summary,label{display:inline-block;padding-block:10px}summary{cursor:pointer;display:list-item;font-weight:600}
+label{font-weight:600}select{background:white;color:inherit;border:1px solid #54756b;padding:12px;font:inherit;max-width:100%}section{margin:36px 0;border-top:1px solid #aebfb9}img{width:100%;height:auto;display:block}figure{margin:10px 0}figcaption{font-size:15px;padding:10px 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:9px 2px;border-bottom:1px solid #bccbc2}output{display:block;padding:14px;background:#e5eee6}small{font-size:15px}*:focus-visible{outline:3px solid #b44511;outline-offset:2px}
+</style>
+<header><a href="/" id="home">SafeImageTools</a><a href="?lang=fr" lang="fr" id="switch">Français</a></header>
+<main>
+<h1 data-fr="Peut-on encore lire la distance ?">Can you still read the distance?</h1>
+<p data-fr="Relevez la distance du parcours 4 dans cette fiche de randonnée. Essayez ensuite une autre limite de poids, sans changer la largeur de la fenêtre.">Write down the distance for route 4 on this trail sheet. Try another file limit without changing the width of your window.</p>
+<label for="limit" data-fr="Limite du fichier">File limit</label>
+<select id="limit"><option>20 KB</option><option selected>50 KB</option><option>100 KB</option></select>
+<figure><img id="sample" src="limits/chromium-50-text.png" width="360" height="240" alt="Trail sheet in English with 16 numbered routes. The answer is below.">
+<figcaption aria-live="polite" id="caption">360 × 240 px · 47,889 bytes</figcaption></figure>
+<a download href="limits/chromium-50-text.png" id="save" data-fr="Télécharger le PNG affiché">Download the displayed PNG</a>
+<details><summary data-fr="Vérifier la réponse avec l’original">Check your answer against the original</summary>
+<p data-fr="Le parcours 4 indique 165 m. La fiche commence à 150 m et chaque ligne ajoute 5 m. Si une distance est difficile à lire, indiquez-la aussi dans le texte de la page.">Route 4 says 165 m. The first distance is 150 m and each line adds 5 m. If a distance is hard to read, put it in the page text too.</p>
+<img src="limits/text.png" width="1200" height="800" alt="Original trail sheet. Route 4 follows the river for 165 metres." loading="lazy">
+<a download href="limits/text.png" data-fr="Télécharger l’original">Download the original</a></details>
+<section>
+<h2 data-fr="Même limite, trois résultats">One limit, three results</h2>
+<p data-fr="Nous avons compressé le même PNG de 1 200 × 800 pixels dans trois navigateurs. La fiche ci-dessus provient de Chromium. Le tableau suit la limite choisie.">We compressed the same 1200 × 800 PNG in three browsers. The sheet above comes from Chromium. The table follows your selected limit.</p>
+<table><caption id="tableLimit">50 KB</caption><thead><tr><th scope="col" data-fr="Moteur">Engine</th><th scope="col">Pixels</th><th scope="col" data-fr="Octets">Bytes</th></tr></thead><tbody id="body"></tbody></table>
+<p data-fr="Ces fichiers ont perdu des pixels pendant le redimensionnement. Agrandir le résultat ne recrée pas les détails. Avant de réduire une capture, recadrez les marges inutiles.">These files lost pixels during resizing. Enlarging the result can’t restore that detail. Before shrinking a screenshot, crop any unused margins.</p>
+</section>
+<section>
+<h2 data-fr="Quel JPG respecte la limite ?">Which JPG fits?</h2>
+<p data-fr="Deux copies du même dégradé mesurent 1 200 × 800 pixels. Choisissez un plafond et vérifiez les poids.">Two copies of the same gradient measure 1200 × 800 pixels. Pick a maximum and check the file sizes.</p>
+<label for="maximum" data-fr="Maximum en octets">Maximum bytes</label>
+<select id="maximum"><option>50000</option><option>51200</option></select>
+<div class="downloads"><a href="limits/form-79.jpg" download>A · 47 834</a><a href="limits/form-80.jpg" download>B · 50 216</a></div>
+<output id="verdict" for="maximum"></output>
+<p data-fr="Les deux plafonds peuvent être indiqués comme 50 Ko. Si le site ne précise pas le nombre d’octets, la copie A respecte les deux plafonds. D’autres critères peuvent s’appliquer.">Both limits can appear as 50 KB. If the site doesn’t specify bytes, copy A fits either maximum. Other requirements may still apply.</p>
+</section>
+<section>
+<h2 data-fr="Reproduire l’exercice">Repeat the exercise</h2>
+<p data-fr="Le 16 décembre 2026, nous avons testé sept images dans trois moteurs à trois limites. Téléchargez la fiche originale, choisissez la même limite stricte dans le compresseur et comparez le poids exact et les dimensions. Les versions des moteurs et les empreintes SHA-256 figurent dans le CSV.">On December 16, 2026, we tested seven images in three engines at three limits. Download the original sheet, select the same strict limit in the compressor and compare exact bytes and dimensions. The CSV includes engine versions and SHA-256 hashes.</p>
+<p data-fr="Pour le second exercice, nous avons enregistré deux images en JPEG avec Sharp 0.35.5 à chaque niveau de qualité de 60 à 95. Les copies A et B correspondent aux niveaux 79 et 80 du dégradé. Ces mesures ne permettent pas de prédire la lisibilité ni le poids de vos images.">For the second exercise, we encoded two images as JPEG with Sharp 0.35.5 at each quality setting from 60 to 95. A and B are the gradient at 79 and 80. These measurements cannot predict readability or file size for your images.</p>
+<div class="downloads"><a href="/compress-image" id="compress" data-fr="Compresseur">Compressor</a><a href="limits/study.csv" download data-fr="63 essais (CSV)">63 trials (CSV)</a><a href="limits/form.csv" download data-fr="72 essais (CSV)">72 trials (CSV)</a><a href="limits/synthetic.jpg" download data-fr="Dégradé original">Original gradient</a><a href="../examples/compression/landscape-original.jpg" download data-fr="Paysage original">Original landscape</a></div>
+</section>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const fr=new URLSearchParams(location.search).get("lang")==="fr";
+if(fr){
+ document.documentElement.lang="fr";
+ document.title="Lisibilité après compression | SafeImageTools";
+ document.querySelectorAll("[data-fr]").forEach(n=>n.textContent=n.dataset.fr);
+ Object.assign(get("switch"),{href:"?lang=en",textContent:"English",lang:"en"});
+ get("home").href="/fr";
+ get("compress").href="/fr/compress-image";
+ get("sample").alt="Fiche en anglais de 16 parcours. Réponse ci-dessous.";
+ document.querySelector("details img").alt="Fiche originale. Le parcours 4 longe la rivière sur 165 mètres.";
+ for(const o of get("limit").options)o.textContent=o.textContent.replace("KB","Ko");
+}
+const rows=[[[195,130,15259],[267,178,19339],[237,158,19757]],[[360,240,47889],[447,298,49181],[414,276,49416]],[[609,406,99542],[654,436,99620],[615,410,99422]]];
+const num=n=>n.toLocaleString(fr?"fr-FR":"en-US");
+function refresh(){
+ const i=get("limit").selectedIndex;
+ const [w,h,n]=rows[i][0];
+ get("save").href=get("sample").src="limits/chromium-"+[20,50,100][i]+"-text.png";
+ get("caption").textContent=w+" × "+h+" px · "+num(n)+(fr?" octets":" bytes");
+ get("tableLimit").textContent=get("limit").value;
+ get("body").replaceChildren(...rows[i].map(([x,y,z],j)=>{
+ const tr=document.createElement("tr"), th=document.createElement("th");
+ th.scope="row";th.textContent=["Chromium","Firefox","WebKit"][j];tr.append(th);
+ tr.insertCell().textContent=x+" × "+y;tr.insertCell().textContent=num(z);return tr;
+ }));
+ get("verdict").value=get("maximum").value==="50000"?(fr?"A passe. B dépasse le plafond de 216 octets.":"A fits. B exceeds the limit by 216 bytes."):(fr?"Les deux passent. B reste 984 octets sous la limite.":"Both fit. B is 984 bytes below the limit.");
+}
+get("limit").onchange=get("maximum").onchange=refresh;refresh();
+</script></html>

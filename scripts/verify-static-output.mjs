@@ -184,7 +184,7 @@ assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/site
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const routes = sitemapUrls.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/").filter((route) => stripLocale(route) === route);
 const batchRoutes = ["/batch-compress", "/batch-convert", "/batch-resize", "/bulk-background-remover"];
-const collectionRoutes = ["/bulk-tools", "/gaming-image-tools"];
+const collectionRoutes = ["/application-photo", "/bulk-tools", "/gaming-image-tools"];
 const pricingRoute = "/pricing";
 const sitemapToolRoutes = routes.filter(
   (route) => route !== "/" && route !== pricingRoute && !trustRoutes.includes(route) && !guideRoutes.includes(route) && !batchRoutes.includes(route) && !collectionRoutes.includes(route),

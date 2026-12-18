@@ -7,6 +7,7 @@ import AspectRatios from "../pages/guides/image-aspect-ratios.astro";
 import CropResize from "../pages/guides/crop-vs-resize.astro";
 import Passport from "../pages/guides/how-to-make-passport-size-photo.astro";
 import Form from "../pages/guides/how-to-resize-photo-for-a-form.astro";
+import ApplicationPhoto from "../pages/application-photo.astro";
 import About from "../pages/about.astro";
 import Brand from "../pages/brand.astro";
 import Contact from "../pages/contact.astro";
@@ -31,6 +32,7 @@ if (!page) throw new Error(`Unknown localized page: ${path}`);
 const fixedPages = {
   "/": Home,
   "/guides": Guides,
+  "/application-photo": ApplicationPhoto,
   "/about": About,
   "/brand": Brand,
   "/contact": Contact,

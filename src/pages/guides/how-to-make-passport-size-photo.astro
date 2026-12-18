@@ -20,6 +20,7 @@ const { locale, tx } = getPageTranslator(Astro.url);
     <GuideAttribution title="How to make a passport-size photo" description="Learn how to prepare a passport-size photo by checking the official requirements, choosing the right crop, and resizing the image without distortion." path="/guides/how-to-make-passport-size-photo" />
     <p>{tx("Start with the requirements for the country and application that will receive the photo. “Passport size” is not one universal format, so the correct shape, dimensions, background, and submission rules can vary.")}</p>
 
+    <p><a class="underline" href={localizeHref("/application-photo", locale) + "#visa"}>{locale === "fr" ? "Préparer une photo carrée sans bordure pour l’e-Visa indien" : "Prepare a square photo without borders for India’s e-Visa"}</a></p>
     <section>
       <h2 class="text-xl font-semibold tracking-[-0.03em] text-[#1e211e]">{tx("1. Check the official requirements first")}</h2>
       <p class="mt-2">{tx("Before editing, open the current instructions from the issuing authority. For a U.S. passport application, use the")} <a href="https://travel.state.gov/en/passports/apply/help/photos.html" target="_blank" rel="noopener noreferrer" class="font-medium underline decoration-[#b9bcb6] underline-offset-4">{tx("U.S. Department of State Passport Photos guidance")}</a>. {tx("It includes the current requirements and examples.")}</p>
