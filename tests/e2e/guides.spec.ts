@@ -1,6 +1,6 @@
 import { mkdir, copyFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
-const articles: Array<{ slug: string; title: string; updated?: string; tool: { label: string; href: string } }> = JSON.parse(readFileSync("lib/guide-articles.json", "utf8"));
+const articles: Array<{ slug: string; title: string; published?: string; updated?: string; tool: { label: string; href: string } }> = JSON.parse(readFileSync("lib/guide-articles.json", "utf8"));
 import { guideCovers } from "../../lib/guide-covers";
 import { test, expect, openImage, activate } from "./helpers";
 
@@ -33,14 +33,19 @@ test("question guides render without JavaScript and lead to working tools", asyn
     const response = await page.goto(`${baseURL}/guides/${guide.slug}`);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(guide.title);
-    const updated = guide.updated ?? "2026-10-10";
-    const label = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${updated}T00:00:00Z`));
-    await expect(page.locator("time")).toHaveAttribute("datetime", updated);
-    await expect(page.locator("time")).toHaveText(label);
+    const dates = [guide.published, guide.updated].filter((date): date is string => !!date);
+    const times = page.locator("[data-guide-attribution] time");
+    await expect(times).toHaveCount(dates.length);
+    for (const [i, date] of dates.entries()) {
+      const label = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+      await expect(times.nth(i)).toHaveAttribute("datetime", date);
+      await expect(times.nth(i)).toHaveText(label);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(schemas.map(text => JSON.parse(text)).some(schema => schema["@type"] === "Article")).toBe(true);
-    const toolLink = page.getByRole("link", { name: guide.tool.label, exact: true });
+    const toolLink = page.locator(`[data-guide-tool="${guide.slug}"]`);
+    await expect(toolLink).toHaveAccessibleName(guide.tool.label);
     await expect(toolLink).toHaveAttribute("href", guide.tool.href);
     for (const img of await page.locator("article img").all()) {
       await img.scrollIntoViewIfNeeded();

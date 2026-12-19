@@ -19,7 +19,12 @@ for (const slug of ["background-remover", "blur-background"]) test(`${slug} sele
   await inViewport(page, workspace.getByRole("button", { name: "Proceed", exact: true }));
   await inViewport(page, workspace.getByRole("button", { name: "Open another", exact: true }));
   const bounds = await workspace.boundingBox();
-  expect(bounds?.x).toBe(0);
+  const sidebar = page.locator("#preview-tool-sidebar");
+  const desktopSidebar = page.viewportSize()!.width >= 1024 && await sidebar.count() === 1;
+  if (desktopSidebar) await expect(sidebar).toBeVisible();
+  const left = desktopSidebar ? (await sidebar.boundingBox())!.width : 0;
+  expect(bounds?.x).toBe(left);
+  expect(bounds?.width).toBe(page.viewportSize()!.width - left);
   expect(bounds?.y).toBe(0);
   expect(Math.abs(bounds!.height - page.viewportSize()!.height)).toBeLessThanOrEqual(1);
   await mkdir('/private/tmp/iluvimg-ux-matched', { recursive: true });

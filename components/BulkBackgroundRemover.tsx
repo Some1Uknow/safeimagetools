@@ -527,7 +527,7 @@ export default function BulkBackgroundRemover({ locale = "en" }: { locale?: stri
         </div>
       </aside>
     </div>
-    <PremiumDialog
+    <PremiumDialog locale={locale}
       previewUrl={paywallItem?.previewUrl ?? null}
       dimensions={paywallItem?.hdWidth && paywallItem?.hdHeight ? { width: paywallItem.hdWidth, height: paywallItem.hdHeight } : null}
       onFreePreview={selectFreePreview}

@@ -190,7 +190,8 @@ export default function PricingExperience() {
         <p className="sit-lead">Everyday tools are free. Credits pay for full-size AI results and large batches.</p>
       </header>
 
-      <section id="pricing-offers" className="sit-purchase-section" aria-label="Choose a purchase">
+      <section id="pricing-offers" className="sit-purchase-section" aria-labelledby="sit-offers-heading">
+        <h2 id="sit-offers-heading" className="sit-sr-only">Choose a purchase</h2>
         {statusCopy && <div className={`sit-account-state sit-account-state-${statusCopy.kind}`} role="status" data-account-state={statusCopy.kind}>
           <div><strong>{statusCopy.title}</strong><p>{statusCopy.detail}</p></div>
           {statusCopy.href && statusCopy.link && <a href={statusCopy.href}>{statusCopy.link}<span aria-hidden="true"> ↗</span></a>}

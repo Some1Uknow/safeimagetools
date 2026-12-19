@@ -65,7 +65,7 @@ const structuredData = {
   <article class:list={["relative mx-auto px-4 pb-16 pt-4 sm:px-6 sm:pt-5", wide ? "max-w-7xl" : "max-w-3xl"]}>
     <Breadcrumbs items={breadcrumbItems} />
     <h1 class:list={["font-semibold tracking-[-0.045em]", wide ? "mt-6 text-center text-5xl sm:text-6xl" : "text-3xl sm:text-4xl"]}>{tx(title)}</h1>
-    <div class="mt-8 space-y-8 text-sm leading-7 text-[#555a54]">
+    <div class="mt-8 space-y-8 [overflow-wrap:anywhere] text-sm leading-7 text-[#555a54]">
       <slot />
     </div>
   </article>

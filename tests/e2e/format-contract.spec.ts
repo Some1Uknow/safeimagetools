@@ -197,6 +197,28 @@ async function checkUtilityContract(page: Page, id: NonNullable<ToolDefinition["
     }
     if (id === "watermark-image") await page.getByLabel("Watermark text").fill("SafeImageTools");
     if (id === "photo-collage" && format !== "jpeg") await page.getByRole("button", { name: "Transparent", exact: true }).click();
+    if (id === "signature-resizer" && format === "webp") {
+      const canEncode = await page.evaluate(() => document.createElement("canvas").toDataURL("image/webp").startsWith("data:image/webp"));
+      if (!canEncode) {
+        await page.getByRole("button", { name: "Create result", exact: true }).click();
+        await expect(page.getByRole("alert")).toContainText(/cannot encode WEBP/i);
+        await expect(page.locator("a[download]")).toHaveCount(0);
+        return;
+      }
+      if (page.context().browser()?.browserType().name() === "firefox") {
+        await create();
+        const direct = page.getByRole("link", { name: "Download image", exact: true });
+        const original = await direct.evaluate(async (link: HTMLAnchorElement) => Array.from(new Uint8Array(await (await fetch(link.href)).arrayBuffer())));
+        const [zip] = await Promise.all([page.waitForEvent("download"), page.locator('a[download="signature.zip"]').click()]);
+        const files = unzipSync(await readFile(await zip.path()));
+        expect(Object.keys(files)).toEqual(["signature.webp"]);
+        const contents = files["signature.webp"]!;
+        expect(Array.from(contents)).toEqual(original);
+        expect(contents.byteLength).toBeLessThanOrEqual(500_000);
+        expect(await sharp(contents).metadata()).toMatchObject({format:"webp",width:240,height:160});
+        return;
+      }
+    }
     await create();
     const expected = id === "circle-crop" && format === "jpeg" ? "png" : format;
     const bytes = await downloaded(page, page.getByRole("link", { name: /^(Download|Download image|Download PDF|Download ZIP|Download file)$/ }).first(), expected);

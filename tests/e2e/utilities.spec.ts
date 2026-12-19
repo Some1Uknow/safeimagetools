@@ -992,3 +992,16 @@ test("application JPG and physical resize presets export the selected sizes",asy
     else expect(bytes.length).toBeLessThan(50000);
   }
 });
+
+test("collage replaces a failed format check with an actionable error and recovers", async ({ page }) => {
+  await openUtility(page, "photo-collage");
+  const valid = await fixture("png");
+  const bad = { name: "broken.png", mimeType: "image/png", buffer: Buffer.from("invalid PNG") };
+  await page.locator('input[aria-label="Choose images"]').setInputFiles([valid, bad]);
+  await expect(page.getByRole("alert").filter({ hasText: "not readable" })).toBeVisible();
+  const create = page.getByRole("button", { name: "Create result", exact: true });
+  await expect(create).toBeDisabled();
+  await page.getByLabel("Replace photo 2").setInputFiles({ ...valid, name: "second.png" });
+  await expect(create).toBeEnabled();
+  await expect(page.getByText(/not readable JPG/)).toHaveCount(0);
+});

@@ -30,8 +30,8 @@ async function openBatch(page: Page, task: string) {
 
 test("guide resize example exports mixed shapes and a ZIP with the documented dimensions", async ({ page }, info) => {
   await openBatch(page, "resize");
+  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(['landscape','portrait','small','square'].map(name => `tests/fixtures/batch-guides/${name}.png`));
   await page.getByLabel("Maximum width").fill("600"); await page.getByLabel("Maximum height").fill("600");
-  await page.locator('input[type="file"]').setInputFiles(['landscape','portrait','small','square'].map(name => `tests/fixtures/batch-guides/${name}.png`));
   await expect(page.getByText("4 ready · 0 invalid · 2 selected")).toBeVisible();
   await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
   const results = page.locator('section[aria-labelledby="batch-results-heading"]');

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createBatchArchive } from "@/lib/batch/archive";
 import { captureAnalyticsEvent, createAnalyticsId, getToolAnalyticsContext, type AnalyticsErrorCategory } from "@/lib/analytics";
 import { editorText } from "@/lib/i18n/french-editor";
+import { SignatureSizeError } from "@/lib/utilities/image-processors";
 import { processUtility } from "@/lib/utilities/process";
 import type { UtilityImageFormat, UtilityOutput, UtilitySettings, UtilityToolId } from "@/lib/utilities/types";
 import { utilityWorkspaceConfig } from "@/lib/utilities/workspace-config";
@@ -31,7 +32,12 @@ const COLLAGE_TEMPLATES = [
   { id: "three-across", label: "Three across", description: "Three columns for a wider collage" },
 ];
 
-function fileSize(bytes: number) {
+function fileSize(bytes: number, locale: string) {
+  if (locale === "fr") {
+    const scale = bytes < 1024 ? 1 : bytes < 1048576 ? 1024 : 1048576;
+    const unit = scale === 1 ? "o" : scale === 1024 ? "Ko" : "Mo";
+    return (bytes / scale).toLocaleString("fr-FR", {maximumFractionDigits: 1}) + " " + unit;
+  }
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -71,6 +77,9 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
   const tx = (text: string) => editorText(locale, text);
   const id = task.utilityId as UtilityToolId;
   const workspaceConfig = utilityWorkspaceConfig[id];
+  const initialSettings = () => id === "og-image-generator"
+    ? { ...workspaceConfig.defaults, title: tx(String(workspaceConfig.defaults.title)) }
+    : workspaceConfig.defaults;
   const inputRef = useRef<HTMLInputElement>(null);
   const previewImageRef = useRef<HTMLImageElement>(null);
   const faceEffectCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -86,7 +95,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
   const [sourceDimensions, setSourceDimensions] = useState<{ width: number; height: number } | null>(null);
   const [files, setFilesState] = useState<File[]>([]);
   const [pairFiles, setPairFiles] = useState<(File | null)[]>([null, null]);
-  const [settings, setSettingsState] = useState<UtilitySettings>(() => workspaceConfig.defaults);
+  const [settings, setSettingsState] = useState<UtilitySettings>(initialSettings);
   useEffect(() => {
     if (id !== "resize-pixels-kb" || new URLSearchParams(window.location.search).get("preset") !== "jpg-50kb") return;
     setSettingsState((current) => ({ ...current, outputFormat: "jpeg", maxBytes: 50_000 }));
@@ -94,6 +103,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
 
   const [results, setResults] = useState<UtilityOutput[]>([]);
   const [resultUrls, setResultUrls] = useState<string[]>([]);
+  const [signatureArchive, setSignatureArchive] = useState<{ source: Blob; url: string } | null>(null);
   const [zipUrl, setZipUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
@@ -277,6 +287,26 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [results]);
 
+  // Firefox on macOS can open WebP instead of saving it. Package only the validated result.
+  useEffect(() => {
+    const source = results[0]?.blob;
+    if (id !== "signature-resizer" || stage !== "result" || source?.type !== "image/webp") return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    void createBatchArchive([{ name: "signature.webp", blob: source }], { signal: controller.signal })
+      .then((archive) => {
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(archive);
+        setSignatureArchive({ source, url });
+      })
+      .catch(() => { /* The original download remains available. */ });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+      setSignatureArchive(null);
+    };
+  }, [id, results, stage]);
+
   useEffect(() => () => { if (zipUrl) URL.revokeObjectURL(zipUrl); }, [zipUrl]);
 
   useEffect(() => {
@@ -398,7 +428,11 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
     drawCircleCrop(context, image, values, sourceDimensions.width, sourceDimensions.height, renderedSize);
   }, [id, previewUrl, stage, previewBounds?.left, previewBounds?.top, previewBounds?.width, previewBounds?.height, sourceDimensions?.width, sourceDimensions?.height, settings]);
 
-  const setSettings = useCallback((patch: UtilitySettings) => setSettingsState((current) => ({ ...current, ...patch })), []);
+  const focusSignatureError = useCallback((element: HTMLParagraphElement | null) => element?.focus(), []);
+  const setSettings = useCallback((patch: UtilitySettings) => {
+    if (id === "signature-resizer") setError(null);
+    setSettingsState((current) => ({ ...current, ...patch }));
+  }, [id]);
 
   const chooseFiles = useCallback((incoming: File[], options: { append?: boolean; stage?: WorkspaceStage } = {}) => {
     zipControllerRef.current?.abort();
@@ -520,6 +554,22 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
         const message = saved.blob.size > limit ? "Le fichier dépasse la limite." :
           !Number(settings.maxBytes) && saved.blob.size < Number(settings.minKb ?? 1) * 1024 ? "Le fichier est sous le minimum." : "La limite de poids est respectée.";
         setNotice(`${message} ${saved.width} × ${saved.height} px · ${saved.blob.size.toLocaleString("fr")} octets.`);
+      } else if (locale === "fr" && saved && id === "signature-resizer") {
+        const target = Number(settings.targetKb ?? 20);
+        setNotice(`La signature respecte la limite de ${target} Ko. ${saved.width} × ${saved.height} px · ${saved.blob.size.toLocaleString("fr")} octets.`);
+      } else if (locale === "fr" && saved && id === "photo-collage") {
+        const solid = saved.blob.type === "image/jpeg" || settings.backgroundMode === "solid";
+        setNotice(solid
+          ? `La couleur de fond choisie (${settings.background ?? "#ffffff"}) remplit les espaces entre les photos et les zones transparentes.`
+          : "Les zones vides du collage restent transparentes.");
+      } else if (locale === "fr" && saved?.notice && id === "circle-crop") {
+        setNotice("Le format JPG ne gère pas la transparence. L’image est enregistrée en PNG pour que les coins restent transparents.");
+      } else if (locale === "fr" && saved && id === "blur-face") {
+        setNotice(saved.blob.type === "image/jpeg"
+          ? "L’image conserve le format JPG et ses dimensions d’origine."
+          : "L’image conserve les zones transparentes de l’original.");
+      } else if (locale === "fr" && saved?.notice && id === "og-image-generator") {
+        setNotice("La taille du texte a été réduite pour qu’il reste dans les marges.");
       } else setNotice(id === "combine-images" && locale === "fr" && outputs[0]?.notice
         ? "Le format JPG remplace les zones transparentes par la couleur de fond choisie."
         : outputs.map((item) => item.notice).filter(Boolean).join(" ") || null);
@@ -527,7 +577,13 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
     } catch (failure) {
       if (controller.signal.aborted || !mountedRef.current || activeJobRef.current !== jobId) return;
       const message = failure instanceof Error ? failure.message : tx("The tool could not create this result. Try another file or settings.");
-      if (id === "combine-images" && locale === "fr" && message.includes("different formats")) {
+      if (failure instanceof SignatureSizeError && locale === "fr") {
+        setError(failure.actualBytes === undefined
+          ? "Saisissez un nombre entier entre 1 et 10 000 Ko."
+          : `Votre signature est trop lourde. Le fichier pèse ${failure.actualBytes.toLocaleString("fr")} octets pour une limite de ${failure.limitKb} Ko. Si le formulaire autorise des dimensions plus petites, recadrez la signature pour retirer les marges. N’augmentez la limite que si le formulaire le permet.`);
+      } else if (id === "signature-resizer" && locale === "fr" && message.includes("cannot encode WEBP")) {
+        setError("Ce navigateur ne peut pas enregistrer la signature au format WebP. Utilisez un autre navigateur ou choisissez un JPG ou un PNG si le formulaire le permet.");
+      } else if (id === "combine-images" && locale === "fr" && message.includes("different formats")) {
         setError("Les formats diffèrent. Choisissez JPG, PNG ou WebP comme format de sortie.");
       } else if (id === "combine-images" && locale === "fr" && message.includes("canvas safety limit")) {
         setError("Le résultat serait trop grand. Réduisez la taille des images ou décochez « Assembler sans espace ».");
@@ -612,7 +668,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
     setError(null);
     setNotice(null);
     setProgress({ completed: 0, total: 0 });
-    setSettingsState(workspaceConfig.defaults);
+    setSettingsState(initialSettings());
     setWatermarkLogo(null);
     setWatermarkPreviewError(null);
     setStage(id === "og-image-generator" ? "edit" : "upload");
@@ -933,12 +989,11 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
         completeDisabled={!ready || busy}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-5">
+      <div data-utility-layout className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-5">
           <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col">
             {files.length > 1 && <p className="mb-2 text-xs text-[var(--sit-muted)]">{tx(`${files.length} files selected`)}</p>}
             {id === "blur-face" && <p id="face-select-help" className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">{tx("Drag on the photo to mark what to hide. Drag inside the blue box to move it; use the handle just outside its lower-right corner to resize.")}</p>}
-            {id === "circle-crop" && <p id="circle-crop-help" className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">{tx("Drag the circle to reposition it, or drag its handle to resize. The circle shows exactly what will remain; the shaded corners are cropped away.")}</p>}
             {id === "photo-collage" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">{tx("Choose a layout and fill each photo slot. The preview updates as you work.")}</p>}
             {id === "watermark-image" && <p className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">{tx("Enter text or choose a logo. The watermark appears directly on the photo preview.")}</p>}
             <div
@@ -988,7 +1043,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
               </div> : (id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") && files[0] ? <div className="max-w-sm text-center">
                 <span aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--sit-wash)] text-sm font-bold text-[var(--sit-accent)]">PDF</span>
                 <p className="mt-4 break-all text-sm font-semibold text-[var(--sit-ink)]">{files[0].name}</p>
-                <p className="mt-1 text-xs text-[var(--sit-muted)]">{fileSize(files[0].size)} · {tx("preview pages after conversion")}</p>
+                <p className="mt-1 text-xs text-[var(--sit-muted)]">{fileSize(files[0].size, locale)} · {tx("preview pages after conversion")}</p>
               </div> : id === "video-to-gif" && previewUrl ? <video src={previewUrl} controls className="max-h-full max-w-full rounded-lg bg-black" aria-label={tx("Selected video preview")} /> : id === "compress-gif" && previewUrl ? previewUnavailableFor !== previewFile ? <img src={previewUrl} alt={tx("Selected animated GIF preview")} onLoad={() => markImageLoaded(previewFile)} onError={() => previewFile && setPreviewUnavailableFor(previewFile)} className="max-h-full max-w-full rounded-lg object-contain" /> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]" role="status">{tx("This browser can’t preview this GIF, but you can still try to compress it.")}</p> : previewFile?.type.startsWith("image/") ? previewUrl && previewUnavailableFor !== previewFile ? <img ref={previewImageRef} onLoad={(event) => { const image = event.currentTarget; markImageLoaded(previewFile); setSourceDimensions({ width: image.naturalWidth, height: image.naturalHeight }); setPreviewBounds((current) => current ? { ...current } : current); }} onError={() => setPreviewUnavailableFor(previewFile)} src={previewUrl} alt={tx("Selected image preview")} className="h-full max-h-full max-w-full object-contain" /> : <p className="p-8 text-center text-sm text-[var(--sit-muted)]" role="status">{previewUrl ? tx("This browser can’t preview this image. You can still try creating the result.") : tx("Preparing your image preview…")}</p> : <p className="max-w-md p-8 text-center text-sm text-[var(--sit-muted)]">{tx("Preview will be available after processing.")}</p>}
 
               {id === "watermark-image" && previewBounds && (String(settings.text ?? "").trim() || watermarkLogo) && <canvas
@@ -1021,8 +1076,8 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
               })()}
               {id === "circle-crop" && circleCropDisplay && circleCropValues && (() => {
                 const { left, top, imageWidth, imageHeight, side, centerX, centerY, leftEdge, topEdge, outputSize } = circleCropDisplay;
-                // Keep the handle inside the image even when the circle fills the frame.
-                const handleOffset = side * 0.8;
+                // Leave the center draggable even when a small crop is narrower than the handle.
+                const handleOffset = side / 2 + Math.max(32, side * 0.3);
                 return <>
                   <div aria-hidden="true" className="pointer-events-none absolute" style={{ left, top, width: imageWidth, height: imageHeight, backgroundImage: `radial-gradient(circle at ${centerX - left}px ${centerY - top}px, transparent ${side / 2}px, rgb(15 23 42 / 55%) ${side / 2 + 1}px)` }} />
                   <canvas
@@ -1067,10 +1122,11 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
             {id === "watermark-image" && watermarkPreviewError && <p className="mt-3 text-xs leading-5 text-[#7a5b0b]" role="status">{watermarkPreviewError}</p>}
             {(id === "pdf-to-image" || id === "pdf-to-jpg" || id === "pdf-to-png") && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{tx("The pages and image previews appear here after conversion. The original PDF stays unchanged.")}</p>}
           </div>
-        </main>
+        </div>
 
         <aside className="flex h-auto max-h-[min(34dvh,260px)] min-h-0 w-full shrink-0 flex-col border-t border-[var(--sit-line)] bg-[#fafaf8] md:h-full md:max-h-none md:w-[300px] md:border-l md:border-t-0" aria-label={tx(`${task.title} controls`)}>
           <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-5">
+            {id === "circle-crop" && <p id="circle-crop-help" className="mb-2 text-sm leading-6 text-[var(--sit-muted)]">{tx("Drag the circle to reposition it, or drag its handle to resize. The circle shows exactly what will remain; the shaded corners are cropped away.")}</p>}
           {id === "og-image-generator" && <p data-upload-limits className="mt-2 text-xs leading-5 text-[var(--sit-muted)]">{tx(workspaceConfig.uploadHint)}</p>}
           {id === "photo-collage" && <div className="mt-4 space-y-4">
             <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{tx("Layout")}</legend><div className="grid grid-cols-2 gap-2">{COLLAGE_TEMPLATES.map((template) => {
@@ -1107,7 +1163,7 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
           {id === "photo-collage" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{tx("Choose a photo for every slot to create the collage.")}</p>}
           {id === "combine-images" && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{tx("Choose both images to continue.")}</p>}
           {id === "watermark-image" && files.length > 0 && !ready && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]">{tx("Enter watermark text or choose a logo to create the image.")}</p>}
-          {error && <p className="mt-4 rounded border border-[#edc8c4] bg-[#fff7f5] p-3 text-sm leading-5 text-[#9b332b]" role="alert">{error}</p>}
+          {error && <p ref={id === "signature-resizer" ? focusSignatureError : undefined} tabIndex={id === "signature-resizer" ? -1 : undefined} className="mt-4 rounded border border-[#edc8c4] bg-[#fff7f5] p-3 text-sm leading-5 text-[#9b332b]" role="alert">{error}</p>}
           {busy && <div className="mt-4" role="status" aria-live="polite"><div className="flex items-center justify-between text-xs text-[var(--sit-muted)]"><span>{tx("Working in your browser…")}</span>{progress.total > 1 && <span>{progress.completed} / {progress.total}</span>}</div><div className="mt-2 h-1.5 overflow-hidden rounded bg-[#dfe2db]"><div className="h-full bg-[var(--sit-accent)] transition-[width]" style={{ width: `${progress.total ? Math.max(4, (progress.completed / progress.total) * 100) : 24}%` }} /></div><button type="button" onClick={() => activeControllerRef.current?.abort()} className={`mt-3 ${secondaryActionClass}`}>{tx("Cancel processing")}</button></div>}
           {notice && <p className="mt-4 rounded-lg border border-[#d8dfd5] bg-[#f5f8f3] p-3 text-sm leading-6 text-[var(--sit-ink)]" role="status">{notice}</p>}
           </div>
@@ -1120,22 +1176,27 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
         <h1 className="mt-0.5 text-sm font-semibold text-[var(--sit-ink)]">{resultHeading}</h1>
         <button type="button" onClick={reset} className="border border-[var(--sit-line)] px-3 py-2 text-xs font-medium text-[var(--sit-muted)] transition-colors hover:bg-[var(--sit-wash)] hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{tx("Choose another file")}</button>
       </header>
-      <main className="flex min-h-0 flex-1 flex-col overflow-auto" aria-label={tx("Created results")}>
+      <section className="flex min-h-0 flex-1 flex-col overflow-auto" aria-label={tx("Created results")}>
         {error && <p className="mx-auto mb-4 max-w-5xl rounded border border-[#edc8c4] bg-[#fff7f5] p-3 text-sm leading-5 text-[#9b332b]" role="alert">{error}</p>}
         {notice && <p className="mx-auto mb-4 max-w-5xl rounded-lg border border-[#d8dfd5] bg-[#f5f8f3] p-3 text-sm leading-6 text-[var(--sit-ink)]" role="status">{notice}</p>}
         {results.length === 1 && (() => {
           const result = results[0]!;
           const downloadLabel = result.mimeType.startsWith("image/") ? tx("Download image") : result.mimeType === "application/pdf" ? tx("Download PDF") : result.mimeType === "application/zip" ? tx("Download ZIP") : tx("Download file");
-          return <section className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-auto bg-[var(--sit-surface)] px-4 py-3 md:gap-6 md:px-8 md:py-8" aria-label={tx("Created output")}>
+          return <section data-utility-result className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-auto bg-[var(--sit-surface)] px-4 py-3 md:gap-6 md:px-8 md:py-8" aria-label={tx("Created output")}>
             <div className="flex min-h-[120px] w-full max-w-[min(82vw,980px)] flex-1 items-center justify-center overflow-hidden" data-clarity-mask="true">
               {result.mimeType.startsWith("image/") && resultUrls[0] ? <img src={resultUrls[0]} alt={tx(`Preview of ${result.filename}`)} className="max-h-full max-w-full object-contain shadow-[0_18px_42px_rgba(28,31,27,0.18)]" /> : result.mimeType.startsWith("image/") ? <div className="h-48 w-72 animate-pulse bg-[#dedfd9]" aria-label={tx("Preparing preview")} /> : result.text ? <div className="w-full max-w-xl"><textarea readOnly aria-label={tx("Generated Base64 data URI")} value={result.text} className="h-40 w-full resize-y rounded border border-[var(--sit-control-line)] bg-white p-3 font-mono text-[10px] leading-4 text-[var(--sit-ink)]" /><button type="button" onClick={() => void copyResult(result.text!)} className="mt-2 min-h-10 w-full border border-[var(--sit-line)] bg-white text-xs font-semibold text-[var(--sit-ink)]">{copied ? tx("Copied") : tx("Copy data URI")}</button></div> : <div className="flex h-48 w-72 flex-col items-center justify-center gap-3 border border-[var(--sit-line)] bg-white text-[var(--sit-muted)]"><span className="flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--sit-wash)] text-sm font-bold text-[var(--sit-accent)]">{result.mimeType === "application/pdf" ? "PDF" : result.mimeType === "application/zip" ? "ZIP" : tx("FILE")}</span><span className="max-w-[90%] truncate text-xs">{result.filename}</span></div>}
             </div>
             <div className="w-full max-w-[420px] space-y-2 text-center text-xs tabular-nums text-[var(--sit-muted)]">
               <p className="text-sm font-semibold text-[var(--sit-ink)]" title={result.filename}>{result.filename}</p>
-              <p>{result.width && result.height ? `${result.width} × ${result.height}px · ` : ""}{(id === "resize-cm-mm" || id === "resize-pixels-kb") ? tx(`${result.blob.size.toLocaleString()} bytes`) : fileSize(result.blob.size)} · {result.mimeType}</p>
+              <p>{result.width && result.height ? `${result.width} × ${result.height}px · ` : ""}{(id === "resize-cm-mm" || id === "resize-pixels-kb") ? tx(`${result.blob.size.toLocaleString()} bytes`) : fileSize(result.blob.size, locale)} · {result.mimeType}</p>
             </div>
             <div className="mx-auto flex w-full max-w-[452px] shrink-0 flex-col gap-3 px-0 pb-1">
               {resultUrls[0] ? <a href={resultUrls[0]} download={result.filename} onClick={() => trackResultDownload(result, 0)} className="inline-flex items-center justify-center gap-2 bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sit-accent-hover)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2">{downloadLabel}</a> : <button type="button" disabled className="bg-[var(--sit-accent)] px-5 py-3 text-sm font-semibold text-white opacity-50">{tx("Preparing download…")}</button>}
+              {signatureArchive?.source === result.blob && (
+                <a href={signatureArchive.url} download="signature.zip" className="text-sm underline underline-offset-4">
+                  {locale === "fr" ? "Le WebP ne se télécharge pas ? Téléchargez le ZIP et extrayez la signature." : "WebP won’t save? Download the ZIP and extract the signature."}
+                </a>
+              )}
               <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm"><button type="button" onClick={() => setStage("edit")} className="font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Edit again")}</button></div>
             </div>
           </section>;
@@ -1145,14 +1206,14 @@ export function UtilityWorkspace({ task, locale = "en" }: Props) {
             {result.mimeType.startsWith("image/") && resultUrls[index] && <div className="mb-3 flex max-h-[min(62vh,680px)] min-h-40 items-center justify-center overflow-hidden rounded-lg bg-[var(--sit-paper)]"><img src={resultUrls[index]!} alt={tx(`Preview of ${result.filename}`)} className="max-h-[min(62vh,680px)] max-w-full object-contain" /></div>}
             {result.mimeType.startsWith("image/") && !resultUrls[index] && <div className="mb-3 flex h-48 items-center justify-center rounded-lg bg-[var(--sit-paper)] text-xs text-[var(--sit-muted)]" role="status">{tx("Preparing preview…")}</div>}
             {result.text && <div className="mb-3"><textarea readOnly aria-label={tx("Generated Base64 data URI")} value={result.text} className="h-40 w-full resize-y rounded border border-[var(--sit-control-line)] p-2 font-mono text-[10px] leading-4 text-[var(--sit-ink)]" /><button type="button" onClick={() => void copyResult(result.text!)} className="mt-2 min-h-10 w-full rounded border border-[var(--sit-line)] text-xs font-semibold text-[var(--sit-ink)]">{copied ? tx("Copied") : tx("Copy data URI")}</button></div>}
-            <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="min-w-0 truncate text-sm font-semibold text-[var(--sit-ink)]" title={result.filename}>{result.filename}</p><p className="text-xs text-[var(--sit-muted)]">{result.width && result.height ? `${result.width} × ${result.height} px · ` : ""}{fileSize(result.blob.size)} · {result.mimeType}</p></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="min-w-0 truncate text-sm font-semibold text-[var(--sit-ink)]" title={result.filename}>{result.filename}</p><p className="text-xs text-[var(--sit-muted)]">{result.width && result.height ? `${result.width} × ${result.height} px · ` : ""}{fileSize(result.blob.size, locale)} · {result.mimeType}</p></div>
             {resultUrls[index] ? <a href={resultUrls[index]!} download={result.filename} onClick={() => trackResultDownload(result, index)} className={`mt-3 w-full ${primaryActionClass}`}>{tx("Download")}</a> : <button type="button" disabled className={`mt-3 w-full ${primaryActionClass}`}>{tx("Preparing download…")}</button>}
           </article>)}
         </div>}
         {results.length > 1 && <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-3">{zipUrl ? <a href={zipUrl} download={`${id}-results.zip`} onClick={trackZipDownload} className={primaryActionClass}>{tx("Download all as ZIP")}</a> : <button type="button" onClick={() => void makeZip()} disabled={zipBusy} className={`${primaryActionClass} disabled:opacity-60`}>{zipBusy ? tx("Preparing ZIP…") : tx("Download all as ZIP")}</button>}<span className="text-xs text-[var(--sit-muted)]">{tx("Only successful outputs are included.")}</span></div>}
         {results.length > 1 && <div className="mx-auto mt-4 pb-4"><button type="button" onClick={() => setStage("edit")} className="text-sm font-medium text-[var(--sit-muted)] underline decoration-[#b9bcb5] underline-offset-4 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]">{tx("Edit again")}</button></div>}
         {results.length === 0 && <p className="mx-auto max-w-xl py-16 text-center text-sm text-[var(--sit-muted)]">{tx("No output was created. Choose another file or adjust the settings and try again.")}</p>}
-      </main>
+      </section>
     </div>}
   </div>;
 }

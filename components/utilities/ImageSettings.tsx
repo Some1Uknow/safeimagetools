@@ -24,6 +24,7 @@ export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, 
   sourceWidth?: number;
   sourceHeight?: number;
 }) {
+  const say = (en: string, fr: string) => locale === "fr" ? fr : en;
   const setNumber = (key: string, value: string) => setSettings({ [key]: Number(value) });
   const setString = (key: string, value: string) => setSettings({ [key]: value });
   const number = (key: string, fallback: number) => Number(settings[key] ?? fallback);
@@ -31,15 +32,14 @@ export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, 
 
   if (id === "blur-face") {
     const mode = string("mode", "pixelate");
-    const strengths = mode === "blur" ? [{ label: "Light", value: 6 }, { label: "Medium", value: 14 }, { label: "Strong", value: 26 }] : [{ label: "Light", value: 6 }, { label: "Medium", value: 12 }, { label: "Strong", value: 20 }];
+    const strengths = mode === "blur" ? [{ label: say("Light", "Faible"), value: 6 }, { label: say("Medium", "Moyenne"), value: 14 }, { label: say("Strong", "Forte"), value: 26 }] : [{ label: say("Light", "Faible"), value: 6 }, { label: say("Medium", "Moyenne"), value: 12 }, { label: say("Strong", "Forte"), value: 20 }];
     return <div className="space-y-5">
-      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Privacy effect</legend><div className="grid grid-cols-2 gap-2"><Choice label="Pixelate" active={mode === "pixelate"} onClick={() => setSettings({ mode: "pixelate", strength: 12 })} /><Choice label="Blur" active={mode === "blur"} onClick={() => setSettings({ mode: "blur", strength: 14 })} /></div></fieldset>
-      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Effect strength</legend><div className="grid grid-cols-3 gap-2">{strengths.map((item) => <Choice key={item.value} label={item.label} active={number("strength", 12) === item.value} onClick={() => setSettings({ strength: item.value })} />)}</div></fieldset>
-      <p className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-muted)]">Move the blue selection over a face, screen, or detail. Drag its separate corner handle to resize. The download keeps the input format; PNG and WebP keep transparent pixels.</p>
+      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Privacy effect", "Effet de masquage")}</legend><div className="grid grid-cols-2 gap-2"><Choice label={say("Pixelate", "Pixelliser")} active={mode === "pixelate"} onClick={() => setSettings({ mode: "pixelate", strength: 12 })} /><Choice label={say("Blur", "Flouter")} active={mode === "blur"} onClick={() => setSettings({ mode: "blur", strength: 14 })} /></div></fieldset>
+      <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Effect strength", "Intensité de l’effet")}</legend><div className="grid grid-cols-3 gap-2">{strengths.map((item) => <Choice key={item.value} label={item.label} active={number("strength", 12) === item.value} onClick={() => setSettings({ strength: item.value })} />)}</div></fieldset>
+      <p className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-muted)]">{say("Move the blue selection over a face, screen, or detail. Drag its separate corner handle to resize. The download keeps the input format; PNG and WebP keep transparent pixels.", "Placez le cadre bleu sur un visage, un écran ou un détail. Faites glisser la poignée du coin pour ajuster sa taille. Le fichier conserve son format d’origine et, en PNG ou WebP, sa transparence.")}</p>
     </div>;
   }
 
-  const say = (en: string, fr: string) => locale === "fr" ? fr : en;
   if (id === "resize-cm-mm") {
     const units = string("units", "cm");
     const width = number("width", 10), height = number("height", 7.5), dpi = number("dpi", 300);
@@ -61,7 +61,7 @@ export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, 
       <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Choose a print size", "Choisir un format d’impression")}</legend><div className="grid gap-2">{[
         { label: say("Small photo", "Petite photo"), detail: "10 × 15 cm", width: 10, height: 15 },
         { label: say("Large photo", "Grande photo"), detail: "13 × 18 cm", width: 13, height: 18 },
-        { label: say("A4 page", "Page A4"), detail: "21 × 29.7 cm", width: 21, height: 29.7 },
+        { label: say("A4 page", "Page A4"), detail: say("21 × 29.7 cm", "21 × 29,7 cm"), width: 21, height: 29.7 },
       ].map((size) => <button key={size.label} type="button" aria-pressed={units === "cm" && width === size.width && height === size.height} onClick={() => setSize(size.width, size.height)} className={`flex min-h-12 items-center justify-between rounded-lg border px-3 text-left ${units === "cm" && width === size.width && height === size.height ? "border-[var(--sit-accent)] bg-[var(--sit-wash)]" : "border-[var(--sit-line)] bg-white hover:bg-[var(--sit-paper)]"}`}><span className="text-xs font-semibold text-[var(--sit-ink)]">{size.label}</span><span className="text-xs text-[var(--sit-muted)]">{size.detail}</span></button>)}</div></fieldset>
       <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Print resolution", "Résolution d’impression")}</legend><div className="grid grid-cols-3 gap-2">{[150, 300, 600].map((value) => <Choice key={value} label={`${value} ${say("DPI","PPP")}`} active={dpi === value} onClick={() => setSettings({ dpi: value })} />)}</div></fieldset>
       <fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Fit photo", "Cadrage")}</legend><div className="grid grid-cols-2 gap-2"><Choice label={say("Show whole photo", "Afficher toute la photo")} active={string("fit", "contain") === "contain"} onClick={() => setSettings({ fit: "contain" })} /><Choice label={say("Fill and crop", "Remplir et recadrer")} active={string("fit", "contain") === "cover"} onClick={() => setSettings({ fit: "cover" })} /></div></fieldset>
@@ -98,7 +98,7 @@ export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, 
 
   if (id === "signature-resizer") {
     const target = number("targetKb", 20);
-    return <div className="space-y-4"><fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Maximum file size</legend><div className="grid grid-cols-4 gap-2">{[10, 20, 50, 100].map((value) => <Choice key={value} label={`${value} KB`} active={target === value} onClick={() => setSettings({ targetKb: value })} />)}</div></fieldset><details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">Enter another size</summary><Field label="Maximum file size (KB)"><input className={controlClass} type="number" min="1" max="10000" value={target} onChange={(event) => setNumber("targetKb", event.target.value)} /></Field></details><p className="text-xs leading-5 text-[var(--sit-muted)]">Keeps your image dimensions and format. If the requested size is not possible, the actual size is shown.</p></div>;
+    return <div className="space-y-4"><fieldset><legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Maximum file size", "Poids maximal")}</legend><div className="grid grid-cols-4 gap-2">{[10, 20, 50, 100].map((value) => <Choice key={value} label={`${value} ${say("KB", "Ko")}`} active={target === value} onClick={() => setSettings({ targetKb: value })} />)}</div></fieldset><details className="rounded-lg border border-[var(--sit-line)] bg-white p-3"><summary className="min-h-8 cursor-pointer py-1 text-xs font-semibold text-[var(--sit-ink)]">{say("Enter another size", "Saisir un autre poids")}</summary><Field label={say("Maximum file size (KB)", "Poids maximal (Ko)")}><input className={controlClass} type="number" min="1" max="10000" value={target} onChange={(event) => setNumber("targetKb", event.target.value)} /></Field></details><p className="text-xs leading-5 text-[var(--sit-muted)]">{say("The dimensions and format stay the same. You can download the file only if it fits the limit (1 KB = 1,000 bytes).", "Les dimensions et le format restent identiques. Vous pouvez télécharger le fichier uniquement s’il respecte la limite (1 Ko = 1 000 octets).")}</p></div>;
   }
 
   if (id === "circle-crop") {
@@ -122,10 +122,10 @@ export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, 
 
     return <div className="space-y-5">
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Circle diameter</legend>
+        <legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">{say("Circle diameter", "Diamètre du cercle")}</legend>
         <div className="flex items-center gap-3">
           <input
-            aria-label="Circle diameter"
+            aria-label={say("Circle diameter", "Diamètre du cercle")}
             className="h-11 min-w-0 flex-1 accent-[var(--sit-accent)]"
             type="range"
             min={Math.round(minimumDiameter)}
@@ -136,7 +136,7 @@ export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, 
           />
           <output className="w-14 text-right text-xs font-semibold tabular-nums text-[var(--sit-ink)]">{Math.round(values.diameter)}%</output>
         </div>
-        {outputSize && <p className="mt-1 text-xs text-[var(--sit-muted)]">Output: {outputSize} × {outputSize} px</p>}
+        {outputSize && <p className="mt-1 text-xs text-[var(--sit-muted)]">{say("Output:", "Dimensions finales")} {outputSize} × {outputSize} px</p>}
       </fieldset>
       <fieldset>
         <legend className="mb-2 text-xs font-semibold text-[var(--sit-muted)]">Zoom</legend>
@@ -151,14 +151,14 @@ export function ImageSettings({ locale, id, settings, setSettings, sourceWidth, 
             value={values.zoom}
             onChange={(event) => update({ zoom: Number(event.target.value) })}
           />
-          <output className="w-14 text-right text-xs font-semibold tabular-nums text-[var(--sit-ink)]">{values.zoom.toFixed(2)}×</output>
+          <output className="w-14 text-right text-xs font-semibold tabular-nums text-[var(--sit-ink)]">{locale === "fr" ? values.zoom.toFixed(2).replace(".", ",") : values.zoom.toFixed(2)}×</output>
         </div>
       </fieldset>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => update({ zoom: 1 })} className={`${choice} min-h-10`}>Zoom 1×</button>
-        <button type="button" onClick={() => update({ ...DEFAULT_CIRCLE_CROP })} className={`${choice} min-h-10`}>Reset crop</button>
+        <button type="button" onClick={() => update({ ...DEFAULT_CIRCLE_CROP })} className={`${choice} min-h-10`}>{say("Reset crop", "Réinitialiser le cadrage")}</button>
       </div>
-      <p className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-muted)]">Drag the circle over the photo to reposition it, or drag its handle to resize. The shaded corners are cropped away. PNG and WebP keep their formats; JPG downloads as PNG because the circle needs transparency.</p>
+      <p className="rounded-lg bg-[var(--sit-paper)] p-3 text-xs leading-5 text-[var(--sit-muted)]">{say("Drag the circle over the photo to reposition it, or drag its handle to resize. The shaded corners are cropped away. PNG and WebP keep their formats; JPG downloads as PNG because the circle needs transparency.", "Déplacez le cercle sur la photo et faites glisser sa poignée pour ajuster sa taille. Les coins ombrés disparaîtront. Les fichiers PNG et WebP gardent leur format. Les JPG sont enregistrés en PNG pour rendre les coins transparents.")}</p>
     </div>;
   }
   return null;

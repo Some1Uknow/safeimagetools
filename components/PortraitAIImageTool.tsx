@@ -838,7 +838,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
   const processing = stage === "uploading" || stage === "queued" || stage === "processing";
   const active = stage !== "empty" || Boolean(jobId);
   const displayUrl = ready && !showOriginal ? resultUrl : sourceUrl;
-  const toolName = isBlur ? tx("Blur background") : task.cardTitle;
+  const toolName = isBlur ? tx("Blur background") : tx(task.cardTitle);
   const resultAlt = isBlur
     ? tx("Photo with a blurred background")
     : backgroundMode === "transparent"
@@ -872,7 +872,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row" data-ai-workspace>
           <div className="relative flex min-h-0 flex-1 flex-col bg-[#e9eae5]">
-            <TaskToolbar title={toolName} fileInputRef={fileInputRef} returnHref={`/${task.slug}`} openingDisabled={processing || isBusy} onBack={startOver} />
+            <TaskToolbar locale={locale} title={toolName} fileInputRef={fileInputRef} returnHref={locale === "fr" ? `/fr/${task.slug}` : `/${task.slug}`} openingDisabled={processing || isBusy} onBack={startOver} />
             <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 md:p-8" aria-busy={processing} data-image-frame data-clarity-mask="true">
               {displayUrl ? <img src={displayUrl} alt={ready && !showOriginal ? resultAlt : tx("Selected photo")} className="h-full w-full object-contain" style={ready && !showOriginal && !isBlur && backgroundMode === "transparent" ? checkerboardStyle() : undefined} /> : <p className="p-4 text-sm text-[var(--sit-muted)]" role="status">{restoreNotice || tx("Restoring your image…")}</p>}
               {processing && <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-white/80" role="status" aria-live="polite">
@@ -928,7 +928,7 @@ export function PortraitAIImageTool({ task, action, backgroundMode: initialBackg
       )}
       <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { acceptFiles(event.currentTarget.files, "file_picker"); event.currentTarget.value = ""; }} className="sr-only" aria-label={tx("Choose a JPG, PNG, or WebP photo")} />
       <input ref={backgroundInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void acceptBackgroundFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} className="sr-only" aria-label={tx("Choose a JPG, PNG, or WebP background photo")} />
-      <PremiumDialog previewUrl={resultUrl} dimensions={hdDimensions} onFreePreview={handlePreviewDownload} monthlyResetAt={billing.data?.premiumActive ? billing.data.usage.resetsAt : null} subscriptionBlocked={Boolean(billing.data?.premiumActive || billing.data?.checkoutBlocked)} subscriptionNeedsAttention={Boolean(billing.data?.checkoutBlocked && !billing.data?.premiumActive)} open={dialogOpen} onOpenChange={setDialogOpen} onCheckout={(plan) => void startCheckout(plan)} busy={checkout.busy} message={checkout.message || checkoutMessage} context={{ source: "portrait_hd", toolId: task.slug }} checkoutEnabled={checkoutEnabled} />
+      <PremiumDialog locale={locale} previewUrl={resultUrl} dimensions={hdDimensions} onFreePreview={handlePreviewDownload} monthlyResetAt={billing.data?.premiumActive ? billing.data.usage.resetsAt : null} subscriptionBlocked={Boolean(billing.data?.premiumActive || billing.data?.checkoutBlocked)} subscriptionNeedsAttention={Boolean(billing.data?.checkoutBlocked && !billing.data?.premiumActive)} open={dialogOpen} onOpenChange={setDialogOpen} onCheckout={(plan) => void startCheckout(plan)} busy={checkout.busy} message={checkout.message || checkoutMessage} context={{ source: "portrait_hd", toolId: task.slug }} checkoutEnabled={checkoutEnabled} />
     </section>
   );
 }

@@ -263,3 +263,9 @@ body:has(.sit-paywall[open]){overflow:hidden}.sit-paywall{position:fixed;margin:
   .sit-pricing .sit-credit-table tbody tr{padding:12px 14px}
   .sit-pricing .sit-credit-limit-note{font-size:11px}
 }
+/* Keep disabled plan labels legible while the account state resolves. */
+.sit-pricing .sit-offers button.sit-button:disabled {
+  opacity: 1;
+  background: #e8e5ef;
+  color: #504b5c !important;
+}

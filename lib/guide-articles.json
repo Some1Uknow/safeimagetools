@@ -1452,7 +1452,7 @@
       "href": "/flip-image",
       "label": "Open flip image"
     },
-    "answer": "Open Flip Image, choose your design, use Flip horizontal, and check that lettering is mirrored in the preview. Print that mirrored copy onto transfer paper according to the paper’s instructions. After ironing, the design reads the right way on the fabric.",
+    "answer": "Check the transfer paper first. If it calls for a mirror image, open Flip Image and choose Flip horizontal. The lettering should read backwards in the print preview. If your printer already mirrors the design, use the original file.",
     "steps": [
       "Open Flip Image and choose a JPG, PNG or WebP design. Use PNG when you need a transparent background.",
       "Select Flip horizontal. Confirm that text now reads backwards on screen.",
@@ -1463,7 +1463,7 @@
       {
         "heading": "Why the preview looks backwards",
         "paragraphs": [
-          "Heat-transfer paper is printed on the side that will face the fabric, then flipped during ironing. A horizontal flip on the file matches that second flip.",
+          "When the printed side goes against the fabric, turning the paper over reverses the design. A horizontal flip before printing compensates for that reversal.",
           "A vertical flip is the wrong move for a standard shirt transfer. Use rotation if the design is merely sideways."
         ]
       },
@@ -1501,7 +1501,7 @@
       "href": "/remove-image-metadata",
       "label": "Remove metadata from a photo"
     },
-    "answer": "Treat an online image tool as safe for a sensitive photo when the file is processed on your device, the privacy page matches that claim, and you share a cleaned copy. On SafeImageTools, ordinary editors, compression, conversion, PDF tools, redaction and metadata removal run in the browser. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback.",
+    "answer": "For a sensitive photo, check where the tool processes the file and what the service keeps. Review the saved copy for visible details and hidden metadata before sharing. On SafeImageTools, ordinary editors, compression, conversion, PDF tools, redaction and metadata removal run in the browser. Background removal, blur and related background workflows upload photos under a 24-hour job-file retention and deletion policy. AI image detection uses in-memory server processing without saving the image when available, with a browser fallback.",
     "steps": [
       "Read the tool page for where processing happens. Prefer wording that the file stays in the browser.",
       "Open the browser network panel while you run a test image if you need to confirm that pixels are not posted.",
@@ -1613,7 +1613,7 @@
     "answer": "If you have two pictures, open Combine images and place them side by side or one above the other. For a small grid, use Photo collage. If you want each photo on its own page, use Image to PDF. You do this in the browser. On a Mac you do not need Preview, and on Windows you do not need the Photos app.",
     "steps": [
       "Decide what you want at the end: two photos on one image, a grid, or a PDF.",
-      "For two photos, open Combine images, choose both files, and pick side by side or stacked.",
+      "For two photos, open Combine images and choose both files. Pick a layout. To make the edges touch, select Join without gaps.",
       "For a grid of 2 to 9 photos, open Photo collage and set the layout.",
       "For a document, open Image to PDF, add the photos in page order, and choose A4, Letter, or a page that matches the photo.",
       "Look at the preview, then download. Your original files stay where they are."
@@ -1725,7 +1725,7 @@
       {
         "heading": "If the phone gets slow",
         "paragraphs": [
-          "Large photos use a lot of memory in the browser tab. Stay on the page until the download starts. If it fails, compress the photos first, then try again with fewer files."
+          "If Chrome reloads while you combine photos, try smaller copies. Reduce the pixel dimensions of each photo and select the resized copies. A smaller file can still take up just as much memory when it opens."
         ]
       }
     ],
@@ -2950,12 +2950,12 @@
     "title": "Do Edits Break AI Image Detectors? A 24-File Test",
     "seoTitle": "AI Image Detectors After Edits: 24-File Test | SafeImageTools",
     "description": "What resizing, cropping, JPEG re-compression and screenshot-framing do to AI image detector verdicts — measured on 24 files, false negatives included.",
-    "summary": "One real photo and one AI-generated image went through 8 common edits each; all 24 files were scored by our two-model ensemble. Resizing broke nothing; screenshot-framing did.",
+    "summary": "We tested 8 versions each of two real photos and one AI-generated image; all 24 files were scored by our two-model ensemble. Resizing broke nothing; screenshot-framing did.",
     "tool": {
       "href": "/ai-image-detector",
       "label": "Open the AI image detector"
     },
-    "answer": "Mostly, yes — with one measured exception. We ran one real photograph and one AI-generated image through eight common transformations each (untouched original, JPEG re-compression at quality 90, 75 and 30, WebP at q80, a 50% resize, a 50% center crop, and a screenshot-style frame) and scored all 24 files with the same two pinned models the <a href=\"/ai-image-detector\" class=\"underline underline-offset-4\">AI image detector</a> uses. Light-to-moderate edits moved verdicts within the inconclusive band rather than flipping them; heavy JPEG re-compression (quality 30) made every verdict inconclusive; and framing the AI image inside a screenshot-style border produced a confident <em>real-like</em> verdict — a false negative we lead with. No real photo was falsely flagged as AI in any of the 16 real-photo tests.",
+    "answer": "A screenshot frame fooled our AI image detector. It rated the framed AI image as likely real. The original gave an inconclusive result. We tested two real photos and one AI image with the same two models. Each had eight versions (the original, JPEG at quality 90, 75 and 30, WebP at quality 80, a 50% resize, a 50% center crop and a screenshot frame). Across all 24 files, every JPEG at quality 30 gave an inconclusive result. The detector flagged none of the 16 real-photo files as AI-generated.",
     "sections": [
       {
         "heading": "How the detector works (methodology)",

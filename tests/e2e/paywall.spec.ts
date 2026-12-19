@@ -196,7 +196,7 @@ test("pricing explains credit use and supports keyboard purchase tabs",async({pa
   await page.getByRole("tab",{name:"Subscription",exact:true}).focus();await page.keyboard.press("Home");await expect(tab).toBeFocused();
   await expect(page.getByRole("heading",{name:"Simple credit use",exact:true})).toBeVisible();
   await page.getByText("Can I process multiple images?",{exact:true}).click();
-  await expect(page.locator('.sit-faq details[open]')).toContainText("first 5 eligible ordinary images are free");
+  await expect(page.locator('.sit-faq details[open]')).toContainText("The first 5 eligible JPG, PNG or WebP images per batch are free. Each additional successful ordinary image and each successful HEIC batch conversion uses one credit.");
   const tools=page.locator('.sit-tool-card');await expect(tools).toHaveCount(22);
   for(const link of await tools.all()) expect(await link.getAttribute('href')).toMatch(/^\/[a-z0-9-]+$/);
   await expect(page.locator('.sit-credit-table tbody tr')).toHaveCount(6);

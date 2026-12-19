@@ -171,7 +171,8 @@ test("crop moves/resizes and pinch preserves crop; desktop mouse and mobile touc
 });
 
 test("panorama retains a movable crop center and a usable resize corner", async ({ page, isMobile }) => {
-  await openImage(page, "square-image-cropper", { name: "panorama.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="200"><rect width="2400" height="200" fill="#609cce"/></svg>') });
+  const buffer = await sharp((await fixture("png")).buffer).resize(2400, 200, { fit: "fill" }).png().toBuffer();
+  await openImage(page, "square-image-cropper", { name: "panorama.png", mimeType: "image/png", buffer });
   const corner = page.locator("[data-crop-handle=se]"), before = (await corner.boundingBox())!;
   const canvas = page.locator("canvas").first(), rect = (await canvas.boundingBox())!;
   const cropSide = 200 * 0.84 * rect.width / 2400;

@@ -399,10 +399,10 @@ export function GtaWastedBanner({ locale = "en" }: Props) {
           {/* Text size */}
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--sit-muted)]">{tx("Text size")}</span>
+              <label htmlFor="wasted-text-size" className="text-xs font-medium text-[var(--sit-muted)]">{tx("Text size")}</label>
               <span className="text-xs tabular-nums text-[var(--sit-muted)]">{textSize}px</span>
             </div>
-            <input type="range" min={60} max={200} step={5} value={textSize}
+            <input id="wasted-text-size" type="range" min={60} max={200} step={5} value={textSize}
               onChange={e => setTextSize(Number(e.target.value))}
               className="w-full accent-[var(--sit-accent)]" />
           </div>

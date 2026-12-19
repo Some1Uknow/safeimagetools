@@ -186,6 +186,7 @@ export function GtaEmblemMaker({ locale = "en" }: Props) {
               accept="image/*"
               className="sr-only"
               data-upload="emblem-source"
+              aria-label={tx("Import image")}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) readFile(file);

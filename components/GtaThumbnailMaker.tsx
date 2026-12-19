@@ -870,6 +870,7 @@ export function GtaThumbnailMaker({ locale = "en" }: Props) {
               type="file"
               accept="image/png,image/jpeg,image/webp"
               data-upload="background"
+              aria-label={`${tx("Choose image")} · ${tx("Background")}`}
               className="sr-only"
               onChange={(event) => {
                 background.load(event.target.files?.[0] ?? null);
@@ -906,6 +907,7 @@ export function GtaThumbnailMaker({ locale = "en" }: Props) {
               type="file"
               accept="image/png,image/webp"
               data-upload="cutout"
+              aria-label={`${tx("Choose image")} · ${tx("Cut-out")}`}
               className="sr-only"
               onChange={(event) => {
                 cutout.load(event.target.files?.[0] ?? null);

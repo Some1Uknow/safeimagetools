@@ -317,6 +317,14 @@ async function compositionOutputFormat(files: File[], settings: UtilityInput["se
   throw new Error("These inputs use different formats. Choose a JPG, PNG, or WebP output format in Settings.");
 }
 
+export class SignatureSizeError extends Error {
+  constructor(readonly limitKb: number, readonly actualBytes?: number) {
+    super(actualBytes === undefined
+      ? "Enter a whole number from 1 to 10,000 KB."
+      : `Your signature is too large. The file is ${actualBytes.toLocaleString("en-US")} bytes. The limit is ${limitKb} KB. Crop extra space around the signature if the form allows smaller dimensions. Only raise the limit if the form permits it.`);
+  }
+}
+
 export async function processSignature(file: File, input: UtilityInput): Promise<UtilityOutput> {
   const source = await decodeImage(file, undefined, input.signal);
   const sourceWidth = source.width;
@@ -335,21 +343,22 @@ export async function processSignature(file: File, input: UtilityInput): Promise
     source.close();
   }
   if (width * height > 24_000_000) throw new Error("The selected output dimensions exceed 24 megapixels.");
-  const minimumKb = input.settings.minKb === undefined ? 0 : numberSetting(input.settings, "minKb", 0);
+  const minimumKb = numberSetting(input.settings, "minKb", 0);
   const maximumKb = numberSetting(input.settings, "maxKb", 20);
-  if ((minimumKb !== 0 && (minimumKb < 1 || minimumKb > 10_000)) || maximumKb < 1 || maximumKb > 10_000 || minimumKb > maximumKb) {
-    throw new Error("Choose a valid file-size range from 1 to 10,000 KB, with the minimum no larger than the maximum.");
-  }
-  const { blob, format, metMaximum, minMet } = await encodeSourceWithinLimit(file, width, height, Math.round(maximumKb * 1024), Math.round(minimumKb * 1024), input.signal);
-  const notices: string[] = [];
-  if (!metMaximum) notices.push(`The selected ${maximumKb} KB maximum could not be reached at ${width} × ${height} pixels in the source format. The output is ${Math.ceil(blob.size / 1024)} KB.`);
-  if (minimumKb > 0 && !minMet) notices.push(`The output is ${Math.ceil(blob.size / 1024)} KB, below the selected ${minimumKb} KB minimum. Check the receiving service's rules.`);
+  if (!Number.isInteger(maximumKb) || maximumKb < 1 || maximumKb > 10_000) throw new SignatureSizeError(maximumKb);
+  if (minimumKb < 0 || minimumKb > maximumKb) throw new Error("Choose a minimum no larger than the maximum.");
+  const maximumBytes = maximumKb * 1000;
+  const { blob, format, minMet } = await encodeSourceWithinLimit(file, width, height, maximumBytes, Math.round(minimumKb * 1000), input.signal);
+  if (blob.size > maximumBytes) throw new SignatureSizeError(maximumKb, blob.size);
+  const notice = minMet
+    ? `${format.toUpperCase()} output is ${blob.size.toLocaleString("en-US")} bytes and ${width} × ${height} pixels.`
+    : `The output is ${blob.size.toLocaleString("en-US")} bytes, below the selected ${minimumKb} KB minimum. Check the receiving service's rules.`;
   return output(
     blob,
     addSuffix(file.name, "signature", outputExtension(format)),
     width,
     height,
-    notices.join(" ") || `${format.toUpperCase()} output is ${Math.ceil(blob.size / 1024)} KB and ${width} × ${height} pixels.`,
+    notice,
   );
 }
 
