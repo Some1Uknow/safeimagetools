@@ -1,0 +1,63 @@
+---
+import InfoPage from "../components/InfoPage.astro";
+import FormCheck from "../components/FormCheck.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { getPageTranslator } from "../../lib/i18n/server";
+import { localizeHref } from "../../lib/i18n/routes";
+import { applicationTasks } from "../../lib/application-tasks";
+const { locale } = getPageTranslator(Astro.url);
+const fr=locale==="fr";
+const t=(en:string,french:string)=>fr?french:en;
+const tasks=applicationTasks(fr);
+const path="/application-photo";
+const title=t("Prepare an application photo or signature","Préparer une photo ou une signature pour un dossier");
+const description=t("Crop a square India e-Visa photo or check a JEE Main scan. Adjust the frame, convert to JPG and check file limits in your browser.","Recadrez une photo carrée pour l’e-Visa indien ou vérifiez un scan JEE Main. Ajustez le cadrage et le poids du JPG dans votre navigateur.");
+const src="/examples/application/";
+---
+<SiteLayout title={title+" | SafeImageTools"} description={description} canonicalPath={path}>
+  <InfoPage title={title} path={path}>
+    <p>{t("Choose a task or enter the rules on your form. Check the frame before you save. The tool checks the file, but only you can check your face or handwriting.","Choisissez une tâche ou saisissez les critères du formulaire. Vérifiez le cadrage avant d’enregistrer. L’outil contrôle le fichier. À vous de vérifier le visage ou l’écriture.")}</p>
+    <nav aria-label={t("Application shortcuts","Accès direct")} class="choices">
+      {tasks.map(task=><a data-choose href={"#"+task.id}>{task.title}</a>)}
+    </nav>
+    <p>{t("Independent tool. We checked the sources on December 18, 2026. The application site makes the final decision.","Outil indépendant. Sources vérifiées le 18 décembre 2026. Le site destinataire décide de l’acceptation.")}</p>
+    <FormCheck locale={locale} tasks={tasks}/>
+    <section>
+      <h2>{t("Which file does the form need?","Quel fichier le formulaire demande-t-il ?")}</h2>
+      <p>{t("These examples use geometric patterns and pen strokes. They demonstrate size and framing. Never submit them with an application.","Ces exemples utilisent des formes et des traits pour illustrer la taille et le cadrage. Ne les joignez jamais à un dossier.")}</p>
+      {tasks.map((task,i)=><article id={"rules-"+task.id}>
+        <h3>{task.title}</h3>
+        <p>{task.note}</p><p>{task.check}</p>
+        <figure>
+          <img loading="lazy" width={[420,960,600,480][i]} height={[540,300,600,150][i]} src={src+task.id+".jpg"} alt={i%2?t("Sample pen strokes with all ends visible","Exemple de traits aux extrémités visibles"):t("Geometric test pattern showing the frame edges","Motif géométrique montrant les bords du cadre")}/>
+          <figcaption>
+            <p>{task.tip}</p>
+            <p><a download href={src+(i%2?"stroke.png":"synthetic.jpg")}>{t("Original","Original")}</a> · <a download href={src+task.id+".jpg"}>{t("Example JPG","Exemple JPG")} ({[90265,45214,122991,18685][i].toLocaleString(locale)} {t("bytes","octets")})</a></p>
+          </figcaption>
+        </figure>
+        <p><a data-choose href={"#"+task.id}>{t("Use these settings","Utiliser ces réglages")}</a> · <a href={task.url}>{t("Official instructions","Consignes officielles")}</a></p>
+      </article>)}
+    </section>
+    <section>
+      <h2>{t("Before you submit","Avant l’envoi")}</h2>
+      <p>{t("A square file can still contain a border. A signature can still be cut off. Inspect the copy at full size. Reopen the saved file here if your phone converted it while saving.","Une image carrée peut contenir une bordure et une signature peut être tronquée. Vérifiez la copie en taille réelle. Si votre téléphone a converti le fichier, rouvrez-le ici.")}</p>
+      <p>{t("For India’s e-Visa the older sample shows a minimum of 350 pixels per side. Check the current upload screen. For JEE Main, review any notice changes before the next session.","L’ancien exemple d’e-Visa indique 350 pixels minimum par côté. Vérifiez le formulaire actuel. Pour JEE Main, consultez les dernières consignes avant la prochaine session.")}</p>
+      <p><a href="https://indianvisaonline.gov.in/evisa/images/SampleForm.pdf#page=5">{t("Visa sample","Exemple de visa")}</a> · <a href="https://jeemain.nta.nic.in/">{t("JEE notices","Avis JEE")}</a> · <a href="https://gate2027.iitm.ac.in/notifications">{t("GATE dates","Dates GATE")}</a></p>
+      <p><a href={localizeHref("/resize-cm-mm",locale)}>{t("Check print dimensions","Vérifier la taille d’impression")}</a> · <a href={localizeHref("/crop-image",locale)}>{t("Crop a scanned page","Recadrer une page numérisée")}</a> · <a href={"/research/lesson.html"+(fr?"?lang=fr":"")}>{t("Test small print after compression","Tester la lisibilité après compression")}</a></p>
+      <p><a href={src+"measurements.csv"} download>{t("Example measurements (CSV)","Mesures des exemples (CSV)")}</a></p>
+    </section>
+  </InfoPage>
+</SiteLayout>
+<style>
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.choices a{padding:10px;border:1px solid #819684;text-decoration:none}
+.choices a:hover{background:#edf3eb}
+article{padding:24px 0;border-bottom:1px solid #cbd4cb}
+h2,h3{font-size:1.4rem;line-height:1.25;font-weight:650}
+h3{font-size:1.18rem}
+a{text-decoration:underline;text-underline-offset:3px}
+p{margin:12px 0;line-height:1.65}
+figure{display:grid;grid-template-columns:minmax(120px,32%) 1fr;gap:20px;align-items:center}
+img{max-height:200px;object-fit:contain}
+@media(max-width:550px){figure{display:block}}
+</style>

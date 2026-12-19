@@ -42,6 +42,7 @@ export function getPageRecords(): PageRecord[] {
     { id: "home", path: "/", kind: "home" },
     { id: "bulk-tools", path: "/bulk-tools", kind: "bulk" },
     { id: "gaming-image-tools", path: "/gaming-image-tools", kind: "information" },
+    { id: "application-photo", path: "/application-photo", kind: "information" },
     ...tools,
     ...bulk,
     { id: "guides", path: "/guides", kind: "information" },

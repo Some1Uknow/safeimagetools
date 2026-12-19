@@ -1,6 +1,8 @@
 ---
 import { localizeHref } from "../../lib/i18n/routes";
-const { locale } = Astro.props;
+import type { ApplicationTask } from "../../lib/application-tasks";
+const { locale, tasks=[] } = Astro.props as {locale:string;tasks?:ApplicationTask[]};
+const prepare = tasks.length>0;
 const t = (en:string,fr:string) => locale === "fr" ? fr : en;
 const unit = t("KB","Ko");
 ---
@@ -8,6 +10,18 @@ const unit = t("KB","Ko");
   <h2 class="text-xl font-semibold">{t("Check a photo or signature before you upload it","Vérifier une photo ou une signature avant l’envoi")}</h2>
   <p>{t("Your JPG, PNG or WebP stays on this device. We check the dimensions as displayed in your browser. Leave a box empty if the form gives no rule for it. Only the form can confirm acceptance.","Votre JPG, PNG ou WebP reste sur cet appareil. Les dimensions correspondent à l’orientation affichée par le navigateur. Laissez les cases sans consigne vides. Seul le site destinataire peut confirmer l’acceptation.")}</p>
   <noscript>{t("Turn on JavaScript to check a file.","Activez JavaScript pour vérifier un fichier.")}</noscript>
+  {prepare && <div class="prep">
+    <label>{t("Choose your task","Choisissez une tâche")}
+      <select id="program">
+        <option value="manual">{t("Enter my own requirements","Saisir mes critères")}</option>
+        {tasks.map(task=><option value={task.id} data-w={task.w} data-h={task.h} data-min={task.min} data-max={task.max} data-fit={task.fit} data-until={task.until}>{task.title}</option>)}
+      </select>
+    </label>
+    <div id="brief" aria-live="polite">
+      {tasks.map(task=><div hidden data-rule={task.id}><p>{task.note}</p><p>{task.check}</p>{task.id.startsWith("jee") && <p>{t("Width and height are optional. To shrink a large scan, enter a smaller width and leave the height blank to keep its shape.","La largeur et la hauteur sont facultatives. Pour réduire une grande image sans la déformer, indiquez une largeur plus petite et laissez la hauteur vide.")}</p>}<a href={task.url} target="_blank" rel="noopener noreferrer">{t("Official instructions","Consignes officielles")}</a></div>)}
+      <p hidden id="expired">{t("This preset needs a fresh source check. Use the current form to enter its rules manually.","Les critères doivent être revérifiés. Saisissez les consignes du formulaire actuel.")}</p>
+    </div>
+  </div>}
   <div class="fields">
     <label>{t("Image (up to 20 MB)","Image (20 Mo maximum)")}<input type="file" accept="image/jpeg,image/png,image/webp"/></label>
     <label>{t("Required format","Format demandé")}<select><option value="">{t("Any","Tous")}</option><option>JPG</option><option>PNG</option><option>WebP</option></select></label>
@@ -15,15 +29,34 @@ const unit = t("KB","Ko");
       <label>{label} ({u})<input type="number" min={i<2?1:0} step={i<2?1:"any"} inputmode={i<2?"numeric":"decimal"}/></label>)}
   </div>
   <label class="strict"><input type="checkbox"/> {t("Must be strictly below the maximum","Taille strictement inférieure au maximum")}</label>
+  {prepare && <fieldset class="frameTools" hidden>
+    <legend>{t("Check the framing","Vérifier le cadrage")}</legend>
+    <canvas id="frame" aria-label={t("Live framing preview","Aperçu du cadrage")}></canvas>
+    <label>{t("Framing","Cadrage")}
+      <select id="fit"><option value="whole">{t("Keep everything · white margins if needed","Tout conserver · marges blanches si nécessaire")}</option><option value="fill">{t("Crop to fill · no added margins","Recadrer sans ajouter de marges")}</option></select>
+    </label>
+    <div id="position">
+      <label>Zoom<input id="magnify" type="range" min="100" max="400" step="1" value="100"/></label>
+      <label>{t("Horizontal position","Position horizontale")}<input type="range" id="left" min="0" max="100" value="50"/></label>
+      <label>{t("Vertical position","Position verticale")}<input type="range" id="top" min="0" max="100" value="50"/></label>
+    </div>
+    <label>{t("Aspect ratio","Proportions")}
+      <select id="ratio"><option value="custom">{t("Use the dimensions above","Dimensions saisies")}</option><option value="original">Original</option><option value="1">1 × 1</option><option value="0.75">3 × 4</option><option value="1.5">3 × 2</option><option value="3.2">16 × 5</option></select>
+    </label>
+    <p>{t("Cropping can cut off hair or pen strokes. JPG turns transparent areas white. Check the whole image before saving.","Le recadrage peut couper les cheveux ou un trait de signature. En JPG, les zones transparentes deviennent blanches. Vérifiez toute l’image avant de l’enregistrer.")}</p>
+  </fieldset>}
   <section class="result" aria-live="polite">
     <strong></strong>
     <div class="advice"></div>
   </section>
   <div class="correction" hidden>
-    <p>{t("A copy keeps the whole image. It may add white margins. JPG replaces transparency with white. Check the preview. If the form forbids margins or specifies face position, crop the original first.","La copie conserve toute l’image et peut ajouter des marges blanches. En JPG, les zones transparentes deviennent blanches. Vérifiez l’aperçu. Si le site interdit les marges ou impose la position du visage, recadrez d’abord l’original.")}</p>
+    {!prepare && <p>{t("A copy keeps the whole image. It may add white margins. JPG replaces transparency with white. Check the preview. If the form forbids margins or specifies face position, crop the original first.","La copie conserve toute l’image et peut ajouter des marges blanches. En JPG, les zones transparentes deviennent blanches. Vérifiez l’aperçu. Si le site interdit les marges ou impose la position du visage, recadrez d’abord l’original.")}</p>}
     <button type="button" id="fix">{t("Prepare a corrected copy","Préparer une copie corrigée")}</button>
     <p role="status"></p>
-    <img hidden alt={t("Corrected copy","Copie corrigée")}/>
+    {prepare ? <div class="scrollCopy">
+      <img hidden alt={t("Corrected copy","Copie corrigée")}/>
+    </div> : <img hidden alt={t("Corrected copy","Copie corrigée")}/>}
+    {prepare && <button hidden type="button" id="actual" aria-pressed="false">{t("View at full size","Voir en taille réelle")}</button>}
     <a hidden download class="copy">{t("Download corrected image","Télécharger l’image corrigée")}</a>
     <a hidden download="photo.zip" class="archive">{t("Download WebP in a ZIP if the image won’t save","Télécharger le WebP en ZIP si l’enregistrement échoue")}</a>
   </div>
@@ -59,6 +92,14 @@ strong:not(:empty){display:block;border-left:4px solid #51714d;padding:12px;back
 .correction img{max-height:240px;object-fit:contain;margin:12px auto}
 .copy:not([hidden]){display:inline-block;background:#20372a;color:white;padding:12px}
 [hidden]{display:none!important}
+.prep{border-top:1px solid #bdc9b7;padding:1rem 0}
+.frameTools{min-width:0;padding:1rem 0;border-top:1px solid #bdc9b7}
+.frameTools label{display:block;margin:.65rem 0}
+.frameTools input[type="range"]{padding:0;accent-color:#22533d;border:none}
+#frame{display:block;max-width:100%;max-height:330px;margin:1rem auto;background:#ddd}
+.scrollCopy{overflow:auto;max-height:60vh}
+.scrollCopy img.full{max-width:none;max-height:none;width:auto}
+#actual:not([hidden]){display:block;background:transparent;color:#20372a;text-decoration:underline}
 </style>
 <script>
 import { readBatchImageDimensions } from "../../lib/batch/preflight";
@@ -68,7 +109,7 @@ if (box) {
   const t = (en:string, fr:string) => box.lang === "fr" ? fr : en;
   const file = box.querySelector("input")!;
   const fields = Array.from(box.querySelectorAll<HTMLInputElement>('input[type="number"]'));
-  const format = box.querySelector("select")!;
+  const format = box.querySelector<HTMLSelectElement>(".fields select")!;
   const strict = box.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
   const output = box.querySelector("output")!;
   const save = box.querySelector(".numbers button") as HTMLButtonElement;
@@ -85,6 +126,12 @@ if (box) {
   let version = 0;
   function clearResult(){
     version++;
+    if(detail){
+      detail.hidden=true;
+      detail.setAttribute("aria-pressed","false");
+      preview.classList.remove("full");
+    }
+    if(studio)studio.hidden=true;
     if(copy.hasAttribute("href")) URL.revokeObjectURL(copy.href);
     copy.removeAttribute("href");
     if(archive.hasAttribute("href")) URL.revokeObjectURL(archive.href);
@@ -97,6 +144,86 @@ if (box) {
   }
   let image: {width:number;height:number;type:string;bytes:number} | undefined;
   let generation = 0;
+  const program = box.querySelector<HTMLSelectElement>("#program");
+  const studio = box.querySelector<HTMLFieldSetElement>(".frameTools");
+  const fit = box.querySelector<HTMLSelectElement>("#fit");
+  const ratio = box.querySelector<HTMLSelectElement>("#ratio");
+  const frame = box.querySelector<HTMLCanvasElement>("#frame");
+  const sliders = Array.from(box.querySelectorAll<HTMLInputElement>('input[type="range"]'));
+  const detail = box.querySelector<HTMLButtonElement>("#actual");
+
+  function draw(ctx:CanvasRenderingContext2D,src:HTMLImageElement,x:number,y:number,target:string) {
+    const crop = fit?.value==="fill";
+    const scale = crop ? Math.max(x/src.naturalWidth,y/src.naturalHeight)*sliders[0].valueAsNumber/100 :
+      Math.min(x/src.naturalWidth,y/src.naturalHeight);
+    const width=src.naturalWidth*scale, height=src.naturalHeight*scale;
+    const dx=(x-width)*(crop?sliders[1].valueAsNumber/100:0.5);
+    const dy=(y-height)*(crop?sliders[2].valueAsNumber/100:0.5);
+    ctx.fillStyle="white";
+    if(target==="JPG") ctx.fillRect(0,0,x,y);
+    else if(dx>0||dy>0){
+      ctx.fillRect(0,0,x,y);
+      ctx.clearRect(dx,dy,width,height);
+    }
+    ctx.imageSmoothingQuality="high";
+    ctx.drawImage(src,dx,dy,width,height);
+  }
+
+  function applyRule(){
+    if(!program || !fit || !ratio)return;
+    const selected=program.selectedOptions[0];
+    const stale=!!selected.dataset.until && new Date().toISOString().slice(0,10)>selected.dataset.until;
+    if(stale)program.value="manual";
+    const rule=program.selectedOptions[0].dataset;
+    const manual=program.value==="manual";
+    box!.querySelector<HTMLElement>("#expired")!.hidden=!stale;
+    for(const el of box!.querySelectorAll<HTMLElement>("[data-rule]"))el.hidden=el.dataset.rule!==program.value;
+    fields.forEach((input,i)=>{
+      input.value=[rule.w,rule.h,rule.min,rule.max][i]||"";
+      input.readOnly=!manual && !(i<2 && program.value.startsWith("jee"));
+    });
+    format.value=manual?"":"JPG";
+    format.disabled=strict.disabled=!manual;
+    ratio.disabled=!manual && !program.value.startsWith("jee");
+    strict.checked=false;
+    fit.value=rule.fit||"whole";
+    fit.disabled=program.value==="visa";
+    ratio.value="custom";
+    sliders.forEach((s,i)=>s.value=i?"50":"100");
+    render();
+  }
+  if(program && fit && ratio && detail){
+    program.addEventListener("change",applyRule);
+    ratio.addEventListener("change",()=>{
+      const width=fields[0].valueAsNumber||image?.width||600;
+      if(ratio.value==="original")fields[0].value=fields[1].value="";
+      else if(ratio.value!=="custom"){
+        fields[0].value=String(width);
+        fields[1].value=String(Math.max(1,Math.round(width/Number(ratio.value))));
+        fit.value="fill";
+      }
+      render();
+    });
+    fields.slice(0,2).forEach(field=>field.addEventListener("input",()=>ratio.value="custom"));
+    detail.onclick=()=>{
+      const actual=preview.classList.toggle("full");
+      detail.setAttribute("aria-pressed",String(actual));
+    };
+    const navigate=()=>{
+      const id=location.hash.slice(1);
+      if(Array.from(program.options).some(o=>o.value===id)){
+        program.value=id;
+        applyRule();
+        program.scrollIntoView({block:"center"});
+      }
+    };
+    window.addEventListener("hashchange",navigate);
+    document.querySelectorAll<HTMLAnchorElement>("[data-choose]").forEach(a=>a.addEventListener("click",()=>{
+      if(a.hash===location.hash)navigate();
+    }));
+    navigate();
+  }
+
   function render() {
     if (!image) return;
     clearResult();
@@ -106,11 +233,33 @@ if (box) {
       return;
     }
     const {width,height,type,bytes} = image;
+    const x=w||Math.max(1,Math.round(width*(h||height)/height));
+    const y=h||Math.max(1,Math.round(height*(w||width)/width));
+    const target=format.value||type;
+    if(studio && frame && fit && source){
+      if(x*y>16000000||Math.max(x,y)>8192){
+        verdict.textContent=t("Choose a smaller output, up to 16 megapixels and 8192 pixels per side.","Choisissez une taille de sortie plus petite, jusqu’à 16 mégapixels et 8192 pixels par côté.");
+        return;
+      }
+      studio.hidden=false;
+      studio.querySelector<HTMLElement>("#position")!.hidden=fit.value!=="fill";
+      const factor=Math.min(1,900/Math.max(x,y));
+      frame.width=Math.max(1,Math.round(x*factor));
+      frame.height=Math.max(1,Math.round(y*factor));
+      const painter=frame.getContext("2d")!;
+      painter.scale(frame.width/x,frame.height/y);
+      draw(painter,source,x,y,target);
+    }
+    const isGate=program?.value==="gate";
+    const isVisa=program?.value==="visa";
+    const wrongSize=isGate ? width<250||width>580||height<80||height>180||width/height<2.75||width/height>3.75 :
+      isVisa ? width!==height : (w && width!==w)||(h && height!==h);
     const lines = [type+" · "+width+" × "+height+" px · "+bytes+t(" bytes"," octets")];
     const check = (ok:boolean)=>ok?t("matches","conforme"):t("doesn’t match","non conforme");
     if (format.value) lines.push(format.value+" → "+check(type===format.value));
-    if (w) lines.push(t("Width ","Largeur ")+w+" px → "+check(width===w));
-    if (h) lines.push(t("Height ","Hauteur ")+h+" px → "+check(height===h));
+    if (!isVisa && !isGate && w) lines.push(t("Width ","Largeur ")+w+" px → "+check(width===w));
+    if (!isVisa && !isGate && h) lines.push(t("Height ","Hauteur ")+h+" px → "+check(height===h));
+    if(isGate||isVisa)lines.push(t("Shape and required dimensions","Forme et dimensions exigées")+" → "+check(!wrongSize));
     if (Number.isFinite(min) || max) {
       for (const unit of [1000,1024]) {
         const suffix = t(" KB"," Ko");
@@ -126,7 +275,6 @@ if (box) {
     save.hidden=false;
     const unit=t(" KB"," Ko");
     const wrongFormat=format.value && type!==format.value;
-    const wrongSize=(w && width!==w)||(h && height!==h);
     const above=(n:number)=>strict.checked?n>=max:n>max;
     const large=above(bytes/1024);
     const small=bytes/1000<min;
@@ -134,7 +282,9 @@ if (box) {
     const messages:string[]=[];
     const conflict=min>0 && max>0 && above(Math.ceil(min*1024)/1000);
     if(wrongFormat) messages.push(t("Convert ","Convertissez le fichier ")+type+t(" to "," en ")+format.value+".");
-    if(wrongSize) messages.push(t("Your image measures ","Votre image mesure ")+width+" × "+height+" px. "+
+    if(isVisa&&width===height&&width<350)messages.push(t("The older sample asks for at least 350 pixels per side. Check your upload screen.","L’ancien exemple demande au moins 350 pixels de côté. Vérifiez le formulaire."));
+    if(wrongSize && (isVisa||isGate))messages.push(t("Try the suggested output size and inspect the framing.","Essayez les dimensions proposées et vérifiez le cadrage."));
+    else if(wrongSize) messages.push(t("Your image measures ","Votre image mesure ")+width+" × "+height+" px. "+
       (w && w!==width?t("Set the width to ","Réglez la largeur sur ")+w+" px. ":"")+
       (h && h!==height?t("Set the height to ","Réglez la hauteur sur ")+h+" px.":""));
     if(conflict) messages.push(t("The size range is too narrow to cover both ways of counting KB. Ask the site for its exact limits in bytes before changing your photo.","La plage est trop étroite pour les deux méthodes de calcul. Demandez au site les limites exactes en octets avant de modifier la photo."));
@@ -152,15 +302,14 @@ if (box) {
     messages.push(type+" · "+width+" × "+height+" px · "+(bytes/1000).toLocaleString(language,{maximumFractionDigits:3})+unit);
     messages.push(t("The form may check other details.","Le site peut vérifier d’autres critères."));
     advice.textContent=messages.join("\n");
-    correction.hidden=conflict || !needsFix || Boolean(!wrongFormat&&!wrongSize&&bytes/1024<min&&!above(bytes/1000));
+    if(program && program.value!=="manual"&&!needsFix&&!conflict)verdict.textContent=t("The original meets the tested file limits. Check the framing yourself.","Le fichier d’origine respecte les limites testées. Vérifiez vous-même le cadrage.");
+    if(isVisa && width===height && width<350)verdict.textContent=t("Check the minimum size on your form.","Vérifiez la taille minimale sur le formulaire.");
+    correction.hidden=conflict || !studio && ( !needsFix || Boolean(!wrongFormat&&!wrongSize&&bytes/1024<min&&!above(bytes/1000)));
     fix.onclick=async()=>{
       if(!source)return;
       const ticket=++version;
       fix.disabled=true;
       status.textContent=t("Preparing a copy…","Préparation de la copie…");
-      const x=w||Math.max(1,Math.round(width*(h||height)/height));
-      const y=h||Math.max(1,Math.round(height*(w||width)/width));
-      const target=format.value||type;
       const mime="image/"+(target==="JPG"?"jpeg":target.toLowerCase());
       try{
         if(x*y>16000000||Math.max(x,y)>8192){
@@ -171,16 +320,7 @@ if (box) {
         canvas.width=x;
         canvas.height=y;
         const ctx=canvas.getContext("2d")!;
-        const scale=Math.min(x/width,y/height);
-        const dx=(x-width*scale)/2,dy=(y-height*scale)/2;
-        ctx.fillStyle="white";
-        if(target==="JPG") ctx.fillRect(0,0,x,y);
-        else if(dx>0||dy>0){
-          ctx.fillRect(0,0,x,y);
-          ctx.clearRect(dx,dy,width*scale,height*scale);
-        }
-        ctx.imageSmoothingQuality="high";
-        ctx.drawImage(source,dx,dy,width*scale,height*scale);
+        draw(ctx,source,x,y,target);
         for(const q of target==="PNG"?[1]:[.98,.94,.9,.85,.8,.75,.7,.65,.6,.55,.5,.45,.4,.35,.3,.25,.2,.15,.1]){
           const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,mime,q));
           if(ticket!==version)return;
@@ -193,6 +333,7 @@ if (box) {
           copy.download="photo."+target.toLowerCase();
           preview.src=copy.href;
           preview.hidden=copy.hidden=false;
+          if(detail)detail.hidden=false;
           if(target==="WebP"){
             try{
               const {zipSync}=await import("fflate");
@@ -226,6 +367,7 @@ if (box) {
     const ticket=++generation;
     clearResult();
     source=undefined;
+    if(frame)frame.width=frame.height=1;
     image=undefined;
     save.hidden=true;
     output.value="";
