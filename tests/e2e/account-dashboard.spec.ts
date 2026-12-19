@@ -23,8 +23,16 @@ test("account sections remain accessible on desktop and mobile", async ({ page }
   const dashboard = page.locator("[data-account-dashboard]");
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     const dashboardBox = await dashboard.boundingBox();
-    expect(dashboardBox?.x).toBe(0);
-    expect(dashboardBox?.width).toBe(page.viewportSize()!.width);
+    const sidebar = page.locator("#preview-tool-sidebar");
+    const sidebarBox = await sidebar.boundingBox();
+    if (await sidebar.count()) {
+      await expect(sidebar).toBeVisible();
+      expect(sidebarBox?.x).toBe(0);
+      expect(sidebarBox!.width).toBeGreaterThan(0);
+    }
+    const left = sidebarBox?.width ?? 0;
+    expect(dashboardBox?.x).toBe(left);
+    expect(dashboardBox?.width).toBe(page.viewportSize()!.width - left);
   }
   await expect(page.locator("#profile")).toContainText(user.email);
   for (const link of await navigation.getByRole("link").all()) {
@@ -79,7 +87,7 @@ test("existing email settings remain capability-gated and functional", async ({ 
   await page.goto("/account#security");
   await page.getByLabel("New email address").fill("new@example.test");
   await page.getByRole("button", { name: "Send confirmation" }).click();
-  await expect(page.getByRole("status")).toContainText("Check the new email address");
+  await expect(page.locator("[data-account-dashboard]").getByRole("status")).toContainText("Check the new email address");
   expect(submitted).toMatchObject({ newEmail: "new@example.test", callbackURL: "/account" });
 });
 
@@ -87,13 +95,14 @@ test("existing password settings and sign-out still work", async ({ page }) => {
   // Session responses use real loopback HTTP: route.fulfill can raise a spurious
   // WebKit access-control pageerror while the old document is navigating away.
   const runtime = await startSessionHttpFixture({ user });
-  await page.unroute("**/*");
+  // Only this synthetic server may bypass the default signed-out session mock.
+  await page.route(runtime.origin + "/**", route => route.continue());
   try {
     await page.goto(`${runtime.origin}/account#security`);
     await page.getByLabel("Current password").fill("current-password-123");
     await page.getByLabel("New password").fill("new-password-456");
     await page.getByRole("button", { name: "Save password" }).click();
-    await expect(page.getByRole("status")).toContainText("Your password has been changed");
+    await expect(page.locator("[data-account-dashboard]").getByRole("status")).toContainText("Your password has been changed");
     expect(runtime.changedPassword).toMatchObject({ currentPassword: "current-password-123", newPassword: "new-password-456", revokeOtherSessions: true });
     await page.getByRole("button", { name: "Sign out", exact: true }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/sign-in(?:\?returnTo=%2Faccount)?$/);
@@ -107,22 +116,37 @@ test("wordmark artwork is centered and batch tools are easy to find", async ({ p
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav.getByRole("link", { name: "Login", exact: true })).toBeVisible();
-  const brand = nav.getByRole("link", { name: "SafeImageTools", exact: true });
+  const sidebar = page.locator("#preview-tool-sidebar");
+  const hasSidebar = (await sidebar.count()) === 1;
+  const desktop = page.viewportSize()!.width >= 1024;
+  const brand = (desktop && hasSidebar ? sidebar : nav).getByRole("link", { name: "SafeImageTools", exact: true });
   const centerOffset = await brand.locator(".brand-lockup").evaluate(lockup => {
     const icon = lockup.querySelector("svg")!.getBoundingClientRect();
     const text = lockup.querySelector("span")!.getBoundingClientRect();
     return icon.top + icon.height / 2 - (text.top + text.height / 2);
   });
   expect(Math.abs(centerOffset)).toBeLessThan(1.5);
-  await nav.getByLabel("Browse image tools").click();
+  let catalogue = nav;
+  if (hasSidebar) {
+    if (!desktop) await nav.getByRole("button", { name: "Toggle tool sidebar" }).click();
+    const bulk = sidebar.getByRole("link", { name: /^Bulk tools \d+$/ });
+    await expect(bulk).toHaveAttribute("href", "/bulk-tools");
+    await bulk.click();
+    await expect(page).toHaveURL(/\/bulk-tools$/);
+    catalogue = page.getByRole("region", { name: "Choose a bulk image tool" });
+  } else {
+    await nav.getByLabel("Browse image tools").click();
+  }
   for (const route of ["batch-resize", "bulk-background-remover"]) {
-    await expect(nav.locator(`a[href="/${route}"]`)).toBeVisible();
+    await expect(catalogue.locator(`a[href="/${route}"]`)).toBeVisible();
   }
   for (const action of ["resize", "compress", "convert"]) {
     expect((await page.request.get(`/batch-${action}`)).status()).toBe(200);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expect(nav.getByRole("link", { name: "Bulk Image Resizer", exact: true })).toBeVisible();
+  const resizer = catalogue.locator('a[href="/batch-resize"]');
+  if (hasSidebar) await expect(resizer.getByRole("heading", { name: "Bulk Image Resizer", exact: true })).toBeVisible();
+  else await expect(resizer).toHaveAccessibleName("Bulk Image Resizer");
   await screenshot(page, info.project.name, "navigation");
 });
 

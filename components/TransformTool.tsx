@@ -353,7 +353,7 @@ export function TransformTool({ task, locale = "en" }: TransformToolProps) {
         >
           <h2 id="transform-upload-title" data-upload-heading className="text-xl font-bold tracking-[-0.03em] text-[var(--sit-ink)] sm:text-2xl"><FormatText>{isLoading ? tx("Opening image…") : uploadHeading}</FormatText></h2>
           <p className="mt-3 text-base leading-7 text-[var(--sit-muted)]"><FormatText>{tx("Drop an image here, or choose one from your device.")}</FormatText></p>
-          <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" onChange={handleFileChange} />
+          <input ref={fileInputRef} type="file" aria-label={tx("Choose an image")} accept="image/*" className="sr-only" onChange={handleFileChange} />
           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[var(--sit-accent)] px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-[var(--sit-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2"><FormatText>{isLoading ? tx("Opening…") : tx("Select image")}</FormatText></button>
           <p className="mt-6 text-sm leading-6 text-[var(--sit-muted)]"><FormatText>{tx("JPG, PNG, WebP")}</FormatText></p>
           <details className="mt-2 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">{tx("Other formats & privacy")}</summary><p>{tx("Also opens SVG, BMP, AVIF and static GIF when supported. SVG becomes a flat image; animated GIFs use the first frame. Images stay on your device.")}</p></details>

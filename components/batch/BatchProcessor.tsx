@@ -82,10 +82,13 @@ function getDefaultSettings(task: BatchTask): BatchSettings {
   return { task, format: "webp", quality: 90, background: "#ffffff" };
 }
 
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+function batchSize(bytes: number, french: boolean) {
+  if (bytes < 1024) return french ? `${bytes} o` : `${bytes} B`;
+  const megabytes = bytes >= 1024 * 1024;
+  const amount = bytes / (megabytes ? 1024 * 1024 : 1024);
+  const value = amount.toFixed(amount < 10 ? 1 : 0);
+  if (french) return `${value.replace(".", ",")} ${megabytes ? "Mo" : "Ko"}`;
+  return `${value} ${megabytes ? "MB" : "KB"}`;
 }
 
 function getInputSizeBucket(bytes: number) {
@@ -176,6 +179,8 @@ function containedPreviewRect(width: number, height: number, edge = 224) {
 
 export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProcessorProps) {
   const tx = (text: string) => editorText(locale, text);
+  const french = locale === "fr";
+  const formatBytes = (bytes: number) => batchSize(bytes, french);
   const routeSlug = task === "crop" ? "bulk-crop" : task === "watermark" ? "bulk-watermark" : `batch-${task}`;
   const analyticsToolContext = useMemo(() => ({
     tool_id: routeSlug,
@@ -1086,7 +1091,7 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
 
   return (
     <section className="rounded-xl border border-[var(--sit-line)] bg-white p-3 sm:p-5 lg:p-7" aria-labelledby="batch-tool-heading">
-      <h2 id="batch-tool-heading" data-upload-heading className="sr-only">{uploadHeading ?? tx(`Choose images to ${title.toLowerCase()}`)}</h2>
+      <h2 id="batch-tool-heading" data-upload-heading className="sr-only">{tx(uploadHeading ?? `Choose images to ${title.toLowerCase()}`)}</h2>
       <div className={`mx-auto grid gap-4 lg:gap-6 ${items.length && !batchCompleted ? "max-w-6xl lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,0.7fr)]" : "max-w-6xl grid-cols-1"}`}>
         <div className="min-w-0 space-y-4">
           <div
@@ -1118,7 +1123,7 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
               </div>
             ) : (
               <>
-                <p className="text-sm font-semibold text-[var(--sit-ink)]">{uploadHeading ?? tx(`Add images to ${title.toLowerCase()}`)}</p>
+                <p className="text-sm font-semibold text-[var(--sit-ink)]">{tx(uploadHeading ?? `Add images to ${title.toLowerCase()}`)}</p>
                 <p className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx(formatList)} · {entitlement.state === "active" || entitlement.state === "wallet" ? tx("Up to 100 images per batch") : tx("First 5 ordinary images free")}</p>
                 <p data-upload-limits className="mt-1 text-xs leading-5 text-[var(--sit-muted)]">{tx("Up to 100 images retained · 32 MB and 24 MP per image. The first 5 ordinary images are free; any additional paid items follow the existing credit confirmation.")}</p>
                 <button
@@ -1201,7 +1206,7 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
                         </p>
                         <p className={`mt-1 text-xs leading-5 ${item.status === "invalid" || item.status === "failed" ? "text-[#a33b33]" : "text-[var(--sit-muted)]"}`}>
                           {item.status === "checking" ? tx("Checking…") :
-                            item.status === "invalid" ? (item.error ?? tx("Unsupported image.")) :
+                            item.status === "invalid" ? (tx(item.error ?? "Unsupported image.")) :
                               item.status === "queued" ? tx("Queued") :
                                 item.status === "processing" ? tx("Processing…") :
                                   item.status === "done" ? item.result?.alreadyUnderTarget ? tx("Already under target. Original file kept.") : tx(`Done · ${formatBytes(item.result?.outputBytes ?? 0)}`) :
@@ -1220,7 +1225,7 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
                           </button>
                         )}
                         {["ready", "invalid", "cancelled"].includes(item.status) && jobStatus !== "processing" && zipStatus !== "creating" && (
-                          <button type="button" onClick={() => removeItem(item.id)} className="min-h-8 px-2 text-xs text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={tx(`Remove ${item.name}`)}>
+                          <button type="button" onClick={() => removeItem(item.id)} className="min-h-8 px-2 text-xs text-[var(--sit-muted)] underline decoration-[#b8bcb4] underline-offset-2 hover:text-[var(--sit-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8]" aria-label={french ? `Retirer ${item.name}` : `Remove ${item.name}`}>
                             {tx("Remove")}
                           </button>
                         )}
@@ -1355,7 +1360,7 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
               <div className="flex flex-wrap gap-2">
                 {COMPRESSION_PRESETS_KB.map((target) => (
                   <button key={target} type="button" onClick={() => updateSettings((current) => current.task === "compress" ? { ...current, targetKb: target } : current)} className={`min-h-8 rounded border px-2.5 text-xs ${settings.targetKb === target ? "border-[var(--sit-accent)] bg-[var(--sit-surface)] font-semibold" : "border-[#d8dad4]"}`}>
-                    {target >= 1024 ? "1 MB" : `${target} KB`}
+                    {target >= 1024 ? `${target / 1024} ${french ? "Mo" : "MB"}` : `${target} ${french ? "Ko" : "KB"}`}
                   </button>
                 ))}
               </div>
@@ -1395,7 +1400,9 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
           )}
 
           <details className="mt-4 text-xs leading-5 text-[var(--sit-muted)]"><summary className="min-h-11 cursor-pointer py-3">{tx("Limits & details")}</summary>
-            <p>{tx(`Browser safety limits apply to all users: up to ${formatBytes(MAX_BATCH_INPUT_BYTES)} and ${MAX_BATCH_INPUT_PIXELS / 1_000_000} megapixels per input image; up to ${formatBytes(MAX_BATCH_OUTPUT_BYTES)} of completed outputs per batch. One ZIP can include up to ${formatBytes(MAX_BATCH_ZIP_INPUT_BYTES)} so archive creation stays within device memory; larger results stay available individually.`)}</p>
+            <p>{french
+              ? `Chaque image peut peser jusqu’à ${formatBytes(MAX_BATCH_INPUT_BYTES)} et contenir jusqu’à ${MAX_BATCH_INPUT_PIXELS / 1_000_000} mégapixels. Les fichiers créés ne peuvent pas dépasser ${formatBytes(MAX_BATCH_OUTPUT_BYTES)} au total par lot. Au-delà de ${formatBytes(MAX_BATCH_ZIP_INPUT_BYTES)}, téléchargez les fichiers séparément pour éviter de saturer la mémoire de votre appareil.`
+              : tx(`Browser safety limits apply to all users: up to ${formatBytes(MAX_BATCH_INPUT_BYTES)} and ${MAX_BATCH_INPUT_PIXELS / 1_000_000} megapixels per input image; up to ${formatBytes(MAX_BATCH_OUTPUT_BYTES)} of completed outputs per batch. One ZIP can include up to ${formatBytes(MAX_BATCH_ZIP_INPUT_BYTES)} so archive creation stays within device memory; larger results stay available individually.`)}</p>
             <p className="mt-1">{tx("Keep this tab open while images process. Images stay on your device.")}</p>
           </details>
 
@@ -1419,8 +1426,12 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
           {selectionError && <p className="mt-3 text-xs leading-5 text-[#a33b33]" role="alert">{tx(selectionError)}</p>}
           {selectedCount > 0 && <p className="mt-3 text-xs leading-5 text-[var(--sit-muted)]" aria-live="polite">
             {tx("Maximum cost for this selection:")} <strong>{tx(`${maxCreditCost} ${maxCreditCost === 1 ? "credit" : "credits"}`)}</strong>.
-            {creditPlan.freeOrdinaryImages > 0 ? tx(` First ${creditPlan.freeOrdinaryImages} ordinary image${creditPlan.freeOrdinaryImages === 1 ? " is" : "s are"} free.`) : ""}
-            {maxCreditCost > 0 && balance !== null ? tx(` Available balance: ${balance} ${balance === 1 ? "credit" : "credits"}.`) : ""}
+            {creditPlan.freeOrdinaryImages > 0 ? french
+              ? creditPlan.freeOrdinaryImages === 1
+                ? " La première image JPG, PNG ou WebP est gratuite."
+                : ` Les ${creditPlan.freeOrdinaryImages} premières images JPG, PNG ou WebP sont gratuites.`
+              : tx(` First ${creditPlan.freeOrdinaryImages} ordinary image${creditPlan.freeOrdinaryImages === 1 ? " is" : "s are"} free.`) : ""}
+            {maxCreditCost > 0 && balance !== null ? " " + tx(`Available balance: ${balance} ${balance === 1 ? "credit" : "credits"}.`) : ""}
           </p>}
           {batchActionError && <p className="mt-3 rounded-lg border border-[#e5c4c0] bg-[#fff6f4] p-3 text-sm text-[#a33b33]" role="alert">{tx(batchActionError)}</p>}
 
@@ -1473,10 +1484,15 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
             <div>
               <h2 id="batch-results-heading" className="text-lg font-semibold text-[var(--sit-ink)]">{tx("Bulk results")}</h2>
               <p className="mt-1 text-sm text-[var(--sit-muted)]">{tx(`${completedCount} ready · ${failedCount} failed${cancelledCount ? ` · ${cancelledCount} not processed` : ""}`)}</p>
+              {jobStatus === "stopped" && <p role="status" className="mt-2 text-sm text-[#343832]">
+                {french ? "Traitement arrêté après l’image en cours. Les fichiers déjà créés restent disponibles." : "Stopped after the current image. Completed results are preserved."}
+              </p>}
               {resultsUseEarlierSettings && <p className="mt-1 text-xs text-[#7a5b0b]" role="status">{tx("Previous results used earlier settings.")}</p>}
               {task === "compress" && completedCount > 0 && (
                 <p className="mt-1 text-xs text-[var(--sit-muted)]">
-                  {tx(`Successful files: ${formatBytes(aggregateCompression.originalBytes)} → ${formatBytes(aggregateCompression.outputBytes)}`)}
+                  {french
+                    ? `Fichiers compressés : ${formatBytes(aggregateCompression.originalBytes)} → ${formatBytes(aggregateCompression.outputBytes)}`
+                    : tx(`Successful files: ${formatBytes(aggregateCompression.originalBytes)} → ${formatBytes(aggregateCompression.outputBytes)}`)}
                   {aggregateCompression.difference >= 0 ? tx(` · ${formatBytes(aggregateCompression.difference)} smaller`) : tx(` · ${formatBytes(Math.abs(aggregateCompression.difference))} larger`)}
                 </p>
               )}
@@ -1523,7 +1539,7 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
                 <div className="min-w-0 flex-1">
                   <p className="break-all text-sm font-medium text-[var(--sit-ink)]">{item.result?.filename}</p>
                   <p className="mt-1 text-xs text-[var(--sit-muted)]">
-                    {item.result?.width} × {item.result?.height} · {formatBytes(item.result?.outputBytes ?? 0)} · {fileFormatName(item.result?.format)}
+                    {item.result?.width} × {item.result?.height} · {formatBytes(item.result?.outputBytes ?? 0)} · {item.result?.format ? fileFormatName(item.result.format) : french ? "Format inconnu" : "Unknown format"}
                     {task === "compress" && item.result?.alreadyUnderTarget ? tx(" · already under target, unchanged") : ""}
                     {task === "resize" && item.result ? tx(` · from ${item.result.originalWidth} × ${item.result.originalHeight}`) : ""}
                   </p>
@@ -1539,7 +1555,7 @@ export function BatchProcessor({ task, uploadHeading, locale = "en" }: BatchProc
       <p className="mx-auto mt-4 max-w-6xl px-1 text-xs leading-5 text-[var(--sit-muted)]">
         {tx(`${items.filter((item) => item.format).length} images checked. Supported input: ${formatList}. Output quality is the same for every free batch; no account or watermark is added.`)}
       </p>
-      <PremiumDialog batchCount={items.length} batchThumbnails={items.flatMap(item => item.thumbnailUrl ? [item.thumbnailUrl] : []).slice(0, 6)} onFreeBatch={selectFreeImages} open={premiumOpen} onOpenChange={setPremiumOpen} onCheckout={checkout.start} busy={checkout.busy} message={checkout.message} checkoutEnabled={!billing.session.data?.user || billing.data?.checkoutEnabled === true} subscriptionBlocked={Boolean(billing.data?.premiumActive || billing.data?.checkoutBlocked)} subscriptionNeedsAttention={Boolean(billing.data?.checkoutBlocked && !billing.data?.premiumActive)} context={{ source: premiumSource, toolId: `batch-${task}` }} />
+      <PremiumDialog locale={locale} batchCount={items.length} batchThumbnails={items.flatMap(item => item.thumbnailUrl ? [item.thumbnailUrl] : []).slice(0, 6)} onFreeBatch={selectFreeImages} open={premiumOpen} onOpenChange={setPremiumOpen} onCheckout={checkout.start} busy={checkout.busy} message={checkout.message} checkoutEnabled={!billing.session.data?.user || billing.data?.checkoutEnabled === true} subscriptionBlocked={Boolean(billing.data?.premiumActive || billing.data?.checkoutBlocked)} subscriptionNeedsAttention={Boolean(billing.data?.checkoutBlocked && !billing.data?.premiumActive)} context={{ source: premiumSource, toolId: `batch-${task}` }} />
     </section>
   );
 }

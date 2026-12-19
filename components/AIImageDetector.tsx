@@ -121,7 +121,18 @@ export function AIImageDetector({ task, locale = "en" }: { task: ToolDefinition;
         captureAnalyticsEvent("image_loaded", { ...context, task_attempt_id: id, input_format: event.data.result.format, processing_mode: event.data.result.provider === "backend" ? "server" : "client", result: "success" });
       } else if (event.data.type === "error") {
         setStage("empty");
-        setError(event.data.message);
+        const message = event.data.message;
+        if (/no available backend|webassembly|compileerror|runtimeerror|content security policy/i.test(message)) {
+          setError(locale === "fr"
+            ? "Le détecteur ne peut pas démarrer dans ce navigateur. Essayez une version récente de Chrome, Firefox, Safari ou Edge."
+            : "The detector could not start in this browser. Try a recent version of Chrome, Firefox, Safari or Edge.");
+        } else if (/failed to fetch|networkerror|load failed/i.test(message)) {
+          setError(locale === "fr"
+            ? "Impossible de charger le détecteur. Vérifiez votre connexion Internet et réessayez."
+            : "The detector could not load. Check your internet connection and try again.");
+        } else {
+          setError(tx(message));
+        }
         captureAnalyticsEvent("upload_failed", { ...context, task_attempt_id: id, processing_mode: "server", failure_category: "invalid_image", result: "failure" });
       } else {
         setStage("empty");

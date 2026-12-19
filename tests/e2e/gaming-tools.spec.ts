@@ -14,7 +14,7 @@ async function download(page: Page) {
   const file = await download;
   const path = await file.path();
   expect(path, "downloaded file path").toBeTruthy();
-  return { name: file.suggestedFilename(), bytes: await sharp(await readFileSafe(path!)).toBuffer() };
+  return { name: file.suggestedFilename(), bytes: await readFileSafe(path!) };
 }
 
 async function readFileSafe(path: string) {
@@ -42,14 +42,16 @@ test("discord-image-compressor exports under the entered target", async ({ page 
   expect(bytes.length).toBeLessThanOrEqual(100 * 1024);
 });
 
-test("gta-6-screenshot-compressor exports under a megabyte target", async ({ page }) => {
+test("gta-6-screenshot-compressor respects a strict 200 KB form limit", async ({ page }) => {
   await page.goto("/gta-6-screenshot-compressor");
+  await page.locator('astro-island[component-export="ImageEditor"]:not([ssr])').waitFor();
   await upload(page, "jpeg");
   await page.locator("#compression-target-kb").fill("200");
+  await page.getByLabel(/Stay below a form limit/).check();
   await page.getByRole("button", { name: "Compress image", exact: true }).last().click();
   const { bytes } = await download(page);
   expect(bytes.length).toBeGreaterThan(1000);
-  expect(bytes.length).toBeLessThanOrEqual(200 * 1024);
+  expect(bytes.length).toBeLessThan(200000);
 });
 
 test("gaming-avatar-cropper crops 1:1 and exports exactly 512 × 512", async ({ page }) => {
@@ -193,7 +195,7 @@ test("remaining gaming tool pages render headings and metadata in French", async
 test("new gaming pages render headings and metadata in French", async ({ page }) => {
   for (const slug of ["gaming-image-tools", "discord-image-compressor", "gta-6-filters", "gaming-avatar-cropper"]) {
     await page.goto(`/fr/${slug}`);
-    await expect(page).toHaveTitle(/GTA|gaming|Discord/i);
+    await expect(page).toHaveTitle(slug === "gaming-avatar-cropper" ? /avatar de jeu/i : /GTA|gaming|Discord/i);
     const body = await page.locator("main").innerText();
     expect(body.length).toBeGreaterThan(200);
     const html = await page.content();

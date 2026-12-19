@@ -25,11 +25,11 @@ const src="/examples/application/";
     <section>
       <h2>{t("Which file does the form need?","Quel fichier le formulaire demande-t-il ?")}</h2>
       <p>{t("These examples use geometric patterns and pen strokes. They demonstrate size and framing. Never submit them with an application.","Ces exemples utilisent des formes et des traits pour illustrer la taille et le cadrage. Ne les joignez jamais à un dossier.")}</p>
-      {tasks.map((task,i)=><article id={"rules-"+task.id}>
+      {tasks.map((task,i)=><article id={"rules-"+task.id}><span id={task.id} aria-hidden="true"></span>
         <h3>{task.title}</h3>
         <p>{task.note}</p><p>{task.check}</p>
         <figure>
-          <img loading="lazy" width={[420,960,600,480][i]} height={[540,300,600,150][i]} src={src+task.id+".jpg"} alt={i%2?t("Sample pen strokes with all ends visible","Exemple de traits aux extrémités visibles"):t("Geometric test pattern showing the frame edges","Motif géométrique montrant les bords du cadre")}/>
+          <img loading="lazy" width={[420,960,600,480][i]} height={[540,300,600,150][i]} src={src+task.id+"-preview.webp"} alt={i%2?t("Sample pen strokes with all ends visible","Exemple de traits aux extrémités visibles"):t("Geometric test pattern showing the frame edges","Motif géométrique montrant les bords du cadre")}/>
           <figcaption>
             <p>{task.tip}</p>
             <p><a download href={src+(i%2?"stroke.png":"synthetic.jpg")}>{t("Original","Original")}</a> · <a download href={src+task.id+".jpg"}>{t("Example JPG","Exemple JPG")} ({[90265,45214,122991,18685][i].toLocaleString(locale)} {t("bytes","octets")})</a></p>

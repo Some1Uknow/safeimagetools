@@ -18,7 +18,7 @@ export function UtilitySettingsPanel({ locale, id, settings, setSettings, asset,
   sourceWidth?: number;
   sourceHeight?: number;
 }) {
-  if (id === "watermark-image") return <WatermarkSettings settings={settings} setSettings={setSettings} asset={asset ?? null} setAsset={setAsset ?? (() => {})} />;
+  if (id === "watermark-image") return <WatermarkSettings locale={locale} settings={settings} setSettings={setSettings} asset={asset ?? null} setAsset={setAsset ?? (() => {})} />;
   if (["blur-face", "resize-cm-mm", "circle-crop", "resize-pixels-kb", "signature-resizer"].includes(id)) {
     return <ImageSettings locale={locale} id={id} settings={settings} setSettings={setSettings} sourceWidth={sourceWidth} sourceHeight={sourceHeight} />;
   }
@@ -29,10 +29,10 @@ export function UtilitySettingsPanel({ locale, id, settings, setSettings, asset,
     return <DocumentSettings locale={locale} id={id} settings={settings} setSettings={setSettings} />;
   }
   if (["og-image-generator", "favicon-generator", "image-to-base64"].includes(id)) {
-    return <DeveloperSettings id={id} settings={settings} setSettings={setSettings} />;
+    return <DeveloperSettings locale={locale} id={id} settings={settings} setSettings={setSettings} />;
   }
   if (["gif-maker", "video-to-gif", "compress-gif"].includes(id)) {
-    return <AnimationSettings id={id} settings={settings} setSettings={setSettings} />;
+    return <AnimationSettings locale={locale} id={id} settings={settings} setSettings={setSettings} />;
   }
-  return <p className="text-sm leading-6 text-[var(--sit-muted)]">Choose a file and review the output before downloading.</p>;
+  return <p className="text-sm leading-6 text-[var(--sit-muted)]">{locale === "fr" ? "Choisissez un fichier, puis vérifiez le résultat avant de le télécharger." : "Choose a file and review the output before downloading."}</p>;
 }

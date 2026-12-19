@@ -389,3 +389,32 @@ input, textarea { caret-color: var(--sit-focus); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Short phones need the controls next to the preview to leave room for gestures. */
+@media (min-width: 540px) and (max-width: 767px) and (max-height: 480px) {
+  [data-utility-layout] { flex-direction: row; }
+  [data-utility-layout] > aside {
+    width: 43%;
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--sit-line);
+  }
+  [data-utility-layout] > div { padding: 6px; }
+}
+
+@media (min-width: 540px) and (max-height: 480px) {
+  [data-utility-result] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    padding: 8px 16px;
+  }
+  [data-utility-result] > :first-child {
+    grid-row: span 2;
+    height: 100%;
+    min-height: 0;
+    max-height: 42dvh;
+  }
+  [data-utility-result] [title] { overflow-wrap: anywhere; }
+}

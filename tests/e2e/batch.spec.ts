@@ -221,14 +221,14 @@ test("unmount stops queued work after the active image's encode finishes", async
   await expect(page.getByText("3 ready · 0 invalid · 3 selected")).toBeVisible();
   await page.getByRole("button", { name: "Resize 3 images", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Processing 1 of 3");
+  await expect.poll(() => encodeEvents[0]).toBe("started");
   await page.evaluate(() => {
     const island = document.querySelector('[aria-labelledby="batch-tool-heading"]')?.closest("astro-island");
     if (!island) throw new Error("Batch island was not mounted.");
     island.remove();
     document.dispatchEvent(new Event("astro:after-swap"));
   });
-  await page.waitForTimeout(700);
-  expect(encodeEvents).toEqual(["started", "finished"]);
+  await expect.poll(() => encodeEvents).toEqual(["started", "finished"]);
   await expect(page.locator('[aria-labelledby="batch-tool-heading"]')).toHaveCount(0);
 });
 
@@ -406,6 +406,7 @@ test("free batches select at most five eligible images and can continue with the
   await expect(results.getByText("5 ready · 0 failed", { exact: true })).toBeVisible();
   await expect(results.locator("ul li")).toHaveCount(5);
 
+  await page.getByRole("button", { name: "Back to settings", exact: true }).click();
   await page.getByLabel("Include free-6.png in this batch").check();
   await page.getByLabel("Include free-7.png in this batch").check();
   await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
@@ -568,7 +569,8 @@ test("retry reruns only failed images with the original settings and preserves s
   await page.getByRole("button", { name: "Resize 3 images", exact: true }).click();
   let results = page.locator('section[aria-labelledby="batch-results-heading"]');
   await expect(results.getByText("2 ready · 1 failed", { exact: true })).toBeVisible();
-  await expect(results.locator("ul li")).toHaveCount(2);
+  await expect(results.getByRole("region", { name: "Failed files" }).locator("li")).toHaveCount(1);
+  await expect(results.locator(":scope > ul > li")).toHaveCount(2);
   await page.getByRole("button", { name: "Retry 1 failed image with original settings" }).click();
   results = page.locator('section[aria-labelledby="batch-results-heading"]');
   await expect(results.getByText("3 ready · 0 failed", { exact: true })).toBeVisible();
@@ -610,8 +612,10 @@ test("Stop waits for the current encode and preserves completed images", async (
   await page.getByRole("button", { name: "Resize 3 images", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Processing 1 of 3");
   await page.waitForFunction(() => (window as Window & { __batchEncodeStarted?: boolean }).__batchEncodeStarted === true);
-  await page.getByRole("button", { name: "Stop after current image" }).click();
-  await expect(page.getByRole("button", { name: "Stopping after current image…" })).toBeVisible();
+  const cancel = page.getByRole("button", { name: "Cancel this batch after the current image finishes" });
+  await cancel.click();
+  await expect(cancel).toBeDisabled();
+  await expect(cancel).toHaveText("Canceling after current image…");
   await page.evaluate(() => (window as Window & { __releaseBatchEncode?: () => void }).__releaseBatchEncode?.());
   await expect(page.getByText(/Stopped after the current image/)).toBeVisible();
   const results = page.locator('section[aria-labelledby="batch-results-heading"]');
@@ -619,6 +623,7 @@ test("Stop waits for the current encode and preserves completed images", async (
   await expect(results.locator("ul li")).toHaveCount(1);
   await expect(page.locator("[data-batch-item]").filter({ hasText: "two.png" })).toContainText("Not processed");
 
+  await page.getByRole("button", { name: "Back to settings", exact: true }).click();
   await page.getByLabel("Include two.png in this batch").check();
   await page.getByLabel("Include three.png in this batch").check();
   await page.getByRole("button", { name: "Resize 2 images", exact: true }).click();
@@ -651,11 +656,11 @@ for (const entitlement of ["free", "wallet", "premium"] as const) test(`signed-i
  await page.route('**/api/billing/status',r=>r.fulfill({json:{data:{userId:user.id,purchasedCredits:wallet?75:0,aiCreditsRemaining:wallet?75:premiumActive?100:0,premiumActive,plan:premiumActive?'monthly':null,checkoutBlocked:premiumActive,checkoutEnabled:true,usage:{total:premiumActive?100:0,used:0,reserved:0,remaining:premiumActive?100:0}}}}));
  await page.route('**/api/batch/credits',async route=>{const body=route.request().postDataJSON() as {action:string;operationId:string;billableItemIds?:string[];success?:boolean};if(body.action==='reserve')return route.fulfill({json:{data:{operationId:body.operationId,state:'reserved',maxCredits:body.billableItemIds!.length,reservedCredits:body.billableItemIds!.length,consumedCredits:0,reused:false}}});if(body.action==='settle-item'){if(body.success)consumed++;return route.fulfill({json:{data:{operationId:body.operationId,itemId:'settled',state:body.success?'consumed':'released',consumed:body.success,reused:false}}});}return route.fulfill({json:{data:{operationId:body.operationId,state:'settled',releasedCredits:0,reused:false}}});});
  await openBatch(page,'resize');
- if(premiumActive||wallet)await expect(page.getByText(/Up to 100 images per paid batch/)).toBeVisible();
  const images=await Promise.all(Array.from({length:6},(_,i)=>imageFile(`signed-${i}.png`,40,30)));
  await page.locator('input[aria-label="Choose images to resize"]').setInputFiles(images);
  await page.getByLabel('Maximum width').fill('20');
  await page.getByLabel('Maximum height').fill('20');
+ if(premiumActive||wallet)await expect(page.getByText(/Up to 100 images per paid batch/)).toBeVisible();
  if(premiumActive||wallet){
   await page.getByRole('button',{name:'Resize 6 images',exact:true}).click();
   await expect(page.getByRole('alertdialog',{name:'Confirm credit use'})).toContainText('up to 1 credit');

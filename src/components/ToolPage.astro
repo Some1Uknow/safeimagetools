@@ -81,7 +81,13 @@ const displayTool: ToolDefinition = {
     privacy: tx(tool.content.privacy),
     steps: tool.content.steps.map((step) => tx(step)),
     limitations: tool.content.limitations.map((limitation) => tx(limitation)),
-    faqs: tool.content.faqs.map(translateFaq),
+    faqs: tool.content.faqs
+      .filter((faq) => {
+        // These routes retain their released text during the December experiments.
+        if (["resize-pixels-kb", "combine-images", "resize-cm-mm", "pdf-to-image", "pdf-to-jpg", "pdf-to-png"].includes(tool.slug)) return true;
+        return !(faq.question.startsWith("How do I use ") && faq.answer === tool.content.steps.join(" "));
+      })
+      .map(translateFaq),
   },
 };
 
@@ -223,6 +229,30 @@ const homepageHeadingBreak = renderedH1.indexOf(" — ");
       </section>
 
       <section id="tool-help" class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+        {tool.slug === "crop-image" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "Vous préparez une série de photos ? " : "Preparing a set of photos? "}
+          <a class="underline underline-offset-4" href={localizeHref("/bulk-crop", locale)}>{locale === "fr" ? "Recadrez plusieurs images à la fois." : "Crop several images together."}</a>
+        </p>}
+        {tool.slug === "image-to-pdf" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "Vous préparez une note de frais ? " : "Submitting expenses? "}
+          <a class="underline underline-offset-4" href={localizeHref("/guides/how-to-combine-receipt-photos-into-a-pdf", locale)}>{locale === "fr" ? "Regroupez vos justificatifs dans un seul PDF." : "Arrange receipt photos in a single PDF."}</a>
+        </p>}
+        {tool.slug === "exif-viewer" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "Avant de partager une photo, " : "Before sharing a photo, "}
+          <a class="underline underline-offset-4" href={localizeHref("/guides/are-online-image-tools-safe", locale)}>{locale === "fr" ? "vérifiez ce qu’un outil en ligne peut voir." : "check what an online tool can see."}</a>
+        </p>}
+        {tool.slug === "convert-image" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "Besoin d’un fichier AVIF pour votre site ? " : "Need an AVIF for a website? "}
+          <a class="underline underline-offset-4" href={localizeHref("/image-to-avif", locale)}>{locale === "fr" ? "Essayez le convertisseur AVIF." : "Try the AVIF converter."}</a>
+        </p>}
+        {tool.slug === "passport-size-photo" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "Vous devez envoyer une photo en ligne ? " : "Preparing a digital upload? "}
+          <a class="underline underline-offset-4" href={localizeHref("/application-photo", locale)}>{locale === "fr" ? "Vérifiez le format, les dimensions et le poids du fichier." : "Check the format, dimensions and file size."}</a>
+        </p>}
+        {tool.slug === "signature-resizer" && <p class="mb-5 text-sm leading-6">
+          {locale === "fr" ? "Le formulaire impose aussi une taille minimale de fichier ? " : "Does the form also specify a minimum file size? "}
+          <a class="underline underline-offset-4" href={localizeHref("/application-photo", locale)}>{locale === "fr" ? "Vérifiez les deux limites de votre signature." : "Check both limits on your signature."}</a>
+        </p>}
         {tool.slug === "pdf-to-jpg" && <p class="mb-5 text-sm leading-6">
           {locale === "fr" ? "Le texte est flou ? " : "Small print looks fuzzy? "}
           <a class="underline underline-offset-4" href={localizeHref("/pdf-to-png", locale)}>

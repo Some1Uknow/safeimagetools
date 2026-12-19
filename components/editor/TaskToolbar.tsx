@@ -106,7 +106,7 @@ export function TaskToolbar({
           href={relatedHref}
           className="basis-full text-xs font-medium text-[var(--sit-link)] underline underline-offset-4 hover:text-[#1e3b9b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4264d8] focus-visible:ring-offset-2 sm:basis-auto sm:ml-auto"
         >
-          {relatedLabel}
+          {tx(relatedLabel)}
         </a>
       )}
 

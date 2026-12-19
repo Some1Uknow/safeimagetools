@@ -1,5 +1,6 @@
 "use client";
 
+import { localizeHref } from "@/lib/i18n/routes";
 import { preservedOutputFormat } from "@/lib/output-format";
 import { detectSourceImageFormat } from "@/lib/image-signature";
 
@@ -790,6 +791,16 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
     },
     [readFileIntoEditor],
   );
+
+  // A file picker can finish before React attaches the change listener.
+  // Normal change events already clear the input, so each file opens once.
+  useEffect(() => {
+    const input = fileInputRef.current;
+    const pending = input?.files?.[0];
+    if (!input || !pending) return;
+    input.value = "";
+    readFileIntoEditor(pending, "file_picker");
+  }, [readFileIntoEditor]);
 
   // Handle file select from UploadZone
   const handleFileSelect = useCallback(
@@ -1764,7 +1775,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
           onDownload={handleDownload}
           onEditAgain={handleEditAgain}
           onStartOver={handleStartOver}
-          relatedHref={relatedSquareTool?.href}
+          relatedHref={relatedSquareTool && localizeHref(relatedSquareTool.href, locale)}
           relatedLabel={relatedSquareTool?.label}
           onCompressResized={task?.slug === "resize-image" && "resize" in result ? () => setCompressResized(true) : undefined}
         />
@@ -1796,7 +1807,7 @@ export function ImageEditor({ task, embedded = false, locale = "en" }: ImageEdit
                       title={task.title}
                       fileInputRef={fileInputRef}
                       returnHref={localePath(`/${task.slug}`, locale)}
-                      relatedHref={relatedSquareTool?.href}
+                      relatedHref={relatedSquareTool && localizeHref(relatedSquareTool.href, locale)}
                       relatedLabel={relatedSquareTool?.label}
                       activeTool={activeTool}
                       allowedTools={task.focus?.allowedTools}

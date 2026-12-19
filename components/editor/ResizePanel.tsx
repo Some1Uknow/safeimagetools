@@ -244,7 +244,7 @@ export function ResizePanel({
           </label>
           <label className="block text-xs text-[var(--sit-muted)]">{tx("File size unit")}
             <select className={fieldClass} value={sizeUnit} onChange={event => setSizeUnit(Number(event.target.value))}>
-              <option value={1024}>KB</option><option value={1048576}>MB</option>
+              <option value={1024}>{locale === "fr" ? "Ko" : "KB"}</option><option value={1048576}>{locale === "fr" ? "Mo" : "MB"}</option>
             </select>
           </label>
           <p className="text-xs text-[var(--sit-muted)]">{tx("JPEG only. The dimensions stay fixed.")}</p>
@@ -254,7 +254,7 @@ export function ResizePanel({
           <summary className="min-h-9 cursor-pointer py-2">{tx("More options")}</summary>
           <div className="space-y-2 pb-1">
             {!showSquareOptions && !generalResize && <>{formatControl}{paddingControl}</>}
-            <p className="truncate" data-clarity-mask="true">{sourceFile.name} · {formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>
+            <p className="truncate" data-clarity-mask="true">{sourceFile.name} · {locale === "fr" ? formatBytes(sourceFile.size).replace(".", ",").replace("KB", "Ko").replace("MB", "Mo").replace(" B", " o") : formatBytes(sourceFile.size)} · {imageWidth} × {imageHeight}px</p>
           </div>
         </details>
       </div>

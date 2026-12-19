@@ -357,8 +357,11 @@ test('signed-in advertisers preserve square banner edges before hosted test chec
  await page.route('**/api/sponsorship/public',route=>route.fulfill({json:{...publicSnapshot,checkoutEnabled:true}}));
  let submitted:Record<string,unknown>|null=null;
  const sharp=(await import('sharp')).default;
- await page.route('**/api/sponsorship/apply',route=>{submitted=route.request().postDataJSON();return route.fulfill({json:{checkoutUrl:'https://test.checkout.dodopayments.com/session/popup-test'}});});
- await page.route('https://test.checkout.dodopayments.com/session/popup-test',route=>route.fulfill({body:'Test hosted checkout'}));
+ // Mirror the build's allowed provider host. Intercept the entire checkout in Playwright.
+ const checkoutHost=process.env.PUBLIC_DEPLOYMENT_ENVIRONMENT==='production'?'checkout.dodopayments.com':'test.checkout.dodopayments.com';
+ const checkoutUrl='https://'+checkoutHost+'/session/popup-test';
+ await page.route('**/api/sponsorship/apply',route=>{submitted=route.request().postDataJSON();return route.fulfill({json:{checkoutUrl}});});
+ await page.route(checkoutUrl,route=>route.fulfill({body:'Test hosted checkout'}));
  await page.goto('/');await page.getByRole('button',{name:/^Sponsor position 1(?: · Your logo here)?$/}).click();
  const popup=page.getByRole('dialog');
  await expect(popup.getByLabel('Your name')).toHaveValue('');await expect(popup.getByLabel('Contact email')).toHaveValue('');
@@ -375,7 +378,7 @@ test('signed-in advertisers preserve square banner edges before hosted test chec
  await expect(popup.locator('.sponsor-banner-preview')).toHaveJSProperty('naturalHeight',300);
  const shownSquare=await popup.locator('.sponsor-banner-preview').evaluate(async image=>{const response=await fetch((image as HTMLImageElement).src);let binary='';for(const byte of new Uint8Array(await response.arrayBuffer()))binary+=String.fromCharCode(byte);return btoa(binary);});
  await popup.getByRole('button',{name:'Continue to payment · $29.00/month'}).click();
- await expect(page).toHaveURL('https://test.checkout.dodopayments.com/session/popup-test');
+ await expect(page).toHaveURL(checkoutUrl);
  expect(submitted).toMatchObject({destination:'https://example.com/',productName:'Acme Compressor',contactName:'Jordan Lee',contactEmail:'billing@acme.test',mime:'image/jpeg'});
  expect(shownSquare).toBe(submitted!.banner);
  const output=Buffer.from(String(submitted!.banner),'base64');expect(output.length).toBeGreaterThan(0);expect(output.length).toBeLessThanOrEqual(512*1024);
