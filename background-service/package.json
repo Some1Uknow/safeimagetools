@@ -17,6 +17,6 @@
     "onnxruntime-node": "1.30.0",
     "sharp": "0.35.5",
     "@better-auth/utils": "0.4.2",
-    "better-auth": "1.7.7"
+    "better-auth": "1.7.16"
   }
 }
